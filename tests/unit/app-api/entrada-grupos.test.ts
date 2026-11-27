@@ -221,6 +221,62 @@ describe("GET /api/app/entry/groups", () => {
     })
   })
 
+  it("grupo privado é recusado: sem o filtro de visibilidade ele vazaria", async () => {
+    const publico = {
+      id: "10000000-0000-4000-8000-000000000103",
+      name: "Veteranos",
+      description: null,
+    }
+    const privado = {
+      id: "10000000-0000-4000-8000-000000000104",
+      name: "Só convidados",
+      description: null,
+    }
+    // O banco devolve o privado quando a rota não pede `visibility = public`.
+    // Assim o teste prova a recusa pelo filtro, não só pelo JSON final.
+    mockGruposLimite.mockImplementation(async () => {
+      const pediuPublico = mockGruposFiltroVisibilidade.mock.calls.some(
+        ([coluna, valor]) => coluna === "visibility" && valor === "public",
+      )
+      return { data: pediuPublico ? [publico] : [publico, privado], error: null }
+    })
+
+    const resposta = await GET(requisicao())
+    expect(resposta.status).toBe(200)
+    expect(await resposta.json()).toEqual({
+      autenticado: true,
+      grupos: [{ id: publico.id, nome: publico.name, descricao: null }],
+    })
+    expect(mockGruposFiltroVisibilidade).toHaveBeenCalledWith("visibility", "public")
+  })
+
+  it("grupo de outra cidade é recusado: a cidade vem da sessão, não do pedido", async () => {
+    const daCidade = {
+      id: "10000000-0000-4000-8000-000000000105",
+      name: "Manaus",
+      description: null,
+    }
+    const deOutra = {
+      id: "10000000-0000-4000-8000-000000000106",
+      name: "Rio",
+      description: null,
+    }
+    mockGruposLimite.mockImplementation(async () => {
+      const filtrouCidade = mockGruposFiltroCidade.mock.calls.some(
+        ([coluna, valor]) => coluna === "locality_id" && valor === CIDADE,
+      )
+      return { data: filtrouCidade ? [daCidade] : [daCidade, deOutra], error: null }
+    })
+
+    const resposta = await GET(requisicao())
+    expect(resposta.status).toBe(200)
+    expect(await resposta.json()).toEqual({
+      autenticado: true,
+      grupos: [{ id: daCidade.id, nome: daCidade.name, descricao: null }],
+    })
+    expect(mockGruposFiltroCidade).toHaveBeenCalledWith("locality_id", CIDADE)
+  })
+
   it("quem está de mudança lista os grupos da cidade ATUAL, não da que deixa", async () => {
     // O banco tem duas linhas para a pessoa: a cidade que ela deixa e a atual.
     // Sem o filtro `kind = 'current'` o mock devolve a linha `leaving` — é o

@@ -186,8 +186,10 @@ describe("POST /api/app/entry/combinado", () => {
       { onConflict: "user_id" },
     )
     expect(mockFrom).toHaveBeenCalledWith("entry_progress")
+    // O marcador legado "avisos" continua sendo escrito pelo servidor; a
+    // versão é a atual do rascunho e o GET converte o marcador para o passo v3.
     expect(mockMarcador).toHaveBeenCalledWith(
-      { user_id: PESSOA.id, versao: 2, etapa: "avisos", estado: {} },
+      { user_id: PESSOA.id, versao: 3, etapa: "avisos", estado: {} },
       { onConflict: "user_id" },
     )
   })

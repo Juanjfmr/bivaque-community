@@ -72,6 +72,15 @@ describe("o login preserva o destino de retorno", () => {
     expect(comQuery[0]?.has).toEqual([{ type: "query", key: "redirect", value: "(?<destino>.+)" }])
   })
 
+  it("?redirect=//evil.example não vira destino: a regra leva à porta do app", async () => {
+    // O Next repassa o parâmetro como texto; o destino da regra é fixo e quem
+    // decide se o valor é seguro é o app, com `retornoValido` (ENTRA-001 N-2).
+    const lista = await regras()
+    const regra = regraPara(lista, "/login").find((item) => item.has !== undefined)
+    expect(regra?.destination).toBe(`${DESTINO}?redirect=:destino`)
+    expect(regra?.destination).not.toContain("evil.example")
+  })
+
   it("a regra com query vem antes da genérica, que descartaria a query", async () => {
     const lista = await regras()
     const indiceComQuery = lista.findIndex((regra) => regra.has !== undefined)

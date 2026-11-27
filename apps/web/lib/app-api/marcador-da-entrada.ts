@@ -1,6 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
-import { type EtapaDoFluxo, VERSAO_DO_FLUXO } from "./entry-progresso"
+import { VERSAO_DO_FLUXO } from "./entry-progresso"
+
+/**
+ * Marcadores legados escritos só por rotas do servidor (N-1 do ENTRA-001).
+ * Não são passos da entrada v3: o GET os lê e os mapeia para o passo novo.
+ * A união é local de propósito — um `Extract<EtapaDoFluxo, ...>` viraria `never`
+ * quando a lista de passos encurtou, quebrando rotas fora do escopo deste lote.
+ */
+type EtapaLegada = "interesses" | "combinado" | "avisos"
 
 /**
  * Avança o marcador do rascunho depois de uma etapa do fim da entrada.
@@ -13,7 +21,7 @@ import { type EtapaDoFluxo, VERSAO_DO_FLUXO } from "./entry-progresso"
 export async function avancarMarcador(
   cliente: SupabaseClient<Database>,
   userId: string,
-  etapa: Extract<EtapaDoFluxo, "interesses" | "combinado" | "avisos">,
+  etapa: EtapaLegada,
 ): Promise<boolean> {
   const { error } = await cliente.from("entry_progress").upsert(
     {

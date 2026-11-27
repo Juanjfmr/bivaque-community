@@ -106,7 +106,7 @@ describe("GET /api/app/entry/progress", () => {
     expect(await resposta.json()).toEqual({
       autenticado: true,
       via: "cookie",
-      progresso: { versao: 2, etapa: "porta", estado: {} },
+      progresso: { versao: 3, etapa: "conta", estado: {} },
     })
   })
 
@@ -124,7 +124,7 @@ describe("GET /api/app/entry/progress", () => {
     expect(resposta.status).toBe(200)
     expect(mockDelete).toHaveBeenCalledWith("user_id", PESSOA.id)
     expect(((await resposta.json()) as { progresso: { etapa: string } }).progresso.etapa).toBe(
-      "porta",
+      "conta",
     )
   })
 
@@ -156,7 +156,7 @@ describe("GET /api/app/entry/progress", () => {
       autenticado: true,
       via: "cookie",
       provedor,
-      progresso: { versao: 2, etapa: "porta", estado: {} },
+      progresso: { versao: 3, etapa: "conta", estado: {} },
     })
   })
 
@@ -171,20 +171,35 @@ describe("GET /api/app/entry/progress", () => {
     expect(await resposta.json()).toEqual({
       autenticado: true,
       via: "cookie",
-      progresso: { versao: 2, etapa: "porta", estado: {} },
+      progresso: { versao: 3, etapa: "conta", estado: {} },
     })
   })
 
-  it("devolve o rascunho gravado", async () => {
+  it("devolve o rascunho v3 gravado antes do vínculo", async () => {
     mockMaybeSingle.mockResolvedValue({
-      data: { versao: 2, etapa: "cidade", estado: { cidade: "Manaus" } },
+      data: { versao: 3, etapa: "conta", estado: { convite: true } },
       error: null,
     })
     const resposta = await GET(requisicao("GET"))
     expect(await resposta.json()).toEqual({
       autenticado: true,
       via: "cookie",
-      progresso: { versao: 2, etapa: "cidade", estado: { cidade: "Manaus" } },
+      progresso: { versao: 3, etapa: "conta", estado: { convite: true } },
+    })
+  })
+
+  it("converte marcador v2 sem migration e não passa de Vínculo sem vínculo", async () => {
+    // Toda pessoa nova nasce com linha v2 escrita pelo provisionamento: o
+    // caminho de leitura é permanente (ENTRA-001, N-4 do veredito cego).
+    mockMaybeSingle.mockResolvedValue({
+      data: { versao: 2, etapa: "interesses", estado: { cidade: "Manaus" } },
+      error: null,
+    })
+    const resposta = await GET(requisicao("GET"))
+    expect(await resposta.json()).toEqual({
+      autenticado: true,
+      via: "cookie",
+      progresso: { versao: 3, etapa: "vinculo", estado: { cidade: "Manaus" } },
     })
   })
 
@@ -196,7 +211,7 @@ describe("GET /api/app/entry/progress", () => {
     const corpo = (await (await GET(requisicao("GET"))).json()) as {
       progresso: { etapa: string }
     }
-    expect(corpo.progresso.etapa).toBe("porta")
+    expect(corpo.progresso.etapa).toBe("conta")
   })
 
   it("falha de leitura vira 503, nunca lista vazia silenciosa", async () => {
@@ -219,11 +234,11 @@ describe("GET /api/app/entry/progress", () => {
     expect(await semRascunho.json()).toEqual({
       autenticado: true,
       via: "cookie",
-      progresso: { versao: 2, etapa: "inicio", estado: {} },
+      progresso: { versao: 3, etapa: "inicio", estado: {} },
     })
 
-    // O rascunho que sobreviveu ao provisionamento é o marcador da etapa
-    // seguinte: com vínculo, ele retoma a entrada em vez de pular para o Início.
+    // O marcador v2 que sobreviveu ao provisionamento é convertido para o passo
+    // seguinte do fluxo v3: com vínculo, a pessoa retoma em Grupos, não em Cidade.
     mockMaybeSingle.mockResolvedValue({
       data: {
         versao: 2,
@@ -236,7 +251,7 @@ describe("GET /api/app/entry/progress", () => {
     const comRascunho = (await (await GET(requisicao("GET"))).json()) as {
       progresso: { etapa: string; estado: unknown }
     }
-    expect(comRascunho.progresso.etapa).toBe("previa-cidade")
+    expect(comRascunho.progresso.etapa).toBe("grupos")
   })
 
   it("marcador de versão antiga com vínculo é ignorado e vira a etapa final", async () => {
@@ -259,30 +274,30 @@ describe("GET /api/app/entry/progress", () => {
     expect(corpo.progresso.etapa).toBe("inicio")
   })
 
-  it("sem vínculo o rascunho continua mandando (a etapa não é forçada)", async () => {
+  it("sem vínculo, um rascunho v3 antes do vínculo é preservado", async () => {
     mockMaybeSingle.mockResolvedValue({
-      data: { versao: 2, etapa: "cidade", estado: {} },
+      data: { versao: 3, etapa: "conta", estado: {} },
       error: null,
     })
     const corpo = (await (await GET(requisicao("GET"))).json()) as { progresso: { etapa: string } }
-    expect(corpo.progresso.etapa).toBe("cidade")
+    expect(corpo.progresso.etapa).toBe("conta")
   })
 
-  it("rascunho de versão diferente da atual volta ao progresso inicial", async () => {
-    for (const versao of [1, 3]) {
+  it("rascunho de versão desconhecida volta ao progresso inicial", async () => {
+    for (const versao of [1, 4, "3", undefined]) {
       mockMaybeSingle.mockResolvedValue({
         data: { versao, etapa: "cidade", estado: { cidade: "Manaus" } },
         error: null,
       })
       const corpo = (await (await GET(requisicao("GET"))).json()) as { progresso: unknown }
-      expect(corpo.progresso).toEqual({ versao: 2, etapa: "porta", estado: {} })
+      expect(corpo.progresso).toEqual({ versao: 3, etapa: "conta", estado: {} })
     }
   })
 })
 
 describe("PUT /api/app/entry/progress", () => {
   const CORPO = {
-    versao: 2,
+    versao: 3,
     etapa: "cidade",
     estado: { cidade: "Manaus", momento: "chegando" },
   }
@@ -360,7 +375,7 @@ describe("PUT /api/app/entry/progress", () => {
   })
 
   it("recusa versão diferente da atual (400) sem gravar", async () => {
-    for (const versao of [1, 3]) {
+    for (const versao of [1, 2, 4]) {
       const resposta = await PUT(
         requisicao("PUT", { cabecalho: "bivaque-spa", corpo: { ...CORPO, versao } }),
       )
@@ -371,10 +386,28 @@ describe("PUT /api/app/entry/progress", () => {
   })
 
   it("aceita sobrenome vazio no rascunho", async () => {
-    const corpo = { ...CORPO, etapa: "nome", estado: { nome: { nome: "Madonna", sobrenome: "" } } }
+    const corpo = {
+      ...CORPO,
+      etapa: "vinculo",
+      estado: { nome: { nome: "Madonna", sobrenome: "" } },
+    }
     const resposta = await PUT(requisicao("PUT", { cabecalho: "bivaque-spa", corpo }))
     expect(resposta.status).toBe(200)
     expect(mockUpsert).toHaveBeenCalledTimes(1)
+  })
+
+  it("recusa etapa legada: o app novo não escreve marcadores antigos", async () => {
+    for (const etapa of ["porta", "previa-cidade", "interesses", "combinado", "avisos"]) {
+      const resposta = await PUT(
+        requisicao("PUT", {
+          cabecalho: "bivaque-spa",
+          corpo: { ...CORPO, etapa },
+        }),
+      )
+      expect(resposta.status, etapa).toBe(400)
+      expect(await resposta.json()).toEqual({ erro: "etapa-invalida" })
+    }
+    expect(mockUpsert).not.toHaveBeenCalled()
   })
 
   it("falta de variável do servidor responde 503, não 500", async () => {
@@ -392,7 +425,7 @@ describe("PUT /api/app/entry/progress", () => {
     expect(mockUpsert).toHaveBeenCalledWith(
       {
         user_id: PESSOA.id,
-        versao: 2,
+        versao: 3,
         etapa: "cidade",
         estado: { cidade: "Manaus", momento: "chegando" },
       },

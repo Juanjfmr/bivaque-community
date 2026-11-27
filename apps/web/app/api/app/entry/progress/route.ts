@@ -1,6 +1,7 @@
 import type { NextRequest, NextResponse } from "next/server"
 import type { Json } from "supabase/database.generated"
 import {
+  progressoDaLinha,
   progressoFinal,
   progressoInicial,
   validarProgresso,
@@ -84,18 +85,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  // ADR-20261101 §1: o servidor decide o destino pelo estado canônico. O
-  // rascunho que sobrevive ao provisionamento é o marcador da etapa seguinte
-  // (prévia, combinado, avisos); sem rascunho, quem tem vínculo terminou a
-  // entrada. Linha de versão antiga ou fora da forma é ignorada: com vínculo,
-  // ela vira a etapa final, nunca leva a pessoa de volta à porta.
-  const validado = linha === null ? null : validarProgresso(linha)
+  // ADR-20261101 §1: o servidor decide o destino pelo estado canônico. A
+  // leitura converte marcadores v2 e os marcadores legados do servidor para os
+  // passos v3 (ADR-20261122), sem migration: toda pessoa nova nasce com linha
+  // v2 escrita pelo provisionamento. Sem rascunho, quem tem vínculo terminou.
+  // Linha fora da forma ou de versão desconhecida é descartada pela conversão.
   const progresso =
-    validado !== null && validado.ok
-      ? validado.progresso
-      : vinculo.data !== null
+    linha === null
+      ? vinculo.data !== null
         ? progressoFinal()
         : progressoInicial()
+      : progressoDaLinha(linha, vinculo.data !== null)
 
   // O provedor da sessão: quem entrou pelo Google não passa pela porta de
   // e-mail de novo. É `app_metadata.provider` do GoTrue, não algo do rascunho.
