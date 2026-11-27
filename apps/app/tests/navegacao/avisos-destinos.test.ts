@@ -16,7 +16,7 @@ describe("destinos antigos da entrada recebidos em avisos", () => {
     ["cpf", "vinculo"],
     ["nome", "vinculo"],
     ["verificacao", "vinculo"],
-    ["documento", "vinculo"],
+    ["documento", "documento"],
     ["email", "conta"],
     ["codigo", "conta"],
     ["porta", "conta"],

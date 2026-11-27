@@ -18,6 +18,13 @@ import { AceiteDeConviteDePrestador } from "./AceiteDeConviteDePrestador"
 import { verificarCodigoEVinculo } from "./codigo-e-vinculo"
 import { ProvedorDoServidorDaEntrada, type ServidorDaEntrada } from "./contexto"
 import { paraServidor, progressoDoServidor, verificacaoDoStatus } from "./estado"
+import {
+  concluirEncerramento,
+  falharEncerramento,
+  iniciarEncerramento,
+  podeAvancarAposEncerramento,
+  type EstadoDoEncerramento,
+} from "./guardas-da-entrada"
 import { mensagemDoConvite } from "./mensagens"
 import { retornoValido } from "./retorno"
 import {
@@ -119,7 +126,7 @@ export function TelaDeEntrada() {
   const [tentar, setTentar] = useState<(() => void) | null>(null)
   const [provisionandoAgora, setProvisionandoAgora] = useState(false)
   const aceiteFeito = useRef(false)
-  const encerrando = useRef(false)
+  const encerramento = useRef<EstadoDoEncerramento>("idle")
   const emailEmTransito = useRef<string | null>(null)
   const codigoDoConvite = useRef<string | null>(null)
   const convitePreview = useRef<PreviewDoConvite | null>(null)
@@ -461,20 +468,26 @@ export function TelaDeEntrada() {
         }
       }
 
-      // Fim da entrada: a rota do fim apaga o rascunho da própria sessão. 503 é
-      // falha passageira e mantém a pessoa no passo, com "Tentar de novo".
-      if (atual.etapa === "grupos" && !encerrando.current) {
-        encerrando.current = true
-        try {
-          await encerrarEntrada()
-        } catch {
-          encerrando.current = false
-          setFalha("Não foi possível fechar a entrada agora. Tente de novo.")
-          setTentar(() => () => {
-            void concluir(mudancas)
-          })
-          return
+      // Fim da entrada: só se chega à Início depois do DELETE 200. Um toque
+      // repetido enquanto a limpeza corre é ignorado pela guarda; 503 mantém o
+      // passo e devolve "Tentar de novo".
+      if (atual.etapa === "grupos") {
+        if (encerramento.current === "em-curso") return
+        if (encerramento.current !== "feito") {
+          encerramento.current = iniciarEncerramento(encerramento.current)
+          try {
+            await encerrarEntrada()
+            encerramento.current = concluirEncerramento(encerramento.current)
+          } catch {
+            encerramento.current = falharEncerramento(encerramento.current)
+            setFalha("Não foi possível fechar a entrada agora. Tente de novo.")
+            setTentar(() => () => {
+              void concluir(mudancas)
+            })
+            return
+          }
         }
+        if (!podeAvancarAposEncerramento(encerramento.current)) return
       }
 
       setFalha(null)

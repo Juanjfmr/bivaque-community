@@ -1,6 +1,6 @@
 import { Browser } from "@capacitor/browser"
 import { Capacitor } from "@capacitor/core"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Icone } from "@/components/bivaque/icone"
 import { IconeGoogle } from "@/components/bivaque/icone-google"
 import { criarAcaoOtimista } from "@/lib/acao-otimista"
@@ -15,6 +15,12 @@ import {
 import { Moldura } from "@/src/previa-f01/moldura"
 import type { PropsDaEtapa } from "@/src/previa-f01/etapas-conta"
 import { useServidorDaEntrada } from "./contexto"
+import {
+  deveEnviarCodigo,
+  registrarEnvioDeCodigo,
+  registrarResultadoDoCodigo,
+  type SituacaoDoCodigo,
+} from "./guardas-da-entrada"
 import { FalhaDaEntrada, type GrupoDaEntrada } from "./servidor"
 
 const base = import.meta.env.BASE_URL
@@ -64,6 +70,8 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
   const [nome, setNome] = useState("")
   const [sobrenome, setSobrenome] = useState("")
   const [falhaDoProvedor, setFalhaDoProvedor] = useState<string | null>(avisoDoProvedor ?? null)
+  const situacaoCodigo = useRef<SituacaoDoCodigo>("idle")
+  const ultimoCodigo = useRef<string | null>(null)
 
   // Retorno do provedor sem aceite: só a linha e o botão que dispara o POST.
   const soAceite = progresso.aceitePendente && progresso.via !== null && servidor !== null
@@ -123,41 +131,45 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
   }
 
   const conferir = async (digitos: string) => {
-    if (digitos.length !== 6) return
+    // Enter + clique (ou cola + clique) com os mesmos seis dígitos é um envio
+    // só: a guarda usa a situação síncrona, não o estado do React.
+    if (!deveEnviarCodigo(situacaoCodigo.current, digitos, ultimoCodigo.current)) return
+    situacaoCodigo.current = registrarEnvioDeCodigo(situacaoCodigo.current)
+    ultimoCodigo.current = digitos
     setOcupado(true)
+    const avancar = () =>
+      concluir({
+        via: "email",
+        emailMascarado: mascararEmail(email),
+        aceitePendente: false,
+        convite,
+        ...(convite && nome.trim().length >= 2
+          ? { nome: { nome: nome.trim(), sobrenome: sobrenome.trim() } }
+          : {}),
+      })
     if (servidor === null) {
       setOcupado(false)
       if (digitos === "000000") {
+        situacaoCodigo.current = registrarResultadoDoCodigo(false)
+        ultimoCodigo.current = null
         setProblema("Código errado ou vencido. Confira ou peça outro.")
         setCodigo("")
         erro("codigo-invalido")
         return
       }
-      concluir({
-        via: "email",
-        emailMascarado: mascararEmail(email),
-        aceitePendente: false,
-        convite,
-        ...(convite && nome.trim().length >= 2
-          ? { nome: { nome: nome.trim(), sobrenome: sobrenome.trim() } }
-          : {}),
-      })
+      situacaoCodigo.current = registrarResultadoDoCodigo(true)
+      avancar()
       return
     }
     const resultado = await servidor.verificarCodigo(digitos)
     setOcupado(false)
     if (resultado.estado === "autenticado") {
-      concluir({
-        via: "email",
-        emailMascarado: mascararEmail(email),
-        aceitePendente: false,
-        convite,
-        ...(convite && nome.trim().length >= 2
-          ? { nome: { nome: nome.trim(), sobrenome: sobrenome.trim() } }
-          : {}),
-      })
+      situacaoCodigo.current = registrarResultadoDoCodigo(true)
+      avancar()
       return
     }
+    situacaoCodigo.current = registrarResultadoDoCodigo(false)
+    ultimoCodigo.current = null
     if (resultado.estado === "membro" || resultado.estado === "verificacao-indisponivel") return
     setProblema(
       resultado.estado === "codigo-invalido"

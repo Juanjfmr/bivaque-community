@@ -215,9 +215,11 @@ describe("catálogo de rotas", () => {
     for (const estado of ["aceite", "email", "codigo", "porta"]) {
       expect(estadoCanonicoDaEntrada(estado)).toBe("conta")
     }
-    for (const estado of ["cpf", "nome", "verificacao", "documento"]) {
+    for (const estado of ["cpf", "nome", "verificacao"]) {
       expect(estadoCanonicoDaEntrada(estado)).toBe("vinculo")
     }
+    // O contrato mantém a tela de documento: o endereço não é reescrito.
+    expect(estadoCanonicoDaEntrada("documento")).toBe("documento")
     // Os estados operacionais dos convites permanecem intactos.
     expect(estadoCanonicoDaEntrada("convite")).toBe("convite")
     expect(estadoCanonicoDaEntrada("apagada")).toBe("apagada")

@@ -6,9 +6,9 @@ import { BotaoDeIcone } from "@/components/bivaque/botao"
 import { EstadoDeErro } from "@/components/bivaque/estado-vazio"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
 import { Icone } from "@/components/bivaque/icone"
-import { lerAvisos } from "@/lib/dados/avisos"
+import { lerPreferenciasDeAviso } from "@/lib/dados/avisos"
 import { lerContaDoNegocio } from "@/lib/dados/prestador"
-import { lerFamilia, lerPerfil } from "@/lib/dados/voce"
+import { lerPerfil } from "@/lib/dados/voce"
 import { useNavegacao } from "@/lib/navegacao/react"
 import { dispensado, gravarDispensa, progressoDoComeco } from "@/src/inicio/progresso"
 
@@ -33,18 +33,21 @@ export function ComeceNoBivaque() {
     setErro(false)
     void Promise.all([
       lerPerfil({ signal: controle.signal }),
-      lerFamilia({ signal: controle.signal }),
       lerContaDoNegocio({ signal: controle.signal }),
-      lerAvisos({ signal: controle.signal, limite: "1" }),
+      lerPreferenciasDeAviso({ signal: controle.signal }),
     ])
-      .then(([perfil, familia, negocio, avisos]) => {
+      .then(([perfil, negocio, preferencias]) => {
         if (!controle.signal.aborted) {
           setEstado(
             progressoDoComeco({
               grupos: perfil.contagens.grupos > 0,
-              familia: familia.pendentes.length > 0,
+              // Convite pendente não prova vínculo familiar aceito. A fonte real
+              // de membro aceito ainda não existe no contrato do app.
+              familia: false,
               negocio: negocio.temFicha,
-              avisos: avisos.naoLidos > 0,
+              // Preferências gravadas no servidor, não avisos não lidos.
+              avisos: preferencias.channels.some((canal) => canal.enabled),
+              // Sem fonte de foto própria nem ação de upload em apps/app.
               foto: false,
             }),
           )
