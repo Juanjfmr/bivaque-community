@@ -1,4 +1,4 @@
-import { CODE_OF_CONDUCT_VERSION } from "@bivaque/domain"
+import { CODE_OF_CONDUCT_VERSION, CONSENT_VERSION } from "@bivaque/domain"
 import type { NextRequest, NextResponse } from "next/server"
 import { avancarMarcador } from "../../../../../lib/app-api/marcador-da-entrada"
 import {
@@ -27,8 +27,13 @@ export const dynamic = "force-dynamic"
 // (upsert por user_id) e a tabela não tem grant de escrita para cliente, então a
 // gravação usa o cliente de serviço.
 //
-// A etapa só existe depois do provisionamento: quem não tem vínculo com a cidade
-// não grava o combinado nem avança o marcador (409, como /groups).
+// ENTRA-001 (N-3): o combinado passa a ser aceito na linha do passo Conta,
+// junto do aceite dos três documentos, antes do provisionamento. A rota não
+// exige vínculo: verifica o aceite vigente pelo mesmo RPC de `/cpf` e
+// `/provision` e grava em nome da sessão, com a versão oficial. O marcador
+// legado "avisos" só é avançado para quem já tem vínculo — assim a retomada
+// dos membros e o caminho antigo seguem intactos, sem criar marcador além de
+// Vínculo para quem ainda não provisionou.
 
 const CORPO_MAXIMO = 4 * 1024
 
@@ -55,9 +60,30 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const userId = sessao.sessao.usuario.id
+  const servico = clienteDeServicoOuNulo()
+  if (servico === null) return respostaIndisponivel(request)
 
-  // Sem vínculo não há etapa do combinado para concluir: a resposta é 409, igual
-  // à dos grupos, e o marcador não sai do lugar.
+  // O aceite é a condição da linha, não a cidade: o Combinado vive na mesma
+  // linha do passo Conta. Usamos o RPC que /cpf e /provision já usam — nenhum
+  // campo novo do Portal e nenhuma decisão de aceite do lado do cliente.
+  const { data: aceitou, error: consentError } = await servico.rpc("has_accepted_consent", {
+    p_user_id: userId,
+    p_consent_version: CONSENT_VERSION,
+    p_code_of_conduct_version: CODE_OF_CONDUCT_VERSION,
+  })
+  if (consentError) {
+    log.error("entry commitment: consent read failed", {
+      error: consentError.message,
+      userId,
+    })
+    return responder(request, { erro: "indisponivel" }, 503, sessao.sessao.cabecalhos)
+  }
+  if (aceitou !== true) {
+    return responder(request, { erro: "aceite-pendente" }, 403, sessao.sessao.cabecalhos)
+  }
+
+  // A cidade só decide se o marcador legado é avançado. Quem já provisionou
+  // retoma em "avisos" como antes; quem está no Conta não ganha marcador novo.
   const cidade = await sessao.sessao.cliente
     .from("locality_memberships")
     .select("locality_id")
@@ -70,13 +96,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return responder(request, { erro: "leitura-indisponivel" }, 503, sessao.sessao.cabecalhos)
   }
 
-  if (cidade.data === null) {
-    return responder(request, { erro: "sem-cidade" }, 409, sessao.sessao.cabecalhos)
-  }
-
-  const servico = clienteDeServicoOuNulo()
-  if (servico === null) return respostaIndisponivel(request)
-
   const { error } = await servico
     .from("entry_commitments")
     .upsert({ user_id: userId, versao: CODE_OF_CONDUCT_VERSION }, { onConflict: "user_id" })
@@ -86,9 +105,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return responder(request, { erro: "gravacao-indisponivel" }, 503, sessao.sessao.cabecalhos)
   }
 
-  // O combinado foi aceito: a retomada segue para os avisos, não de volta aos
-  // interesses.
-  if (!(await avancarMarcador(servico, userId, "avisos"))) {
+  // Somente o caminho legado (já com vínculo) avança o marcador para os avisos.
+  // No caminho novo, o aceite do Conta não cria nem empurra rascunho: o passo
+  // Vínculo segue sendo o teto até o provisionamento.
+  if (cidade.data !== null && !(await avancarMarcador(servico, userId, "avisos"))) {
     log.error("entry commitment: draft marker write failed", { userId })
     return responder(request, { erro: "gravacao-indisponivel" }, 503, sessao.sessao.cabecalhos)
   }

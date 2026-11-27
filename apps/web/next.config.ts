@@ -21,6 +21,30 @@ const ENTRADA_ANTIGA: readonly string[] = [
 
 const ENTRADA_DO_APP = "/app/entrar"
 
+// ENTRA-001 N-2: estados que saíram da entrada enxuta e o passo equivalente.
+// O mapa é o mesmo do SPA (`ESTADOS_ANTIGOS_DA_ENTRADA` em
+// apps/app/lib/navegacao/rotas.ts): as duas camadas precisam concordar, senão
+// um link antigo cai na tela errada. `documento` fica FORA de propósito — é
+// estado ainda suportado, como `analise`, `consulta-indisponivel`,
+// `convite-indisponivel`, `convite`, `apagada` e `retomar`.
+const ENTRADA_ESTADOS_RETIADOS: readonly (readonly [string, string])[] = [
+  ["aceite", "conta"],
+  ["cpf", "vinculo"],
+  ["nome", "vinculo"],
+  ["verificacao", "vinculo"],
+  ["email", "conta"],
+  ["codigo", "conta"],
+  ["porta", "conta"],
+  ["previa-cidade", "cidade"],
+  ["sugestoes-grupos", "grupos"],
+  ["interesses", "grupos"],
+  ["combinado", "inicio"],
+  ["avisos", "inicio"],
+  ["negocio", "inicio"],
+  ["negocio-formulario", "inicio"],
+  ["negocio-interesse", "inicio"],
+]
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@bivaque/contracts", "@bivaque/domain", "@bivaque/tokens"],
@@ -106,6 +130,14 @@ const nextConfig: NextConfig = {
     // o destino de retorno. Esta regra vem antes da genérica: o Next aplica a
     // primeira que casa, e a genérica descartaria a query.
     return [
+      // N-2: o endereço antigo de um passo retirado cai no passo equivalente,
+      // no mesmo salto, antes do rewrite que serve o app. A query segue pelo
+      // Next; `retornoValido`, no app, recusa um `?redirect=` externo.
+      ...ENTRADA_ESTADOS_RETIADOS.map(([estado, passo]) => ({
+        source: `${ENTRADA_DO_APP}/${estado}`,
+        destination: `${ENTRADA_DO_APP}/${passo}`,
+        permanent: false,
+      })),
       {
         source: "/login",
         has: [{ type: "query", key: "redirect", value: "(?<destino>.+)" }],

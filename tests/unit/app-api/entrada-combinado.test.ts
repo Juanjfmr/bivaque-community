@@ -1,4 +1,4 @@
-import { CODE_OF_CONDUCT_VERSION } from "@bivaque/domain"
+import { CODE_OF_CONDUCT_VERSION, CONSENT_VERSION } from "@bivaque/domain"
 import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -27,6 +27,12 @@ const URL_DA_ROTA = `${ORIGEM}/app/api/app/entry/combinado`
 const mockUpsert = vi.fn()
 const mockMarcador = vi.fn()
 const mockCidade = vi.fn()
+const mockConsentimento = vi.fn()
+const mockRpc = vi.fn((nome: string, argumentos: unknown) => {
+  if (nome !== "has_accepted_consent") throw new Error(`rpc inesperada: ${nome}`)
+  void argumentos
+  return mockConsentimento()
+})
 const mockFrom = vi.fn((tabela: string) =>
   tabela === "entry_progress" ? { upsert: mockMarcador } : { upsert: mockUpsert },
 )
@@ -81,7 +87,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.stubEnv("BIVAQUE_APP_ORIGINS", "")
   resolver.mockResolvedValue(sessaoAutenticada() as never)
-  criarCliente.mockReturnValue({ from: mockFrom } as never)
+  criarCliente.mockReturnValue({ from: mockFrom, rpc: mockRpc } as never)
+  mockConsentimento.mockResolvedValue({ data: true, error: null })
   mockUpsert.mockResolvedValue({ error: null })
   mockMarcador.mockResolvedValue({ error: null })
   mockCidade.mockResolvedValue({
@@ -132,13 +139,46 @@ describe("POST /api/app/entry/combinado", () => {
     expect(mockUpsert).not.toHaveBeenCalled()
   })
 
-  it("sem vínculo com a cidade responde 409 e não grava nem avança o marcador", async () => {
+  it("registra antes do vínculo, sem criar nem avançar marcador além de Vínculo", async () => {
     mockCidade.mockResolvedValue({ data: null, error: null })
     const resposta = await POST(requisicao({ corpo: { versao: CODE_OF_CONDUCT_VERSION } }))
-    expect(resposta.status).toBe(409)
-    expect(await resposta.json()).toEqual({ erro: "sem-cidade" })
+    expect(resposta.status).toBe(200)
+    expect(await resposta.json()).toEqual({ ok: true, versao: CODE_OF_CONDUCT_VERSION })
+    expect(mockUpsert).toHaveBeenCalledWith(
+      { user_id: PESSOA.id, versao: CODE_OF_CONDUCT_VERSION },
+      { onConflict: "user_id" },
+    )
+    expect(mockMarcador).not.toHaveBeenCalled()
+  })
+
+  it("sem aceite vigente responde 403 e não grava nem avança marcador", async () => {
+    mockConsentimento.mockResolvedValue({ data: false, error: null })
+    const resposta = await POST(requisicao({ corpo: { versao: CODE_OF_CONDUCT_VERSION } }))
+    expect(resposta.status).toBe(403)
+    expect(await resposta.json()).toEqual({ erro: "aceite-pendente" })
     expect(mockUpsert).not.toHaveBeenCalled()
     expect(mockMarcador).not.toHaveBeenCalled()
+  })
+
+  it("falha ao ler o aceite vira 503, sem gravar às cegas", async () => {
+    mockConsentimento.mockResolvedValue({ data: null, error: { message: "db offline" } })
+    const resposta = await POST(requisicao({ corpo: { versao: CODE_OF_CONDUCT_VERSION } }))
+    expect(resposta.status).toBe(503)
+    expect(await resposta.json()).toEqual({ erro: "indisponivel" })
+    expect(mockUpsert).not.toHaveBeenCalled()
+  })
+
+  it("usa o RPC de aceite existente com a versão oficial e o id da sessão", async () => {
+    await POST(requisicao({ corpo: { versao: CODE_OF_CONDUCT_VERSION, user_id: OUTRO_ID } }))
+    expect(mockRpc).toHaveBeenCalledWith("has_accepted_consent", {
+      p_user_id: PESSOA.id,
+      p_consent_version: CONSENT_VERSION,
+      p_code_of_conduct_version: CODE_OF_CONDUCT_VERSION,
+    })
+    expect(mockUpsert).toHaveBeenCalledWith(
+      { user_id: PESSOA.id, versao: CODE_OF_CONDUCT_VERSION },
+      { onConflict: "user_id" },
+    )
   })
 
   it("falha ao ler o vínculo vira 503 e não grava", async () => {
