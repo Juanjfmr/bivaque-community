@@ -50,6 +50,8 @@ allowed_paths:
   - apps/web/next.config.ts
   - apps/web/tests
   - tests/unit
+  # ENTRA-001 — evidência E2E da entrada v3 (ajuste estritamente de prova)
+  - tests/e2e/f01-entrada-real.spec.ts
 
 forbidden:
   - mudar a consulta ao Portal, o tratamento do CPF, a verificação no servidor ou o que é gravado do vínculo

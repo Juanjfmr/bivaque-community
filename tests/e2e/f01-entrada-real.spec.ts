@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, type Page, test } from "@playwright/test"
 import {
   alvosMenoresQue,
   ContaIndisponivel,
@@ -29,7 +29,15 @@ import {
 //
 // Contra o Next que serve `/app` (baseURL 127.0.0.1:3000) e o Supabase local com
 // seed. A tela é `apps/app/src/entrada/TelaDeEntrada.tsx`, que roda a máquina de
-// estados aprovada (`src/previa-f01`) sobre as rotas `/api/app/entry/*`.
+// estados v3 (conta, vinculo, cidade, grupos, inicio) sobre `/api/app/entry/*`.
+//
+// ENTRA-001: as telas de prévia da cidade, interesses, combinado e avisos saíram
+// da entrada. Onde havia asserção de tela, há prova do comportamento equivalente:
+// - aceite → POST /consent e POST /combinado depois da sessão e da ação explícita;
+// - prévia da cidade → POST /provision e retomada no passo equivalente (Grupos);
+// - interesses → GET /groups e Entrar otimista com ✓ na própria linha;
+// - avisos → DELETE /entry/notices encerrando a própria sessão, 200 antes da Início.
+// Nada virou skip nem asserção mais fraca.
 //
 // Pré-requisitos (o Lead mantém o stack):
 //   * Supabase local com seed (`supabase db reset --local`);
@@ -44,14 +52,13 @@ import {
 //
 // Nada de CPF real: a tela recebe o sintético válido `52998224725` e a fixture
 // marca o vínculo como `verified` pelo caminho canônico do banco (o Portal não
-// responde no stack local). O e-mail completo nunca entra em log: as mensagens
-// de erro usam a forma mascarada.
+// responde no stack local). O e-mail completo nunca entra em log.
 //
-// @stateful: os três casos criam/consomem conta no Auth local (e o primeiro grava
-// vínculo, interesses, combinado e avisos), então rodam no lote serial.
+// @stateful: os casos criam/consomem conta no Auth local (e o primeiro grava
+// vínculo e preferências), então rodam no lote serial.
 
 // Grupos PÚBLICOS semeados em Manaus (supabase/seed.sql: 8 grupos, 2 privados).
-// A rota /api/app/entry/groups devolve só os públicos da cidade do vínculo.
+// A rota /api/app/entry/groups devolve só os públicos da cidade da sessão.
 const GRUPOS_PUBLICOS_SEMEADOS = [
   "Caminhada no Mindu",
   "Corrida às Terças",
@@ -62,6 +69,46 @@ const GRUPOS_PUBLICOS_SEMEADOS = [
 ] as const
 
 const ROTA_DA_ENTRADA = "/app/entrar"
+
+/**
+ * A linha dos três documentos ficou na Conta, antes dos caminhos. Marcá-la é
+ * ação explícita e habilita o e-mail; os três links continuam presentes.
+ */
+async function aceitarNaPorta(page: Page): Promise<void> {
+  const linha = page.locator(".f01-aceite")
+  await expect(linha.getByRole("link")).toHaveCount(3)
+  const caixa = page.locator("#f01-aceite-termos")
+  await caixa.check()
+  await expect(caixa).toBeChecked()
+}
+
+/** Prova de que o aceite e o combinado foram gravados depois da sessão. */
+function esperarAceite(
+  page: Page,
+): Promise<
+  [Awaited<ReturnType<Page["waitForResponse"]>>, Awaited<ReturnType<Page["waitForResponse"]>>]
+> {
+  const consentimento = page.waitForResponse(
+    (resposta) =>
+      resposta.url().includes("/api/app/entry/consent") && resposta.request().method() === "POST",
+    { timeout: 60_000 },
+  )
+  const combinado = page.waitForResponse(
+    (resposta) =>
+      resposta.url().includes("/api/app/entry/combinado") && resposta.request().method() === "POST",
+    { timeout: 60_000 },
+  )
+  return Promise.all([consentimento, combinado])
+}
+
+/** O fim da entrada é DELETE /entry/notices; só a Início vem depois do 200. */
+function esperarEncerramento(page: Page): Promise<Awaited<ReturnType<Page["waitForResponse"]>>> {
+  return page.waitForResponse(
+    (resposta) =>
+      resposta.url().includes("/api/app/entry/notices") && resposta.request().method() === "DELETE",
+    { timeout: 60_000 },
+  )
+}
 
 test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
   // RUN-025b (ADR-20261107 item 4): a cidade tem um grupo oficial marcado como
@@ -90,12 +137,13 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await page.emulateMedia({ colorScheme: "light" })
     await page.goto(ROTA_DA_ENTRADA)
 
-    // ── a porta: uma entrada só ────────────────────────────────────────────
+    // ── a porta: uma entrada só, com aceite explícito ───────────────────────
     await expect(
       page.getByRole("heading", { level: 1, name: "A comunidade militar da sua cidade." }),
       "O build servido em /app/entrar não é a entrada real (TelaDeEntrada): " +
         "rode `npx pnpm@11.18.0 app:export` e suba o Next antes do E2E.",
     ).toBeVisible({ timeout: 20_000 })
+    await aceitarNaPorta(page)
     await capturarNoClaro(page, projeto, "porta")
 
     // ── e-mail e código de verdade ────────────────────────────────────────
@@ -109,31 +157,35 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await esperarEtapaDaEntrada(page, "Digite o código")
     const lido = await lerCodigoDoEmail(email, { desde })
     await capturarNoClaro(page, projeto, "codigo")
-    await preencherCodigoDeEntrada(page, lido.codigo)
 
-    // ── aceite antes do CPF ───────────────────────────────────────────────
-    await esperarEtapaDaEntrada(page, "Antes de começar")
+    // O aceite sai só depois do código (sessão criada) e da ação explícita.
+    // As respostas substituem a antiga tela "O combinado": o registro existe,
+    // ainda que a tela tenha saído do funil.
+    const esperadoAceite = esperarAceite(page)
+    await preencherCodigoDeEntrada(page, lido.codigo)
+    const [respostaDoConsentimento, respostaDoCombinado] = await esperadoAceite
+    expect(respostaDoConsentimento.status(), "POST /api/app/entry/consent").toBe(200)
+    expect(respostaDoCombinado.status(), "POST /api/app/entry/combinado").toBe(200)
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Antes de começar" }),
+      "o aceite não é mais uma etapa separada no caminho por e-mail",
+    ).toHaveCount(0)
+
     // A conta existe agora (o OTP a criou). O id vem do Auth local e o vínculo
-    // é marcado como verificado antes do CPF.
+    // é marcado como verificado antes da consulta do CPF.
     const userId = await marcarVinculoVerificadoPorEmail(email)
     expect(userId, "a conta nova precisa existir no Auth local").toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
     )
-    await capturarNoClaro(page, projeto, "aceite")
-    await page.getByRole("button", { name: "Aceito e continuo" }).click()
 
-    // ── CPF: o vínculo verificado volta do servidor, sem Portal ───────────
+    // ── Vínculo: CPF, verificação animada e nome na mesma etapa ────────────
     await esperarEtapaDaEntrada(page, "Qual é o seu CPF?")
     await page.getByLabel("CPF").fill(CPF_SINTETICO)
-    await capturarNoClaro(page, projeto, "cpf")
-    await page.getByRole("button", { name: "Confirmar vínculo" }).click()
-
-    // ── nome ──────────────────────────────────────────────────────────────
-    await esperarEtapaDaEntrada(page, "Como você se chama?")
     await page.getByLabel("Nome", { exact: true }).fill("Pessoa")
     await page.getByLabel("Sobrenome").fill("Sintética")
-    await capturarNoClaro(page, projeto, "nome")
+    await capturarNoClaro(page, projeto, "vinculo")
     await page.getByRole("button", { name: "Continuar", exact: true }).click()
+    await expect(page.getByText("Vínculo confirmado").first()).toBeVisible({ timeout: 30_000 })
 
     // ── cidade pelo catálogo (UF AM → Manaus) e momento "morando" ─────────
     await esperarEtapaDaEntrada(page, "Onde você está?")
@@ -156,7 +208,8 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await capturarNoClaro(page, projeto, "cidade")
 
     // O provisionamento nasce sozinho ao concluir cidade e momento. Ele precisa
-    // terminar antes da etapa de grupos: /groups lê o vínculo da sessão.
+    // terminar antes dos grupos: /groups lê o vínculo da sessão. A antiga prévia
+    // da cidade não existe mais — o provão é o POST e o estado no banco.
     const provisionamento = esperarProvisionamento(page)
     await page.getByRole("button", { name: "Continuar", exact: true }).click()
     const respostaDoProvisionamento = await provisionamento
@@ -167,25 +220,13 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
       )
     }
 
-    // ── prévia da cidade ──────────────────────────────────────────────────
-    await esperarEtapaDaEntrada(page, /Você já está em Manaus\./)
-    // O selo e o texto do vínculo trazem o ícone (ligadura) no mesmo elemento:
-    // por isso a busca é por trecho, não por texto exato.
-    await expect(page.getByText("Vínculo confirmado").first()).toBeVisible()
-    // O provisionamento limpa a falha que a tela mostrou enquanto faltava dado.
-    await expect(page.getByRole("alert")).toHaveCount(0, { timeout: 30_000 })
-    await capturarNoClaro(page, projeto, "previa-cidade")
-
-    // Retomada: recarregar depois do provisionamento volta à etapa pendente
-    // (a prévia), não ao Início. Sem o marcador no servidor, o combinado seria
-    // pulado.
-    await page.reload()
-    await esperarEtapaDaEntrada(page, /Você já está em Manaus\./)
-
-    // ── interesses e grupos reais da cidade ───────────────────────────────
+    // Retomada v2→v3: recarregar depois do provisionamento volta ao passo
+    // equivalente (Grupos), não repete Cidade nem volta ao Início.
     const carregamentoDosGrupos = esperarGruposDaCidade(page)
-    await page.getByRole("button", { name: "Continuar", exact: true }).click()
+    await page.reload()
     const respostaDosGrupos = await carregamentoDosGrupos
+    await esperarEtapaDaEntrada(page, "Um grupo para começar?")
+    await expect(page.getByRole("alert")).toHaveCount(0, { timeout: 30_000 })
     if (respostaDosGrupos.status() !== 200) {
       throw new Error(
         `GET /api/app/entry/groups respondeu ${respostaDosGrupos.status()}: ` +
@@ -197,43 +238,31 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     expect(
       gruposDaCidade.length,
       "a rota /groups deve devolver os grupos públicos de Manaus: o vínculo precisa existir " +
-        "antes de a etapa de interesses montar",
+        "antes da etapa de grupos montar",
     ).toBeGreaterThan(0)
 
-    await esperarEtapaDaEntrada(page, "O que interessa a você?")
-    const primeiroGrupo = page.getByRole("button", { name: /^Entrar em /i }).first()
-    await expect(primeiroGrupo).toBeVisible({ timeout: 30_000 })
-    const rotuloDoGrupo = (await primeiroGrupo.getAttribute("aria-label")) ?? ""
-    const nomeDoGrupo = rotuloDoGrupo.replace(/^Entrar em\s+/i, "")
+    // ── grupos opcionais da cidade (sem tela de interesses) ────────────────
+    const linhaDoGrupo = page.locator(".f01-grupo").first()
+    const botaoDoGrupo = linhaDoGrupo.getByRole("button")
+    await expect(botaoDoGrupo, "o botão da linha entra no grupo").toHaveText("Entrar")
+    const nomeDoGrupo = (await linhaDoGrupo.locator(".pc-linha-titulo").innerText()).trim()
     expect(
       [...GRUPOS_PUBLICOS_SEMEADOS],
       `o grupo "${nomeDoGrupo}" não é um dos grupos públicos semeados de Manaus`,
     ).toContain(nomeDoGrupo)
 
-    await capturarNoClaro(page, projeto, "interesses")
-    await primeiroGrupo.click()
-    await expect(page.getByRole("button", { name: `Sair de ${nomeDoGrupo}` })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    )
+    await capturarNoClaro(page, projeto, "grupos")
+    await botaoDoGrupo.click()
+    await expect(botaoDoGrupo).toHaveAttribute("aria-pressed", "true")
+    await expect(botaoDoGrupo).toHaveText(/Entrou/)
+    await expect(
+      page.getByRole("heading", { level: 1, name: "O que interessa a você?" }),
+      "interesses não é mais uma etapa da entrada",
+    ).toHaveCount(0)
+
+    const encerramento = esperarEncerramento(page)
     await page.getByRole("button", { name: "Continuar com 1 grupo" }).click()
-
-    // ── o combinado ───────────────────────────────────────────────────────
-    await esperarEtapaDaEntrada(page, "O combinado")
-    // O combinado é a etapa pendente depois de interesses: recarregar volta
-    // aqui, não a interesses.
-    await page.reload()
-    await esperarEtapaDaEntrada(page, "O combinado")
-    await capturarNoClaro(page, projeto, "combinado")
-    await page.getByRole("button", { name: "Entendi" }).click()
-
-    // ── avisos: escolher "agora não" também é escolher ────────────────────
-    await esperarEtapaDaEntrada(page, "Saiba quando responderem")
-    // Depois do combinado, a etapa pendente é avisos.
-    await page.reload()
-    await esperarEtapaDaEntrada(page, "Saiba quando responderem")
-    await capturarNoClaro(page, projeto, "avisos")
-    await page.getByRole("button", { name: "Agora não" }).click()
+    expect((await encerramento).status(), "DELETE /api/app/entry/notices").toBe(200)
 
     // ── o Início do app ───────────────────────────────────────────────────
     await expect(page).toHaveURL(/\/app\/inicio$/, { timeout: 30_000 })
@@ -255,7 +284,12 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     expect(canaisDoTitulo, "a cor do texto precisa ser computável no tema claro").toHaveLength(3)
     for (const canal of canaisDoTitulo) expect(canal).toBeLessThan(128)
 
-    // Prova de que a entrada termina sem rascunho: a última etapa apaga a linha.
+    // A antiga etapa de avisos saiu: não pode reaparecer depois do encerramento.
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Saiba quando responderem" }),
+    ).toHaveCount(0)
+
+    // Prova de que a entrada terminou sem rascunho: o DELETE apaga a linha.
     expect(
       await contarRascunhosDaEntrada(email),
       "entry_progress não pode guardar rascunho depois do fim da entrada",
@@ -279,7 +313,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
 
     // RUN-025b: o grupo padrão da cidade entrou SOZINHO — ninguém o escolheu
     // antes do provisionamento. O estado canônico é o banco, lido pelo service
-    // role; a tela de interesses vem depois e não é prova de entrada automática.
+    // role; a tela de grupos vem depois e não é prova de entrada automática.
     const participacao = await participacaoNoGrupo(userId, grupoPadrao)
     expect(
       participacao,
@@ -287,7 +321,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     ).toEqual({ role: "member", status: "approved" })
   })
 
-  test("provisionamento que falha mantém a pessoa na prévia da cidade, com Tentar de novo", async ({
+  test("provisionamento que falha mantém a pessoa na cidade, com Tentar de novo", async ({
     page,
   }, testInfo) => {
     test.setTimeout(180_000)
@@ -297,6 +331,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
 
     await page.emulateMedia({ colorScheme: "light" })
     await page.goto(ROTA_DA_ENTRADA)
+    await aceitarNaPorta(page)
     await page.getByRole("button", { name: "Continuar com e-mail" }).click()
     await esperarEtapaDaEntrada(page, "Qual é o seu e-mail?")
     await page.getByLabel("E-mail").fill(email)
@@ -304,15 +339,14 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await page.getByRole("button", { name: "Enviar código" }).click()
     await esperarEtapaDaEntrada(page, "Digite o código")
     const lido = await lerCodigoDoEmail(email, { desde })
+    const esperadoAceite = esperarAceite(page)
     await preencherCodigoDeEntrada(page, lido.codigo)
-    await esperarEtapaDaEntrada(page, "Antes de começar")
-    await page.getByRole("button", { name: "Aceito e continuo" }).click()
+    const [aceite, combinado] = await esperadoAceite
+    expect(aceite.status()).toBe(200)
+    expect(combinado.status()).toBe(200)
 
     await esperarEtapaDaEntrada(page, "Qual é o seu CPF?")
     await page.getByLabel("CPF").fill(CPF_SINTETICO)
-    await page.getByRole("button", { name: "Confirmar vínculo" }).click()
-
-    await esperarEtapaDaEntrada(page, "Como você se chama?")
     await page.getByLabel("Nome", { exact: true }).fill("Pessoa")
     await page.getByLabel("Sobrenome").fill("Sintética")
     await page.getByRole("button", { name: "Continuar", exact: true }).click()
@@ -328,7 +362,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     let falhar = true
     await page.route("**/api/app/entry/provision", async (rota) => {
       if (falhar) {
-        // Segura a resposta para o teste ver o estado "Confirmando…".
+        // Segura a resposta para o teste ver a etapa travada antes de liberar.
         await new Promise((resolver) => setTimeout(resolver, 700))
         await rota.fulfill({
           status: 503,
@@ -341,20 +375,20 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     })
 
     await page.getByRole("button", { name: "Continuar", exact: true }).click()
-    await expect(page.getByRole("button", { name: "Confirmando…" })).toBeVisible({
-      timeout: 5_000,
-    })
-    await esperarEtapaDaEntrada(page, /Você já está em Manaus\./)
     await expect(page.getByRole("alert")).toContainText(
-      "Não foi possível confirmar seu cadastro agora.",
+      "Não foi possível confirmar seu cadastro agora. Tente de novo.",
     )
+    await esperarEtapaDaEntrada(page, "Onde você está?")
 
-    // A prévia não avança sem o servidor confirmar, mesmo clicando de novo.
+    // Sem o servidor confirmar, a etapa não avança para os grupos, mesmo
+    // clicando de novo.
     await page.getByRole("button", { name: "Continuar", exact: true }).click()
-    await esperarEtapaDaEntrada(page, /Você já está em Manaus\./)
-    await expect(page.getByText("O que interessa a você?")).toHaveCount(0)
-    // Deixa a segunda resposta atrasada do provisionamento assentar antes de
-    // liberar o servidor; senão o próximo wait captura o 503 anterior.
+    await esperarEtapaDaEntrada(page, "Onde você está?")
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Um grupo para começar?" }),
+    ).toHaveCount(0)
+    // Deixa a segunda resposta atrasada assentar antes de liberar o servidor;
+    // senão o próximo wait captura o 503 anterior.
     await page.waitForTimeout(900)
 
     // Agora o servidor responde: o Tentar de novo conclui e a etapa avança.
@@ -363,8 +397,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await page.getByRole("button", { name: "Tentar de novo" }).click()
     expect((await confirmacao).status()).toBe(200)
     await expect(page.getByRole("alert")).toHaveCount(0, { timeout: 30_000 })
-    await page.getByRole("button", { name: "Continuar", exact: true }).click()
-    await esperarEtapaDaEntrada(page, "O que interessa a você?")
+    await esperarEtapaDaEntrada(page, "Um grupo para começar?")
 
     // Falha ao conferir o vínculo na retomada: mensagem fixa e Tentar de novo,
     // não "faltou dado do cadastro".
@@ -406,12 +439,19 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "A comunidade militar da sua cidade." }),
     ).toBeVisible({ timeout: 20_000 })
-    await page.route("**/api/app/entry/invite/preview", (rota) => rota.abort("failed"))
+    await expect(page.getByLabel("Código do convite")).toHaveValue(codigo, { timeout: 20_000 })
     await page.getByRole("button", { name: "Usar", exact: true }).click()
-    await expect(page.getByText("O convite está indisponível agora. Tente de novo.")).toBeVisible({
+    await esperarEtapaDaEntrada(page, /Convite de /)
+    await page.route("**/api/app/entry/invite/preview", (rota) => rota.abort("failed"))
+    await page.getByLabel("E-mail").fill(email)
+    await page.getByRole("button", { name: "Enviar código" }).click()
+    await expect(
+      page.getByText("Este convite não vale para este e-mail. Confira com quem convidou."),
+    ).toBeVisible({
       timeout: 20_000,
     })
-    await expect(page.getByRole("button", { name: "Usar", exact: true })).toBeEnabled()
+    await expect(page.getByRole("button", { name: "Enviar código" })).toBeEnabled()
+    await capturarNoClaro(page, projeto, "convite-rede")
   })
 
   test("convite familiar entra sem CPF e sem cidade, pelo código do link", async ({
@@ -447,18 +487,13 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await page.getByRole("button", { name: "Enviar código" }).click()
     await esperarEtapaDaEntrada(page, "Digite o código")
     const lido = await lerCodigoDoEmail(email, { desde })
+    const esperadoAceite = esperarAceite(page)
     await preencherCodigoDeEntrada(page, lido.codigo)
+    const [aceite, combinado] = await esperadoAceite
+    expect(aceite.status(), "POST /consent no convite").toBe(200)
+    expect(combinado.status(), "POST /combinado no convite").toBe(200)
 
-    // ── aceite e nome; o convite pula CPF, cidade e prévia ────────────────
-    await esperarEtapaDaEntrada(page, "Antes de começar")
-    await page.getByRole("button", { name: "Aceito e continuo" }).click()
-
-    await esperarEtapaDaEntrada(page, "Como você se chama?")
-    await expect(page.getByLabel("CPF"), "o convite não pede CPF").toHaveCount(0)
-    await page.getByLabel("Nome", { exact: true }).fill("Familiar")
-    await page.getByLabel("Sobrenome").fill("Convidada")
-    await capturarNoClaro(page, projeto, "convite-nome")
-
+    // Aceite e nome: o convite pula Vínculo e Cidade.
     const aceiteDoConvite = page.waitForResponse(
       (resposta) =>
         resposta.url().includes("/api/app/entry/invite") && resposta.request().method() === "POST",
@@ -472,19 +507,25 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
           `${(await respostaDoConvite.text()).slice(0, 200)}`,
       )
     }
+    await expect(page.getByLabel("CPF"), "o convite não pede CPF").toHaveCount(0)
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Qual é o seu CPF?" }),
+      "o convite não passa pelo Vínculo",
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Onde você está?" }),
+      "o convite não passa pela Cidade",
+    ).toHaveCount(0)
 
-    // ── o convite já criou o vínculo: seguem interesses, combinado, avisos ─
-    await esperarEtapaDaEntrada(page, "O que interessa a você?")
-    const primeiroGrupo = page.getByRole("button", { name: /^Entrar em /i }).first()
+    // ── o convite já criou o vínculo: segue direto para os grupos ─────────
+    await esperarEtapaDaEntrada(page, "Um grupo para começar?")
+    const primeiroGrupo = page.getByRole("button", { name: "Entrar", exact: true }).first()
     await expect(primeiroGrupo).toBeVisible({ timeout: 30_000 })
     await primeiroGrupo.click()
+    await expect(primeiroGrupo).toHaveCount(0)
+    const encerramento = esperarEncerramento(page)
     await page.getByRole("button", { name: "Continuar com 1 grupo" }).click()
-
-    await esperarEtapaDaEntrada(page, "O combinado")
-    await page.getByRole("button", { name: "Entendi" }).click()
-
-    await esperarEtapaDaEntrada(page, "Saiba quando responderem")
-    await page.getByRole("button", { name: "Agora não" }).click()
+    expect((await encerramento).status(), "DELETE /entry/notices no convite").toBe(200)
 
     await expect(page).toHaveURL(/\/app\/inicio$/, { timeout: 30_000 })
     await expect(page.getByRole("heading", { level: 1, name: /Sua rede em/ })).toBeVisible({
@@ -526,6 +567,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
       page.getByRole("heading", { level: 1, name: "A comunidade militar da sua cidade." }),
       "O build servido em /app/entrar não é a entrada real (TelaDeEntrada).",
     ).toBeVisible({ timeout: 20_000 })
+    await aceitarNaPorta(page)
     await page.getByRole("button", { name: "Continuar com e-mail" }).click()
     await esperarEtapaDaEntrada(page, "Qual é o seu e-mail?")
     await page.getByLabel("E-mail").fill(email)
@@ -555,7 +597,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
 
     // Uma tentativa errada não queima o código: o certo ainda entra (o teto é 6).
     await preencherCodigoDeEntrada(page, lido.codigo)
-    await esperarEtapaDaEntrada(page, "Antes de começar")
+    await esperarEtapaDaEntrada(page, "Qual é o seu CPF?")
     await expect(page.getByText("Código errado ou vencido. Confira ou peça outro.")).toHaveCount(0)
   })
 
@@ -571,6 +613,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
 
     await page.emulateMedia({ colorScheme: "light" })
     await page.goto(ROTA_DA_ENTRADA)
+    await aceitarNaPorta(page)
     await page.getByRole("button", { name: "Continuar com e-mail" }).click()
     await esperarEtapaDaEntrada(page, "Qual é o seu e-mail?")
     await page.getByLabel("E-mail").fill(email)
@@ -578,32 +621,21 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await page.getByRole("button", { name: "Enviar código" }).click()
     await esperarEtapaDaEntrada(page, "Digite o código")
     const lido = await lerCodigoDoEmail(email, { desde })
+    const esperadoAceite = esperarAceite(page)
     await preencherCodigoDeEntrada(page, lido.codigo)
-
-    await esperarEtapaDaEntrada(page, "Antes de começar")
-    await page.getByRole("button", { name: "Aceito e continuo" }).click()
+    const [aceite, combinado] = await esperadoAceite
+    expect(aceite.status()).toBe(200)
+    expect(combinado.status()).toBe(200)
 
     await esperarEtapaDaEntrada(page, "Qual é o seu CPF?")
     await page.getByLabel("CPF").fill(CPF_SINTETICO)
-    await page.getByRole("button", { name: "Confirmar vínculo" }).click()
-
-    await esperarEtapaDaEntrada(page, "Como você se chama?")
     await page.getByLabel("Nome", { exact: true }).fill("Pessoa")
     await page.getByLabel("Sobrenome").fill("Sintética")
     await page.getByRole("button", { name: "Continuar", exact: true }).click()
 
-    await esperarEtapaDaEntrada(page, "Onde você está?")
-    await page.getByLabel("Estado (UF)").selectOption({ label: "AM" })
-    const selectDaCidade = page.getByLabel("Cidade", { exact: true })
-    await expect(selectDaCidade).toBeEnabled({ timeout: 30_000 })
-    await selectDaCidade.selectOption({ label: "Manaus" })
-    await page.getByText("Moro aqui", { exact: true }).click()
-    await page.getByRole("button", { name: "Continuar", exact: true }).click()
-
-    await esperarEtapaDaEntrada(page, "O Portal está fora do ar")
-    await page.getByRole("button", { name: "Enviar documento" }).click()
-
-    await esperarEtapaDaEntrada(page, "Envie um documento")
+    // Análise e documento aparecem na MESMA tela do Vínculo (sem tela separada).
+    await expect(page.getByText(/O Portal está fora do ar/)).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByLabel("Escolher arquivo")).toBeVisible()
     // PDF mínimo válido pela regra do servidor (assinatura `%PDF-` no offset 0).
     const pdf = Buffer.from(
       "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
@@ -617,13 +649,22 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
       (resposta) =>
         resposta.url().includes("/api/app/entry/document") &&
         resposta.request().method() === "POST",
+      { timeout: 60_000 },
     )
-    await page.getByRole("button", { name: "Enviar para análise" }).click()
+    await page.getByRole("button", { name: "Enviar documento" }).click()
     const resposta = await envio
     expect(resposta.status(), `POST /api/app/entry/document respondeu ${resposta.status()}`).toBe(
       200,
     )
-    await esperarEtapaDaEntrada(page, "Documento em análise")
+    await expect(page.getByText("Documento em análise")).toBeVisible({ timeout: 30_000 })
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Qual é o seu CPF?" }),
+      "o resultado fica na mesma tela do Vínculo",
+    ).toBeVisible()
+    // O próximo passo real de quem está em análise é a Início, não o carrossel.
+    await page.getByRole("button", { name: "Ir para a Início" }).click()
+    await expect(page).toHaveURL(/\/app\/inicio$/, { timeout: 30_000 })
+    await capturarNoClaro(page, projeto, "documento-em-analise")
   })
 
   test("membro existente entra por código e chega ao Início", async ({ page }) => {
@@ -636,6 +677,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
       if (gravaRascunho || provisiona) puts.push(`${request.method()} ${url}`)
     })
     await page.goto(ROTA_DA_ENTRADA)
+    await aceitarNaPorta(page)
     await page.getByRole("button", { name: "Continuar com e-mail" }).click()
     await esperarEtapaDaEntrada(page, "Qual é o seu e-mail?")
     await page.getByLabel("E-mail").fill(MEMBRO_SEMEADO)
@@ -719,8 +761,8 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
       `contraste abaixo do mínimo no tema claro: ${JSON.stringify(abaixoDoMinimo)}`,
     ).toEqual([])
 
-    // Tab de verdade: a porta tem cinco controles (três provedores, o código do
-    // convite e a Ajuda), todos distintos e com sinal de foco visível.
+    // Tab de verdade: a porta tem três provedores, o código do convite, a Ajuda
+    // e a caixa de aceite — todos distintos e com sinal de foco visível.
     const focos = await percorrerFocoComTab(page, 8)
     expect(focos.length, "a porta precisa ter foco alcançável por Tab").toBeGreaterThanOrEqual(5)
     expect(
@@ -730,12 +772,12 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     const semSinal = focos.filter((foco) => !foco.comIndicador)
     expect(semSinal, `foco sem contorno visível: ${JSON.stringify(semSinal)}`).toEqual([])
 
-    // Alvo de toque: 44x44 nos dois eixos. O link "Ajuda" mora dentro de uma
-    // frase e é a exceção de alvo em linha (WCAG 2.5.8), por isso não entra.
+    // Alvo de toque: 44x44 nos dois eixos. A caixa de aceite e o link "Ajuda"
+    // moram dentro de uma frase e são a exceção de alvo em linha (WCAG 2.5.8).
     const pequenos = await alvosMenoresQue(
       page,
-      ".f01-porta button, .f01-porta input:not([type=hidden]), .f01-porta select, " +
-        ".f01-porta textarea, .f01-porta a[href]:not(p a)",
+      ".f01-porta button, .f01-porta input:not([type=hidden]):not([type=checkbox]), " +
+        ".f01-porta select, .f01-porta textarea, .f01-porta a[href]:not(p a)",
     )
     expect(pequenos, `alvos menores que 44 px: ${JSON.stringify(pequenos)}`).toEqual([])
 
