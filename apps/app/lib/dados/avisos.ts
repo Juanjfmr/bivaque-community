@@ -1,5 +1,5 @@
 import { enviar, FalhaDaApi, ler } from "../api/cliente"
-import { ESTADOS_DA_ENTRADA } from "../navegacao/rotas"
+import { ESTADOS_DA_ENTRADA, estadoCanonicoDaEntrada } from "../navegacao/rotas"
 
 /**
  * A porta dos avisos do app (F09), no molde das outras jornadas: fala só com
@@ -248,8 +248,9 @@ export function destinoEmRota(destino: string): DestinoNoApp | null {
   const chave = ROTAS_DE_DESTINO.get(nome)
   if (chave === undefined || valor === undefined) return { nome, parametros: undefined }
   const parametro = decodeURIComponent(valor)
-  if (chave === "estado" && !(ESTADOS_DA_ENTRADA as readonly string[]).includes(parametro)) {
+  const estado = chave === "estado" ? estadoCanonicoDaEntrada(parametro) : parametro
+  if (chave === "estado" && !(ESTADOS_DA_ENTRADA as readonly string[]).includes(estado)) {
     return null
   }
-  return { nome, parametros: { [chave]: parametro } }
+  return { nome, parametros: { [chave]: estado } }
 }

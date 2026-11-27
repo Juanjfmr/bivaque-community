@@ -27,9 +27,9 @@ import {
   carregarEstados,
   carregarGrupos,
   consultarCpf,
+  encerrarEntrada,
   enviarCodigo,
   enviarDocumento,
-  FalhaDaEntrada,
   iniciarGoogle,
   lerProgresso,
   lerVerificacao,
@@ -105,7 +105,7 @@ export function TelaDeEntrada() {
   )
   const [progresso, setProgresso] = useState<Progresso | null>(() =>
     entrandoNoConvite
-      ? { ...progressoInicial(), via: "email", etapa: "email", convite: false }
+      ? { ...progressoInicial(), via: "email", etapa: "conta", convite: false }
       : null,
   )
   const [autenticado, setAutenticado] = useState(false)
@@ -118,6 +118,8 @@ export function TelaDeEntrada() {
   const [falha, setFalha] = useState<string | null>(null)
   const [tentar, setTentar] = useState<(() => void) | null>(null)
   const [provisionandoAgora, setProvisionandoAgora] = useState(false)
+  const aceiteFeito = useRef(false)
+  const encerrando = useRef(false)
   const emailEmTransito = useRef<string | null>(null)
   const codigoDoConvite = useRef<string | null>(null)
   const convitePreview = useRef<PreviewDoConvite | null>(null)
@@ -235,7 +237,7 @@ export function TelaDeEntrada() {
           setProgresso(
             conviteDaUrl === null
               ? doServidor
-              : { ...doServidor, convite: true, via: "email", etapa: "porta" },
+              : { ...doServidor, convite: true, via: "email", etapa: "conta" },
           )
           return
         }
@@ -282,7 +284,7 @@ export function TelaDeEntrada() {
     // seguinte vive nas tabelas canônicas. Salvar aqui recriaria a linha que o
     // provisionamento transformou em marcador.
     if (provisionado.current) return
-    if (progresso.etapa === "porta" || progresso.etapa === "email") return
+    if (progresso.etapa === "conta") return
     if (progresso.etapa === "inicio") return
     const salvar = window.setTimeout(() => {
       void salvarProgresso(paraServidor(progresso)).catch(() => {
@@ -377,7 +379,8 @@ export function TelaDeEntrada() {
   useEffect(() => {
     if (progresso === null || !autenticado) return
     if (provisionado.current) return
-    if (progresso.etapa !== "previa-cidade") return
+    if (progresso.convite) return
+    if (progresso.etapa !== "grupos") return
     if (progresso.verificacao !== "confirmada") return
     void provisionarDoRascunho(progresso)
   }, [progresso, autenticado, provisionarDoRascunho])
@@ -398,39 +401,46 @@ export function TelaDeEntrada() {
     async (mudancas?: Partial<Progresso>) => {
       const atual = progressoRef.current
       if (atual === null) return
-      // O código do convite de prestador fecha a entrada: a sessão nasceu no
-      // `verify` e a volta é o estado de aceite, na memória — nunca o funil de
-      // membro (CPF, cidade, provisionamento) e nunca o token de volta à barra.
-      if (tokenDoPrestador !== null && atual.etapa === "codigo") {
+      // O convite de prestador fecha a entrada na própria Conta: nunca o funil
+      // de membro, e o token não volta para a barra de endereço.
+      if (tokenDoPrestador !== null && atual.etapa === "conta") {
         setFalha(null)
         setTentar(null)
         setEntrandoNoConvite(false)
         return
       }
-      if (mudancas?.via === "google" || mudancas?.via === "apple") {
-        setFalha(
-          "Entrar com Google ou Apple ainda não está ligado nesta versão. Use o código no e-mail.",
-        )
-        return
+
+      // Aceite dos três documentos: o POST existente sai só depois da sessão e
+      // de uma ação explícita (código, Google/Apple ou retorno OAuth sem aceite).
+      // A intenção nunca vira flag do rascunho, então não se repete na retomada.
+      if (
+        atual.etapa === "conta" &&
+        mudancas?.aceitePendente === false &&
+        !aceiteFeito.current
+      ) {
+        try {
+          await aceitarTermos()
+          await registrarCombinado(VERSAO_DO_CODIGO_DE_CONDUTA)
+          aceiteFeito.current = true
+        } catch {
+          setFalha("Não conseguimos registrar seu aceite agora. Tente de novo.")
+          setTentar(() => () => {
+            void concluir(mudancas)
+          })
+          return
+        }
       }
-      // A prévia da cidade é o portão do provisionamento: sem o servidor
-      // confirmar o cadastro, a etapa não avança.
-      if (atual.etapa === "previa-cidade") {
-        const confirmado = await provisionarDoRascunho(atual)
+
+      // A cidade é o portão do provisionamento: sem a confirmação do servidor
+      // os grupos não aparecem e a etapa não avança.
+      if (atual.etapa === "cidade" && !atual.convite) {
+        const confirmado = await provisionarDoRascunho({ ...atual, ...mudancas })
         if (!confirmado) return
       }
-      // Documento enviado não avança: a pessoa fica na linha do tempo da análise
-      // ("Documento em análise") em vez de cair na prévia da cidade como se já
-      // estivesse aprovada.
-      if (atual.etapa === "documento" && mudancas?.verificacao === "documento-em-analise") {
-        setFalha(null)
-        setTentar(null)
-        setProgresso({ ...atual, verificacao: "documento-em-analise" })
-        return
-      }
-      // Convite de familiar: no fim do nome, o aceite provisiona o vínculo com a
-      // cidade de quem convidou. Sem código na memória, não há como aceitar.
-      if (atual.etapa === "nome" && atual.convite) {
+
+      // Convite familiar: o aceite provisiona o vínculo com a cidade de quem
+      // convidou, sem CPF nem cidade.
+      if (atual.etapa === "conta" && atual.convite) {
         const codigo = codigoDoConvite.current
         const nome = mudancas?.nome ?? atual.nome
         if (codigo === null || nome === null) {
@@ -440,8 +450,7 @@ export function TelaDeEntrada() {
         try {
           await aceitarConvite({ codigo, nome: `${nome.nome} ${nome.sobrenome}`.trim() })
           codigoDoConvite.current = null
-          // O aceite já criou o vínculo: daqui em diante a tela não escreve mais
-          // o rascunho, e a retomada vem do marcador que o servidor gravou.
+          aceiteFeito.current = true
           provisionado.current = true
         } catch (falha) {
           setFalha(mensagemDoConvite(falha))
@@ -451,32 +460,23 @@ export function TelaDeEntrada() {
           return
         }
       }
-      try {
-        if (atual.etapa === "aceite") await aceitarTermos()
-        if (atual.etapa === "combinado") await registrarCombinado(VERSAO_DO_CODIGO_DE_CONDUTA)
-        if (atual.etapa === "interesses") await salvarInteresses(mudancas?.grupos ?? atual.grupos)
-        if (atual.etapa === "avisos") {
-          await salvarAvisos(mudancas?.avisos ?? "agora-nao")
+
+      // Fim da entrada: a rota do fim apaga o rascunho da própria sessão. 503 é
+      // falha passageira e mantém a pessoa no passo, com "Tentar de novo".
+      if (atual.etapa === "grupos" && !encerrando.current) {
+        encerrando.current = true
+        try {
+          await encerrarEntrada()
+        } catch {
+          encerrando.current = false
+          setFalha("Não foi possível fechar a entrada agora. Tente de novo.")
+          setTentar(() => () => {
+            void concluir(mudancas)
+          })
+          return
         }
-      } catch (falha) {
-        // 409 é estado, não falha passageira: a etapa anterior (o
-        // provisionamento) não terminou. Repetir em laço não resolve; a pessoa
-        // volta um passo, e o servidor decide de novo.
-        const semVinculo = falha instanceof FalhaDaEntrada && falha.status === 409
-        setFalha(
-          semVinculo
-            ? "Seu cadastro ainda não foi confirmado. Volte e confirme a cidade."
-            : "Não conseguimos gravar esta etapa agora. Tente de novo.",
-        )
-        setTentar(
-          semVinculo
-            ? null
-            : () => {
-                void concluir(mudancas)
-              },
-        )
-        return
       }
+
       setFalha(null)
       setTentar(null)
       setProgresso(concluirEtapa(atual, mudancas))
@@ -511,7 +511,7 @@ export function TelaDeEntrada() {
           // O aceite é um estado da ENTRADA, não um endereço novo: o token fica
           // na memória (constante do módulo e o retorno já lido) para não viajar
           // na barra nem no histórico (M1 da revisão da correção 1).
-          setProgresso({ ...progressoInicial(), via: "email", etapa: "email", convite: false })
+          setProgresso({ ...progressoInicial(), via: "email", etapa: "conta", convite: false })
           setEntrandoNoConvite(true)
         }}
       />

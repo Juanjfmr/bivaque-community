@@ -35,7 +35,7 @@ describe("TROCA-005 — convite de prestador na entrada", () => {
     expect(entrada).toContain('searchParams.delete("redirect")')
     expect(entrada).toContain("replaceState")
     // Depois do código, o aceite — não o funil de membro.
-    expect(entrada).toContain('atual.etapa === "codigo"')
+    expect(entrada).toContain('atual.etapa === "conta"')
   })
 
   it("token inválido, expirado e usado têm frase própria", () => {

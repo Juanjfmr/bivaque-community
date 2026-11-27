@@ -1,34 +1,61 @@
 /**
- * F01 novo — a entrada e o onboarding como máquina de estados.
- *
- * A ordem das etapas é configuração (`FLUXO_F01`), não código espalhado em
- * telas: tirar, pular ou reordenar uma etapa é mudar esta lista. O progresso
- * (`Progresso`) é o que o servidor vai guardar; na prévia de design ele mora no
- * armazenamento local, com a mesma forma.
- *
- * Decisões do dono em 01/11/2026: Negócio fora do onboarding (flag nos
- * primeiros passos); entrada por código, sem senha; Apple na prévia; aceite
- * antes do CPF e "o combinado" depois da prévia da cidade; CPF antes do nome;
- * boas-vindas no topo do Início, sem tela própria.
+ * F01 enxuto (ADR-20261122 / ENTRA-001): quatro passos — conta, vínculo,
+ * cidade e grupos — mais o fim. A ordem é configuração, não código espalhado
+ * pelas telas. O rascunho do servidor muda para a versão 3; a leitura converte
+ * a versão 2 por equivalência e a escrita continua recusando outra versão.
  */
 
-export const VERSAO_DO_FLUXO = 2
+export const VERSAO_DO_FLUXO = 3
 
-export type IdDaEtapa =
+export type IdDaEtapa = "conta" | "vinculo" | "cidade" | "grupos" | "inicio"
+
+/** Marcadores gravados pelo servidor antes da entrada enxuta. */
+export type IdDaEtapaLegado =
+  | "cidade"
   | "porta"
   | "email"
   | "codigo"
   | "aceite"
   | "cpf"
   | "nome"
-  | "cidade"
   | "verificacao"
   | "documento"
   | "previa-cidade"
   | "interesses"
   | "combinado"
   | "avisos"
-  | "inicio"
+  | "sugestoes-grupos"
+  | "negocio"
+  | "negocio-formulario"
+  | "negocio-interesse"
+
+/** Equivalência permanente dos marcadores v2 lidos no GET (sem migration). */
+const EQUIVALENCIA_V2: Readonly<Record<IdDaEtapaLegado, IdDaEtapa>> = {
+  porta: "conta",
+  email: "conta",
+  codigo: "conta",
+  aceite: "conta",
+  cpf: "vinculo",
+  nome: "vinculo",
+  verificacao: "vinculo",
+  documento: "vinculo",
+  "previa-cidade": "cidade",
+  cidade: "cidade",
+  interesses: "grupos",
+  combinado: "grupos",
+  avisos: "grupos",
+  "sugestoes-grupos": "grupos",
+  negocio: "inicio",
+  "negocio-formulario": "inicio",
+  "negocio-interesse": "inicio",
+}
+
+/** Converte um marcador v2 para o passo equivalente; desconhecido é descartado. */
+export function etapaDaVersao2(valor: unknown): IdDaEtapa | null {
+  if (typeof valor !== "string") return null
+  if ((ETAPAS as readonly string[]).includes(valor)) return valor as IdDaEtapa
+  return EQUIVALENCIA_V2[valor as IdDaEtapaLegado] ?? null
+}
 
 export type Via = "apple" | "google" | "email"
 
@@ -53,6 +80,8 @@ export type Progresso = {
   via: Via | null
   /** Entrou por convite de familiar: o vínculo vem de quem convidou, sem CPF. */
   convite: boolean
+  /** Aceite dos três documentos pendente (só memória, nunca vai ao rascunho). */
+  aceitePendente: boolean
   /** O e-mail já mascarado (a***@exemplo.com), só para mostrar na tela do código. */
   emailMascarado: string | null
   verificacao: Verificacao
@@ -76,7 +105,7 @@ export type Progresso = {
 /** O que cada etapa decide sobre si mesma. */
 type DefinicaoDaEtapa = {
   id: IdDaEtapa
-  /** Entra na barra de progresso. As etapas da conta e o fim não entram. */
+  /** Entra na barra de progresso. O fim não entra. */
   noProgresso: boolean
   /** Mostra o botão de voltar. */
   permiteVoltar: boolean
@@ -84,41 +113,16 @@ type DefinicaoDaEtapa = {
   quando?: (p: Progresso) => boolean
 }
 
-const precisaDeDocumento = (p: Progresso): boolean =>
-  p.verificacao === "nao-encontrada" ||
-  p.verificacao === "portal-fora" ||
-  p.verificacao === "documento-em-analise"
-
 export const FLUXO_F01: readonly DefinicaoDaEtapa[] = [
-  { id: "porta", noProgresso: false, permiteVoltar: false },
-  { id: "email", noProgresso: false, permiteVoltar: true, quando: (p) => p.via === "email" },
-  { id: "codigo", noProgresso: false, permiteVoltar: true, quando: (p) => p.via === "email" },
-  { id: "aceite", noProgresso: true, permiteVoltar: false },
-  { id: "cpf", noProgresso: true, permiteVoltar: false, quando: (p) => !p.convite },
-  { id: "nome", noProgresso: true, permiteVoltar: false },
-  // Quem entra por convite de familiar já tem cidade e vínculo (o aceite cria):
-  // a etapa de cidade, a espera e o documento não fazem sentido nesse caminho.
+  { id: "conta", noProgresso: true, permiteVoltar: false },
+  // Convite familiar já traz vínculo e cidade de quem convidou.
+  { id: "vinculo", noProgresso: true, permiteVoltar: false, quando: (p) => !p.convite },
   { id: "cidade", noProgresso: true, permiteVoltar: true, quando: (p) => !p.convite },
-  // A espera só aparece se a consulta ainda não terminou quando a pessoa chega
-  // aqui, ou se terminou sem confirmar. Com o vínculo confirmado, some.
-  {
-    id: "verificacao",
-    noProgresso: true,
-    permiteVoltar: false,
-    quando: (p) => !p.convite && p.verificacao !== "confirmada",
-  },
-  {
-    id: "documento",
-    noProgresso: true,
-    permiteVoltar: true,
-    quando: (p) => !p.convite && precisaDeDocumento(p),
-  },
-  { id: "previa-cidade", noProgresso: true, permiteVoltar: false, quando: (p) => !p.convite },
-  { id: "interesses", noProgresso: true, permiteVoltar: true },
-  { id: "combinado", noProgresso: true, permiteVoltar: true },
-  { id: "avisos", noProgresso: true, permiteVoltar: true },
+  { id: "grupos", noProgresso: true, permiteVoltar: true },
   { id: "inicio", noProgresso: false, permiteVoltar: false },
 ]
+
+const ETAPAS: readonly IdDaEtapa[] = FLUXO_F01.map((etapa) => etapa.id)
 
 /** Flags da prévia. Negócio fica fora do onboarding (decisão de 01/11). */
 export type Flags = { negocioNosPrimeirosPassos: boolean }
@@ -127,10 +131,11 @@ export const FLAGS_PADRAO: Flags = { negocioNosPrimeirosPassos: true }
 export function progressoInicial(): Progresso {
   return {
     versao: VERSAO_DO_FLUXO,
-    etapa: "porta",
+    etapa: "conta",
     concluidas: [],
     via: null,
     convite: false,
+    aceitePendente: true,
     emailMascarado: null,
     verificacao: "nao-iniciada",
     nome: null,
@@ -161,13 +166,9 @@ export function caminho(p: Progresso): readonly IdDaEtapa[] {
   return FLUXO_F01.filter((etapa) => existe(etapa, p)).map((etapa) => etapa.id)
 }
 
-/**
- * A próxima etapa: a primeira do caminho, depois da atual, que ainda existe.
- * A espera da verificação é pulada quando o vínculo já foi confirmado.
- */
+/** A próxima etapa existente depois da atual. */
 export function proximaEtapa(p: Progresso): IdDaEtapa {
-  const ordem = FLUXO_F01.map((etapa) => etapa.id)
-  const daqui = ordem.indexOf(p.etapa)
+  const daqui = FLUXO_F01.findIndex((etapa) => etapa.id === p.etapa)
   for (const etapa of FLUXO_F01.slice(daqui + 1)) {
     if (existe(etapa, p)) return etapa.id
   }
@@ -181,7 +182,8 @@ export function concluir(p: Progresso, mudancas: Partial<Progresso> = {}): Progr
     ? atualizado.concluidas
     : [...atualizado.concluidas, p.etapa]
   const comConclusao = { ...atualizado, concluidas }
-  return { ...comConclusao, etapa: proximaEtapa(comConclusao) }
+  const explicita = Object.prototype.hasOwnProperty.call(mudancas, "etapa")
+  return { ...comConclusao, etapa: explicita ? atualizado.etapa : proximaEtapa(comConclusao) }
 }
 
 /** A etapa anterior que a pessoa pode rever, ou `null` se a atual não volta. */
@@ -205,16 +207,9 @@ export function fracaoDoProgresso(p: Progresso): number | null {
   return (posicao + 1) / (contadas.length + 1)
 }
 
-/** Aplica o resultado da consulta do CPF, que chega a qualquer momento. */
+/** Atualiza o resultado da consulta; a animação da tela é só visual. */
 export function receberVerificacao(p: Progresso, resultado: Verificacao): Progresso {
-  const atualizado = { ...p, verificacao: resultado }
-  // Se a pessoa está parada na espera (ou no documento) e o vínculo foi
-  // confirmado, segue sozinha para a prévia da cidade.
-  const parada = p.etapa === "verificacao" || p.etapa === "documento"
-  if (parada && resultado === "confirmada") {
-    return { ...atualizado, etapa: proximaEtapa(atualizado) }
-  }
-  return atualizado
+  return { ...p, verificacao: resultado }
 }
 
 /** Contagem pública da cidade: abaixo do mínimo não aparece; acima, em faixas. */

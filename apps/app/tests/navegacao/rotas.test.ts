@@ -6,6 +6,7 @@ import {
   caminhoComParametros,
   ENDERECOS_ANTIGOS_DO_MERCADO,
   ESTADOS_DA_ENTRADA,
+  estadoCanonicoDaEntrada,
   lerAbaDaUrl,
   NOMES_DAS_33,
   ROTAS,
@@ -16,6 +17,7 @@ import {
   urlPublica,
   validarParametros,
 } from "../../lib/navegacao/rotas"
+import { retornoValido } from "../../src/entrada/retorno"
 
 // Lista literal do inventário (seção 1). Não é derivada do catálogo: é o
 // contrato que o catálogo precisa cumprir. `caminho` é o molde da rota, com o
@@ -194,10 +196,37 @@ describe("catálogo de rotas", () => {
     expect(validarParametros("conversa", { id: "  " }).ok).toBe(false)
     expect(validarParametros("entrar", { estado: "conta" })).toEqual({ ok: true })
     expect(validarParametros("entrar", { estado: "nao-existe" }).ok).toBe(false)
-    expect(ESTADOS_DA_ENTRADA).toHaveLength(19)
+    expect(ESTADOS_DA_ENTRADA).toContain("vinculo")
+    expect(ESTADOS_DA_ENTRADA).toContain("grupos")
     expect(validarParametros("ajuda", { topico: "apagar-conta" })).toEqual({ ok: true })
     expect(validarParametros("inicio", {}).ok).toBe(true)
     expect(validarParametros("rota-que-nao-existe", {}).ok).toBe(false)
+  })
+
+  it("mapeia estados antigos da entrada para passos novos ou Início", () => {
+    expect(estadoCanonicoDaEntrada("negocio")).toBe("inicio")
+    expect(estadoCanonicoDaEntrada("negocio-formulario")).toBe("inicio")
+    expect(estadoCanonicoDaEntrada("negocio-interesse")).toBe("inicio")
+    expect(estadoCanonicoDaEntrada("sugestoes-grupos")).toBe("grupos")
+    expect(estadoCanonicoDaEntrada("previa-cidade")).toBe("cidade")
+    expect(estadoCanonicoDaEntrada("interesses")).toBe("grupos")
+    expect(estadoCanonicoDaEntrada("combinado")).toBe("inicio")
+    expect(estadoCanonicoDaEntrada("avisos")).toBe("inicio")
+    for (const estado of ["aceite", "email", "codigo", "porta"]) {
+      expect(estadoCanonicoDaEntrada(estado)).toBe("conta")
+    }
+    for (const estado of ["cpf", "nome", "verificacao", "documento"]) {
+      expect(estadoCanonicoDaEntrada(estado)).toBe("vinculo")
+    }
+    // Os estados operacionais dos convites permanecem intactos.
+    expect(estadoCanonicoDaEntrada("convite")).toBe("convite")
+    expect(estadoCanonicoDaEntrada("apagada")).toBe("apagada")
+  })
+
+  it("mantém seguro o retorno a partir de um destino fixo da entrada", () => {
+    const destino = `/app/entrar/${estadoCanonicoDaEntrada("email")}`
+    expect(retornoValido(destino)).toBe(destino)
+    expect(retornoValido("//evil.example")).toBeNull()
   })
 
   it("resolve o título dependente da cidade em vez de inventar texto", () => {

@@ -20,7 +20,7 @@ describe("progresso vindo do servidor", () => {
     const progresso = progressoDoServidor({
       autenticado: true,
       progresso: {
-        versao: 2,
+        versao: 3,
         etapa: "cidade",
         estado: { cidade: "Manaus", momento: "chegando", convite: false },
       },
@@ -31,9 +31,24 @@ describe("progresso vindo do servidor", () => {
     expect(progresso.convite).toBe(false)
   })
 
-  it("versão diferente da atual volta ao progresso inicial, com etapa e estado descartados", () => {
-    // Negativo (SEC-007): rascunho de outra versão não é aproveitado em parte.
-    for (const versao of [1, 3, "2", undefined]) {
+  it("v2 é lida por equivalência, sem migration", () => {
+    for (const [antiga, nova] of [
+      ["previa-cidade", "cidade"],
+      ["interesses", "grupos"],
+      ["porta", "conta"],
+    ] as const) {
+      const progresso = progressoDoServidor({
+        autenticado: true,
+        progresso: { versao: 2, etapa: antiga, estado: { cidade: "Manaus" } },
+      })
+      expect(progresso.etapa).toBe(nova)
+      expect(progresso.versao).toBe(3)
+    }
+  })
+
+  it("versão desconhecida volta ao progresso inicial, com etapa e estado descartados", () => {
+    // Negativo (SEC-007, D-2): v3 desconhecida é descartada; v2 é mapeada acima.
+    for (const versao of [1, 4, "3", "2", undefined]) {
       const progresso = progressoDoServidor({
         autenticado: true,
         progresso: { versao, etapa: "cidade", estado: { cidade: "Manaus" } },
@@ -42,12 +57,12 @@ describe("progresso vindo do servidor", () => {
     }
   })
 
-  it("etapa desconhecida ou fora da forma volta para a porta", () => {
+  it("etapa desconhecida ou fora da forma volta para a Conta", () => {
     const progresso = progressoDoServidor({
       autenticado: true,
-      progresso: { versao: 2, etapa: "senha", estado: [] },
+      progresso: { versao: 3, etapa: "senha", estado: [] },
     })
-    expect(progresso.etapa).toBe("porta")
+    expect(progresso.etapa).toBe("conta")
     expect(progresso.cidade).toBeNull()
   })
 
@@ -110,7 +125,7 @@ describe("estado enviado ao servidor", () => {
   it("leva só o que o rascunho guarda, nunca dado de sessão ou sensível", () => {
     const progresso = {
       ...progressoInicial(),
-      etapa: "interesses" as const,
+      etapa: "grupos" as const,
       via: "email" as const,
       emailMascarado: "a***@example.invalid",
       verificacao: "confirmada" as const,
@@ -156,10 +171,10 @@ describe("estado enviado ao servidor", () => {
   })
 
   it("paraServidor devolve versão, etapa e estado", () => {
-    const progresso = { ...progressoInicial(), etapa: "aceite" as const, cidade: "Manaus" }
+    const progresso = { ...progressoInicial(), etapa: "grupos" as const, cidade: "Manaus" }
     expect(paraServidor(progresso)).toEqual({
-      versao: progresso.versao,
-      etapa: "aceite",
+      versao: 3,
+      etapa: "grupos",
       estado: { cidade: "Manaus" },
     })
   })
@@ -179,11 +194,19 @@ describe("status da verificação", () => {
   })
 })
 
-it("retoma a entrada Apple no aceite", () => {
+it("retoma a entrada Apple na Conta, com a linha do aceite", () => {
   const progresso = progressoDoServidor({
     autenticado: true,
     provedor: "apple",
     progresso: { versao: 2, etapa: "porta", estado: {} },
   })
-  expect(progresso).toMatchObject({ via: "apple", etapa: "aceite" })
+  expect(progresso).toMatchObject({ via: "apple", etapa: "conta", aceitePendente: true })
+})
+
+it("aceite registrado não se repete na retomada", () => {
+  const progresso = progressoDoServidor({
+    autenticado: true,
+    progresso: { versao: 3, etapa: "cidade", estado: {} },
+  })
+  expect(progresso.aceitePendente).toBe(false)
 })

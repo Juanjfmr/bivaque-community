@@ -30,6 +30,7 @@ import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAces
 import { foiAbortada } from "@/src/eventos/formulario"
 import { type TipoDeFalha, tipoDeFalha } from "@/src/eventos/tipo-de-falha"
 import { CartaoDaPublicacao } from "@/src/inicio/CartaoDaPublicacao"
+import { ComeceNoBivaque } from "@/src/inicio/ComeceNoBivaque"
 import { rotuloDaCategoria } from "@/src/inicio/categorias"
 import { inicioVazio, vazioDoInicio } from "@/src/inicio/vazio"
 import { mensagemDaFalha } from "@/src/mercado/falha"
@@ -237,6 +238,7 @@ export function Inicio() {
 
   return (
     <section data-tela="inicio" className="grid gap-2">
+      <ComeceNoBivaque />
       <header data-home="abertura" className="bv-home-intro">
         <div data-home="apresentacao">
           <CabecaDePagina

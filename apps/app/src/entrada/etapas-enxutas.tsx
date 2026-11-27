@@ -1,0 +1,622 @@
+import { Browser } from "@capacitor/browser"
+import { Capacitor } from "@capacitor/core"
+import { useEffect, useState } from "react"
+import { Icone } from "@/components/bivaque/icone"
+import { IconeGoogle } from "@/components/bivaque/icone-google"
+import { criarAcaoOtimista } from "@/lib/acao-otimista"
+import { Botao, Campo, CampoDeArquivo, CampoDeCodigo, Nota } from "@/src/pecas/pecas"
+import {
+  cpfValido,
+  mascararCpf,
+  mascararEmail,
+  type Verificacao,
+  type Via,
+} from "@/src/previa-f01/fluxo"
+import { Moldura } from "@/src/previa-f01/moldura"
+import type { PropsDaEtapa } from "@/src/previa-f01/etapas-conta"
+import { useServidorDaEntrada } from "./contexto"
+import { FalhaDaEntrada, type GrupoDaEntrada } from "./servidor"
+
+const base = import.meta.env.BASE_URL
+
+/** A linha dos três documentos, antes dos caminhos e no retorno do provedor. */
+export function LinhaDoAceite({ aceito, aoMudar }: { aceito: boolean; aoMudar: (valor: boolean) => void }) {
+  return (
+    <div className="f01-aceite">
+      <label htmlFor="f01-aceite-termos" className="f01-linha-opcao">
+        <input
+          id="f01-aceite-termos"
+          type="checkbox"
+          checked={aceito}
+          onChange={(evento) => aoMudar(evento.target.checked)}
+        />
+        Aceito a{" "}
+        <a href={`${base}privacidade`} target="_blank" rel="noopener noreferrer">
+          Política de Privacidade
+        </a>
+        , o{" "}
+        <a href={`${base}termos-de-uso`} target="_blank" rel="noopener noreferrer">
+          Termo de Uso
+        </a>{" "}
+        e o{" "}
+        <a href={`${base}conduta`} target="_blank" rel="noopener noreferrer">
+          Código de Conduta
+        </a>{" "}
+        de 25/11/2026.
+      </label>
+    </div>
+  )
+}
+
+// ── 1. Conta ─────────────────────────────────────────────────────────────────
+type ModoDaConta = "escolha" | "email" | "codigo"
+
+export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEtapa) {
+  const servidor = useServidorDaEntrada()
+  const [modo, setModo] = useState<ModoDaConta>("escolha")
+  const [aceito, setAceito] = useState(!progresso.aceitePendente)
+  const [email, setEmail] = useState("")
+  const [codigo, setCodigo] = useState("")
+  const [problema, setProblema] = useState<string | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [convite, setConvite] = useState(progresso.convite)
+  const [codigoDoConvite, setCodigoDoConvite] = useState("")
+  const [nome, setNome] = useState("")
+  const [sobrenome, setSobrenome] = useState("")
+  const [falhaDoProvedor, setFalhaDoProvedor] = useState<string | null>(avisoDoProvedor ?? null)
+
+  // Retorno do provedor sem aceite: só a linha e o botão que dispara o POST.
+  const soAceite = progresso.aceitePendente && progresso.via !== null && servidor !== null
+
+  const entrarCom = async (via: Exclude<Via, "email">) => {
+    if (servidor === null) {
+      concluir({ via, nome: { nome: "Ana", sobrenome: "Souza" }, aceitePendente: false })
+      return
+    }
+    setOcupado(true)
+    try {
+      const url = await servidor.iniciarGoogle(via)
+      if (Capacitor.isNativePlatform()) await Browser.open({ url })
+      else window.location.assign(url)
+    } catch {
+      setFalhaDoProvedor("Não foi possível abrir o provedor agora. Tente de novo.")
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  const enviar = async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+      setProblema("Falta algo no e-mail, como o @ ou o domínio.")
+      erro("email-invalido")
+      return
+    }
+    if (servidor === null) {
+      setModo("codigo")
+      return
+    }
+    setOcupado(true)
+    if (convite) {
+      const conferencia = await servidor.previewConvite(
+        servidor.codigoDoConvite.current ?? codigoDoConvite,
+        email.trim(),
+      )
+      if (conferencia.estado !== "ok") {
+        setOcupado(false)
+        setProblema("Este convite não vale para este e-mail. Confira com quem convidou.")
+        return
+      }
+    }
+    const resultado = await servidor.enviarCodigo(email.trim())
+    setOcupado(false)
+    if (resultado.estado === "enviado") {
+      servidor.emailEmTransito.current = email.trim()
+      setProblema(null)
+      setModo("codigo")
+      return
+    }
+    setProblema(
+      resultado.estado === "limite"
+        ? `Aguarde ${resultado.reenviarEm} s para pedir outro código.`
+        : "Não foi possível enviar o código agora. Verifique a conexão e tente de novo.",
+    )
+  }
+
+  const conferir = async (digitos: string) => {
+    if (digitos.length !== 6) return
+    setOcupado(true)
+    if (servidor === null) {
+      setOcupado(false)
+      if (digitos === "000000") {
+        setProblema("Código errado ou vencido. Confira ou peça outro.")
+        setCodigo("")
+        erro("codigo-invalido")
+        return
+      }
+      concluir({
+        via: "email",
+        emailMascarado: mascararEmail(email),
+        aceitePendente: false,
+        convite,
+        ...(convite && nome.trim().length >= 2
+          ? { nome: { nome: nome.trim(), sobrenome: sobrenome.trim() } }
+          : {}),
+      })
+      return
+    }
+    const resultado = await servidor.verificarCodigo(digitos)
+    setOcupado(false)
+    if (resultado.estado === "autenticado") {
+      concluir({
+        via: "email",
+        emailMascarado: mascararEmail(email),
+        aceitePendente: false,
+        convite,
+        ...(convite && nome.trim().length >= 2
+          ? { nome: { nome: nome.trim(), sobrenome: sobrenome.trim() } }
+          : {}),
+      })
+      return
+    }
+    if (resultado.estado === "membro" || resultado.estado === "verificacao-indisponivel") return
+    setProblema(
+      resultado.estado === "codigo-invalido"
+        ? "Código errado ou vencido. Confira ou peça outro."
+        : resultado.estado === "limite"
+          ? `Muitas tentativas. Aguarde ${resultado.reenviarEm} s e peça outro código.`
+          : "Não foi possível conferir o código agora. Tente de novo.",
+    )
+    setCodigo("")
+    erro("codigo-invalido")
+  }
+
+  if (soAceite) {
+    return (
+      <Moldura
+        titulo="Antes de começar"
+        aoEnviar={() => {
+          if (!aceito) {
+            setProblema("Aceite os três documentos para continuar.")
+            return
+          }
+          concluir({ aceitePendente: false })
+        }}
+        acao={{ rotulo: ocupado ? "Gravando…" : "Aceito e continuo", carregando: ocupado }}
+      >
+        <LinhaDoAceite aceito={aceito} aoMudar={setAceito} />
+        {problema === null ? null : <Nota icone="error">{problema}</Nota>}
+      </Moldura>
+    )
+  }
+
+  if (modo === "email") {
+    return (
+      <Moldura
+        titulo="Qual é o seu e-mail?"
+        aoEnviar={() => {
+          void enviar()
+        }}
+        acao={{ rotulo: ocupado ? "Enviando…" : "Enviar código", carregando: ocupado }}
+        secundaria={{ rotulo: "Voltar", aoTocar: () => setModo("escolha") }}
+      >
+        <Campo
+          rotulo="E-mail"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={email}
+          erro={problema}
+          ajuda="Vamos mandar um código de 6 números para você entrar."
+          onChange={(evento) => {
+            setEmail(evento.target.value)
+            setProblema(null)
+          }}
+        />
+      </Moldura>
+    )
+  }
+
+  if (modo === "codigo") {
+    return (
+      <Moldura titulo="Digite o código" aoEnviar={() => void conferir(codigo)} acao={{ rotulo: "Continuar" }}>
+        <CampoDeCodigo
+          rotulo="Código de 6 números"
+          valor={codigo}
+          erro={problema}
+          aoMudar={(digitos) => {
+            setCodigo(digitos)
+            setProblema(null)
+            if (digitos.length === 6) void conferir(digitos)
+          }}
+        />
+        {convite ? (
+          <div className="f01-dupla">
+            <Campo
+              rotulo="Nome"
+              autoComplete="given-name"
+              value={nome}
+              erro={problema}
+              onChange={(evento) => setNome(evento.target.value)}
+            />
+            <Campo
+              rotulo="Sobrenome"
+              autoComplete="family-name"
+              value={sobrenome}
+              onChange={(evento) => setSobrenome(evento.target.value)}
+            />
+          </div>
+        ) : null}
+      </Moldura>
+    )
+  }
+
+  return (
+    <Moldura titulo="A comunidade militar da sua cidade." apoio="Todo membro é verificado.">
+      <LinhaDoAceite aceito={aceito} aoMudar={setAceito} />
+      {falhaDoProvedor === null ? null : (
+        <Nota icone="error" role="alert">
+          {falhaDoProvedor}
+        </Nota>
+      )}
+      <div className="f01-porta-botoes">
+        <Botao
+          cheio
+          disabled={!aceito || ocupado}
+          onClick={() => {
+            void entrarCom("google")
+          }}
+        >
+          <IconeGoogle />
+          Continuar com Google
+        </Botao>
+        <Botao
+          cheio
+          tom="contorno"
+          disabled={!aceito || ocupado}
+          onClick={() => {
+            void entrarCom("apple")
+          }}
+        >
+          Continuar com Apple
+        </Botao>
+        <Botao
+          cheio
+          tom="contorno"
+          disabled={!aceito || ocupado}
+          onClick={() => {
+            if (!aceito) {
+              setProblema("Aceite os três documentos para continuar.")
+              return
+            }
+            setProblema(null)
+            setModo("email")
+          }}
+        >
+          Continuar com e-mail
+        </Botao>
+      </div>
+      {problema === null ? null : <Nota icone="error">{problema}</Nota>}
+      {convite ? (
+        <form
+          className="f01-convite"
+          noValidate
+          onSubmit={(evento) => {
+            evento.preventDefault()
+            const limpo = codigoDoConvite.trim().toUpperCase().replace(/[^A-Z0-9]/g, "")
+            if (!/^[A-Z0-9]{8}$/.test(limpo)) {
+              setProblema("São 8 letras e números, como BVQ7K2MA.")
+              erro("codigo-invalido")
+              return
+            }
+            servidor?.registrarConvite(limpo)
+            setConvite(true)
+            setProblema(null)
+            setModo("email")
+          }}
+        >
+          <Campo
+            rotulo="Código do convite"
+            value={codigoDoConvite}
+            onChange={(evento) => setCodigoDoConvite(evento.target.value)}
+            acessorio={<Botao type="submit" compacto>Usar</Botao>}
+          />
+        </form>
+      ) : (
+        <button type="button" className="pc-link" onClick={() => setConvite(true)}>
+          Tenho um código de convite
+        </button>
+      )}
+    </Moldura>
+  )
+}
+
+// ── 2. Vínculo: CPF, verificação animada e nome na mesma tela ────────────────
+const TIPOS_DE_DOCUMENTO = new Set(["application/pdf", "image/jpeg", "image/png"])
+const LIMITE_DO_DOCUMENTO = 10 * 1024 * 1024
+
+export function Vinculo({ progresso, concluir, erro }: PropsDaEtapa) {
+  const servidor = useServidorDaEntrada()
+  const [cpf, setCpf] = useState("")
+  const [problema, setProblema] = useState<string | null>(null)
+  const [conferindo, setConferindo] = useState(false)
+  const [nome, setNome] = useState(progresso.nome?.nome ?? "")
+  const [sobrenome, setSobrenome] = useState(progresso.nome?.sobrenome ?? "")
+  const [arquivo, setArquivo] = useState<File | null>(null)
+  const [enviandoDocumento, setEnviandoDocumento] = useState(false)
+  const v: Verificacao = progresso.verificacao
+  const confirmada = v === "confirmada"
+  const emAnalise = v === "documento-em-analise"
+  const precisaDocumento = v === "nao-encontrada" || v === "portal-fora"
+  const concluida = confirmada || emAnalise
+
+  const consultar = async () => {
+    if (!cpfValido(cpf)) {
+      setProblema("Esse CPF não existe. Confira os números.")
+      erro("cpf-invalido")
+      return
+    }
+    setProblema(null)
+    setConferindo(true)
+    if (servidor === null) {
+      concluir({ verificacao: "confirmada" })
+      return
+    }
+    try {
+      const resultado = await servidor.consultarCpf(cpf.replace(/\D/g, ""))
+      const mapa: Record<string, Verificacao> = {
+        verified: "confirmada",
+        pending: "consultando",
+        rejected: "nao-encontrada",
+        temporary_error: "portal-fora",
+      }
+      concluir({ verificacao: mapa[resultado.status] ?? "portal-fora" })
+    } catch {
+      setProblema("Não foi possível confirmar agora. Tente de novo ou envie um documento.")
+    } finally {
+      setConferindo(false)
+    }
+  }
+
+  const enviarDocumento = async () => {
+    if (arquivo === null) {
+      setProblema("Escolha o arquivo antes de enviar.")
+      return
+    }
+    if (servidor === null) {
+      concluir({ verificacao: "documento-em-analise" })
+      return
+    }
+    setEnviandoDocumento(true)
+    try {
+      await servidor.enviarDocumento(arquivo)
+      concluir({ verificacao: "documento-em-analise" })
+    } catch (falha) {
+      setProblema(
+        falha instanceof FalhaDaEntrada && falha.codigo === "documento-recusado"
+          ? "O arquivo não foi aceito. Confira o formato e o tamanho."
+          : "Não foi possível enviar o arquivo agora. Tente de novo.",
+      )
+    } finally {
+      setEnviandoDocumento(false)
+    }
+  }
+
+  const avancar = () => {
+    if (nome.trim().length < 2) {
+      setProblema("Escreva seu nome.")
+      return
+    }
+    // Análise/documento não provêem cadastro: o próximo passo real é a Início,
+    // onde a pessoa acompanha a análise sem ficar presa ao carrossel.
+    concluir({
+      nome: { nome: nome.trim(), sobrenome: sobrenome.trim() },
+      verificacao: v,
+      ...(emAnalise ? { etapa: "inicio" as const } : {}),
+    })
+  }
+
+  return (
+    <Moldura
+      titulo="Qual é o seu CPF?"
+      apoio="Ele confirma que você é militar, veterano ou pensionista."
+      aoEnviar={() => {
+        if (precisaDocumento) void enviarDocumento()
+        else if (!concluida) void consultar()
+        else avancar()
+      }}
+      acao={{
+        rotulo: conferindo
+          ? "Confirmando…"
+          : precisaDocumento
+            ? "Enviar documento"
+            : emAnalise
+              ? "Ir para a Início"
+              : "Continuar",
+        carregando: conferindo || enviandoDocumento,
+      }}
+    >
+      {!concluida ? (
+        <>
+          <Campo
+            rotulo="CPF"
+            inputMode="numeric"
+            autoComplete="off"
+            value={cpf}
+            erro={problema}
+            onChange={(evento) => {
+              setCpf(mascararCpf(evento.target.value))
+              setProblema(null)
+            }}
+          />
+          <ol className="f01-linha-do-tempo f01-verificacao" data-etapa={v} aria-label="Verificação do vínculo">
+            <li data-estado={cpf.length > 0 ? "feito" : "atual"}>CPF recebido</li>
+            <li data-estado={conferindo || v === "consultando" ? "atual" : "futuro"}>
+              Conferindo no Portal da Transparência
+            </li>
+            <li data-estado={confirmada ? "feito" : "futuro"}>Vínculo confirmado</li>
+          </ol>
+        </>
+      ) : null}
+
+      {precisaDocumento ? (
+        <>
+          <Nota icone="error">
+            {v === "portal-fora"
+              ? "O Portal está fora do ar. Envie um documento ou espere: tentamos de novo."
+              : "Não achamos seu vínculo no Portal. Envie um documento para a equipe conferir."}
+          </Nota>
+          <CampoDeArquivo
+            rotulo="Escolher arquivo"
+            dica="PDF, JPG ou PNG, até 10 MB"
+            escolhido={arquivo ? `${arquivo.type === "application/pdf" ? "PDF" : "Imagem"}` : null}
+            aceitar="application/pdf,image/jpeg,image/png"
+            erro={problema}
+            aoEscolher={(escolhido) => {
+              if (escolhido === undefined) return
+              if (!TIPOS_DE_DOCUMENTO.has(escolhido.type) || escolhido.size > LIMITE_DO_DOCUMENTO) {
+                setProblema("Use um PDF, JPG ou PNG de até 10 MB.")
+                erro("documento-invalido")
+                return
+              }
+              setArquivo(escolhido)
+              setProblema(null)
+            }}
+          />
+        </>
+      ) : null}
+
+      {confirmada ? (
+        <p className="pc-apoio" role="status">
+          <Icone nome="check_circle" preenchido /> Vínculo confirmado.
+        </p>
+      ) : null}
+
+      <div className="f01-dupla">
+        <Campo
+          rotulo="Nome"
+          autoComplete="given-name"
+          value={nome}
+          erro={problema}
+          onChange={(evento) => {
+            setNome(evento.target.value)
+            setProblema(null)
+          }}
+        />
+        <Campo
+          rotulo="Sobrenome"
+          autoComplete="family-name"
+          value={sobrenome}
+          onChange={(evento) => setSobrenome(evento.target.value)}
+        />
+      </div>
+    </Moldura>
+  )
+}
+
+// ── 3. Cidade (com sugestão permitida e momento) ─────────────────────────────
+export { CidadeEMomento as Cidade } from "@/src/previa-f01/etapas-conta"
+
+// ── 4. Grupos opcional, carrossel com Entrar otimista ────────────────────────
+export function Grupos({ progresso, concluir, previa }: PropsDaEtapa) {
+  const servidor = useServidorDaEntrada()
+  const [grupos, setGrupos] = useState<readonly string[]>(progresso.grupos)
+  const [reais, setReais] = useState<readonly GrupoDaEntrada[] | null>(null)
+  const [falha, setFalha] = useState<string | null>(null)
+  const [semVinculo, setSemVinculo] = useState(false)
+  const [acao] = useState(criarAcaoOtimista)
+  const sugestoes = (previa?.sugestoes ?? []).map((item) => ({
+    id: item.id,
+    nome: item.nome,
+    descricao: "motivo" in item && typeof item.motivo === "string" ? item.motivo : null,
+  }))
+
+  const carregar = () => {
+    if (servidor === null) return
+    setFalha(null)
+    setSemVinculo(false)
+    setReais(null)
+    servidor.carregarGrupos().then(
+      (lista) => setReais(lista),
+      (erroCarregar: unknown) => {
+        if (erroCarregar instanceof FalhaDaEntrada && erroCarregar.status === 409) {
+          setSemVinculo(true)
+          return
+        }
+        setFalha("Não foi possível carregar os grupos agora.")
+      },
+    )
+  }
+
+  useEffect(carregar, [servidor])
+
+  const entrar = (id: string) => {
+    const jaEntrou = grupos.includes(id)
+    if (servidor === null) {
+      setGrupos((atual) =>
+        jaEntrou ? atual.filter((item) => item !== id) : [...atual, id],
+      )
+      return
+    }
+    const proximos = jaEntrou ? grupos.filter((item) => item !== id) : [...grupos, id]
+    void acao.executar(`grupo:${id}`, {
+      aplicar: () => setGrupos(proximos),
+      gravar: () => servidor.salvarInteresses(proximos),
+      reverter: () => setGrupos(grupos),
+      mensagemDaRecusa: () => "Não foi possível mudar sua participação. Tente de novo.",
+    })
+  }
+
+  const itens: readonly { id: string; nome: string; descricao: string | null }[] =
+    servidor === null
+      ? (sugestoes as readonly { id: string; nome: string; descricao: string | null }[])
+      : (reais ?? [])
+
+  return (
+    <Moldura
+      titulo="Um grupo para começar?"
+      apoio="Opcional. Você pode entrar agora e continuar depois."
+      aoEnviar={() => concluir({ grupos, interesses: grupos })}
+      acao={{ rotulo: grupos.length === 0 ? "Pular" : `Continuar com ${grupos.length}` }}
+      secundaria={{ rotulo: "Pular", aoTocar: () => concluir({ grupos }) }}
+    >
+      {servidor !== null && semVinculo ? (
+        <p className="pc-apoio" role="status">
+          Seu cadastro ainda não foi confirmado. Os grupos aparecem quando a confirmação terminar.
+        </p>
+      ) : falha !== null ? (
+        <p className="pc-apoio" role="alert">
+          {falha} <button type="button" className="pc-link" onClick={carregar}>Tentar de novo</button>
+        </p>
+      ) : servidor !== null && reais === null ? (
+        <p className="pc-apoio" role="status">Carregando os grupos da sua cidade…</p>
+      ) : itens.length === 0 ? (
+        <p className="pc-apoio">Ainda não há grupos públicos na sua cidade. Tudo bem, continue sem grupos.</p>
+      ) : (
+        <ul className="pc-lista f01-grupos" aria-live="polite">
+          {itens.map((grupo) => {
+            const entrou = grupos.includes(grupo.id)
+            return (
+              <li key={grupo.id} className="f01-grupo" data-grupo={grupo.id}>
+                <span className="pc-linha-texto">
+                  <span className="pc-linha-titulo">{grupo.nome}</span>
+                  {grupo.descricao === null ? null : (
+                    <span className="pc-apoio">{grupo.descricao}</span>
+                  )}
+                </span>
+                <Botao
+                  compacto
+                  aria-pressed={entrou}
+                  disabled={acao.gravando(`grupo:${grupo.id}`)}
+                  onClick={() => entrar(grupo.id)}
+                >
+                  {entrou ? <Icone nome="check" /> : null}
+                  {entrou ? "Entrou" : "Entrar"}
+                </Botao>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Moldura>
+  )
+}

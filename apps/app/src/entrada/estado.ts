@@ -7,6 +7,7 @@ import {
   VERSAO_DO_FLUXO,
   type Verificacao,
 } from "@/src/previa-f01/fluxo"
+import { etapaDaVersao2 } from "@/src/previa-f01/fluxo"
 
 /**
  * Tradução entre o progresso do fluxo (`Progresso`) e o rascunho do servidor
@@ -129,6 +130,8 @@ export function estadoDoServidor(valor: unknown): EstadoDoServidor {
 export type RespostaDeProgressoDoServidor = Readonly<{
   autenticado: boolean
   provedor?: "google" | "apple" | "email"
+  /** `false` no retorno do provedor sem aceite; o app mostra só a linha do aceite. */
+  aceite?: boolean
   progresso?: unknown
 }>
 
@@ -151,18 +154,25 @@ export function progressoDoServidor(resposta: RespostaDeProgressoDoServidor): Pr
     return inicial
   }
   const dados = resposta.progresso as Record<string, unknown>
-  // ADR-20261102: rascunho de outra versão do fluxo não é migrado nem aproveitado
-  // em parte — a pessoa recomeça da porta. O servidor já devolve o inicial; o app
-  // não confia nisso (cache, resposta antiga) e confere a versão também.
-  if (dados["versao"] !== VERSAO_DO_FLUXO) return inicial
-  const etapa = etapaValida(dados["etapa"]) ?? "porta"
+  const versao = dados["versao"]
+  // ENTRA-001 (D-1/D-2): a leitura converte v2→v3 por equivalência; versão
+  // desconhecida (4, "3", undefined) continua descartada. A escrita (PUT) não
+  // muda: `paraServidor` só emite a versão atual.
+  const etapa = versao === VERSAO_DO_FLUXO ? etapaValida(dados["etapa"]) : versao === 2 ? etapaDaVersao2(dados["etapa"]) : null
+  if (etapa === null) return inicial
   const provedor =
     resposta.provedor === "google" || resposta.provedor === "apple" ? resposta.provedor : null
+  const estado = estadoDoServidor(dados["estado"])
+  // Voltar do provedor sem aceite: a etapa ainda é `conta` e a sessão já existe.
+  // A linha do aceite aparece sozinha, com o botão que dispara o POST existente.
+  const aceitePendente = resposta.aceite === false || etapa === "conta"
   return {
     ...inicial,
     versao: VERSAO_DO_FLUXO,
-    ...(provedor && etapa === "porta" ? { via: provedor, etapa: "aceite" as const } : { etapa }),
-    ...estadoDoServidor(dados["estado"]),
+    etapa,
+    ...(provedor && etapa === "conta" ? { via: provedor } : {}),
+    aceitePendente,
+    ...estado,
   }
 }
 
