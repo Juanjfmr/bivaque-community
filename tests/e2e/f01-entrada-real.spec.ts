@@ -749,7 +749,8 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     // texto comum e 3:1 no texto grande. O logo é logotipo (isento) e fica fora.
     const medidas = await medirContrastes(
       page,
-      ".f01-porta h1, .f01-porta p, .f01-porta button, .f01-porta a",
+      // A porta v3 é a Moldura da Conta (`.f01-etapa`), não a antiga `.f01-porta`.
+      ".f01-etapa h1, .f01-etapa p, .f01-etapa button, .f01-etapa a",
     )
     expect(
       medidas.length,
@@ -772,12 +773,14 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     const semSinal = focos.filter((foco) => !foco.comIndicador)
     expect(semSinal, `foco sem contorno visível: ${JSON.stringify(semSinal)}`).toEqual([])
 
-    // Alvo de toque: 44x44 nos dois eixos. A caixa de aceite e o link "Ajuda"
-    // moram dentro de uma frase e são a exceção de alvo em linha (WCAG 2.5.8).
+    // Alvo de toque: 44x44 nos dois eixos. A caixa de aceite, os três links
+    // legais dentro do rótulo e o link "Ajuda" moram dentro de uma frase e são
+    // a exceção de alvo em linha (WCAG 2.5.8).
     const pequenos = await alvosMenoresQue(
       page,
-      ".f01-porta button, .f01-porta input:not([type=hidden]):not([type=checkbox]), " +
-        ".f01-porta select, .f01-porta textarea, .f01-porta a[href]:not(p a)",
+      ".f01-etapa button, .f01-etapa input:not([type=hidden]):not([type=checkbox]), " +
+        ".f01-etapa select, .f01-etapa textarea, " +
+        ".f01-etapa a[href]:not(p a):not(label a)",
     )
     expect(pequenos, `alvos menores que 44 px: ${JSON.stringify(pequenos)}`).toEqual([])
 
