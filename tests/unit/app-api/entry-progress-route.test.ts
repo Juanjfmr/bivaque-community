@@ -1,3 +1,4 @@
+import { CODE_OF_CONDUCT_VERSION, CONSENT_VERSION } from "@bivaque/domain"
 import { NextRequest as RequisicaoDoNext } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -30,6 +31,12 @@ const mockMaybeSingle = vi.fn()
 const mockVinculo = vi.fn()
 const mockUpsert = vi.fn()
 const mockDelete = vi.fn()
+const mockAceite = vi.fn()
+const mockRpc = vi.fn((nome: string, argumentos: unknown) => {
+  if (nome !== "has_accepted_consent") throw new Error(`rpc inesperada: ${nome}`)
+  void argumentos
+  return mockAceite()
+})
 
 // Duas leituras do usuário, sob RLS: o rascunho (`entry_progress`) e o vínculo
 // com a cidade (`locality_memberships`), que decide o destino.
@@ -84,7 +91,9 @@ beforeEach(() => {
       upsert: mockUpsert,
       delete: () => ({ eq: mockDelete }),
     }),
+    rpc: mockRpc,
   } as never)
+  mockAceite.mockResolvedValue({ data: true, error: null })
   resolver.mockResolvedValue(sessaoAutenticada() as never)
 })
 
@@ -98,6 +107,7 @@ describe("GET /api/app/entry/progress", () => {
     expect(resposta.status).toBe(401)
     expect(await resposta.json()).toEqual({ autenticado: false, motivo: "sem-credencial" })
     expect(mockMaybeSingle).not.toHaveBeenCalled()
+    expect(mockRpc).not.toHaveBeenCalled()
   })
 
   it("sem rascunho devolve o progresso inicial", async () => {
@@ -106,8 +116,63 @@ describe("GET /api/app/entry/progress", () => {
     expect(await resposta.json()).toEqual({
       autenticado: true,
       via: "cookie",
+      aceite: true,
       progresso: { versao: 3, etapa: "conta", estado: {} },
     })
+  })
+
+  it("devolve aceite da própria sessão com as versões oficiais", async () => {
+    const resposta = await GET(requisicao("GET"))
+    expect((await resposta.json()) as { aceite: boolean }).toEqual(
+      expect.objectContaining({ aceite: true }),
+    )
+    expect(mockRpc).toHaveBeenCalledWith("has_accepted_consent", {
+      p_user_id: PESSOA.id,
+      p_consent_version: CONSENT_VERSION,
+      p_code_of_conduct_version: CODE_OF_CONDUCT_VERSION,
+    })
+  })
+
+  it("devolve aceite false quando a sessão ainda não aceitou", async () => {
+    mockAceite.mockResolvedValue({ data: false, error: null })
+    const resposta = await GET(requisicao("GET"))
+    expect(resposta.status).toBe(200)
+    expect(await resposta.json()).toEqual({
+      autenticado: true,
+      via: "cookie",
+      aceite: false,
+      progresso: { versao: 3, etapa: "conta", estado: {} },
+    })
+  })
+
+  it("retorno do provedor sem aceite mantém provedor e aceite false", async () => {
+    mockAceite.mockResolvedValue({ data: false, error: null })
+    resolver.mockResolvedValue({
+      ...sessaoAutenticada(),
+      usuario: { ...PESSOA, appMetadata: { provider: "google" } },
+    } as never)
+    const corpo = (await (await GET(requisicao("GET"))).json()) as {
+      aceite: boolean
+      provedor: string
+    }
+    expect(corpo.aceite).toBe(false)
+    expect(corpo.provedor).toBe("google")
+  })
+
+  it("falha na consulta de aceite é 503, nunca false inventado", async () => {
+    mockAceite.mockResolvedValue({ data: null, error: { message: "db offline" } })
+    const resposta = await GET(requisicao("GET"))
+    expect(resposta.status).toBe(503)
+    expect(await resposta.json()).toEqual({ autenticado: true, erro: "leitura-indisponivel" })
+  })
+
+  it("cliente de serviço indisponível também é 503", async () => {
+    criarClienteDeServico.mockImplementation(() => {
+      throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required")
+    })
+    const resposta = await GET(requisicao("GET"))
+    expect(resposta.status).toBe(503)
+    expect(await resposta.json()).toEqual({ autenticado: true, erro: "leitura-indisponivel" })
   })
 
   it("rascunho vencido é apagado na leitura e a entrada recomeça", async () => {
@@ -155,6 +220,7 @@ describe("GET /api/app/entry/progress", () => {
     expect(await resposta.json()).toEqual({
       autenticado: true,
       via: "cookie",
+      aceite: true,
       provedor,
       progresso: { versao: 3, etapa: "conta", estado: {} },
     })
@@ -171,6 +237,7 @@ describe("GET /api/app/entry/progress", () => {
     expect(await resposta.json()).toEqual({
       autenticado: true,
       via: "cookie",
+      aceite: true,
       progresso: { versao: 3, etapa: "conta", estado: {} },
     })
   })
@@ -184,6 +251,7 @@ describe("GET /api/app/entry/progress", () => {
     expect(await resposta.json()).toEqual({
       autenticado: true,
       via: "cookie",
+      aceite: true,
       progresso: { versao: 3, etapa: "conta", estado: { convite: true } },
     })
   })
@@ -199,6 +267,7 @@ describe("GET /api/app/entry/progress", () => {
     expect(await resposta.json()).toEqual({
       autenticado: true,
       via: "cookie",
+      aceite: true,
       progresso: { versao: 3, etapa: "vinculo", estado: { cidade: "Manaus" } },
     })
   })
@@ -234,6 +303,7 @@ describe("GET /api/app/entry/progress", () => {
     expect(await semRascunho.json()).toEqual({
       autenticado: true,
       via: "cookie",
+      aceite: true,
       progresso: { versao: 3, etapa: "inicio", estado: {} },
     })
 
