@@ -29,6 +29,7 @@ baseline:
 allowed_paths:
   - docs/agents/tasks/COMECE-PROVA.task.yml
   - tests/e2e/comece-cartao-real.spec.ts
+  - tests/e2e/comece-rotas-reais.spec.ts
 
 forbidden:
   - alterar código de produto, contratos de outras frentes, ADRs aprovados ou o YAML COMECE-001
@@ -45,7 +46,8 @@ acceptance:
   - "Vínculo familiar aceito conta o item; convite pendente não conta; nenhum dado de familiar real é usado."
   - "Ficha de negócio e participação em grupo contam os itens e os atalhos levam às ações reais."
   - "Com as cinco fontes feitas o cartão desaparece; a dispensa local esconde o cartão e persiste após recarregar."
-  - "Coleta e typecheck do spec passam nesta rodada; a execução completa fica para a candidata integrada com o servidor."
+  - "Coleta e typecheck dos specs passam; o spec com interceptação prova a interface e o spec sem interceptação prova as rotas reais de foto, família e avisos na stack descartável."
+  - "Foto: POST multipart com PNG, troca para outro formato, GET com URL válida e DELETE refletem o estado novo; família: JWT da própria sessão devolve vínculo aceito para titular semeado e falso para convite pendente; avisos: padrão sem linha gravada contra escolha gravada com tudo desligado."
 
 proof:
   - npx pnpm@11.18.0 exec tsc -p tests/e2e/tsconfig.json --noEmit
