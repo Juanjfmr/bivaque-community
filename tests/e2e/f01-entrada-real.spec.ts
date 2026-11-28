@@ -186,6 +186,8 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await capturarNoClaro(page, projeto, "vinculo")
     await page.getByRole("button", { name: "Continuar", exact: true }).click()
     await expect(page.getByText("Vínculo confirmado").first()).toBeVisible({ timeout: 30_000 })
+    // O reparo separou consulta de confirmação do nome: só este botão avança.
+    await page.getByRole("button", { name: "Confirmar nome e continuar", exact: true }).click()
 
     // ── cidade pelo catálogo (UF AM → Manaus) e momento "morando" ─────────
     await esperarEtapaDaEntrada(page, "Onde você está?")
@@ -350,6 +352,8 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await page.getByLabel("Nome", { exact: true }).fill("Pessoa")
     await page.getByLabel("Sobrenome").fill("Sintética")
     await page.getByRole("button", { name: "Continuar", exact: true }).click()
+    await expect(page.getByText("Vínculo confirmado").first()).toBeVisible({ timeout: 30_000 })
+    await page.getByRole("button", { name: "Confirmar nome e continuar", exact: true }).click()
 
     await esperarEtapaDaEntrada(page, "Onde você está?")
     await page.getByLabel("Estado (UF)").selectOption({ label: "AM" })
