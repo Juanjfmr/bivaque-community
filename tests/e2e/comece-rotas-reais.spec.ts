@@ -75,7 +75,7 @@ async function enviarImagem(
 /** Primeiros bytes da imagem assinada devolvida pelo GET, sem interceptação. */
 async function bytesDaImagem(page: Page, url: string): Promise<number[]> {
   return page.evaluate(async (url) => {
-    const resposta = await fetch(url)
+    const resposta = await fetch(url, { cache: "no-store" })
     const dados = new Uint8Array(await resposta.arrayBuffer())
     return Array.from(dados.slice(0, 4))
   }, url)
@@ -134,8 +134,8 @@ test.describe("Comece no Bivaque — rotas reais sem interceptação", { tag: "@
     const familia = pendente.corpo["familia"]
     expect(familia !== null && typeof familia === "object").toBe(true)
 
-    // A persona semeada do seed tem links aceitos: o mesmo campo devolve true.
-    await semearSessaoDeMembro(context, MEMBRO_SEMEADO)
+    // O titular semeado (`membro-1`, id 30000000-…0001) tem link aceito no seed.
+    await semearSessaoDeMembro(context, "membro-1@bivaque.example.invalid")
     const aceito = await api(page, "/api/app/voce/familia")
     expect(aceito.status).toBe(200)
     expect(aceito.corpo["vinculoAceito"], "vínculo aceito da persona semeada").toBe(true)
