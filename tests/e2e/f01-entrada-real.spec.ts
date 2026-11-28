@@ -522,10 +522,12 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
 
     // ── o convite já criou o vínculo: segue direto para os grupos ─────────
     await esperarEtapaDaEntrada(page, "Um grupo para começar?")
-    const primeiroGrupo = page.getByRole("button", { name: "Entrar", exact: true }).first()
-    await expect(primeiroGrupo).toBeVisible({ timeout: 30_000 })
-    await primeiroGrupo.click()
-    await expect(primeiroGrupo).toHaveCount(0)
+    const linhaDoGrupo = page.locator(".f01-grupo").first()
+    const botaoDoGrupo = linhaDoGrupo.getByRole("button")
+    await expect(botaoDoGrupo, "o botão da linha entra no grupo").toHaveText("Entrar")
+    await botaoDoGrupo.click()
+    await expect(botaoDoGrupo).toHaveAttribute("aria-pressed", "true")
+    await expect(botaoDoGrupo).toHaveText(/Entrou/)
     const encerramento = esperarEncerramento(page)
     await page.getByRole("button", { name: "Continuar com 1", exact: true }).click()
     expect((await encerramento).status(), "DELETE /entry/notices no convite").toBe(200)
