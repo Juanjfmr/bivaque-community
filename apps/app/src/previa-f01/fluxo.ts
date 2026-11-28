@@ -43,7 +43,8 @@ const EQUIVALENCIA_V2: Readonly<Record<IdDaEtapaLegado, IdDaEtapa>> = {
   cidade: "cidade",
   interesses: "grupos",
   combinado: "grupos",
-  avisos: "grupos",
+  // O GET do servidor converte "avisos" (marcador legado) para o fim da entrada.
+  avisos: "inicio",
   "sugestoes-grupos": "grupos",
   negocio: "inicio",
   "negocio-formulario": "inicio",

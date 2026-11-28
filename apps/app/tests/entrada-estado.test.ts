@@ -35,6 +35,8 @@ describe("progresso vindo do servidor", () => {
     for (const [antiga, nova] of [
       ["previa-cidade", "cidade"],
       ["interesses", "grupos"],
+      // Mesma conversão do GET do servidor: avisos era o último passo antigo.
+      ["avisos", "inicio"],
       ["porta", "conta"],
     ] as const) {
       const progresso = progressoDoServidor({

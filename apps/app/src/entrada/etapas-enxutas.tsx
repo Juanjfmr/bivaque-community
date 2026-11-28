@@ -375,7 +375,20 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
   }
 
   return (
-    <Moldura titulo="A comunidade militar da sua cidade." apoio="Todo membro é verificado.">
+    <Moldura
+      titulo="A comunidade militar da sua cidade."
+      apoio="Todo membro é verificado."
+      // A Moldura tem o único formulário da etapa. Com o convite aberto, o
+      // botão principal e o Enter no campo submetem todos para usarConvite.
+      {...(convite
+        ? {
+            aoEnviar: () => {
+              void usarConvite()
+            },
+            acao: { rotulo: "Usar", carregando: ocupado },
+          }
+        : {})}
+    >
       <LinhaDoAceite aceito={aceito} aoMudar={setAceito} />
       {falhaDoProvedor === null ? null : (
         <Nota icone="error" role="alert">
@@ -421,25 +434,13 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
       </div>
       {problema === null ? null : <Nota icone="error">{problema}</Nota>}
       {convite ? (
-        <form
-          className="f01-convite"
-          noValidate
-          onSubmit={(evento) => {
-            evento.preventDefault()
-            void usarConvite()
-          }}
-        >
-          <Campo
-            rotulo="Código do convite"
-            value={codigoDoConvite}
-            onChange={(evento) => setCodigoDoConvite(evento.target.value)}
-            acessorio={
-              <Botao type="submit" compacto carregando={ocupado} disabled={ocupado}>
-                Usar
-              </Botao>
-            }
-          />
-        </form>
+        <Campo
+          rotulo="Código do convite"
+          value={codigoDoConvite}
+          autoComplete="off"
+          autoCapitalize="characters"
+          onChange={(evento) => setCodigoDoConvite(evento.target.value)}
+        />
       ) : (
         <button
           type="button"

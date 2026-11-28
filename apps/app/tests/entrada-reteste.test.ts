@@ -77,6 +77,16 @@ describe("reteste QA — convite familiar", () => {
     expect(etapas).toContain(" Você pode corrigir antes de receber o código.")
     expect(etapas).not.toContain("readOnly={preenchidoPeloConvite}")
   })
+
+  it("Usar pertence ao formulário único da Moldura, sem form interno", () => {
+    expect(etapas).not.toContain('<form className="f01-convite"')
+    expect(etapas).not.toContain('type="submit" compacto')
+    const inicio = etapas.indexOf('titulo="A comunidade militar da sua cidade."')
+    const bloco = etapas.slice(inicio - 80, inicio + 500)
+    expect(bloco).toContain("aoEnviar: () => {")
+    expect(bloco).toContain("void usarConvite()")
+    expect(bloco).toContain('acao: { rotulo: "Usar", carregando: ocupado }')
+  })
 })
 
 describe("reteste QA — proteção de escopo", () => {
