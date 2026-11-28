@@ -445,17 +445,13 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
       page.getByRole("heading", { level: 1, name: "A comunidade militar da sua cidade." }),
     ).toBeVisible({ timeout: 20_000 })
     await expect(page.getByLabel("Código do convite")).toHaveValue(codigo, { timeout: 20_000 })
-    await page.getByRole("button", { name: "Usar", exact: true }).click()
-    await esperarEtapaDaEntrada(page, /Convite de /)
+    // A prévia real agora acontece no Usar, antes de qualquer envio de código.
     await page.route("**/api/app/entry/invite/preview", (rota) => rota.abort("failed"))
-    await page.getByLabel("E-mail").fill(email)
-    await page.getByRole("button", { name: "Enviar código" }).click()
-    await expect(
-      page.getByText("Este convite não vale para este e-mail. Confira com quem convidou."),
-    ).toBeVisible({
+    await page.getByRole("button", { name: "Usar", exact: true }).click()
+    await expect(page.getByText("O convite está indisponível agora. Tente de novo.")).toBeVisible({
       timeout: 20_000,
     })
-    await expect(page.getByRole("button", { name: "Enviar código" })).toBeEnabled()
+    await expect(page.getByRole("button", { name: "Usar", exact: true })).toBeEnabled()
     await capturarNoClaro(page, projeto, "convite-rede")
   })
 
@@ -493,18 +489,20 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await esperarEtapaDaEntrada(page, "Digite o código")
     const lido = await lerCodigoDoEmail(email, { desde })
     const esperadoAceite = esperarAceite(page)
-    await preencherCodigoDeEntrada(page, lido.codigo)
-    const [aceite, combinado] = await esperadoAceite
-    expect(aceite.status(), "POST /consent no convite").toBe(200)
-    expect(combinado.status(), "POST /combinado no convite").toBe(200)
-
-    // Aceite e nome: o convite pula Vínculo e Cidade.
     const aceiteDoConvite = page.waitForResponse(
       (resposta) =>
         resposta.url().includes("/api/app/entry/invite") && resposta.request().method() === "POST",
       { timeout: 60_000 },
     )
-    await page.getByRole("button", { name: "Continuar", exact: true }).click()
+    await preencherCodigoDeEntrada(page, lido.codigo)
+    // O OTP só autentica: nome e confirmação explícita vêm antes do aceite.
+    await esperarEtapaDaEntrada(page, "Confirme seu nome")
+    await page.getByLabel("Nome", { exact: true }).fill("Familiar")
+    await page.getByLabel("Sobrenome").fill("Convidada")
+    await page.getByRole("button", { name: "Aceitar convite e continuar", exact: true }).click()
+    const [aceite, combinado] = await esperadoAceite
+    expect(aceite.status(), "POST /consent no convite").toBe(200)
+    expect(combinado.status(), "POST /combinado no convite").toBe(200)
     const respostaDoConvite = await aceiteDoConvite
     if (respostaDoConvite.status() !== 200) {
       throw new Error(
