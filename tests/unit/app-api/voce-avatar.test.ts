@@ -103,19 +103,34 @@ describe("GET /api/app/voce/avatar", () => {
     const resposta = await GET(requisicao("GET"))
     expect(resposta.status).toBe(200)
     expect(await resposta.json()).toEqual({ temFoto: false, url: null })
-    expect(mockList).toHaveBeenCalledWith(PESSOA.id, { limit: 10 })
+    expect(mockList).toHaveBeenCalledWith(PESSOA.id, { limit: 20 })
     expect(mockSign).not.toHaveBeenCalled()
   })
 
   it("com foto própria devolve URL assinada de curta duração", async () => {
-    mockList.mockResolvedValue({ data: [{ name: "avatar.jpg" }], error: null })
+    mockList.mockResolvedValue({ data: [{ name: "avatar" }], error: null })
     const resposta = await GET(requisicao("GET"))
     expect(await resposta.json()).toEqual({
       temFoto: true,
       url: "https://assinado.local/avatar",
     })
+    expect(mockSign).toHaveBeenCalledWith(`${PESSOA.id}/avatar`, AVATAR_SIGNED_URL_EXPIRY_SECONDS)
+  })
+
+  it("a chave canônica vence extensão legada na leitura", async () => {
+    mockList.mockResolvedValue({
+      data: [{ name: "avatar.jpg" }, { name: "avatar" }],
+      error: null,
+    })
+    await GET(requisicao("GET"))
+    expect(mockSign).toHaveBeenCalledWith(`${PESSOA.id}/avatar`, AVATAR_SIGNED_URL_EXPIRY_SECONDS)
+  })
+
+  it("ainda lê foto legada quando não há chave canônica", async () => {
+    mockList.mockResolvedValue({ data: [{ name: "avatar.png" }], error: null })
+    await GET(requisicao("GET"))
     expect(mockSign).toHaveBeenCalledWith(
-      `${PESSOA.id}/avatar.jpg`,
+      `${PESSOA.id}/avatar.png`,
       AVATAR_SIGNED_URL_EXPIRY_SECONDS,
     )
   })
@@ -125,7 +140,7 @@ describe("GET /api/app/voce/avatar", () => {
       new NextRequest(`${URL_DA_ROTA}?user_id=${OUTRO}`, { headers: { origin: ORIGEM } }),
     )
     expect(resposta.status).toBe(200)
-    expect(mockList).toHaveBeenCalledWith(PESSOA.id, { limit: 10 })
+    expect(mockList).toHaveBeenCalledWith(PESSOA.id, { limit: 20 })
     expect(mockList).not.toHaveBeenCalledWith(OUTRO, expect.anything())
   })
 
@@ -189,18 +204,63 @@ describe("POST /api/app/voce/avatar", () => {
     expect(mockUpload).not.toHaveBeenCalled()
   })
 
-  it("grava só no prefixo da sessão com o buffer sanitizado", async () => {
+  it("grava a chave canônica no prefixo da sessão com o buffer sanitizado", async () => {
     const corpo = formulario()
     corpo.append("user_id", OUTRO)
     const resposta = await POST(requisicao("POST", { corpo }))
     expect(resposta.status).toBe(200)
     expect(await resposta.json()).toEqual({ ok: true })
     expect(mockUpload).toHaveBeenCalledWith(
-      `${PESSOA.id}/avatar.png`,
+      `${PESSOA.id}/avatar`,
       Buffer.from("limpo"),
       expect.objectContaining({ contentType: "image/png", upsert: true }),
     )
     expect(mockUpload.mock.calls[0]?.[0]).not.toContain(OUTRO)
+  })
+
+  it("troca de formato remove a extensão antiga só depois de gravar a nova", async () => {
+    mockList.mockResolvedValue({ data: [{ name: "avatar.jpg" }], error: null })
+    const resposta = await POST(requisicao("POST", { corpo: formulario("image/png") }))
+    expect(resposta.status).toBe(200)
+    expect(mockUpload).toHaveBeenCalledWith(
+      `${PESSOA.id}/avatar`,
+      Buffer.from("limpo"),
+      expect.objectContaining({ contentType: "image/png" }),
+    )
+    expect(mockRemove).toHaveBeenCalledWith([`${PESSOA.id}/avatar.jpg`])
+    // Depois da troca, a leitura assina só a foto nova.
+    mockList.mockResolvedValue({ data: [{ name: "avatar" }], error: null })
+    await GET(requisicao("GET"))
+    expect(mockSign).toHaveBeenCalledWith(`${PESSOA.id}/avatar`, AVATAR_SIGNED_URL_EXPIRY_SECONDS)
+    expect(mockSign).not.toHaveBeenCalledWith(
+      `${PESSOA.id}/avatar.jpg`,
+      AVATAR_SIGNED_URL_EXPIRY_SECONDS,
+    )
+  })
+
+  it("falha no upload preserva a foto anterior, sem remover nada", async () => {
+    mockList.mockResolvedValue({ data: [{ name: "avatar.jpg" }], error: null })
+    mockUpload.mockResolvedValue({ error: { message: "storage offline" } })
+    const resposta = await POST(requisicao("POST", { corpo: formulario("image/png") }))
+    expect(resposta.status).toBe(503)
+    expect(mockRemove).not.toHaveBeenCalled()
+  })
+
+  it("corpo multipart acima do teto é 413 antes de ler o arquivo", async () => {
+    const requisicaoGrande = new NextRequest(URL_DA_ROTA, {
+      method: "POST",
+      headers: {
+        origin: ORIGEM,
+        "x-bivaque-app": "bivaque-spa",
+        "content-type": "multipart/form-data; boundary=x",
+        "content-length": String(6 * 1024 * 1024),
+      },
+      body: "x".repeat(1024),
+    })
+    const resposta = await POST(requisicaoGrande)
+    expect(resposta.status).toBe(413)
+    expect(await resposta.json()).toEqual({ erro: "grande-demais" })
+    expect(mockUpload).not.toHaveBeenCalled()
   })
 
   it("falha de storage é 503", async () => {
@@ -231,9 +291,9 @@ describe("DELETE /api/app/voce/avatar", () => {
     expect(mockRemove).not.toHaveBeenCalled()
   })
 
-  it("remove só os arquivos da própria sessão", async () => {
+  it("remove a chave canônica e as legadas, só da própria sessão", async () => {
     mockList.mockResolvedValue({
-      data: [{ name: "avatar.png" }, { name: "outro.txt" }],
+      data: [{ name: "avatar" }, { name: "avatar.jpg" }, { name: "outro.txt" }],
       error: null,
     })
     const resposta = await DELETE(
@@ -243,8 +303,11 @@ describe("DELETE /api/app/voce/avatar", () => {
       }),
     )
     expect(resposta.status).toBe(200)
-    expect(mockRemove).toHaveBeenCalledWith([`${PESSOA.id}/avatar.png`])
+    expect(mockRemove).toHaveBeenCalledWith([`${PESSOA.id}/avatar`, `${PESSOA.id}/avatar.jpg`])
     expect(mockRemove.mock.calls[0]?.[0].join(",")).not.toContain(OUTRO)
+    // Depois de remover, a leitura não encontra foto.
+    mockList.mockResolvedValue({ data: [], error: null })
+    expect(await (await GET(requisicao("GET"))).json()).toEqual({ temFoto: false, url: null })
   })
 
   it("falha na remoção é 503", async () => {
