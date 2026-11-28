@@ -129,6 +129,21 @@ export async function lerPreferencias(
   }
 }
 
+/**
+ * A pessoa configurou avisos? A condição é a EXISTÊNCIA da linha, não o valor
+ * dos campos: tudo desligado é escolha gravada; só os padrões sem linha não
+ * contam. O cartão Comece no Bivaque usa este fato, separado das preferências.
+ */
+export async function preferenciasConfiguradas(client: Cliente, userId: string): Promise<boolean> {
+  const { data, error } = await client
+    .from("notification_preferences")
+    .select("user_id")
+    .eq("user_id", userId)
+    .maybeSingle()
+  if (error) throw error
+  return data !== null
+}
+
 export type AtualizacaoDePreferencias = Readonly<{
   resumoCidade: "off" | "daily" | "weekly" | undefined
   comments: boolean

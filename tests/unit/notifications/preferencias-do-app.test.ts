@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import {
   lerPreferencias,
+  preferenciasConfiguradas,
   salvarPreferencias,
   TIPOS_DO_AVISO,
   validarAtualizacao,
@@ -130,6 +131,45 @@ describe("preferências de aviso do app", () => {
     expect(mock.upserts[1]).toMatchObject({
       tabela: "notification_channel_preferences",
       valor: [expect.objectContaining({ notification_type: "messages", enabled: false })],
+    })
+  })
+})
+
+describe("configurado: a linha gravada, não os padrões", () => {
+  it("sem linha não está configurado, mesmo com os padrões ligados", async () => {
+    const mock = cliente({ linha: null })
+    expect(await preferenciasConfiguradas(mock.client, "user-1")).toBe(false)
+    expect(mock.selects).toContainEqual({
+      tabela: "notification_preferences",
+      colunas: "user_id",
+    })
+  })
+
+  it("linha gravada conta, inclusive com tudo desligado", async () => {
+    const desligada: LinhaDaPreferencia = {
+      comments: false,
+      events: false,
+      product_news: false,
+      indications: false,
+      messages: false,
+      city_digest_frequency: "off",
+    }
+    const mock = cliente({ linha: desligada })
+    expect(await preferenciasConfiguradas(mock.client, "user-1")).toBe(true)
+  })
+
+  it("falha na leitura propaga para a rota devolver 503", async () => {
+    const client = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({ data: null, error: { message: "db offline" } }),
+          }),
+        }),
+      }),
+    }
+    await expect(preferenciasConfiguradas(client as never, "user-1")).rejects.toMatchObject({
+      message: "db offline",
     })
   })
 })
