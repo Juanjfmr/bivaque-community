@@ -1,4 +1,4 @@
-import { enviar, FalhaDaApi, ler } from "../api/cliente"
+import { enviar, enviarFormulario, FalhaDaApi, ler } from "../api/cliente"
 
 export type LocalizacaoDoPerfil = Readonly<{ cep: string | null; definida: boolean }>
 /** A cidade atual, com o id que a mudança de cidade usa. */
@@ -62,9 +62,13 @@ export type ConvitePendente = Readonly<{
   expiraEm: string
 }>
 export type FamiliaDoTitular = Readonly<{
+  /** Fato canônico da própria sessão; convite pendente não basta. */
+  vinculoAceito: boolean
   podeConvidar: boolean
   pendentes: readonly ConvitePendente[]
 }>
+
+export type AvatarDaConta = Readonly<{ temFoto: boolean; url: string | null }>
 
 type Corpo = Record<string, unknown>
 type Opcoes = { signal?: AbortSignal }
@@ -369,9 +373,34 @@ export async function lerFamilia(opcoes: Opcoes = {}): Promise<FamiliaDoTitular>
   const corpo = await ler("/api/app/voce/familia", opcoes)
   const familia = registro(corpo["familia"])
   return {
+    vinculoAceito: corpo["vinculoAceito"] === true,
     podeConvidar: booleano(familia, "podeConvidar"),
     pendentes: lista(familia, "pendentes").map(lerConvite),
   }
+}
+
+/** Foto da própria sessão; a URL é assinada e curta, nunca é gravada no app. */
+export async function lerAvatar(opcoes: Opcoes = {}): Promise<AvatarDaConta> {
+  const corpo = await ler("/api/app/voce/avatar", opcoes)
+  const url = corpo["url"]
+  return {
+    temFoto: corpo["temFoto"] === true,
+    url: typeof url === "string" && url !== "" ? url : null,
+  }
+}
+
+/** Envia multipart com o campo `avatar`; a identidade vem da sessão. */
+export async function enviarAvatar(arquivo: File, opcoes: Opcoes = {}): Promise<{ ok: true }> {
+  const formulario = new FormData()
+  formulario.append("avatar", arquivo)
+  await enviarFormulario("/api/app/voce/avatar", formulario, opcoes)
+  return { ok: true }
+}
+
+/** Remove só a foto da própria sessão; o servidor responde {ok:true}. */
+export async function removerAvatar(opcoes: Opcoes = {}): Promise<{ ok: true }> {
+  await enviar("DELETE", "/api/app/voce/avatar", undefined, opcoes)
+  return { ok: true }
 }
 
 /** Envia o convite e devolve o convite GRAVADO, não o e-mail enviado. */

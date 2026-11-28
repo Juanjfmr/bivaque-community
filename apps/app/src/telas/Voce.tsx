@@ -132,6 +132,14 @@ export function Voce() {
     document.getElementById("cidade")?.scrollIntoView({ block: "start" })
   }, [perfil])
 
+  // Atalhos do cartão "Comece no Bivaque": a âncora leva à ação, não só à tela.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: perfil é o sinal de que a seção já montou
+  useEffect(() => {
+    const alvo = ["familia", "avisos-preferencias"].find((id) => window.location.hash === `#${id}`)
+    if (alvo === undefined) return
+    document.getElementById(alvo)?.scrollIntoView({ block: "start" })
+  }, [perfil])
+
   const gravar = (dados: { nome: string; bio: string; cep: string | null }) => {
     setSalvando(true)
     setMensagem(null)
@@ -433,13 +441,17 @@ export function Voce() {
 
       {interessesAbertos ? <Interesses aoFechar={() => setInteressesAbertos(false)} /> : null}
 
-      <Secao titulo="Família">
-        <Familia />
-      </Secao>
+      <div id="familia">
+        <Secao titulo="Família">
+          <Familia />
+        </Secao>
+      </div>
 
-      <Secao titulo="Avisos">
-        <PreferenciasDeAvisos />
-      </Secao>
+      <div id="avisos-preferencias">
+        <Secao titulo="Avisos">
+          <PreferenciasDeAvisos />
+        </Secao>
+      </div>
 
       <Secao titulo="Privacidade e ajuda">
         {/* Mesmo cartão do "Seu Bivaque" (revisão cega R1, M11): linha

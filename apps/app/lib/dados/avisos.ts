@@ -196,8 +196,24 @@ export async function marcarTodosLidos(opcoes: Opcoes = {}): Promise<number> {
   return exigirNumero(corpo, "atualizados")
 }
 
+/** Leitura legada: devolve só as preferências, sem alterar consumidores atuais. */
 export async function lerPreferenciasDeAviso(opcoes: Opcoes = {}): Promise<PreferenciasDeAviso> {
-  return lerPreferenciasDoCorpo(await ler("/api/app/avisos/preferencias", opcoes))
+  return (await lerEstadoDasPreferencias(opcoes)).preferencias
+}
+
+/**
+ * Estado completo da configuração da sessão. `configurado` é a linha gravada no
+ * servidor: conta escolha com tudo desligado e não confunde os padrões com
+ * preferência da pessoa.
+ */
+export async function lerEstadoDasPreferencias(
+  opcoes: Opcoes = {},
+): Promise<{ preferencias: PreferenciasDeAviso; configurado: boolean }> {
+  const corpo = await ler("/api/app/avisos/preferencias", opcoes)
+  return {
+    preferencias: lerPreferenciasDoCorpo(corpo),
+    configurado: corpo["configurado"] === true,
+  }
 }
 
 /** Grava a escolha e devolve o que ficou no servidor, não o que foi enviado. */

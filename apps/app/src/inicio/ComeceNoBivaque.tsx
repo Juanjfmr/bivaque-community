@@ -6,26 +6,29 @@ import { BotaoDeIcone } from "@/components/bivaque/botao"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
 import { EstadoDeErro } from "@/components/bivaque/estado-vazio"
 import { Icone } from "@/components/bivaque/icone"
-import { lerPreferenciasDeAviso } from "@/lib/dados/avisos"
+import { lerEstadoDasPreferencias } from "@/lib/dados/avisos"
 import { lerContaDoNegocio } from "@/lib/dados/prestador"
-import { lerPerfil } from "@/lib/dados/voce"
+import { type AvatarDaConta, lerAvatar, lerFamilia, lerPerfil } from "@/lib/dados/voce"
 import { useNavegacao } from "@/lib/navegacao/react"
+import { FolhaDeFoto } from "@/src/inicio/FolhaDeFoto"
 import { dispensado, gravarDispensa, progressoDoComeco } from "@/src/inicio/progresso"
 
 const ITENS = [
-  ["foto", "Foto", "voce"],
-  ["familia", "Família", "voce"],
-  ["negocio", "Meu negócio", "meu-negocio"],
-  ["avisos", "Avisos", "avisos"],
-  ["grupos", "Mais grupos", "comunidade"],
+  ["foto", "Foto"],
+  ["familia", "Família"],
+  ["negocio", "Meu negócio"],
+  ["avisos", "Avisos"],
+  ["grupos", "Mais grupos"],
 ] as const
 
 export function ComeceNoBivaque() {
   const navegacao = useNavegacao()
   const [rodada, setRodada] = useState(0)
   const [estado, setEstado] = useState<ReturnType<typeof progressoDoComeco> | null>(null)
+  const [avatar, setAvatar] = useState<AvatarDaConta>({ temFoto: false, url: null })
   const [erro, setErro] = useState(false)
   const [oculto, setOculto] = useState(dispensado)
+  const [folhaDeFoto, setFolhaDeFoto] = useState(false)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a rodada força nova leitura no retry e ao retornar
   useEffect(() => {
@@ -33,26 +36,24 @@ export function ComeceNoBivaque() {
     setEstado(null)
     setErro(false)
     void Promise.all([
+      lerAvatar({ signal: controle.signal }),
+      lerFamilia({ signal: controle.signal }),
       lerPerfil({ signal: controle.signal }),
       lerContaDoNegocio({ signal: controle.signal }),
-      lerPreferenciasDeAviso({ signal: controle.signal }),
+      lerEstadoDasPreferencias({ signal: controle.signal }),
     ])
-      .then(([perfil, negocio, preferencias]) => {
-        if (!controle.signal.aborted) {
-          setEstado(
-            progressoDoComeco({
-              grupos: perfil.contagens.grupos > 0,
-              // Convite pendente não prova vínculo familiar aceito. A fonte real
-              // de membro aceito ainda não existe no contrato do app.
-              familia: false,
-              negocio: negocio.temFicha,
-              // Preferências gravadas no servidor, não avisos não lidos.
-              avisos: preferencias.channels.some((canal) => canal.enabled),
-              // Sem fonte de foto própria nem ação de upload em apps/app.
-              foto: false,
-            }),
-          )
-        }
+      .then(([foto, familia, perfil, negocio, avisos]) => {
+        if (controle.signal.aborted) return
+        setAvatar(foto)
+        setEstado(
+          progressoDoComeco({
+            foto: foto.temFoto,
+            familia: familia.vinculoAceito,
+            negocio: negocio.temFicha,
+            avisos: avisos.configurado,
+            grupos: perfil.contagens.grupos > 0,
+          }),
+        )
       })
       .catch(() => {
         if (!controle.signal.aborted) setErro(true)
@@ -61,6 +62,24 @@ export function ComeceNoBivaque() {
   }, [rodada])
 
   if (oculto || estado?.feitos === 5) return null
+
+  const irParaSecao = (id: "familia" | "avisos-preferencias") => {
+    void navegacao.irPara("voce").then(() => {
+      window.location.hash = `#${id}`
+      document.getElementById(id)?.scrollIntoView({ block: "start" })
+    })
+  }
+
+  const ativar = (id: (typeof ITENS)[number][0]) => {
+    if (id === "foto") {
+      setFolhaDeFoto(true)
+      return
+    }
+    if (id === "familia") return irParaSecao("familia")
+    if (id === "avisos") return irParaSecao("avisos-preferencias")
+    if (id === "negocio") return void navegacao.irPara("meu-negocio")
+    return void navegacao.irPara("comunidade")
+  }
 
   return (
     <section aria-labelledby="comece-no-bivaque" className="rounded-2xl bg-(--surface-low) p-4">
@@ -87,14 +106,14 @@ export function ComeceNoBivaque() {
         )
       ) : (
         <ul className="mt-2 grid gap-1">
-          {ITENS.map(([id, rotulo, rota]) => {
+          {ITENS.map(([id, rotulo]) => {
             const feito = estado.itens[id]
             return (
               <li key={id}>
                 <button
                   type="button"
                   className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-(--surface)"
-                  onClick={() => void navegacao.irPara(rota)}
+                  onClick={() => ativar(id)}
                 >
                   <Icone
                     nome={feito ? "check_circle" : "chevron_right"}
@@ -109,6 +128,15 @@ export function ComeceNoBivaque() {
           })}
         </ul>
       )}
+      <FolhaDeFoto
+        aberto={folhaDeFoto}
+        avatar={avatar}
+        aoFechar={() => {
+          setFolhaDeFoto(false)
+          setRodada((atual) => atual + 1)
+        }}
+        aoAlterado={() => setRodada((atual) => atual + 1)}
+      />
     </section>
   )
 }

@@ -1,0 +1,74 @@
+# Contrato de continuação do cartão pós-cadastro (frente apps/app).
+# Não altera ENTRA-001, AVATAR-001, FAMILIA-001 nem contratos de outras frentes.
+# Validar: node scripts/agents/task-contract.mjs docs/agents/tasks/COMECE-001.task.yml
+
+task_id: COMECE-001
+
+objective: >
+  Ligar os cinco itens do cartão "Comece no Bivaque" a fontes e ações reais da
+  sessão: foto própria com Folha de preview/envio/remoção/erro, vínculo familiar
+  aceito, preferências de avisos gravadas, ficha de negócio e participação em
+  grupos. O cartão some em 5 de 5, mantém a dispensa local e reflete o estado
+  gravado quando a pessoa volta da ação.
+
+authority:
+  - docs/decisions/ADR-20261122-entrada-enxuta.md (aceito: cinco itens reais, atalhos que funcionam, dispensar e sumir no 5/5)
+  - docs/agents/tasks/AVATAR-001.task.yml (contrato do servidor: GET/POST/DELETE /api/app/voce/avatar; não alterado aqui)
+  - docs/agents/tasks/FAMILIA-001.task.yml (contrato do banco para vinculoAceito; não alterado aqui)
+  - docs/agents/tasks/ENTRA-001.task.yml (contrato do cadastro; não alterado aqui)
+
+baseline:
+  status: FAIL-EVIDENCED
+  evidence: >
+    Em afdbccc82 o cartão mantém foto e família fixas em false, conta avisos por
+    channels.some(enabled) (padrão do servidor gera falso positivo) e a dispensa
+    fica só em localStorage. Não há Folha de foto nem ligação dos atalhos às
+    ações de convite e preferências.
+
+allowed_paths:
+  - docs/agents/tasks/COMECE-001.task.yml
+  - apps/app/src/inicio/ComeceNoBivaque.tsx
+  - apps/app/src/inicio/progresso.ts
+  - apps/app/src/inicio/FolhaDeFoto.tsx
+  - apps/app/src/telas/Voce.tsx
+  - apps/app/lib/dados/voce.ts
+  - apps/app/lib/dados/avisos.ts
+  - apps/app/lib/navegacao/rotas.ts
+  - apps/app/tests/inicio-progresso.test.ts
+  - apps/app/tests/inicio-dados.test.ts
+  - apps/app/tests/preferencias-canais.test.ts
+  - apps/app/tests/voce-familia.test.ts
+  - apps/app/tests/foto-nativa.test.ts
+
+forbidden:
+  - alterar apps/web, banco, migrações, RLS, policies ou produção
+  - alterar ENTRA-001, AVATAR-001, FAMILIA-001 ou qualquer contrato de outra frente
+  - criar rotas de servidor, sincronizar dispensa ou gravar estado do cartão no servidor
+  - pintar foto, família ou avisos como feitos sem fonte real da sessão
+  - usar convites pendentes, padrões de avisos ou foto de terceiro como conclusão
+  - tocar ambiente, segredos, stacks compartilhadas ou worktrees alheias
+  - afrouxar asserção existente ou acrescentar skip/fixme
+
+acceptance:
+  - "Foto: GET autenticado /api/app/voce/avatar devolve {temFoto,url}; a Folha mostra preview, envia multipart com o campo avatar e remove com DELETE, recarregando o GET após gravar/remover; falha 400/403/503 aparece na Folha sem marcar o item."
+  - "Família: o item só é concluído com vinculoAceito === true no topo da resposta de GET /api/app/voce/familia; pendentes, revogados e falha de leitura não marcam, e o atalho abre a seção de convite."
+  - "Avisos: o item usa configurado de GET /api/app/avisos/preferencias, preservando os consumidores atuais de preferencias; escolha gravada com tudo desligado conta como feita, e o atalho abre as preferências."
+  - "Negócio e grupos continuam com as fontes reais temFicha e contagens.grupos > 0 da sessão; respectivos atalhos abrem as telas existentes."
+  - "Contagem 0/5 a 5/5 deriva só das cinco fontes reais; o cartão some em 5/5 e a dispensa local continua, limitada à conta quando houver identificador local disponível, sem invenção de sincronização."
+  - "Ao voltar de cada ação a tela recarrega a fonte e mostra o estado gravado ou o erro real; condições de falha, retomada e 0/5, 5/5 e dispensa são provadas com dados sintéticos."
+
+proof:
+  - npx pnpm@11.18.0 --filter @bivaque/app test
+  - npx pnpm@11.18.0 --filter @bivaque/app typecheck
+  - npx pnpm@11.18.0 exec biome check apps/app/src/inicio apps/app/src/telas/Voce.tsx apps/app/lib/dados/voce.ts apps/app/lib/dados/avisos.ts apps/app/tests/inicio-progresso.test.ts apps/app/tests/inicio-dados.test.ts
+
+risk: foto, vínculo familiar e preferências da própria sessão, com upload e exibição de imagem
+risk_level: R3
+adr: docs/decisions/ADR-20261122-entrada-enxuta.md
+
+reviewer_must_differ_from_executor: true
+retry_budget: 2
+on_budget_exhausted: HUMAN_DECISION
+
+closure:
+  requires_runtime_evidence: true

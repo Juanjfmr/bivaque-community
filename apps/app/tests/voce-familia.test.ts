@@ -42,7 +42,24 @@ describe("convites de família", () => {
 
   it("lista vazia é resposta legítima", async () => {
     responder({ familia: { podeConvidar: false, pendentes: [] } })
-    await expect(lerFamilia()).resolves.toEqual({ podeConvidar: false, pendentes: [] })
+    await expect(lerFamilia()).resolves.toEqual({
+      vinculoAceito: false,
+      podeConvidar: false,
+      pendentes: [],
+    })
+  })
+
+  it("só o booleano da sessão informa vínculo aceito", async () => {
+    responder({
+      vinculoAceito: true,
+      familia: { podeConvidar: true, pendentes: [CONVITE] },
+    })
+    await expect(lerFamilia()).resolves.toMatchObject({ vinculoAceito: true })
+  })
+
+  it("convite pendente sem o booleano não conclui família", async () => {
+    responder({ familia: { podeConvidar: true, pendentes: [CONVITE] } })
+    await expect(lerFamilia()).resolves.toMatchObject({ vinculoAceito: false })
   })
 
   it("pendente sem data falha alto, nunca vira linha em branco", async () => {
