@@ -21,7 +21,7 @@ import {
   registrarResultadoDoCodigo,
   type SituacaoDoCodigo,
 } from "./guardas-da-entrada"
-import { FalhaDaEntrada, type GrupoDaEntrada } from "./servidor"
+import { FalhaDaEntrada, type GrupoDaEntrada, type PreviewDoConvite } from "./servidor"
 
 const base = import.meta.env.BASE_URL
 
@@ -60,6 +60,14 @@ export function LinhaDoAceite({
   )
 }
 
+/** O mesmo vocabulário do convite em etapas-conta.tsx: 8 letras/números. */
+function normalizarCodigo(valor: string): string {
+  return valor
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+}
+
 // ── 1. Conta ─────────────────────────────────────────────────────────────────
 type ModoDaConta = "escolha" | "email" | "codigo"
 
@@ -71,13 +79,26 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
   const [codigo, setCodigo] = useState("")
   const [problema, setProblema] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
-  const [convite, setConvite] = useState(progresso.convite)
-  const [codigoDoConvite, setCodigoDoConvite] = useState("")
+  const [convite, setConvite] = useState(
+    progresso.convite || (servidor?.codigoDoConvite.current ?? "") !== "",
+  )
+  const [codigoDoConvite, setCodigoDoConvite] = useState(() =>
+    normalizarCodigo(servidor?.codigoDoConvite.current ?? ""),
+  )
+  const [preview, setPreview] = useState<PreviewDoConvite | null>(null)
+  const [confirmandoConvite, setConfirmandoConvite] = useState(false)
   const [nome, setNome] = useState("")
   const [sobrenome, setSobrenome] = useState("")
   const [falhaDoProvedor, setFalhaDoProvedor] = useState<string | null>(avisoDoProvedor ?? null)
   const situacaoCodigo = useRef<SituacaoDoCodigo>("idle")
   const ultimoCodigo = useRef<string | null>(null)
+
+  // O código da URL foi para a memória da tela; se a montagem da Conta correu
+  // antes desse efeito, apanha o valor de novo sem voltar a pô-lo na barra.
+  useEffect(() => {
+    const emMemoria = normalizarCodigo(servidor?.codigoDoConvite.current ?? "")
+    if (emMemoria !== "" && codigoDoConvite === "") setCodigoDoConvite(emMemoria)
+  }, [servidor, codigoDoConvite])
 
   // Só a sessão autenticada pode cair na tela isolada do aceite. O `via: email`
   // pré-selecionado pelo link de convite não é autenticação e continua vendo a
@@ -101,6 +122,39 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
     }
   }
 
+  const usarConvite = async () => {
+    const limpo = normalizarCodigo(codigoDoConvite)
+    if (!/^[A-Z0-9]{8}$/.test(limpo)) {
+      setProblema("São 8 letras e números, como BVQ7K2MA.")
+      erro("codigo-invalido")
+      return
+    }
+    setOcupado(true)
+    if (servidor !== null) {
+      // A prévia vem antes de qualquer envio: um convite inválido não pode criar
+      // conta no provedor. Falha devolve o controle ao campo, sem gravar token.
+      const resultado = await servidor.previewConvite(limpo)
+      if (resultado.estado !== "ok") {
+        setOcupado(false)
+        setProblema(
+          resultado.estado === "limite"
+            ? "Muitas tentativas seguidas. Espere alguns minutos."
+            : resultado.estado === "indisponivel"
+              ? "O convite está indisponível agora. Tente de novo."
+              : "Este convite não existe, venceu ou já foi usado.",
+        )
+        return
+      }
+      servidor.convitePreview.current = resultado
+      setPreview(resultado)
+      if (resultado.email !== null) setEmail(resultado.email)
+    }
+    servidor?.registrarConvite(limpo)
+    setOcupado(false)
+    setProblema(null)
+    setModo("email")
+  }
+
   const enviar = async () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
       setProblema("Falta algo no e-mail, como o @ ou o domínio.")
@@ -113,15 +167,25 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
     }
     setOcupado(true)
     if (convite) {
+      // Confere o e-mail pela API existente antes de emitir o código.
       const conferencia = await servidor.previewConvite(
-        servidor.codigoDoConvite.current ?? codigoDoConvite,
+        normalizarCodigo(servidor.codigoDoConvite.current ?? codigoDoConvite),
         email.trim(),
       )
       if (conferencia.estado !== "ok") {
         setOcupado(false)
-        setProblema("Este convite não vale para este e-mail. Confira com quem convidou.")
+        setProblema(
+          conferencia.estado === "email-nao-confere"
+            ? "Este convite não vale para este e-mail. Confira com quem convidou."
+            : conferencia.estado === "limite"
+              ? "Muitas tentativas seguidas. Espere alguns minutos."
+              : conferencia.estado === "indisponivel"
+                ? "O convite está indisponível agora. Tente de novo."
+                : "Este convite não existe, venceu ou já foi usado.",
+        )
         return
       }
+      servidor.convitePreview.current = conferencia
     }
     const resultado = await servidor.enviarCodigo(email.trim())
     setOcupado(false)
@@ -145,16 +209,20 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
     situacaoCodigo.current = registrarEnvioDeCodigo(situacaoCodigo.current)
     ultimoCodigo.current = digitos
     setOcupado(true)
-    const avancar = () =>
+    const avancar = () => {
+      // O OTP só autentica. Aceitar o convite exige nome e confirmação explícita
+      // na tela própria; daqui não sai nenhum aceite implícito.
+      if (convite) {
+        setConfirmandoConvite(true)
+        return
+      }
       concluir({
         via: "email",
         emailMascarado: mascararEmail(email),
         aceitePendente: false,
-        convite,
-        ...(convite && nome.trim().length >= 2
-          ? { nome: { nome: nome.trim(), sobrenome: sobrenome.trim() } }
-          : {}),
+        convite: false,
       })
+    }
     if (servidor === null) {
       setOcupado(false)
       if (digitos === "000000") {
@@ -190,6 +258,48 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
     erro("codigo-invalido")
   }
 
+  if (confirmandoConvite) {
+    return (
+      <Moldura
+        titulo="Confirme seu nome"
+        apoio="É assim que a família vai ver você. Seu nome é gravado só quando você confirmar."
+        aoEnviar={() => {
+          if (nome.trim().length < 2) {
+            setProblema("Escreva seu nome.")
+            return
+          }
+          concluir({
+            via: "email",
+            emailMascarado: mascararEmail(email),
+            aceitePendente: false,
+            convite: true,
+            nome: { nome: nome.trim(), sobrenome: sobrenome.trim() },
+          })
+        }}
+        acao={{ rotulo: "Aceitar convite e continuar" }}
+      >
+        <div className="f01-dupla">
+          <Campo
+            rotulo="Nome"
+            autoComplete="given-name"
+            value={nome}
+            erro={problema}
+            onChange={(evento) => {
+              setNome(evento.target.value)
+              setProblema(null)
+            }}
+          />
+          <Campo
+            rotulo="Sobrenome"
+            autoComplete="family-name"
+            value={sobrenome}
+            onChange={(evento) => setSobrenome(evento.target.value)}
+          />
+        </div>
+      </Moldura>
+    )
+  }
+
   if (soAceite) {
     return (
       <Moldura
@@ -212,7 +322,14 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
   if (modo === "email") {
     return (
       <Moldura
-        titulo="Qual é o seu e-mail?"
+        titulo={
+          preview?.estado === "ok" ? `Convite de ${preview.inviterName}` : "Qual é o seu e-mail?"
+        }
+        apoio={
+          convite
+            ? "Confira o e-mail do convite. Você pode corrigir antes de receber o código."
+            : null
+        }
         aoEnviar={() => {
           void enviar()
         }}
@@ -253,23 +370,6 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
             if (digitos.length === 6) void conferir(digitos)
           }}
         />
-        {convite ? (
-          <div className="f01-dupla">
-            <Campo
-              rotulo="Nome"
-              autoComplete="given-name"
-              value={nome}
-              erro={problema}
-              onChange={(evento) => setNome(evento.target.value)}
-            />
-            <Campo
-              rotulo="Sobrenome"
-              autoComplete="family-name"
-              value={sobrenome}
-              onChange={(evento) => setSobrenome(evento.target.value)}
-            />
-          </div>
-        ) : null}
       </Moldura>
     )
   }
@@ -326,19 +426,7 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
           noValidate
           onSubmit={(evento) => {
             evento.preventDefault()
-            const limpo = codigoDoConvite
-              .trim()
-              .toUpperCase()
-              .replace(/[^A-Z0-9]/g, "")
-            if (!/^[A-Z0-9]{8}$/.test(limpo)) {
-              setProblema("São 8 letras e números, como BVQ7K2MA.")
-              erro("codigo-invalido")
-              return
-            }
-            servidor?.registrarConvite(limpo)
-            setConvite(true)
-            setProblema(null)
-            setModo("email")
+            void usarConvite()
           }}
         >
           <Campo
@@ -346,7 +434,7 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
             value={codigoDoConvite}
             onChange={(evento) => setCodigoDoConvite(evento.target.value)}
             acessorio={
-              <Botao type="submit" compacto>
+              <Botao type="submit" compacto carregando={ocupado} disabled={ocupado}>
                 Usar
               </Botao>
             }

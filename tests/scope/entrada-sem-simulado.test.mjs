@@ -62,7 +62,7 @@ test("o caminho real da entrada não importa o servidor simulado", () => {
   for (const esperado of [
     "apps/app/src/previa-f01/telas.ts",
     "apps/app/src/previa-f01/etapas-conta.tsx",
-    "apps/app/src/previa-f01/etapas-comunidade.tsx",
+    "apps/app/src/entrada/etapas-enxutas.tsx",
     "apps/app/src/previa-f01/fluxo.ts",
     "apps/app/src/previa-f01/entrada-dados.ts",
   ]) {
@@ -79,7 +79,7 @@ test("o caminho real da entrada não importa o servidor simulado", () => {
 })
 
 test("o passo que a tela real usa não tem texto inventado de Manaus", () => {
-  const etapas = read(join(APP, "src/previa-f01/etapas-comunidade.tsx"))
+  const etapas = read(join(APP, "src/entrada/etapas-enxutas.tsx"))
   assert.doesNotMatch(etapas, /Pediatra que atende pelo FUSEx/)
   assert.doesNotMatch(etapas, /Café de boas-vindas/)
 })

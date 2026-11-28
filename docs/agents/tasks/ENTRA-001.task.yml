@@ -42,6 +42,9 @@ allowed_paths:
   - apps/app/lib
   - apps/app/tests
   - apps/app/public
+  # Autorização do CEO nesta rodada: a sentinela de escopo da entrada passa a
+  # fazer parte do contrato para acompanhar a rota real (ENTRA-001).
+  - tests/scope/entrada-sem-simulado.test.mjs
   - apps/web/app/api/app/entry/progress
   - apps/web/app/api/app/entry/combinado
   - apps/web/app/api/app/entry/notices

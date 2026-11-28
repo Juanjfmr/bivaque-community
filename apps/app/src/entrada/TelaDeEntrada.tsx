@@ -127,6 +127,8 @@ export function TelaDeEntrada() {
   const [provisionandoAgora, setProvisionandoAgora] = useState(false)
   const aceiteFeito = useRef(false)
   const encerramento = useRef<EstadoDoEncerramento>("idle")
+  const tentativaDeCidade = useRef<Partial<Progresso> | null>(null)
+  const concluirRef = useRef<(mudancas?: Partial<Progresso>) => Promise<void>>(async () => {})
   const emailEmTransito = useRef<string | null>(null)
   const codigoDoConvite = useRef<string | null>(null)
   const convitePreview = useRef<PreviewDoConvite | null>(null)
@@ -373,8 +375,19 @@ export function TelaDeEntrada() {
       return true
     } catch {
       setFalha("Não foi possível confirmar seu cadastro agora. Tente de novo.")
+      // A nova tentativa refaz o fluxo completo com os mesmos dados submetidos:
+      // o progresso já guarda cidade, momento e datas, e a ação é idempotente.
       setTentar(() => () => {
-        void provisionarDoRascunho(progressoRef.current ?? atual)
+        const submetido = tentativaDeCidade.current
+        if (submetido !== null) {
+          void concluirRef.current(submetido)
+          return
+        }
+        // Provisionamento automático ao abrir Grupos: completa a confirmação e
+        // só então segue o fluxo, sem pular o portão.
+        void provisionarDoRascunho(progressoRef.current ?? atual).then((ok) => {
+          if (ok) void concluirRef.current({ verificacao: "confirmada" })
+        })
       })
       return false
     } finally {
@@ -408,6 +421,7 @@ export function TelaDeEntrada() {
     async (mudancas?: Partial<Progresso>) => {
       const atual = progressoRef.current
       if (atual === null) return
+      let base = atual
       // O convite de prestador fecha a entrada na própria Conta: nunca o funil
       // de membro, e o token não volta para a barra de endereço.
       if (tokenDoPrestador !== null && atual.etapa === "conta") {
@@ -437,7 +451,14 @@ export function TelaDeEntrada() {
       // A cidade é o portão do provisionamento: sem a confirmação do servidor
       // os grupos não aparecem e a etapa não avança.
       if (atual.etapa === "cidade" && !atual.convite) {
-        const confirmado = await provisionarDoRascunho({ ...atual, ...mudancas })
+        // Guarda a submissão ANTES de chamar o servidor: num 503 a tela mantém
+        // cidade, momento e datas, e "Tentar de novo" repete a mesma ação.
+        const submetido = { ...atual, ...mudancas }
+        tentativaDeCidade.current = mudancas ?? null
+        progressoRef.current = submetido
+        base = submetido
+        setProgresso(submetido)
+        const confirmado = await provisionarDoRascunho(submetido)
         if (!confirmado) return
       }
 
@@ -488,10 +509,11 @@ export function TelaDeEntrada() {
 
       setFalha(null)
       setTentar(null)
-      setProgresso(concluirEtapa(atual, mudancas))
+      setProgresso(concluirEtapa(base, mudancas))
     },
     [provisionarDoRascunho],
   )
+  concluirRef.current = concluir
 
   const voltar = useCallback(() => {
     setProgresso((atual) => (atual === null ? atual : voltarEtapa(atual)))
