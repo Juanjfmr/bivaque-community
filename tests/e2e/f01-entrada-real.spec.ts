@@ -399,6 +399,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     falhar = false
     const confirmacao = esperarProvisionamento(page)
     await page.getByRole("button", { name: "Tentar de novo" }).click()
+    await capturarNoClaro(page, projeto, "provisiona-retry")
     expect((await confirmacao).status()).toBe(200)
     await expect(page.getByRole("alert")).toHaveCount(0, { timeout: 30_000 })
     await esperarEtapaDaEntrada(page, "Um grupo para começar?")
