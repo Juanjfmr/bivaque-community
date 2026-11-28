@@ -1,4 +1,5 @@
 import {
+  etapaDaVersao2,
   FLUXO_F01,
   type IdDaEtapa,
   type Momento,
@@ -7,7 +8,6 @@ import {
   VERSAO_DO_FLUXO,
   type Verificacao,
 } from "@/src/previa-f01/fluxo"
-import { etapaDaVersao2 } from "@/src/previa-f01/fluxo"
 
 /**
  * Tradução entre o progresso do fluxo (`Progresso`) e o rascunho do servidor
@@ -158,18 +158,26 @@ export function progressoDoServidor(resposta: RespostaDeProgressoDoServidor): Pr
   // ENTRA-001 (D-1/D-2): a leitura converte v2→v3 por equivalência; versão
   // desconhecida (4, "3", undefined) continua descartada. A escrita (PUT) não
   // muda: `paraServidor` só emite a versão atual.
-  const etapa = versao === VERSAO_DO_FLUXO ? etapaValida(dados["etapa"]) : versao === 2 ? etapaDaVersao2(dados["etapa"]) : null
+  const etapa =
+    versao === VERSAO_DO_FLUXO
+      ? etapaValida(dados["etapa"])
+      : versao === 2
+        ? etapaDaVersao2(dados["etapa"])
+        : null
   if (etapa === null) return inicial
   const provedor =
     resposta.provedor === "google" || resposta.provedor === "apple" ? resposta.provedor : null
   const estado = estadoDoServidor(dados["estado"])
-  // Voltar do provedor sem aceite: a etapa ainda é `conta` e a sessão já existe.
-  // A linha do aceite aparece sozinha, com o botão que dispara o POST existente.
-  const aceitePendente = resposta.aceite === false || etapa === "conta"
+  // O campo autêntico vem do GET da sessão. Na janela de rollout, sem o campo,
+  // só o retorno do provedor na Conta é tratado como aceite pendente — um passo
+  // `conta` comum não pode virar a tela isolada do aceite (nem o convite anônimo).
+  const aceitePendente =
+    typeof resposta.aceite === "boolean" ? !resposta.aceite : provedor !== null && etapa === "conta"
   return {
     ...inicial,
     versao: VERSAO_DO_FLUXO,
     etapa,
+    autenticado: true,
     ...(provedor && etapa === "conta" ? { via: provedor } : {}),
     aceitePendente,
     ...estado,

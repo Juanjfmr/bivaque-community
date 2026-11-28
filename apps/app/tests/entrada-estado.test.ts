@@ -194,6 +194,44 @@ describe("status da verificação", () => {
   })
 })
 
+describe("aceite autêntico do GET da sessão", () => {
+  it("aceite true na Conta não cai na tela isolada", () => {
+    const progresso = progressoDoServidor({
+      autenticado: true,
+      aceite: true,
+      progresso: { versao: 3, etapa: "conta", estado: {} },
+    })
+    expect(progresso).toMatchObject({ etapa: "conta", autenticado: true, aceitePendente: false })
+  })
+
+  it("aceite false mantém a linha do aceite para a pessoa autenticada", () => {
+    const progresso = progressoDoServidor({
+      autenticado: true,
+      aceite: false,
+      progresso: { versao: 3, etapa: "conta", estado: {} },
+    })
+    expect(progresso).toMatchObject({ autenticado: true, aceitePendente: true })
+  })
+
+  it("sem o campo, só o provedor na Conta é tratado como retorno sem aceite", () => {
+    const provedor = progressoDoServidor({
+      autenticado: true,
+      provedor: "google",
+      progresso: { versao: 3, etapa: "conta", estado: {} },
+    })
+    const email = progressoDoServidor({
+      autenticado: true,
+      progresso: { versao: 3, etapa: "conta", estado: {} },
+    })
+    expect(provedor.aceitePendente).toBe(true)
+    expect(email.aceitePendente).toBe(false)
+  })
+
+  it("sem sessão o progresso é anônimo, mesmo com via de convite", () => {
+    expect(progressoInicial()).toMatchObject({ autenticado: false, aceitePendente: true })
+  })
+})
+
 it("retoma a entrada Apple na Conta, com a linha do aceite", () => {
   const progresso = progressoDoServidor({
     autenticado: true,

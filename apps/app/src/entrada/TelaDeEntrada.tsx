@@ -20,10 +20,10 @@ import { ProvedorDoServidorDaEntrada, type ServidorDaEntrada } from "./contexto"
 import { paraServidor, progressoDoServidor, verificacaoDoStatus } from "./estado"
 import {
   concluirEncerramento,
+  type EstadoDoEncerramento,
   falharEncerramento,
   iniciarEncerramento,
   podeAvancarAposEncerramento,
-  type EstadoDoEncerramento,
 } from "./guardas-da-entrada"
 import { mensagemDoConvite } from "./mensagens"
 import { retornoValido } from "./retorno"
@@ -420,11 +420,7 @@ export function TelaDeEntrada() {
       // Aceite dos três documentos: o POST existente sai só depois da sessão e
       // de uma ação explícita (código, Google/Apple ou retorno OAuth sem aceite).
       // A intenção nunca vira flag do rascunho, então não se repete na retomada.
-      if (
-        atual.etapa === "conta" &&
-        mudancas?.aceitePendente === false &&
-        !aceiteFeito.current
-      ) {
+      if (atual.etapa === "conta" && mudancas?.aceitePendente === false && !aceiteFeito.current) {
         try {
           await aceitarTermos()
           await registrarCombinado(VERSAO_DO_CODIGO_DE_CONDUTA)
@@ -551,6 +547,11 @@ export function TelaDeEntrada() {
               progresso={progresso}
               concluir={(mudancas) => {
                 void concluir(mudancas)
+              }}
+              atualizar={(mudancas) => {
+                setProgresso((anterior) =>
+                  anterior === null ? anterior : { ...anterior, ...mudancas },
+                )
               }}
               voltar={voltar}
               avisoDoProvedor={avisoDoProvedor}

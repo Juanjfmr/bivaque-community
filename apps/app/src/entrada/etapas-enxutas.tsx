@@ -5,6 +5,7 @@ import { Icone } from "@/components/bivaque/icone"
 import { IconeGoogle } from "@/components/bivaque/icone-google"
 import { criarAcaoOtimista } from "@/lib/acao-otimista"
 import { Botao, Campo, CampoDeArquivo, CampoDeCodigo, Nota } from "@/src/pecas/pecas"
+import type { PropsDaEtapa } from "@/src/previa-f01/etapas-conta"
 import {
   cpfValido,
   mascararCpf,
@@ -13,7 +14,6 @@ import {
   type Via,
 } from "@/src/previa-f01/fluxo"
 import { Moldura } from "@/src/previa-f01/moldura"
-import type { PropsDaEtapa } from "@/src/previa-f01/etapas-conta"
 import { useServidorDaEntrada } from "./contexto"
 import {
   deveEnviarCodigo,
@@ -26,7 +26,13 @@ import { FalhaDaEntrada, type GrupoDaEntrada } from "./servidor"
 const base = import.meta.env.BASE_URL
 
 /** A linha dos três documentos, antes dos caminhos e no retorno do provedor. */
-export function LinhaDoAceite({ aceito, aoMudar }: { aceito: boolean; aoMudar: (valor: boolean) => void }) {
+export function LinhaDoAceite({
+  aceito,
+  aoMudar,
+}: {
+  aceito: boolean
+  aoMudar: (valor: boolean) => void
+}) {
   return (
     <div className="f01-aceite">
       <label htmlFor="f01-aceite-termos" className="f01-linha-opcao">
@@ -73,8 +79,10 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
   const situacaoCodigo = useRef<SituacaoDoCodigo>("idle")
   const ultimoCodigo = useRef<string | null>(null)
 
-  // Retorno do provedor sem aceite: só a linha e o botão que dispara o POST.
-  const soAceite = progresso.aceitePendente && progresso.via !== null && servidor !== null
+  // Só a sessão autenticada pode cair na tela isolada do aceite. O `via: email`
+  // pré-selecionado pelo link de convite não é autenticação e continua vendo a
+  // porta, o e-mail, o código e a prévia do convite.
+  const soAceite = progresso.autenticado && progresso.aceitePendente && servidor !== null
 
   const entrarCom = async (via: Exclude<Via, "email">) => {
     if (servidor === null) {
@@ -230,7 +238,11 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
 
   if (modo === "codigo") {
     return (
-      <Moldura titulo="Digite o código" aoEnviar={() => void conferir(codigo)} acao={{ rotulo: "Continuar" }}>
+      <Moldura
+        titulo="Digite o código"
+        aoEnviar={() => void conferir(codigo)}
+        acao={{ rotulo: "Continuar" }}
+      >
         <CampoDeCodigo
           rotulo="Código de 6 números"
           valor={codigo}
@@ -314,7 +326,10 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
           noValidate
           onSubmit={(evento) => {
             evento.preventDefault()
-            const limpo = codigoDoConvite.trim().toUpperCase().replace(/[^A-Z0-9]/g, "")
+            const limpo = codigoDoConvite
+              .trim()
+              .toUpperCase()
+              .replace(/[^A-Z0-9]/g, "")
             if (!/^[A-Z0-9]{8}$/.test(limpo)) {
               setProblema("São 8 letras e números, como BVQ7K2MA.")
               erro("codigo-invalido")
@@ -330,11 +345,19 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
             rotulo="Código do convite"
             value={codigoDoConvite}
             onChange={(evento) => setCodigoDoConvite(evento.target.value)}
-            acessorio={<Botao type="submit" compacto>Usar</Botao>}
+            acessorio={
+              <Botao type="submit" compacto>
+                Usar
+              </Botao>
+            }
           />
         </form>
       ) : (
-        <button type="button" className="pc-link" onClick={() => setConvite(true)}>
+        <button
+          type="button"
+          className="pc-link f01-convite-abrir min-h-11 inline-flex items-center"
+          onClick={() => setConvite(true)}
+        >
           Tenho um código de convite
         </button>
       )}
@@ -346,8 +369,11 @@ export function Conta({ progresso, concluir, erro, avisoDoProvedor }: PropsDaEta
 const TIPOS_DE_DOCUMENTO = new Set(["application/pdf", "image/jpeg", "image/png"])
 const LIMITE_DO_DOCUMENTO = 10 * 1024 * 1024
 
-export function Vinculo({ progresso, concluir, erro }: PropsDaEtapa) {
+export function Vinculo({ progresso, concluir, atualizar, erro }: PropsDaEtapa) {
   const servidor = useServidorDaEntrada()
+  // O resultado da consulta e o do documento são fatos observados: entram no
+  // progresso sem mudar de etapa. Só a ação explícita da pessoa avança.
+  const registrar = atualizar ?? (() => {})
   const [cpf, setCpf] = useState("")
   const [problema, setProblema] = useState<string | null>(null)
   const [conferindo, setConferindo] = useState(false)
@@ -370,7 +396,7 @@ export function Vinculo({ progresso, concluir, erro }: PropsDaEtapa) {
     setProblema(null)
     setConferindo(true)
     if (servidor === null) {
-      concluir({ verificacao: "confirmada" })
+      registrar({ verificacao: "confirmada" })
       return
     }
     try {
@@ -381,7 +407,7 @@ export function Vinculo({ progresso, concluir, erro }: PropsDaEtapa) {
         rejected: "nao-encontrada",
         temporary_error: "portal-fora",
       }
-      concluir({ verificacao: mapa[resultado.status] ?? "portal-fora" })
+      registrar({ verificacao: mapa[resultado.status] ?? "portal-fora" })
     } catch {
       setProblema("Não foi possível confirmar agora. Tente de novo ou envie um documento.")
     } finally {
@@ -395,13 +421,13 @@ export function Vinculo({ progresso, concluir, erro }: PropsDaEtapa) {
       return
     }
     if (servidor === null) {
-      concluir({ verificacao: "documento-em-analise" })
+      registrar({ verificacao: "documento-em-analise" })
       return
     }
     setEnviandoDocumento(true)
     try {
       await servidor.enviarDocumento(arquivo)
-      concluir({ verificacao: "documento-em-analise" })
+      registrar({ verificacao: "documento-em-analise" })
     } catch (falha) {
       setProblema(
         falha instanceof FalhaDaEntrada && falha.codigo === "documento-recusado"
@@ -443,7 +469,9 @@ export function Vinculo({ progresso, concluir, erro }: PropsDaEtapa) {
             ? "Enviar documento"
             : emAnalise
               ? "Ir para a Início"
-              : "Continuar",
+              : confirmada
+                ? "Confirmar nome e continuar"
+                : "Continuar",
         carregando: conferindo || enviandoDocumento,
       }}
     >
@@ -460,7 +488,11 @@ export function Vinculo({ progresso, concluir, erro }: PropsDaEtapa) {
               setProblema(null)
             }}
           />
-          <ol className="f01-linha-do-tempo f01-verificacao" data-etapa={v} aria-label="Verificação do vínculo">
+          <ol
+            className="f01-linha-do-tempo f01-verificacao"
+            data-etapa={v}
+            aria-label="Verificação do vínculo"
+          >
             <li data-estado={cpf.length > 0 ? "feito" : "atual"}>CPF recebido</li>
             <li data-estado={conferindo || v === "consultando" ? "atual" : "futuro"}>
               Conferindo no Portal da Transparência
@@ -498,9 +530,26 @@ export function Vinculo({ progresso, concluir, erro }: PropsDaEtapa) {
       ) : null}
 
       {confirmada ? (
-        <p className="pc-apoio" role="status">
-          <Icone nome="check_circle" preenchido /> Vínculo confirmado.
-        </p>
+        <div className="f01-confirmacao" role="status">
+          <p className="pc-apoio">
+            <Icone nome="check_circle" preenchido /> Vínculo confirmado. Confirme seu nome para
+            continuar.
+          </p>
+        </div>
+      ) : null}
+
+      {emAnalise ? (
+        <div className="f01-confirmacao" role="status">
+          <Nota icone="hourglass_top">Documento em análise</Nota>
+          <ol className="f01-linha-do-tempo">
+            <li data-estado="feito">Documento enviado</li>
+            <li data-estado="atual">Em análise, até 2 dias úteis</li>
+            <li data-estado="futuro">Você entra na comunidade</li>
+          </ol>
+          <p className="pc-apoio">
+            O cadastro permanece como está: nenhum membro é provisionado antes da análise.
+          </p>
+        </div>
       ) : null}
 
       <div className="f01-dupla">
@@ -564,9 +613,7 @@ export function Grupos({ progresso, concluir, previa }: PropsDaEtapa) {
   const entrar = (id: string) => {
     const jaEntrou = grupos.includes(id)
     if (servidor === null) {
-      setGrupos((atual) =>
-        jaEntrou ? atual.filter((item) => item !== id) : [...atual, id],
-      )
+      setGrupos((atual) => (jaEntrou ? atual.filter((item) => item !== id) : [...atual, id]))
       return
     }
     const proximos = jaEntrou ? grupos.filter((item) => item !== id) : [...grupos, id]
@@ -597,12 +644,19 @@ export function Grupos({ progresso, concluir, previa }: PropsDaEtapa) {
         </p>
       ) : falha !== null ? (
         <p className="pc-apoio" role="alert">
-          {falha} <button type="button" className="pc-link" onClick={carregar}>Tentar de novo</button>
+          {falha}{" "}
+          <button type="button" className="pc-link" onClick={carregar}>
+            Tentar de novo
+          </button>
         </p>
       ) : servidor !== null && reais === null ? (
-        <p className="pc-apoio" role="status">Carregando os grupos da sua cidade…</p>
+        <p className="pc-apoio" role="status">
+          Carregando os grupos da sua cidade…
+        </p>
       ) : itens.length === 0 ? (
-        <p className="pc-apoio">Ainda não há grupos públicos na sua cidade. Tudo bem, continue sem grupos.</p>
+        <p className="pc-apoio">
+          Ainda não há grupos públicos na sua cidade. Tudo bem, continue sem grupos.
+        </p>
       ) : (
         <ul className="pc-lista f01-grupos" aria-live="polite">
           {itens.map((grupo) => {

@@ -82,6 +82,8 @@ export type Progresso = {
   convite: boolean
   /** Aceite dos três documentos pendente (só memória, nunca vai ao rascunho). */
   aceitePendente: boolean
+  /** A sessão existe de verdade; `via` sozinha não prova autenticação. */
+  autenticado: boolean
   /** O e-mail já mascarado (a***@exemplo.com), só para mostrar na tela do código. */
   emailMascarado: string | null
   verificacao: Verificacao
@@ -136,6 +138,7 @@ export function progressoInicial(): Progresso {
     via: null,
     convite: false,
     aceitePendente: true,
+    autenticado: false,
     emailMascarado: null,
     verificacao: "nao-iniciada",
     nome: null,
@@ -182,7 +185,7 @@ export function concluir(p: Progresso, mudancas: Partial<Progresso> = {}): Progr
     ? atualizado.concluidas
     : [...atualizado.concluidas, p.etapa]
   const comConclusao = { ...atualizado, concluidas }
-  const explicita = Object.prototype.hasOwnProperty.call(mudancas, "etapa")
+  const explicita = mudancas.etapa !== undefined
   return { ...comConclusao, etapa: explicita ? atualizado.etapa : proximaEtapa(comConclusao) }
 }
 

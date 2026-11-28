@@ -87,9 +87,7 @@ export async function lerProgresso(): Promise<RespostaDeProgresso> {
     resposta.corpo["provedor"] === "email"
       ? { provedor: resposta.corpo["provedor"] }
       : {}),
-    ...(typeof resposta.corpo["aceite"] === "boolean"
-      ? { aceite: resposta.corpo["aceite"] }
-      : {}),
+    ...(typeof resposta.corpo["aceite"] === "boolean" ? { aceite: resposta.corpo["aceite"] } : {}),
     progresso: resposta.corpo["progresso"],
   }
 }

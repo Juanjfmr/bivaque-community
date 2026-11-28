@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react"
 
 import { BotaoDeIcone } from "@/components/bivaque/botao"
-import { EstadoDeErro } from "@/components/bivaque/estado-vazio"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
+import { EstadoDeErro } from "@/components/bivaque/estado-vazio"
 import { Icone } from "@/components/bivaque/icone"
 import { lerPreferenciasDeAviso } from "@/lib/dados/avisos"
 import { lerContaDoNegocio } from "@/lib/dados/prestador"
@@ -27,6 +27,7 @@ export function ComeceNoBivaque() {
   const [erro, setErro] = useState(false)
   const [oculto, setOculto] = useState(dispensado)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a rodada força nova leitura no retry e ao retornar
   useEffect(() => {
     const controle = new AbortController()
     setEstado(null)
@@ -80,7 +81,7 @@ export function ComeceNoBivaque() {
         erro ? (
           <EstadoDeErro aoTentar={() => setRodada((atual) => atual + 1)} />
         ) : (
-          <div aria-label="Carregando seu progresso" aria-busy="true">
+          <div role="status" aria-label="Carregando seu progresso" aria-busy="true">
             <EsqueletoDeLista linhas={5} />
           </div>
         )

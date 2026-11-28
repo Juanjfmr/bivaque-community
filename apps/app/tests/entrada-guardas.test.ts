@@ -2,6 +2,12 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
+  ESTADOS_ANTIGOS_DA_ENTRADA,
+  ESTADOS_DA_ENTRADA,
+  estadoCanonicoDaEntrada,
+} from "@/lib/navegacao/rotas"
+import { progressoDoServidor } from "@/src/entrada/estado"
+import {
   concluirEncerramento,
   deveEnviarCodigo,
   falharEncerramento,
@@ -11,13 +17,7 @@ import {
   registrarEnvioDeCodigo,
   registrarResultadoDoCodigo,
 } from "@/src/entrada/guardas-da-entrada"
-import { progressoDoServidor } from "@/src/entrada/estado"
 import { caminho, concluir, progressoInicial } from "@/src/previa-f01/fluxo"
-import {
-  ESTADOS_ANTIGOS_DA_ENTRADA,
-  ESTADOS_DA_ENTRADA,
-  estadoCanonicoDaEntrada,
-} from "@/lib/navegacao/rotas"
 
 const raiz = join(import.meta.dirname, "..")
 const ler = (caminho: string) => readFileSync(join(raiz, caminho), "utf8")

@@ -62,9 +62,9 @@ describe("ENTRA-001 — verificação e retomada", () => {
   it("vínculo confirmado segue para cidade; análise decide o próximo passo na tela", () => {
     const noVinculo = concluir(progressoInicial(), { via: "email" })
     expect(concluir(noVinculo, { verificacao: "confirmada" }).etapa).toBe("cidade")
-    expect(concluir(noVinculo, { verificacao: "documento-em-analise", etapa: "inicio" }).etapa).toBe(
-      "inicio",
-    )
+    expect(
+      concluir(noVinculo, { verificacao: "documento-em-analise", etapa: "inicio" }).etapa,
+    ).toBe("inicio")
   })
 
   it("volta de cidade para vínculo e de grupos para cidade", () => {
