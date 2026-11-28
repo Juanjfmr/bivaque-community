@@ -39,6 +39,7 @@ allowed_paths:
   - apps/app/tests/preferencias-canais.test.ts
   - apps/app/tests/voce-familia.test.ts
   - apps/app/tests/foto-nativa.test.ts
+  - apps/app/tests/avisos-dados.test.ts
 
 forbidden:
   - alterar apps/web, banco, migrações, RLS, policies ou produção

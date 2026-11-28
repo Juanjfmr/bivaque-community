@@ -130,7 +130,7 @@ export function FolhaDeFoto({
             />
           </label>
           {problema === null ? null : (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-(--destructive)">
               {problema}
             </p>
           )}
