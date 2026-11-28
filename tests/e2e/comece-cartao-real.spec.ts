@@ -15,6 +15,12 @@ import { MEMBRO_SEMEADO, semearSessaoDeMembro } from "./entrada-real-ajuda"
 // build do app exportado (`npx pnpm@11.18.0 build`) e o Supabase local com seed.
 
 const ROTA_INICIO = "/app/inicio"
+const CARTAO = 'section[aria-labelledby="comece-no-bivaque"]'
+
+/** Botão dentro do cartão: a Início tem outros controles com os mesmos rótulos. */
+function item(page: Page, nome: string) {
+  return page.locator(CARTAO).getByRole("button", { name: nome, exact: true })
+}
 
 type Fontes = {
   foto: boolean
@@ -164,7 +170,7 @@ test.describe("F02 — cartão Comece no Bivaque (dados sintéticos)", { tag: "@
     await expect(page.getByRole("heading", { name: "Comece no Bivaque: 1 de 5" })).toBeVisible({
       timeout: 30_000,
     })
-    await expect(page.getByRole("button", { name: "Avisos" })).toBeVisible()
+    await expect(item(page, "Avisos")).toBeVisible()
   })
 
   test("foto enviada em PNG, trocada por JPG e removida", async ({ page }) => {
@@ -180,7 +186,7 @@ test.describe("F02 — cartão Comece no Bivaque (dados sintéticos)", { tag: "@
       timeout: 30_000,
     })
 
-    await page.getByRole("button", { name: "Foto", exact: true }).click()
+    await item(page, "Foto").click()
     await expect(page.getByRole("heading", { name: "Sua foto" })).toBeVisible()
     await page.getByLabel("Escolher imagem de perfil").setInputFiles({
       name: "foto-sintetica.png",
@@ -198,7 +204,7 @@ test.describe("F02 — cartão Comece no Bivaque (dados sintéticos)", { tag: "@
     })
 
     // A troca de formato não pode contar duas fotos: continua 1 de 5.
-    await page.getByRole("button", { name: "Foto", exact: true }).click()
+    await item(page, "Foto").click()
     await page.getByLabel("Escolher imagem de perfil").setInputFiles({
       name: "foto-sintetica.jpg",
       mimeType: "image/jpeg",
@@ -214,7 +220,7 @@ test.describe("F02 — cartão Comece no Bivaque (dados sintéticos)", { tag: "@
       timeout: 30_000,
     })
 
-    await page.getByRole("button", { name: "Foto", exact: true }).click()
+    await item(page, "Foto").click()
     const remocao = page.waitForResponse(
       (resposta) =>
         resposta.url().includes("/api/app/voce/avatar") && resposta.request().method() === "DELETE",
@@ -238,8 +244,8 @@ test.describe("F02 — cartão Comece no Bivaque (dados sintéticos)", { tag: "@
     await expect(page.getByRole("heading", { name: "Comece no Bivaque: 0 de 5" })).toBeVisible({
       timeout: 30_000,
     })
-    await page.getByRole("button", { name: "Família" }).click()
-    await expect(page).toHaveURL(/#familia$/)
+    await item(page, "Família").click()
+    await expect(page).toHaveURL(/#familia$/, { timeout: 20_000 })
 
     fontes.vinculoAceito = true
     await page.goto(ROTA_INICIO)
@@ -260,11 +266,11 @@ test.describe("F02 — cartão Comece no Bivaque (dados sintéticos)", { tag: "@
     await expect(page.getByRole("heading", { name: "Comece no Bivaque: 2 de 5" })).toBeVisible({
       timeout: 30_000,
     })
-    await page.getByRole("button", { name: "Meu negócio" }).click()
+    await item(page, "Meu negócio").click()
     await expect(page).toHaveURL(/\/app\/meu-negocio$/)
 
     await page.goto(ROTA_INICIO)
-    await page.getByRole("button", { name: "Mais grupos" }).click()
+    await item(page, "Mais grupos").click()
     await expect(page).toHaveURL(/\/app\/comunidade$/)
   })
 
@@ -288,7 +294,7 @@ test.describe("F02 — cartão Comece no Bivaque (dados sintéticos)", { tag: "@
     await expect(page.getByRole("heading", { name: "Comece no Bivaque: 4 de 5" })).toBeVisible({
       timeout: 30_000,
     })
-    await page.getByRole("button", { name: "Dispensar Comece no Bivaque" }).click()
+    await item(page, "Dispensar Comece no Bivaque").click()
     await expect(titulo).toHaveCount(0)
     await page.reload()
     await expect(titulo).toHaveCount(0)

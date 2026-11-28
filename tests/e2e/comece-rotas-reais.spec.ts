@@ -81,8 +81,11 @@ async function bytesDaImagem(page: Page, url: string): Promise<number[]> {
 }
 
 test.describe("Comece no Bivaque — rotas reais sem interceptação", { tag: "@stateful" }, () => {
-  test.beforeEach(async ({ context }) => {
+  test.beforeEach(async ({ page, context }) => {
     await semearSessaoDeMembro(context, MEMBRO_SEMEADO)
+    // A origem do fetch relativo é a do app; sem esta navegação o evaluate
+    // roda em about:blank e o navegador não resolve "/api/app/…".
+    await page.goto("/app/inicio")
   })
 
   test("foto: enviar PNG, trocar por JPG, obter a imagem e remover", async ({ page }) => {
