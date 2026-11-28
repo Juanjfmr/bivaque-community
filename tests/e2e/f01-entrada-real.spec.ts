@@ -263,7 +263,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     ).toHaveCount(0)
 
     const encerramento = esperarEncerramento(page)
-    await page.getByRole("button", { name: "Continuar com 1 grupo" }).click()
+    await page.getByRole("button", { name: "Continuar com 1", exact: true }).click()
     expect((await encerramento).status(), "DELETE /api/app/entry/notices").toBe(200)
 
     // ── o Início do app ───────────────────────────────────────────────────
@@ -528,7 +528,7 @@ test.describe("F01 — entrada real no app", { tag: "@stateful" }, () => {
     await primeiroGrupo.click()
     await expect(primeiroGrupo).toHaveCount(0)
     const encerramento = esperarEncerramento(page)
-    await page.getByRole("button", { name: "Continuar com 1 grupo" }).click()
+    await page.getByRole("button", { name: "Continuar com 1", exact: true }).click()
     expect((await encerramento).status(), "DELETE /entry/notices no convite").toBe(200)
 
     await expect(page).toHaveURL(/\/app\/inicio$/, { timeout: 30_000 })
