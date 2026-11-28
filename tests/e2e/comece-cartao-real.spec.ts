@@ -245,7 +245,8 @@ test.describe("F02 — cartão Comece no Bivaque (dados sintéticos)", { tag: "@
       timeout: 30_000,
     })
     await item(page, "Família").click()
-    await expect(page).toHaveURL(/#familia$/, { timeout: 20_000 })
+    await expect(page).toHaveURL(/\/app\/voce$/, { timeout: 20_000 })
+    await expect(page.locator("#familia")).toBeVisible({ timeout: 20_000 })
 
     fontes.vinculoAceito = true
     await page.goto(ROTA_INICIO)

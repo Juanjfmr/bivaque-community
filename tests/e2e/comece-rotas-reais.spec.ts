@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test"
 import {
+  criarContaConfirmada,
   criarConvitePendente,
   enderecoSintetico,
   MEMBRO_SEMEADO,
@@ -17,7 +18,7 @@ import {
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWM4kWL0H4QZYAwAVEAJdbiFg6cAAAAASUVORK5CYII="
 const JPG =
-  "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAABv/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJAB58//2Q=="
+  "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAABv/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJAB58//2Q=="
 
 type Resposta = Readonly<{ status: number; corpo: Record<string, unknown> }>
 
@@ -53,7 +54,7 @@ async function enviarImagem(
   base64: string,
   mimeType: "image/png" | "image/jpeg",
   nome: string,
-): Promise<number> {
+): Promise<{ status: number; texto: string }> {
   return page.evaluate(
     async ({ base64, mimeType, nome }) => {
       const bytes = Uint8Array.from(atob(base64), (caractere) => caractere.charCodeAt(0))
@@ -65,7 +66,7 @@ async function enviarImagem(
         headers: { "x-bivaque-app": "bivaque-spa" },
         body: formulario,
       })
-      return resposta.status
+      return { status: resposta.status, texto: (await resposta.text()).slice(0, 200) }
     },
     { base64, mimeType, nome },
   )
@@ -89,7 +90,8 @@ test.describe("Comece no Bivaque — rotas reais sem interceptação", { tag: "@
   })
 
   test("foto: enviar PNG, trocar por JPG, obter a imagem e remover", async ({ page }) => {
-    expect(await enviarImagem(page, PNG, "image/png", "sintetica.png")).toBe(200)
+    const envio = await enviarImagem(page, PNG, "image/png", "sintetica.png")
+    expect(envio.status, envio.texto).toBe(200)
     const primeiro = await api(page, "/api/app/voce/avatar")
     expect(primeiro.status).toBe(200)
     expect(primeiro.corpo["temFoto"]).toBe(true)
@@ -99,7 +101,8 @@ test.describe("Comece no Bivaque — rotas reais sem interceptação", { tag: "@
     // O GET devolve uma URL assinada que realmente serve os bytes enviados.
     expect(await bytesDaImagem(page, primeiraUrl as string)).toEqual([0x89, 0x50, 0x4e, 0x47])
 
-    expect(await enviarImagem(page, JPG, "image/jpeg", "sintetica.jpg")).toBe(200)
+    const troca = await enviarImagem(page, JPG, "image/jpeg", "sintetica.jpg")
+    expect(troca.status, troca.texto).toBe(200)
     const segunda = await api(page, "/api/app/voce/avatar")
     expect(segunda.status).toBe(200)
     expect(segunda.corpo["temFoto"]).toBe(true)
@@ -120,24 +123,31 @@ test.describe("Comece no Bivaque — rotas reais sem interceptação", { tag: "@
     page,
     context,
   }) => {
+    // Conta nova, sintética: o convite pendente não pode virar vínculo aceito.
     const email = enderecoSintetico("familia-real")
+    await criarContaConfirmada(email)
     await criarConvitePendente(email)
+    await semearSessaoDeMembro(context, email)
     const pendente = await api(page, "/api/app/voce/familia")
     expect(pendente.status, "GET /api/app/voce/familia com JWT da própria sessão").toBe(200)
-    expect(pendente.corpo["vinculoAceito"]).toBe(false)
+    expect(pendente.corpo["vinculoAceito"], "convite pendente não conta").toBe(false)
     const familia = pendente.corpo["familia"]
     expect(familia !== null && typeof familia === "object").toBe(true)
 
-    // O seed tem links aceitos para o titular membro-1; outra sessão sintética.
-    await semearSessaoDeMembro(context, "membro-1@bivaque.example.invalid")
+    // A persona semeada do seed tem links aceitos: o mesmo campo devolve true.
+    await semearSessaoDeMembro(context, MEMBRO_SEMEADO)
     const aceito = await api(page, "/api/app/voce/familia")
     expect(aceito.status).toBe(200)
-    expect(aceito.corpo["vinculoAceito"], "vínculo aceito do titular semeado").toBe(true)
+    expect(aceito.corpo["vinculoAceito"], "vínculo aceito da persona semeada").toBe(true)
   })
 
   test("avisos: padrão sem linha gravada contra escolha gravada com tudo desligado", async ({
     page,
+    context,
   }) => {
+    const email = enderecoSintetico("avisos-reais")
+    await criarContaConfirmada(email)
+    await semearSessaoDeMembro(context, email)
     const antes = await api(page, "/api/app/avisos/preferencias")
     expect(antes.status).toBe(200)
     expect(antes.corpo["configurado"]).toBe(false)
@@ -164,8 +174,13 @@ test.describe("Comece no Bivaque — rotas reais sem interceptação", { tag: "@
     const depois = await api(page, "/api/app/avisos/preferencias")
     expect(depois.status).toBe(200)
     expect(depois.corpo["configurado"], "escolha gravada com tudo desligado").toBe(true)
+    const preferencias = depois.corpo["preferencias"]
+    expect(preferencias !== null && typeof preferencias === "object").toBe(true)
     for (const chave of ["comments", "events", "productNews", "indications", "messages"]) {
-      expect(depois.corpo[chave], `preferência ${chave} desligada`).toBe(false)
+      expect(
+        (preferencias as Record<string, unknown>)[chave],
+        `preferência ${chave} desligada`,
+      ).toBe(false)
     }
   })
 })
