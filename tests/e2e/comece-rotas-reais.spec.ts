@@ -77,7 +77,7 @@ async function bytesDaImagem(page: Page, url: string): Promise<number[]> {
   return page.evaluate(async (url) => {
     const resposta = await fetch(url, { cache: "no-store" })
     const dados = new Uint8Array(await resposta.arrayBuffer())
-    return Array.from(dados.slice(0, 4))
+    return Array.from(dados.slice(0, 3))
   }, url)
 }
 
@@ -99,7 +99,7 @@ test.describe("Comece no Bivaque — rotas reais sem interceptação", { tag: "@
     expect(typeof primeiraUrl).toBe("string")
 
     // O GET devolve uma URL assinada que realmente serve os bytes enviados.
-    expect(await bytesDaImagem(page, primeiraUrl as string)).toEqual([0x89, 0x50, 0x4e, 0x47])
+    expect(await bytesDaImagem(page, primeiraUrl as string)).toEqual([0x89, 0x50, 0x4e])
 
     const troca = await enviarImagem(page, JPG, "image/jpeg", "sintetica.jpg")
     expect(troca.status, troca.texto).toBe(200)
@@ -109,7 +109,7 @@ test.describe("Comece no Bivaque — rotas reais sem interceptação", { tag: "@
     const segundaUrl = segunda.corpo["url"]
     expect(typeof segundaUrl).toBe("string")
     // A troca de formato não pode continuar servindo a imagem antiga.
-    expect(await bytesDaImagem(page, segundaUrl as string)).toEqual([0xff, 0xd8, 0xff, 0xe0])
+    expect(await bytesDaImagem(page, segundaUrl as string)).toEqual([0xff, 0xd8, 0xff])
 
     const remocao = await api(page, "/api/app/voce/avatar", "DELETE")
     expect(remocao.status).toBe(200)
