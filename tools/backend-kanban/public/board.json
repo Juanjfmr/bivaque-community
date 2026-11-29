@@ -10912,10 +10912,13 @@
       "dependencies": ["BUGCID-001"],
       "tests": [],
       "blockers": [],
-      "proof": ["25/11: próximo passo depois da pausa de cota, após BUGCID-001."],
+      "proof": [
+        "25/11: próximo passo depois da pausa de cota, após BUGCID-001.",
+        "29/11: visual vermelho em 7/7 shards no head 3fc68de (bugcid-001, endurece-a, sessao-inicio-busca, troca-005, inicio-busca-primeira-entrada, grupos-redirect) e CI core vermelho na retomada de destino. Specs corrigidas e provadas localmente em 320/360/375/430/768/1440."
+      ],
       "links": [],
-      "updatedAt": "2026-11-25",
-      "sourceRevision": "1f2e5b521"
+      "updatedAt": "2026-11-29",
+      "sourceRevision": "ed8b3a6fa"
     }
   ],
   "launch": {
