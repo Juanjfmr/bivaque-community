@@ -129,7 +129,7 @@ const ESTADO_DO_VINCULO: Partial<
 function Cabecalho() {
   const { fracao, aoVoltar, verificacao, etapa } = useMoldura()
   const vinculo =
-    etapa === "nome" || etapa === "cidade" ? ESTADO_DO_VINCULO[verificacao] : undefined
+    etapa === "vinculo" || etapa === "cidade" ? ESTADO_DO_VINCULO[verificacao] : undefined
   // A fase em que a pessoa está, das quatro do painel do computador.
   const indiceDaFase = FASES.findIndex((f) => f.etapas.includes(etapa))
   const fase =
@@ -163,14 +163,10 @@ function Cabecalho() {
 
 // ── Painel das fases (computador) ───────────────────────────────────────────
 const FASES: readonly { titulo: string; etapas: readonly IdDaEtapa[]; cena: NomeDaIlustracao }[] = [
-  { titulo: "Sua conta", etapas: ["email", "codigo", "aceite"], cena: "conta" },
-  { titulo: "Seu vínculo", etapas: ["cpf", "verificacao", "documento"], cena: "vinculo" },
-  { titulo: "Você e sua cidade", etapas: ["nome", "cidade"], cena: "cidade" },
-  {
-    titulo: "Sua comunidade",
-    etapas: ["previa-cidade", "interesses", "combinado", "avisos"],
-    cena: "encontro",
-  },
+  { titulo: "Sua conta", etapas: ["conta"], cena: "conta" },
+  { titulo: "Seu vínculo", etapas: ["vinculo"], cena: "vinculo" },
+  { titulo: "Você e sua cidade", etapas: ["cidade"], cena: "cidade" },
+  { titulo: "Sua comunidade", etapas: ["grupos"], cena: "encontro" },
 ]
 
 function PainelDasFases() {

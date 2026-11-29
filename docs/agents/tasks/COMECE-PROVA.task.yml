@@ -1,0 +1,67 @@
+# COMECE-002 — contrato de evidência E2E do cartão "Comece no Bivaque".
+# Escopo somente de prova: dados sintéticos, sem código de produto e sem banco real.
+
+task_id: COMECE-002
+
+objective: >
+  Provar no navegador, com dados exclusivamente sintéticos e fontes simuladas,
+  que o cartão "Comece no Bivaque" conta corretamente as cinco fontes reais,
+  liga cada atalho à ação correspondente, esconde o cartão em 5/5 ou após
+  dispensa local, e reflete foto enviada/trocada/removida, vínculo familiar
+  aceito contra convite pendente e avisos gravados com tudo desligado contra
+  padrões do servidor.
+
+authority:
+  - docs/agents/tasks/COMECE-001.task.yml (contrato de interface da candidata c00d0b742)
+  - docs/agents/tasks/AVATAR-001.task.yml (foto própria e estado de avisos no servidor)
+  - docs/decisions/ADR-20261122-entrada-enxuta.md (entrada enxuta e cartão pós-cadastro)
+  - docs/agents/TASK_CONTRACT.md
+
+baseline:
+  status: FAIL-EVIDENCED
+  evidence: >
+    A candidata de interface c00d0b742 tem prova apenas por testes unitários do app;
+    não há E2E do cartão, nem evidência de runtime para foto, família, avisos,
+    negócio, grupos, 5/5 ou dispensa. A rota de vínculo familiar do servidor
+    ainda está em implementação, então a prova usa respostas sintéticas das
+    cinco fontes e não depende dela.
+
+allowed_paths:
+  - docs/agents/tasks/COMECE-PROVA.task.yml
+  - tests/e2e/comece-cartao-real.spec.ts
+  - tests/e2e/comece-rotas-reais.spec.ts
+
+forbidden:
+  - alterar código de produto, contratos de outras frentes, ADRs aprovados ou o YAML COMECE-001
+  - usar CPF, e-mail, foto, vínculo ou qualquer dado pessoal real
+  - escrever em banco compartilhado, remoto ou de produção; rodar reset de banco
+  - alterar arquivos de ambiente, credenciais, stacks ou worktrees alheias
+  - publicar, fazer merge, deploy ou chamar serviços reais fora da stack de prova
+  - skip/fixme novo ou afrouxar asserção de autorização, aceite e persistência
+  - duplicar E2E existente que já cubra o mesmo resultado
+
+acceptance:
+  - "Cartão mostra 0 de 5 quando nenhuma fonte está gravada e 1 de 5 quando só avisos foram salvos com todos os canais desligados."
+  - "Foto enviada em PNG, trocada para JPG e removida reflete no cartão; POST/DELETE da própria sessão são observados e o GET é relido após cada ação."
+  - "Vínculo familiar aceito conta o item; convite pendente não conta; nenhum dado de familiar real é usado."
+  - "Ficha de negócio e participação em grupo contam os itens e os atalhos levam às ações reais."
+  - "Com as cinco fontes feitas o cartão desaparece; a dispensa local esconde o cartão e persiste após recarregar."
+  - "Coleta e typecheck dos specs passam; o spec com interceptação prova a interface e o spec sem interceptação prova as rotas reais de foto, família e avisos na stack descartável."
+  - "Foto: POST multipart com PNG, troca para outro formato, GET com URL válida e DELETE refletem o estado novo; família: JWT da própria sessão devolve vínculo aceito para titular semeado e falso para convite pendente; avisos: padrão sem linha gravada contra escolha gravada com tudo desligado."
+
+proof:
+  - npx pnpm@11.18.0 exec tsc -p tests/e2e/tsconfig.json --noEmit
+  - npx playwright test tests/e2e/comece-cartao-real.spec.ts --list
+
+risk: >
+  Evidência de interface com respostas sintéticas; não prova a rota de Família
+  nem a troca de formato no Storage até a integração do Backend.
+
+risk_level: R3
+adr: docs/decisions/ADR-20261122-entrada-enxuta.md
+reviewer_must_differ_from_executor: true
+retry_budget: 2
+on_budget_exhausted: HUMAN_DECISION
+
+closure:
+  requires_runtime_evidence: true

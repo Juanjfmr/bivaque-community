@@ -54,7 +54,7 @@ test("entrada retoma o destino validado", async ({ page }) => {
   await page.route("**/api/app/**", (rota) => rota.fulfill({ json: {} }))
   await page.route("**/api/app/entry/progress", (rota) =>
     rota.fulfill({
-      json: { autenticado: true, progresso: { versao: 2, etapa: "inicio", estado: {} } },
+      json: { autenticado: true, progresso: { versao: 3, etapa: "inicio", estado: {} } },
     }),
   )
   await page.route("**/api/app/entry/verification", (rota) =>
@@ -63,8 +63,9 @@ test("entrada retoma o destino validado", async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem("marcador", String(Number(sessionStorage.getItem("marcador") ?? 0) + 1))
   })
-  await page.goto(`/app/entrar?redirect=${encodeURIComponent("/app/grupo/123?origem=aviso")}`)
-  await page.waitForURL(/\/app\/grupo\/123/)
+  const destino = "/app/grupo/41000000-0000-4000-8000-000000000051?origem=aviso"
+  await page.goto(`/app/entrar?redirect=${encodeURIComponent(destino)}`)
+  await page.waitForURL(/\/app\/grupo\/41000000-0000-4000-8000-000000000051/)
   expect(new URL(page.url()).searchParams.get("origem")).toBe("aviso")
   expect(await page.evaluate(() => sessionStorage.getItem("marcador"))).toBe("1")
 })

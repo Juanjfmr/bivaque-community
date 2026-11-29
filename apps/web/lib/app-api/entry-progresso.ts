@@ -1,6 +1,6 @@
 /**
  * O rascunho da entrada: forma e validação no servidor (LAN-F01,
- * ADR-20261102-progresso-da-entrada).
+ * ADR-20261102-progresso-da-entrada, ADR-20261122-entrada-enxuta).
  *
  * A rota é a única escritora da tabela `entry_progress`, então a validação mora
  * aqui, num módulo puro, e não no cliente. Três regras não são negociáveis:
@@ -14,30 +14,18 @@
  * 3. **Tamanho limitado.** O rascunho é um punhado de escolhas; um corpo grande
  *    demais é recusado antes de chegar ao banco.
  *
- * A lista de etapas é a mesma de `apps/app/src/previa-f01/fluxo.ts`; o teste
- * `tests/unit/app-api/entry-progresso.test.ts` compara as duas para não drifar.
+ * A versão 3 (ADR-20261122) tem quatro passos — conta, vínculo, cidade e grupos
+ * — mais o fim. A leitura converte marcadores v2 para v3 sem migration: as
+ * migrations gravam `versao = 2, etapa = 'previa-cidade'` dentro de
+ * `provision_member_entry`, então todo membro novo nasce com linha v2. A escrita
+ * (PUT) continua aceitando só a versão atual.
  */
 
-export const ETAPAS_DO_FLUXO = [
-  "porta",
-  "email",
-  "codigo",
-  "aceite",
-  "cpf",
-  "nome",
-  "cidade",
-  "verificacao",
-  "documento",
-  "previa-cidade",
-  "interesses",
-  "combinado",
-  "avisos",
-  "inicio",
-] as const
+export const ETAPAS_DO_FLUXO = ["conta", "vinculo", "cidade", "grupos", "inicio"] as const
 
 export type EtapaDoFluxo = (typeof ETAPAS_DO_FLUXO)[number]
 
-export const VERSAO_DO_FLUXO = 2
+export const VERSAO_DO_FLUXO = 3
 
 export type MomentoDoRascunho = "chegando" | "morando" | "saindo"
 
@@ -67,12 +55,91 @@ export type Progresso = Readonly<{
 }>
 
 export function progressoInicial(): Progresso {
-  return { versao: VERSAO_DO_FLUXO, etapa: "porta", estado: {} }
+  return { versao: VERSAO_DO_FLUXO, etapa: "conta", estado: {} }
 }
 
 /** Quem já tem vínculo com a cidade terminou a entrada: a etapa final, sem rascunho. */
 export function progressoFinal(): Progresso {
   return { versao: VERSAO_DO_FLUXO, etapa: "inicio", estado: {} }
+}
+
+/**
+ * Marcadores que só o servidor escreve (`entry/interests`, `entry/combinado`,
+ * `entry/invite`) e que não são passos da entrada nova. O GET os lê como
+ * legado e os mapeia para o passo equivalente; o app novo nunca os escreve.
+ */
+const MARCADORES_LEGADOS = ["interesses", "combinado", "avisos"] as const
+
+const ETAPAS_V2: readonly string[] = [
+  "porta",
+  "email",
+  "codigo",
+  "aceite",
+  "cpf",
+  "nome",
+  "cidade",
+  "verificacao",
+  "documento",
+  "previa-cidade",
+  ...MARCADORES_LEGADOS,
+  "inicio",
+]
+
+const PARA_V3: Readonly<Record<string, EtapaDoFluxo>> = {
+  porta: "conta",
+  email: "conta",
+  codigo: "conta",
+  aceite: "conta",
+  cpf: "vinculo",
+  nome: "vinculo",
+  verificacao: "vinculo",
+  documento: "vinculo",
+  cidade: "cidade",
+  "previa-cidade": "cidade",
+  interesses: "grupos",
+  combinado: "grupos",
+  avisos: "inicio",
+  inicio: "inicio",
+}
+
+/** A posição de cada passo, usada para travar a retomada pelo vínculo. */
+const POSICAO = Object.fromEntries(
+  ETAPAS_DO_FLUXO.map((etapa, indice) => [etapa, indice]),
+) as Readonly<Record<EtapaDoFluxo, number>>
+
+/**
+ * Converte a linha lida do banco para o progresso v3 entregue ao app.
+ *
+ * Nunca eleva quem não tem vínculo além de Vínculo: um marcador v2 de cidade,
+ * interesses ou avisos pertence a quem já passou pela verificação, e devolvê-lo
+ * antes disso pularia o passo do CPF. Com vínculo, o marcador que sobrou do
+ * provisionamento é o passo seguinte (Grupos), nunca Cidade de novo.
+ */
+export function progressoDaLinha(
+  linha: Readonly<{ versao: unknown; etapa: unknown; estado: unknown }>,
+  temVinculo: boolean,
+): Progresso {
+  const vazia = temVinculo ? progressoFinal() : progressoInicial()
+  const estado = validarEstadoDoRascunho(linha.estado)
+  if (!estado.ok) return vazia
+
+  if (linha.versao !== 2 && linha.versao !== VERSAO_DO_FLUXO) return vazia
+  if (typeof linha.etapa !== "string") return vazia
+
+  const etapaV3: EtapaDoFluxo | undefined = (ETAPAS_DO_FLUXO as readonly string[]).includes(
+    linha.etapa,
+  )
+    ? (linha.etapa as EtapaDoFluxo)
+    : ETAPAS_V2.includes(linha.etapa)
+      ? PARA_V3[linha.etapa]
+      : undefined
+  if (etapaV3 === undefined) return vazia
+
+  let etapa = etapaV3
+  if (!temVinculo && POSICAO[etapa] > POSICAO["vinculo"]) etapa = "vinculo"
+  if (temVinculo && POSICAO[etapa] < POSICAO["grupos"]) etapa = "grupos"
+
+  return { versao: VERSAO_DO_FLUXO, etapa, estado: estado.estado }
 }
 
 export type MotivoDeRecusa =
@@ -169,27 +236,15 @@ function listaDeTextos(valor: unknown, limite: number, tamanho: number): string[
   return itens
 }
 
+type EstadoValidacao =
+  | { readonly ok: true; readonly estado: EstadoDoRascunho }
+  | { readonly ok: false; readonly motivo: MotivoDeRecusa }
+
 /**
- * Valida o corpo do `PUT /api/app/entry/progress`.
- *
- * Devolve o progresso **normalizado** (só as chaves conhecidas, textos sem
- * espaço nas pontas), não o corpo original: a rota grava o resultado, nunca o
- * que o cliente mandou.
+ * Valida só o estado do rascunho. A leitura de uma linha antiga usa esta mesma
+ * cerca: um marcador v2 com campo proibido é descartado, não migrado.
  */
-export function validarProgresso(entrada: unknown): Validacao {
-  if (!ehObjeto(entrada)) return { ok: false, motivo: "corpo-invalido" }
-
-  const versao = entrada["versao"]
-  // ADR-20261102: versão diferente da atual não é migrada. No PUT é recusa; na
-  // leitura de uma linha antiga a rota devolve o progresso inicial.
-  if (versao !== VERSAO_DO_FLUXO) return { ok: false, motivo: "versao-invalida" }
-
-  const etapa = entrada["etapa"]
-  if (typeof etapa !== "string" || !(ETAPAS_DO_FLUXO as readonly string[]).includes(etapa)) {
-    return { ok: false, motivo: "etapa-invalida" }
-  }
-
-  const bruto = entrada["estado"]
+function validarEstadoDoRascunho(bruto: unknown): EstadoValidacao {
   if (bruto !== undefined && !ehObjeto(bruto)) return { ok: false, motivo: "estado-invalido" }
   const estadoBruto: Record<string, unknown> = bruto ?? {}
 
@@ -298,10 +353,36 @@ export function validarProgresso(entrada: unknown): Validacao {
     estado.convite = estadoBruto["convite"]
   }
 
+  return { ok: true, estado }
+}
+
+/**
+ * Valida o corpo do `PUT /api/app/entry/progress`.
+ *
+ * Devolve o progresso **normalizado** (só as chaves conhecidas, textos sem
+ * espaço nas pontas), não o corpo original: a rota grava o resultado, nunca o
+ * que o cliente mandou.
+ */
+export function validarProgresso(entrada: unknown): Validacao {
+  if (!ehObjeto(entrada)) return { ok: false, motivo: "corpo-invalido" }
+
+  const versao = entrada["versao"]
+  // ADR-20261102: a escrita continua recusando versão diferente da atual. A
+  // conversão v2→v3 é só na leitura; aqui um v2 antigo é 400.
+  if (versao !== VERSAO_DO_FLUXO) return { ok: false, motivo: "versao-invalida" }
+
+  const etapa = entrada["etapa"]
+  if (typeof etapa !== "string" || !(ETAPAS_DO_FLUXO as readonly string[]).includes(etapa)) {
+    return { ok: false, motivo: "etapa-invalida" }
+  }
+
+  const estado = validarEstadoDoRascunho(entrada["estado"])
+  if (!estado.ok) return { ok: false, motivo: estado.motivo }
+
   const progresso: Progresso = {
     versao,
     etapa: etapa as EtapaDoFluxo,
-    estado,
+    estado: estado.estado,
   }
 
   if (JSON.stringify(progresso).length > LIMITE_DO_ESTADO) {

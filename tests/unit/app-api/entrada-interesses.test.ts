@@ -272,7 +272,7 @@ describe("POST /api/app/entry/interests", () => {
       p_group_ids: [GRUPO_A, GRUPO_B],
     })
     expect(mockMarcador).toHaveBeenCalledWith(
-      { user_id: PESSOA.id, versao: 2, etapa: "combinado", estado: {} },
+      { user_id: PESSOA.id, versao: 3, etapa: "combinado", estado: {} },
       { onConflict: "user_id" },
     )
   })

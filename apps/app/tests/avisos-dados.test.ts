@@ -6,6 +6,7 @@ import {
   comTipo,
   destinoEmRota,
   lerAvisos,
+  lerEstadoDasPreferencias,
   lerPreferenciasDeAviso,
   marcarGrupoLido,
   marcarLido,
@@ -122,6 +123,25 @@ describe("porta de avisos", () => {
       "/api/app/avisos/lidos",
       expect.objectContaining({ method: "POST", body: JSON.stringify({ grupo: aviso.grupo }) }),
     )
+  })
+
+  it("configurado é a linha gravada, mesmo com tudo desligado", async () => {
+    const desligadas = {
+      ...preferencias(),
+      comments: false,
+      events: false,
+      indications: false,
+      messages: false,
+      productNews: false,
+      channels: preferencias().channels.map((canal) => ({ ...canal, enabled: false })),
+    }
+    responder({ preferencias: desligadas, configurado: true })
+    const estado = await lerEstadoDasPreferencias()
+    expect(estado.configurado).toBe(true)
+    expect(estado.preferencias).toEqual(desligadas)
+
+    responder({ preferencias: preferencias(), configurado: false })
+    expect((await lerEstadoDasPreferencias()).configurado).toBe(false)
   })
 
   it("lê e grava preferências no formato da matriz", async () => {

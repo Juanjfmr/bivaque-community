@@ -1,0 +1,67 @@
+# FAMILIA-001 — fonte de Família do cartão ENTRA-001.
+# ADR aceito por delegação R3 em 28/11/2026, sujeito a revisão e ratificação.
+# Contrato estreito do banco: rota e cartão ficam com Backend e Frontend.
+
+task_id: FAMILIA-001
+
+objective: >
+  Expor um booleano vinculoAceito da própria sessão, verdadeiro para titular e
+  dependente com vínculo familiar aceito e falso para convite pendente, revogado,
+  expirado ou ausente, sem revelar nome, id ou e-mail de familiar.
+
+authority:
+  - docs/decisions/ADR-20261128-vinculo-familiar-da-sessao.md (Aceito por delegação, 28/11)
+  - docs/decisions/RATIFICACAO.md (linha do ADR, aguarda ratificação de Juan)
+  - docs/decisions/ADR-20261122-entrada-enxuta.md (cartão "Comece no Bivaque: N de 5")
+  - docs/decisions/ADR-20261111-convite-familiar-pela-sessao.md (posse derivada de auth.uid)
+  - docs/agents/tasks/ENTRA-001.task.yml
+
+baseline:
+  status: FAIL-EVIDENCED
+  evidence: >
+    Em 349b1515, public.has_verified_family_holder(uuid) cobre só o dependente,
+    exige titular verificado e dá execute só a service_role; GET /api/app/voce/familia
+    não devolve vinculoAceito e o cartão usa familia: false fixo.
+
+allowed_paths:
+  - docs/decisions/ADR-20261128-vinculo-familiar-da-sessao.md
+  - docs/decisions/RATIFICACAO.md
+  - docs/agents/tasks/FAMILIA-001.task.yml
+  - supabase/migrations/*_familia_vinculo_pela_sessao.sql
+  - supabase/tests/familia-vinculo-aceito.sql
+  - supabase/database.generated.ts
+
+forbidden:
+  - alterar migration já aplicada, tabela, coluna, policy, RLS, trigger ou função existente
+  - abrir grant de tabela, conceder USAGE de novo ou expor o schema private na Data API
+  - dar execute a public, anon ou service_role; service_role não é identidade de ninguém
+  - devolver nome, id, e-mail, hint ou qualquer dado de familiar; exigir verificação do titular
+  - tocar rota web, interface, app, seed, config.toml versionado ou worktree de outra frente
+  - ler ou imprimir .env, usar credenciais, banco remoto, --linked, --prod ou serviços reais
+
+acceptance:
+  - "private.familia_vinculo_aceito() é security definer com search_path vazio, sem parâmetros, deriva auth.uid(), recusa sem sessão com 28000 e lê só family_account_links do próprio titular ou dependente."
+  - "public.familia_vinculo_aceito() é security invoker, sem parâmetros, com search_path vazio, e só devolve o booleano da função private."
+  - "Execute apenas para authenticated nas duas funções; public, anon e service_role sem execute; USAGE de private preservado e nenhum grant de tabela novo."
+  - "true para titular e dependente com link aceito; false para ausente, pendente, revogado, expirado e link removido."
+  - "pgTAP cobre os positivos, todos os negativos, o erro 28000 e os grants, em banco descartável com dados sintéticos."
+  - "Os tipos públicos gerados incluem a RPC sem parâmetros e não trazem tabela ou coluna do schema private."
+  - "Revisão independente e parecer de segurança seguem pendentes para ratificação de Juan."
+
+proof:
+  - "DO_NOT_TRACK=1 supabase db reset --local --no-seed"
+  - "DO_NOT_TRACK=1 supabase test db"
+  - "DO_NOT_TRACK=1 supabase db lint --local --level error"
+  - "DO_NOT_TRACK=1 supabase db advisors"
+  - "node scripts/agents/task-contract.mjs docs/agents/tasks/FAMILIA-001.task.yml"
+
+risk: privacidade e autorização do vínculo familiar
+risk_level: R3
+adr: docs/decisions/ADR-20261128-vinculo-familiar-da-sessao.md
+
+reviewer_must_differ_from_executor: true
+retry_budget: 2
+on_budget_exhausted: HUMAN_DECISION
+
+closure:
+  requires_runtime_evidence: true

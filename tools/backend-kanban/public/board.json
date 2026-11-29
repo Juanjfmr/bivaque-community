@@ -10907,15 +10907,22 @@
       "checklist": [
         "Trazer o ADR e o contrato para o repositório e validar o contrato",
         "Implementar por contrato com referências do Mobbin citadas",
-        "E2E da entrada em 375/768/1440, revisão às cegas e merge com CI verde"
+        "E2E da entrada em 375/768/1440, revisão às cegas e merge com CI verde",
+        "Sessão autenticada com aceite vigente, sem rascunho e sem vínculo volta à Conta em modo de escolha em vez de seguir para Vínculo (apps/app/src/entrada/estado.ts, etapas-enxutas.tsx).",
+        "Dispensa do cartão Comece fica por navegador (chave bivaque:comece-no-bivaque:dispensado em apps/app/src/inicio/progresso.ts); a aceite do COMECE-001 pede escopo por conta.",
+        "Falha de uma das cinco fontes esconde o cartão Comece inteiro (ComeceNoBivaque.tsx) em vez de marcar só o item.",
+        "Registrar em docs/agents/reviews/ o parecer do security-auditor do ADR-20261128-vinculo-familiar-da-sessao antes da ratificação, e criar no quadro os cards FAMILIA-001, COMECE-001, AVATAR-001 e CARTAO-002 citados no PR #343."
       ],
       "dependencies": ["BUGCID-001"],
       "tests": [],
       "blockers": [],
-      "proof": ["25/11: próximo passo depois da pausa de cota, após BUGCID-001."],
+      "proof": [
+        "25/11: próximo passo depois da pausa de cota, após BUGCID-001.",
+        "29/11: visual vermelho em 7/7 shards no head 3fc68de (bugcid-001, endurece-a, sessao-inicio-busca, troca-005, inicio-busca-primeira-entrada, grupos-redirect) e CI core vermelho na retomada de destino. Specs corrigidas e provadas localmente em 320/360/375/430/768/1440."
+      ],
       "links": [],
-      "updatedAt": "2026-11-25",
-      "sourceRevision": "1f2e5b521"
+      "updatedAt": "2026-11-29",
+      "sourceRevision": "eef7a014a"
     },
     {
       "id": "HRN-008",

@@ -39,7 +39,7 @@ export class FalhaDaEntrada extends Error {
 /** Uma chamada crua: devolve status e corpo, sem decidir o que é erro. */
 async function pedir(
   caminho: string,
-  init: Readonly<{ metodo?: "GET" | "POST" | "PUT"; corpo?: unknown }> = {},
+  init: Readonly<{ metodo?: "GET" | "POST" | "PUT" | "DELETE"; corpo?: unknown }> = {},
 ): Promise<Resposta> {
   let resposta: Response
   try {
@@ -65,6 +65,8 @@ export type RespostaDeProgresso = Readonly<{
   autenticado: boolean
   via?: string
   provedor?: "google" | "apple" | "email"
+  /** `false` no retorno do provedor sem aceite. */
+  aceite?: boolean
   progresso?: unknown
 }>
 
@@ -85,6 +87,7 @@ export async function lerProgresso(): Promise<RespostaDeProgresso> {
     resposta.corpo["provedor"] === "email"
       ? { provedor: resposta.corpo["provedor"] }
       : {}),
+    ...(typeof resposta.corpo["aceite"] === "boolean" ? { aceite: resposta.corpo["aceite"] } : {}),
     progresso: resposta.corpo["progresso"],
   }
 }
@@ -267,6 +270,21 @@ export async function salvarAvisos(avisos: "ativados" | "agora-nao"): Promise<vo
   const resposta = await pedir("notices", { metodo: "POST", corpo: { avisos } })
   if (resposta.status !== 200) {
     throw new FalhaDaEntrada(texto(resposta.corpo, "erro") ?? "avisos-nao-salvos", resposta.status)
+  }
+}
+
+/**
+ * Fim da entrada: apaga o rascunho (`entry_progress`) da própria sessão.
+ * 503 é falha passageira e deve aparecer como "Tentar de novo" na tela.
+ * Contrato de interface acordado com o Backend: DELETE /entry/notices.
+ */
+export async function encerrarEntrada(): Promise<void> {
+  const resposta = await pedir("notices", { metodo: "DELETE" })
+  if (resposta.status !== 200) {
+    throw new FalhaDaEntrada(
+      texto(resposta.corpo, "erro") ?? "entrada-nao-encerrada",
+      resposta.status,
+    )
   }
 }
 

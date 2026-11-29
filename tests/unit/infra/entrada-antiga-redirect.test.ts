@@ -72,6 +72,15 @@ describe("o login preserva o destino de retorno", () => {
     expect(comQuery[0]?.has).toEqual([{ type: "query", key: "redirect", value: "(?<destino>.+)" }])
   })
 
+  it("?redirect=//evil.example não vira destino: a regra leva à porta do app", async () => {
+    // O Next repassa o parâmetro como texto; o destino da regra é fixo e quem
+    // decide se o valor é seguro é o app, com `retornoValido` (ENTRA-001 N-2).
+    const lista = await regras()
+    const regra = regraPara(lista, "/login").find((item) => item.has !== undefined)
+    expect(regra?.destination).toBe(`${DESTINO}?redirect=:destino`)
+    expect(regra?.destination).not.toContain("evil.example")
+  })
+
   it("a regra com query vem antes da genérica, que descartaria a query", async () => {
     const lista = await regras()
     const indiceComQuery = lista.findIndex((regra) => regra.has !== undefined)
@@ -80,6 +89,68 @@ describe("o login preserva o destino de retorno", () => {
     )
     expect(indiceComQuery).toBeGreaterThanOrEqual(0)
     expect(indiceComQuery).toBeLessThan(indiceGenerica)
+  })
+})
+
+describe("N-2: estados retirados de /app/entrar caem no passo equivalente", () => {
+  // Espelho do mapa do SPA (ESTADOS_ANTIGOS_DA_ENTRADA no commit do Frontend),
+  // com a ressalva de que `documento` permanece suportado e por isso não entra.
+  const MAPA: Readonly<Record<string, string>> = {
+    aceite: "conta",
+    cpf: "vinculo",
+    nome: "vinculo",
+    verificacao: "vinculo",
+    email: "conta",
+    codigo: "conta",
+    porta: "conta",
+    "previa-cidade": "cidade",
+    "sugestoes-grupos": "grupos",
+    interesses: "grupos",
+    combinado: "inicio",
+    avisos: "inicio",
+    negocio: "inicio",
+    "negocio-formulario": "inicio",
+    "negocio-interesse": "inicio",
+  }
+
+  it.each(Object.entries(MAPA))(
+    "%s vai para %s por 307, com destino fixo",
+    async (estado, passo) => {
+      const lista = await regras()
+      const caminho = `/app/entrar/${estado}`
+      const casadas = regraPara(lista, caminho)
+      expect(casadas.length, caminho).toBe(1)
+      expect(casadas[0]?.destination).toBe(`${DESTINO}/${passo}`)
+      expect(casadas[0]?.permanent).toBe(false)
+      expect(casadas[0]?.has).toBeUndefined()
+    },
+  )
+
+  it("a regra não usa o valor de ?redirect como destino", async () => {
+    const lista = await regras()
+    const casadas = regraPara(lista, "/app/entrar/codigo")
+    expect(casadas[0]?.destination).toBe(`${DESTINO}/conta`)
+    expect(casadas[0]?.destination).not.toContain("evil.example")
+  })
+
+  it("estados ainda suportados seguem sem 307, inclusive documento", async () => {
+    const lista = await regras()
+    for (const estado of [
+      "analise",
+      "documento",
+      "consulta-indisponivel",
+      "convite-indisponivel",
+      "convite",
+      "apagada",
+      "retomar",
+      "conta",
+      "vinculo",
+      "cidade",
+      "grupos",
+      "inicio",
+    ]) {
+      expect(regraPara(lista, `/app/entrar/${estado}`), estado).toEqual([])
+    }
   })
 })
 

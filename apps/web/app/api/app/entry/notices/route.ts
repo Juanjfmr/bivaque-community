@@ -34,6 +34,30 @@ function ehAvisos(valor: unknown): valor is Avisos {
   return valor === "ativados" || valor === "agora-nao"
 }
 
+/**
+ * Apaga o rascunho do dono da sessão. É a única limpeza da tabela: o POST
+ * legado e o DELETE de encerramento (ENTRA-001) usam a mesma porta, com o id
+ * vindo sempre da sessão resolvida, nunca do corpo. `null` significa sucesso —
+ * apagar uma linha que já não existe é idempotente.
+ */
+async function apagarRascunho(
+  request: NextRequest,
+  userId: string,
+  cabecalhos: Readonly<Record<string, string>>,
+): Promise<NextResponse | null> {
+  const servico = clienteDeServicoOuNulo()
+  if (servico === null) return respostaIndisponivel(request)
+  const { error } = await servico.from("entry_progress").delete().eq("user_id", userId)
+  if (error) {
+    log.error("entry notices: draft cleanup failed", {
+      error: error.message,
+      userId,
+    })
+    return responder(request, { erro: "gravacao-indisponivel" }, 503, cabecalhos)
+  }
+  return null
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const sessao = await exigirSessao(request)
   if (!sessao.ok) return sessao.resposta
@@ -78,24 +102,34 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return responder(request, { erro: "gravacao-indisponivel" }, 503, sessao.sessao.cabecalhos)
   }
 
-  // O aviso é a última etapa: a entrada termina aqui, e o rascunho não fica
-  // para trás. A tabela não tem escrita para o cliente — o ciclo de vida do
-  // rascunho é da rota, com autorização explícita no código.
-  const servico = clienteDeServicoOuNulo()
-  if (servico === null) return respostaIndisponivel(request)
-  const { error: limpezaError } = await servico
-    .from("entry_progress")
-    .delete()
-    .eq("user_id", userId)
-  if (limpezaError) {
-    log.error("entry notices: draft cleanup failed", {
-      error: limpezaError.message,
-      userId,
-    })
-    return responder(request, { erro: "gravacao-indisponivel" }, 503, sessao.sessao.cabecalhos)
-  }
+  // O aviso é a última etapa do caminho legado: a entrada termina aqui e o
+  // rascunho não fica para trás.
+  const limpeza = await apagarRascunho(request, userId, sessao.sessao.cabecalhos)
+  if (limpeza !== null) return limpeza
 
   return responder(request, { ok: true, avisos }, 200, sessao.sessao.cabecalhos)
+}
+
+/**
+ * ENTRA-001: encerramento da entrada pelo app (Entrar, Pular e fim do convite).
+ *
+ * Não é a etapa de avisos: não grava preferência nenhuma. Apenas apaga o
+ * rascunho da própria sessão, pela mesma limpeza do POST legado. Sem sessão
+ * responde 401; a escrita por cookie exige o cabeçalho do app e a origem
+ * permitida; o dono da linha vem da sessão, nunca do pedido. Falha na limpeza
+ * é 503, para a tela poder oferecer "Tentar de novo" sem fingir sucesso.
+ */
+export async function DELETE(request: NextRequest): Promise<NextResponse> {
+  const sessao = await exigirSessao(request)
+  if (!sessao.ok) return sessao.resposta
+
+  const porta = conferirEscrita(request, sessao.sessao.via)
+  if (porta !== "ok") return responder(request, { erro: porta }, 403, sessao.sessao.cabecalhos)
+
+  const limpeza = await apagarRascunho(request, sessao.sessao.usuario.id, sessao.sessao.cabecalhos)
+  if (limpeza !== null) return limpeza
+
+  return responder(request, { ok: true }, 200, sessao.sessao.cabecalhos)
 }
 
 export function OPTIONS(request: NextRequest): NextResponse {

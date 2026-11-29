@@ -3070,6 +3070,7 @@ export type Database = {
         }
         Returns: number
       }
+      familia_vinculo_aceito: { Args: never; Returns: boolean }
       family_accept_holder_locality: {
         Args: { p_link_id: string }
         Returns: string

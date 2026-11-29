@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 vi.mock("web/lib/app-api/sessao-do-next", () => ({ resolverSessaoDaRequisicao: vi.fn() }))
 vi.mock("web/lib/supabase/server", () => ({ createServerClient: vi.fn() }))
 
-import { OPTIONS, POST } from "web/app/api/app/entry/notices/route"
+import { DELETE, OPTIONS, POST } from "web/app/api/app/entry/notices/route"
 import { resolverSessaoDaRequisicao } from "web/lib/app-api/sessao-do-next"
 import { createServerClient } from "web/lib/supabase/server"
 
@@ -20,6 +20,7 @@ const resolver = vi.mocked(resolverSessaoDaRequisicao)
 const criarCliente = vi.mocked(createServerClient)
 
 const PESSOA = { id: "10000000-0000-4000-8000-000000000001", email: "pessoa@example.invalid" }
+const OUTRO_ID = "10000000-0000-4000-8000-000000000999"
 // O NextRequest normaliza o host do URL para localhost no runner de teste; o que
 // importa é a origem do cabeçalho bater com a do request, como no runtime.
 const ORIGEM = "http://localhost:3000"
@@ -57,6 +58,18 @@ function requisicao(
 
 function preflight(origem = ORIGEM) {
   return new NextRequest(URL_DA_ROTA, { method: "OPTIONS", headers: { origin: origem } })
+}
+
+// O DELETE não leva corpo: o dono da linha sai da sessão, nunca do pedido.
+function requisicaoFim(opcoes: { cabecalho?: boolean; origem?: string; texto?: string } = {}) {
+  const headers: Record<string, string> = { origin: opcoes.origem ?? ORIGEM }
+  if (opcoes.cabecalho !== false) headers["x-bivaque-app"] = "bivaque-spa"
+  if (opcoes.texto !== undefined) headers["content-type"] = "application/json"
+  return new NextRequest(URL_DA_ROTA, {
+    method: "DELETE",
+    headers,
+    ...(opcoes.texto === undefined ? {} : { body: opcoes.texto }),
+  })
 }
 
 beforeEach(() => {
@@ -228,6 +241,69 @@ describe("POST /api/app/entry/notices", () => {
     const resposta = await POST(requisicao({ corpo: { avisos: "ativados" } }))
     expect(resposta.status).toBe(503)
     expect(await resposta.json()).toEqual({ erro: "indisponivel" })
+  })
+})
+
+describe("DELETE /api/app/entry/notices — encerramento da entrada", () => {
+  it("sem sessão responde 401 e não apaga", async () => {
+    resolver.mockResolvedValue({
+      estado: "recusada",
+      sessao: { estado: "recusada", motivo: "sem-credencial" },
+    } as never)
+    const resposta = await DELETE(requisicaoFim())
+    expect(resposta.status).toBe(401)
+    expect(await resposta.json()).toEqual({ autenticado: false, motivo: "sem-credencial" })
+    expect(mockDelete).not.toHaveBeenCalled()
+  })
+
+  it("escrita por cookie sem o cabeçalho do app é recusada antes da limpeza", async () => {
+    const resposta = await DELETE(requisicaoFim({ cabecalho: false }))
+    expect(resposta.status).toBe(403)
+    expect(await resposta.json()).toEqual({ erro: "cabecalho-ausente" })
+    expect(mockDelete).not.toHaveBeenCalled()
+  })
+
+  it("origem fora da lista é recusada", async () => {
+    const resposta = await DELETE(requisicaoFim({ origem: "https://evil.example.invalid" }))
+    expect(resposta.status).toBe(403)
+    expect(await resposta.json()).toEqual({ erro: "origem-recusada" })
+    expect(mockDelete).not.toHaveBeenCalled()
+  })
+
+  it("apaga só o rascunho da sessão e não toca nas preferências de avisos", async () => {
+    const resposta = await DELETE(
+      requisicaoFim({
+        texto: JSON.stringify({ avisos: "ativados", user_id: OUTRO_ID }),
+      }),
+    )
+    expect(resposta.status).toBe(200)
+    expect(await resposta.json()).toEqual({ ok: true })
+    expect(mockDelete).toHaveBeenCalledWith("user_id", PESSOA.id)
+    expect(mockUpsert).not.toHaveBeenCalled()
+    expect(mockDelete).toHaveBeenCalledTimes(1)
+  })
+
+  it("é idempotente: rascunho ausente também responde 200", async () => {
+    mockDelete.mockResolvedValue({ data: null, error: null })
+    const primeira = await DELETE(requisicaoFim())
+    const segunda = await DELETE(requisicaoFim())
+    expect(primeira.status).toBe(200)
+    expect(segunda.status).toBe(200)
+  })
+
+  it("falha na limpeza vira 503, não sucesso com rascunho para trás", async () => {
+    mockDelete.mockResolvedValue({ error: { message: "db offline" } })
+    const resposta = await DELETE(requisicaoFim())
+    expect(resposta.status).toBe(503)
+    expect(await resposta.json()).toEqual({ erro: "gravacao-indisponivel" })
+  })
+
+  it("falta de variável do servidor responde 503, não 500", async () => {
+    criarCliente.mockImplementation(() => {
+      throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required")
+    })
+    const resposta = await DELETE(requisicaoFim())
+    expect(resposta.status).toBe(503)
   })
 })
 

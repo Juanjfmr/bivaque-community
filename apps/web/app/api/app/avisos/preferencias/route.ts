@@ -8,6 +8,7 @@ import {
 } from "../../../../../lib/app-api/rota-do-app"
 import {
   lerPreferencias,
+  preferenciasConfiguradas,
   salvarPreferencias,
   validarAtualizacao,
 } from "../../../../../lib/notifications/preferencias-do-app"
@@ -24,8 +25,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const auth = await exigirSessao(request)
   if (!auth.ok) return auth.resposta
   try {
-    const preferencias = await lerPreferencias(auth.sessao.cliente, auth.sessao.usuario.id)
-    return responder(request, { preferencias }, 200)
+    const [preferencias, configurado] = await Promise.all([
+      lerPreferencias(auth.sessao.cliente, auth.sessao.usuario.id),
+      preferenciasConfiguradas(auth.sessao.cliente, auth.sessao.usuario.id),
+    ])
+    return responder(request, { preferencias, configurado }, 200)
   } catch {
     return responder(request, { erro: "leitura-indisponivel" }, 503)
   }

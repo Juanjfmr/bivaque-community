@@ -30,6 +30,8 @@ import { Moldura } from "./moldura"
 export type PropsDaEtapa = {
   progresso: Progresso
   concluir: (mudancas?: Partial<Progresso>) => void
+  /** Registra um resultado sem sair da etapa (CPF, documento, aceite). */
+  atualizar?: (mudancas: Partial<Progresso>) => void
   voltar: () => void
   erro: (motivo: NonNullable<EventoDoFunil["motivo"]>) => void
   /** Mensagem fixa da falha do provedor, capturada pela tela antes do roteador. */

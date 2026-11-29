@@ -51,6 +51,9 @@ function banco(
     erro?: "is_verified_holder" | "list_pending_invites_with_hint" | "create" | "revoke"
     mensagem?: string
     outboxFalha?: boolean
+    vinculo?: boolean
+    erroVinculo?: boolean
+    formatoInvalidoVinculo?: boolean
   } = {},
 ) {
   const daSessao: { nome: string; args: Record<string, unknown> }[] = []
@@ -77,6 +80,12 @@ function banco(
         return { data: null, error: { code: "P0001", message: opcoes.mensagem ?? "segredo" } }
       }
       return { data: null, error: null }
+    }
+    if (nome === "familia_vinculo_aceito") {
+      if (Object.keys(args).length > 0) throw new Error("a RPC não leva parâmetros")
+      if (opcoes.erroVinculo) return { data: null, error: { code: "XX000", message: "segredo" } }
+      if (opcoes.formatoInvalidoVinculo) return { data: "sim", error: null }
+      return { data: opcoes.vinculo ?? false, error: null }
     }
     throw new Error(`rpc de sessão inesperado: ${nome}`)
   })
@@ -192,6 +201,7 @@ describe("família do titular no app", () => {
     const resposta = await familia(req("GET"))
     expect(resposta.status).toBe(200)
     expect(await resposta.json()).toEqual({
+      vinculoAceito: false,
       familia: {
         podeConvidar: true,
         pendentes: [
@@ -211,8 +221,42 @@ describe("família do titular no app", () => {
     const resposta = await familia(req("GET"))
     expect(resposta.status).toBe(200)
     expect(await resposta.json()).toEqual({
+      vinculoAceito: false,
       familia: { podeConvidar: false, pendentes: [] },
     })
+  })
+
+  it("propaga vinculoAceito true da RPC da sessão, sem service_role", async () => {
+    const mock = autenticar({ vinculo: true, pendentes: [] })
+    const resposta = await familia(req("GET"))
+    expect(resposta.status).toBe(200)
+    expect(await resposta.json()).toEqual({
+      vinculoAceito: true,
+      familia: { podeConvidar: true, pendentes: [] },
+    })
+    expect(mock.daSessao).toContainEqual({ nome: "familia_vinculo_aceito", args: {} })
+    expect(mock.doServico).not.toContain("familia_vinculo_aceito")
+  })
+
+  it("erro na RPC de vínculo é 503, não false inventado", async () => {
+    autenticar({ erroVinculo: true })
+    const resposta = await familia(req("GET"))
+    expect(resposta.status).toBe(503)
+    expect(await resposta.json()).toEqual({ erro: "leitura-indisponivel" })
+  })
+
+  it("formato inválido na RPC de vínculo é 503", async () => {
+    autenticar({ formatoInvalidoVinculo: true })
+    expect((await familia(req("GET"))).status).toBe(503)
+  })
+
+  it("GET sem sessão não chama a RPC", async () => {
+    const mock = banco()
+    vi.mocked(createServerClient).mockReturnValue(mock.servico)
+    const resposta = await familia(req("GET"))
+    expect(resposta.status).toBe(401)
+    expect(mock.daSessao).toEqual([])
+    expect(mock.doServico).toEqual([])
   })
 
   it("envia pelo cliente da SESSÃO e devolve só o convite gravado", async () => {

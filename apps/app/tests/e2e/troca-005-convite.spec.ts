@@ -96,6 +96,12 @@ for (const tema of TEMAS) {
       // M1: o token do convite não aparece nem no endereço de e-mail.
       await expect(page).toHaveURL(/\/app\/entrar$/)
       expect(page.url()).not.toContain(TOKEN)
+      await expect(
+        page.getByRole("heading", { level: 1, name: "A comunidade militar da sua cidade." }),
+      ).toBeVisible()
+      await page.locator("#f01-aceite-termos").check()
+      await page.getByRole("button", { name: "Continuar com e-mail" }).click()
+      await expect(page.getByRole("heading", { name: "Qual é o seu e-mail?" })).toBeVisible()
       await page.getByLabel("E-mail").fill("prestador@example.invalid")
       await page.getByRole("button", { name: "Enviar código" }).click()
       await expect(page.getByText("Digite o código")).toBeVisible()

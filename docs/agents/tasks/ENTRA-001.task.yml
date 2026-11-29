@@ -1,0 +1,118 @@
+# ENTRA-001 — Entrada enxuta (ADR-20261122-entrada-enxuta). Redesenho aprovado pelo
+# dono em 22/11/2026 03h43 UTC ("pode ser"). Referências do Mobbin (Nextdoor):
+# onboarding 68adea93-572d-468c-b5ce-ec9663370485 e "entrar num grupo"
+# 88ee2616-ba57-4ea9-a45f-5944cfeb116d. Parte da main com o BUGCID-001 já integrado
+# (cidade da sessão e "Entrar" que grava participação).
+
+task_id: ENTRA-001
+
+objective: >
+  A entrada do app tem quatro passos visíveis: Conta (e-mail e código em 6 caixas, com
+  o aceite numa linha), Vínculo (CPF e verificação animada com o resultado na mesma
+  tela), Cidade (sugerida, com busca, confirma num toque) e Grupos (opcional, carrossel
+  da cidade escolhida, Entrar vira ✓). O resto (foto, família, meu negócio, avisos e
+  mais grupos) sai da entrada e vira o cartão "Comece no Bivaque: N de 5" na Início.
+
+authority:
+  - docs/decisions/ADR-20261122-entrada-enxuta.md (decisão do dono, 22/11/2026)
+  - docs/decisions/ADR-20261101-entrada-unica-por-codigo.md (mecanismo de autenticação, inalterado)
+  - docs/decisions/ADR-20261102-progresso-da-entrada.md (progresso salvo e provisionamento)
+  - docs/agents/tasks/NAV-BASE.task.yml (Folha e ação otimista comuns)
+  - ANIMATION.md (movimento)
+
+baseline:
+  status: FAIL-EVIDENCED
+  evidence: >
+    apps/app/src/previa-f01/fluxo.ts (FLUXO_F01) tem porta, email, codigo, aceite, cpf,
+    nome, cidade, verificacao, documento, previa-cidade, interesses, combinado, avisos e
+    inicio; apps/app/lib/navegacao/rotas.ts (ESTADOS_DA_ENTRADA) ainda expõe negocio,
+    negocio-formulario e negocio-interesse. O dono fez o cadastro inteiro em 22/11 e
+    reprovou o tamanho.
+
+allowed_paths:
+  - docs/agents/tasks/ENTRA-001.task.yml
+  - docs/decisions/ADR-20261122-entrada-enxuta.md
+  - docs/decisions/RATIFICACAO.md
+  - apps/app/src/previa-f01
+  - apps/app/src/entrada
+  - apps/app/src/telas/Inicio.tsx
+  - apps/app/src/inicio
+  - apps/app/src/pecas
+  - apps/app/src/styles.css
+  - apps/app/lib
+  - apps/app/tests
+  - apps/app/public
+  # Autorização do CEO nesta rodada: a sentinela de escopo da entrada passa a
+  # fazer parte do contrato para acompanhar a rota real (ENTRA-001).
+  - tests/scope/entrada-sem-simulado.test.mjs
+  - apps/web/app/api/app/entry/progress
+  - apps/web/app/api/app/entry/combinado
+  - apps/web/app/api/app/entry/notices
+  - apps/web/lib/app-api/entry-progresso.ts
+  - apps/web/lib/app-api/marcador-da-entrada.ts
+  - apps/web/next.config.ts
+  - apps/web/tests
+  - tests/unit
+  # ENTRA-001 — evidência E2E da entrada v3 (ajuste estritamente de prova)
+  - tests/e2e/f01-entrada-real.spec.ts
+
+forbidden:
+  - mudar a consulta ao Portal, o tratamento do CPF, a verificação no servidor ou o que é gravado do vínculo
+  - mudar o conteúdo ou a versão dos textos legais v3 (#341: Política, Código e Termo de Uso); a linha do aceite reusa a frase e os três links de etapas-conta.tsx e grava como hoje em consent_acceptances
+  - criar ou editar migration, policy, grant ou função do banco (se precisar, BLOCKED com o motivo)
+  - persistir CPF cru, payload do Portal, OM, posto ou selo de verificação
+  - remover as telas de estado existentes (analise, documento, consulta-indisponivel, convite-indisponivel, apagada, retomar)
+  - quebrar o caminho do convite familiar ou o do convite de prestador
+  - skip/fixme novo ou afrouxar asserção existente
+  - ler, criar ou editar arquivos de ambiente; imprimir credenciais
+  - rodar reset de banco
+  - mexer no resolvedor de sessão, no CSRF/CORS (contrato.ts, rota-do-app.ts, sessao*.ts) ou no limitador da entrada
+  - mudar a forma das respostas de otp, oauth, convite, /cpf ou /verification (nenhum campo novo do Portal: situação, posto, OM)
+  - gravar o suggestedName do Portal como nome (D11 em apps/web/lib/portal/types.ts)
+  - sugerir cidade pela lotação/UORG do Portal (OM inferida) ou por geolocalização nova
+  - tocar o headers() do next.config.ts ou criar outro leitor do parâmetro redirect além de retornoValido
+
+acceptance:
+  - "FLUXO_F01 com quatro passos no progresso (conta, vinculo, cidade, grupos) mais o fim; Google e Apple pulam e-mail e código; convite familiar pula vínculo e cidade como hoje. Vitest cobre a ordem e cada caminho."
+  - "Conta: seis caixas de código com autoavanço, apagar volta uma caixa, colar 6 dígitos preenche tudo e envia; o aceite é uma linha com links acima do botão e é registrado como hoje. Vitest e E2E."
+  - "Vínculo: CPF e uma tela de verificação animada em que cada conferência ganha ✓; aprovado segue, análise e documento aparecem na mesma tela com o próximo passo real. A animação é só visual, sobre o resultado que já existe; a rota de verificação não muda."
+  - "Nome: digitado ou confirmado pela pessoa no passo Vínculo (o provision exige display_name); o suggestedName do Portal só pode preencher o campo para a pessoa editar se já for assim hoje, e nunca é gravado sem ação dela."
+  - "Cidade: sugestão só por fontes permitidas (cidade do convite, cidadeIbge do rascunho, cidade da sessão do BUGCID-001); busca; confirmação num toque."
+  - "Aceite: a linha aparece antes dos três caminhos (e-mail, Google, Apple); o POST /consent sai só depois da sessão e por ação explícita, sem flag local repetida na retomada."
+  - "Negação, com teste: /cpf responde 403 sem aceite (também via Google e Apple); provision responde 403 com status em análise ou documento; a migração v2→v3 nunca põe quem não tem vínculo depois do Vínculo; campos proibidos seguem recusados no rascunho migrado; PUT do progresso segue 409 depois do provisionamento; entrar em grupo privado ou de outra cidade é recusado; GET /entry/groups segue tirando a cidade da sessão, nunca de parâmetro."
+  - "O marcador v2 previa-cidade gravado por provision_member_entry é tratado no GET sem migration, e esse caminho é permanente (todo membro novo nasce com linha v2); se não der, BLOCKED."
+  - "Versão (D-1/D-2, 26/11): a leitura mapeia v2→v3 (app e GET); a escrita (PUT) continua recusando versão diferente da atual. entrada-estado.test.ts é re-especificado: v2 mapeada para o passo equivalente; versões desconhecidas (4, \"3\", undefined) continuam descartadas."
+  - "Fim (D-3): Entrar e Pular no passo Grupos, e o fim do convite familiar, chamam a rota do fim (entry/notices) que apaga a linha de entry_progress da sessão, com 503 em falha como hoje. E2E prova que na Início não sobra linha e que reabrir o app não volta ao carrossel."
+  - "Retorno do provedor sem aceite (D-4): sessão sem aceite cai no passo Conta mostrando só a linha do aceite e o botão Aceito e continuo, que dispara o POST /consent; Vitest e E2E do retorno OAuth sem aceite. /cpf e /provision nunca são chamados antes."
+  - "Momento (D-5): o passo Cidade tem a cidade e o momento (chegando, morando, saindo, com as datas que o provision já exige); provision-validation não muda."
+  - "Marcadores legados (N-1): marcador-da-entrada.ts troca o Extract de EtapaDoFluxo por uma união literal local que aceita combinado, interesses e avisos; essas rotas continuam compilando sem mudança e o GET lê esses marcadores como legado, mapeados para o passo novo."
+  - "Endereços retirados nas duas camadas (N-2): next.config (307) e o SPA (rotas.ts e lib/dados/avisos.ts mapeiam o estado retirado para o destino, nunca Página indisponível). O teste do mapa fixa destino de entrada (ex.: /app/entrar/conta) para provar que ?redirect=//evil.example chega a retornoValido e é recusado."
+  - "Combinado (N-3): o POST /entry/combinado continua sendo chamado junto do aceite do passo Conta, preservando o registro em entry_commitments."
+  - "Prévia da cidade (N-4): deixa de existir como tela da entrada; o estado previa-cidade redireciona ao passo equivalente."
+  - "Cidade sem convite (N-5): sugestão vale para convite e retomada; o cadastro orgânico é busca e confirmação."
+  - "Grupos: opcional com Pular; carrossel só com grupos públicos da cidade escolhida; Entrar vira ✓ pela ação otimista comum do NAV-001 (com reversão em falha) e grava participação pelo caminho do BUGCID-001."
+  - "Início: cartão 'Comece no Bivaque: N de 5' (foto, família, meu negócio, avisos, mais grupos), cada item abre a tela existente ou uma Folha, N conta o que está feito de verdade, dispensável, some com 5 de 5."
+  - "Movimento pelo ANIMATION.md: barra contínua, troca de passo deslizando no mesmo eixo, morph do botão para ✓, comemoração discreta no fim; com prefers-reduced-motion só opacidade até 120 ms."
+  - "Progresso salvo: nova versão do fluxo; quem estava no meio retoma no passo equivalente (teste de migração de cada etapa antiga para a nova)."
+  - "Endereços /app/entrar/<estado> que saíram (negocio, negocio-formulario, negocio-interesse, sugestoes-grupos e outros removidos) respondem 307 para o passo equivalente ou a Início, sem ciclo, com destino fixo; teste do mapa prova que ?redirect=//evil.example acaba recusado por retornoValido."
+  - "E2E da entrada completa em 375, 768 e 1440, claro e escuro: caminho feliz, análise e documento; mais a regressão das telas de estado existentes. Capturas de cada passo em .visual/entra-001/."
+  - "Passam: --filter @bivaque/app test, --filter @bivaque/app typecheck, --filter web test, --filter @bivaque/app test:e2e e gate completo no fechamento."
+
+proof:
+  - npx pnpm@11.18.0 --filter @bivaque/app test
+  - npx pnpm@11.18.0 --filter @bivaque/app typecheck
+  - npx pnpm@11.18.0 --filter web test
+  - npx pnpm@11.18.0 --filter @bivaque/app test:e2e
+  - npx pnpm@11.18.0 gate
+  - node scripts/agents/task-contract.mjs docs/agents/tasks/ENTRA-001.task.yml
+
+risk: refaz a entrada (onboarding) sem mudar autenticação, verificação nem dado gravado
+risk_level: R3
+adr: docs/decisions/ADR-20261122-entrada-enxuta.md
+
+reviewer_must_differ_from_executor: true
+retry_budget: 2
+on_budget_exhausted: HUMAN_DECISION
+
+closure:
+  requires_runtime_evidence: true

@@ -1,6 +1,8 @@
+import { CODE_OF_CONDUCT_VERSION, CONSENT_VERSION } from "@bivaque/domain"
 import type { NextRequest, NextResponse } from "next/server"
 import type { Json } from "supabase/database.generated"
 import {
+  progressoDaLinha,
   progressoFinal,
   progressoInicial,
   validarProgresso,
@@ -60,6 +62,36 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     })
   }
 
+  // O aceite é um fato da SESSÃO, não do provedor de login nem do passo atual:
+  // o app precisa distinguir "via email" (pré-selecionado pelo convite) de
+  // "já aceitou os documentos" no retorno do provedor. Mesmo RPC e mesmas
+  // versões oficiais de /cpf e /provision; falha na consulta é 503, nunca
+  // `false` inventado — um `false` falso travaria a entrada de quem aceitou.
+  let aceite: boolean
+  try {
+    const servicoDeAceite = clienteDeServicoOuNulo()
+    if (servicoDeAceite === null) {
+      return responder(request, { autenticado: true, erro: "leitura-indisponivel" }, 503, {
+        ...sessao.sessao.cabecalhos,
+      })
+    }
+    const { data, error } = await servicoDeAceite.rpc("has_accepted_consent", {
+      p_user_id: userId,
+      p_consent_version: CONSENT_VERSION,
+      p_code_of_conduct_version: CODE_OF_CONDUCT_VERSION,
+    })
+    if (error) {
+      return responder(request, { autenticado: true, erro: "leitura-indisponivel" }, 503, {
+        ...sessao.sessao.cabecalhos,
+      })
+    }
+    aceite = data === true
+  } catch {
+    return responder(request, { autenticado: true, erro: "leitura-indisponivel" }, 503, {
+      ...sessao.sessao.cabecalhos,
+    })
+  }
+
   // Rascunho abandonado expira em 30 dias (ADR-20261102, emenda de 05/11). O
   // prazo é aplicado no servidor, na leitura: a linha velha é apagada e deixa de
   // mandar a pessoa para uma etapa que ela não lembra.
@@ -84,18 +116,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  // ADR-20261101 §1: o servidor decide o destino pelo estado canônico. O
-  // rascunho que sobrevive ao provisionamento é o marcador da etapa seguinte
-  // (prévia, combinado, avisos); sem rascunho, quem tem vínculo terminou a
-  // entrada. Linha de versão antiga ou fora da forma é ignorada: com vínculo,
-  // ela vira a etapa final, nunca leva a pessoa de volta à porta.
-  const validado = linha === null ? null : validarProgresso(linha)
+  // ADR-20261101 §1: o servidor decide o destino pelo estado canônico. A
+  // leitura converte marcadores v2 e os marcadores legados do servidor para os
+  // passos v3 (ADR-20261122), sem migration: toda pessoa nova nasce com linha
+  // v2 escrita pelo provisionamento. Sem rascunho, quem tem vínculo terminou.
+  // Linha fora da forma ou de versão desconhecida é descartada pela conversão.
   const progresso =
-    validado !== null && validado.ok
-      ? validado.progresso
-      : vinculo.data !== null
+    linha === null
+      ? vinculo.data !== null
         ? progressoFinal()
         : progressoInicial()
+      : progressoDaLinha(linha, vinculo.data !== null)
 
   // O provedor da sessão: quem entrou pelo Google não passa pela porta de
   // e-mail de novo. É `app_metadata.provider` do GoTrue, não algo do rascunho.
@@ -110,6 +141,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     {
       autenticado: true,
       via: sessao.sessao.via,
+      aceite,
       ...(provedor === undefined ? {} : { provedor }),
       progresso,
     },

@@ -39,7 +39,19 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (client === null) return responder(request, { erro: "familia-indisponivel" }, 503)
   try {
     const familia = await lerFamilia(client, auth.sessao.usuario.id)
-    return responder(request, { familia }, 200)
+
+    // CARTÃO-SERVIDOR-001: o booleano do cartão vem da RPC pública sem
+    // parâmetros, pelo cliente JWT da própria sessão — `auth.uid()` na função
+    // deriva a identidade. service_role não é identidade de ninguém e não
+    // participa desta leitura. Erro ou formato inesperado é 503, nunca `false`
+    // inventado: um falso falso apagaria o item Família do cartão.
+    const { data: vinculo, error: vinculoError } =
+      await auth.sessao.cliente.rpc("familia_vinculo_aceito")
+    if (vinculoError || typeof vinculo !== "boolean") {
+      return responder(request, { erro: "leitura-indisponivel" }, 503)
+    }
+
+    return responder(request, { vinculoAceito: vinculo, familia }, 200)
   } catch {
     return responder(request, { erro: "leitura-indisponivel" }, 503)
   }

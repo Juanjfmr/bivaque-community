@@ -116,6 +116,9 @@ test.describe("consulta de cidade", () => {
   }) => {
     await signInAs(page, "membro-1@bivaque.example.invalid")
     await page.goto(`${APP_URL}/app/inicio`, { waitUntil: "load" })
+    // O selo de Conversas chega depois e desloca o chip na barra estreita: clicar só com a
+    // barra assentada, senão o toque cai em Conversas.
+    await page.waitForLoadState("networkidle")
 
     await page.locator('[data-acao="cidade"]').click()
     await page.locator('[data-selecao="cidade-uf"]').click()

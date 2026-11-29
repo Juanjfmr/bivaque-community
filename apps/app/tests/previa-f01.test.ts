@@ -21,108 +21,67 @@ function ate(alvo: Progresso["etapa"], inicio: Progresso, mudancas: Partial<Prog
   return p
 }
 
-describe("F01 — ordem das etapas", () => {
-  it("segue a ordem decidida em 01/11 pelo e-mail: aceite antes do CPF, CPF antes do nome", () => {
-    const p = { ...progressoInicial(), via: "email" as const }
-    expect(caminho(p)).toEqual([
-      "porta",
-      "email",
-      "codigo",
-      "aceite",
-      "cpf",
-      "nome",
+describe("ENTRA-001 — ordem das quatro etapas", () => {
+  it("conta, vínculo, cidade, grupos e fim", () => {
+    expect(caminho({ ...progressoInicial(), via: "email" })).toEqual([
+      "conta",
+      "vinculo",
       "cidade",
-      "verificacao",
-      "previa-cidade",
-      "interesses",
-      "combinado",
-      "avisos",
+      "grupos",
       "inicio",
     ])
   })
 
-  it("Google e Apple não passam por e-mail e código", () => {
-    const p = concluir(progressoInicial(), { via: "google" })
-    expect(p.etapa).toBe("aceite")
+  it("Google e Apple não passam por e-mail e código (ficam dentro da Conta)", () => {
+    expect(concluir(progressoInicial(), { via: "google" }).etapa).toBe("vinculo")
+    expect(concluir(progressoInicial(), { via: "apple" }).etapa).toBe("vinculo")
   })
 
-  it("não tem etapa de Negócio nem tela de boas-vindas (fica no Início)", () => {
+  it("não tem etapa de Negócio, prévia da cidade, interesses, combinado nem avisos", () => {
     const lista: readonly string[] = caminho({ ...progressoInicial(), via: "email" })
-    expect(lista).not.toContain("negocio")
-    expect(lista).not.toContain("boas-vindas")
-  })
-
-  it("convite de familiar pula o CPF e a verificação", () => {
-    const p = concluir(progressoInicial(), {
-      via: "email",
-      convite: true,
-      verificacao: "confirmada",
-    })
-    expect(caminho(p)).not.toContain("cpf")
-    expect(caminho(p)).not.toContain("verificacao")
-    expect(ate("nome", p).etapa).toBe("nome")
-  })
-})
-
-describe("F01 — verificação assíncrona", () => {
-  const noNome = () => {
-    const p = concluir(progressoInicial(), { via: "google" }) // aceite
-    return concluir(concluir(p), { verificacao: "consultando" }) // cpf → nome
-  }
-
-  it("a pessoa segue preenchendo enquanto a consulta roda", () => {
-    const p = noNome()
-    expect(p.etapa).toBe("nome")
-    expect(p.verificacao).toBe("consultando")
-  })
-
-  it("confirmada antes da cidade: a espera some e a cidade leva direto à prévia", () => {
-    const p = receberVerificacao(noNome(), "confirmada")
-    expect(p.etapa).toBe("nome")
-    const naCidade = concluir(p)
-    expect(concluir(naCidade).etapa).toBe("previa-cidade")
-  })
-
-  it("ainda consultando depois da cidade: mostra a espera e sai dela sozinha", () => {
-    const naEspera = concluir(concluir(noNome()))
-    expect(naEspera.etapa).toBe("verificacao")
-    expect(receberVerificacao(naEspera, "confirmada").etapa).toBe("previa-cidade")
-  })
-
-  it("Portal fora ou não encontrado leva ao documento, e a aprovação segue para a prévia", () => {
-    for (const falha of ["portal-fora", "nao-encontrada"] as const) {
-      const naEspera = receberVerificacao(concluir(concluir(noNome())), falha)
-      expect(naEspera.etapa).toBe("verificacao")
-      const noDocumento = concluir(naEspera)
-      expect(noDocumento.etapa).toBe("documento")
-      const emAnalise = { ...noDocumento, verificacao: "documento-em-analise" as const }
-      expect(receberVerificacao(emAnalise, "confirmada").etapa).toBe("previa-cidade")
+    for (const antiga of ["negocio", "previa-cidade", "interesses", "combinado", "avisos"]) {
+      expect(lista).not.toContain(antiga)
     }
   })
+
+  it("convite familiar pula vínculo e cidade", () => {
+    const p = concluir(progressoInicial(), { via: "email", convite: true })
+    expect(caminho(p)).toEqual(["conta", "grupos", "inicio"])
+    expect(ate("grupos", p).etapa).toBe("grupos")
+  })
 })
 
-describe("F01 — voltar e progresso", () => {
-  it("não volta da etapa do CPF nem da prévia da cidade", () => {
-    const noCpf = concluir(concluir(progressoInicial(), { via: "google" }))
-    expect(noCpf.etapa).toBe("cpf")
-    expect(etapaAnterior(noCpf)).toBeNull()
-    expect(voltar(noCpf)).toBe(noCpf)
+describe("ENTRA-001 — verificação e retomada", () => {
+  it("o resultado atualiza o estado sem criar etapa de espera", () => {
+    const p = receberVerificacao(progressoInicial(), "consultando")
+    expect(p.etapa).toBe("conta")
+    expect(p.verificacao).toBe("consultando")
+    expect(caminho(p)).not.toContain("verificacao")
   })
 
-  it("volta da cidade para o nome", () => {
-    const p = ate("cidade", progressoInicial(), { via: "apple" })
-    expect(voltar(p).etapa).toBe("nome")
+  it("vínculo confirmado segue para cidade; análise decide o próximo passo na tela", () => {
+    const noVinculo = concluir(progressoInicial(), { via: "email" })
+    expect(concluir(noVinculo, { verificacao: "confirmada" }).etapa).toBe("cidade")
+    expect(
+      concluir(noVinculo, { verificacao: "documento-em-analise", etapa: "inicio" }).etapa,
+    ).toBe("inicio")
   })
 
-  it("a barra é única e cresce a cada etapa; a porta e o fim ficam fora", () => {
-    expect(fracaoDoProgresso(progressoInicial())).toBeNull()
-    const aceite = concluir(progressoInicial(), { via: "google" })
-    const cpf = concluir(aceite)
-    const a = fracaoDoProgresso(aceite) ?? 0
-    const b = fracaoDoProgresso(cpf) ?? 0
-    expect(a).toBeGreaterThan(0)
-    expect(b).toBeGreaterThan(a)
-    expect(b).toBeLessThan(1)
+  it("volta de cidade para vínculo e de grupos para cidade", () => {
+    const naCidade = ate("cidade", progressoInicial(), { via: "email" })
+    expect(voltar(naCidade).etapa).toBe("vinculo")
+    const nosGrupos = ate("grupos", progressoInicial(), { via: "email" })
+    expect(voltar(nosGrupos).etapa).toBe("cidade")
+  })
+
+  it("a barra é única e cresce a cada um dos quatro passos", () => {
+    const a = progressoInicial()
+    const b = concluir(a, { via: "email" })
+    const c = concluir(b, { verificacao: "confirmada" })
+    expect(fracaoDoProgresso(a)).toBe(1 / 5)
+    expect(fracaoDoProgresso(b)).toBe(2 / 5)
+    expect(fracaoDoProgresso(c)).toBe(3 / 5)
+    expect(etapaAnterior(a)).toBeNull()
   })
 })
 
@@ -144,8 +103,6 @@ describe("F01 — CPF", () => {
   it("valida os dígitos verificadores", () => {
     expect(cpfValido("529.982.247-25")).toBe(true)
     expect(cpfValido("529.982.247-24")).toBe(false)
-    // Dígitos todos iguais passam no módulo 11 e não existem. O valor é montado,
-    // e não escrito por extenso, para o varredor de segredos não o ler como CPF.
     expect(cpfValido("1".repeat(11))).toBe(false)
     expect(cpfValido("123")).toBe(false)
   })
@@ -156,7 +113,7 @@ describe("F01 — CPF", () => {
   })
 
   it("o progresso nunca guarda o CPF", () => {
-    const p = ate("nome", progressoInicial(), { via: "google" })
+    const p = ate("cidade", progressoInicial(), { via: "email" })
     expect(JSON.stringify(p)).not.toMatch(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/)
   })
 })

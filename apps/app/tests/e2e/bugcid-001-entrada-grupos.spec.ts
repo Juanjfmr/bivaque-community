@@ -40,9 +40,7 @@ async function semRolagemHorizontal(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth + 1)).toBe(true)
 }
 
-const ETAPA_INTERESSES = '[data-etapa="interesses"]'
-const ETAPA_COMBINADO = '[data-etapa="combinado"]'
-const ETAPA_AVISOS = '[data-etapa="avisos"]'
+const ETAPA_GRUPOS = '[data-etapa="grupos"]'
 
 const NOME_LONGO = "Caminhada cedo no Parque do Mindu com as crianças"
 const NOME_CURTO = "Pets"
@@ -84,13 +82,15 @@ async function simularEntrada(page: Page): Promise<EstadoDaProva> {
         autenticado: true,
         via: "cookie",
         progresso: {
-          versao: 2,
-          etapa: "interesses",
+          versao: 3,
+          etapa: "grupos",
           estado: {
             nome: { nome: "Ana", sobrenome: "Demo" },
             cidade: CIDADE_DA_SESSAO,
             cidadeIbge: "3304557",
             momento: "morando",
+            interesses: [],
+            grupos: [],
           },
         },
       },
@@ -235,7 +235,7 @@ async function simularCasca(page: Page, opcoes: OpcoesDaCasca): Promise<void> {
   })
 }
 
-async function irAteOsInteresses(page: Page, tema: "claro" | "escuro"): Promise<void> {
+async function irAteOsGrupos(page: Page, tema: "claro" | "escuro"): Promise<void> {
   await page.goto("/app/entrar")
   // O escuro é o tema dormente: acende por atributo no documento (mesmo caminho
   // do spec do tema), e o atributo sobrevive à navegação do app.
@@ -247,8 +247,10 @@ async function irAteOsInteresses(page: Page, tema: "claro" | "escuro"): Promise<
       "dark",
     )
   }
-  await expect(page.locator(ETAPA_INTERESSES)).toBeVisible()
-  await expect(page.getByRole("button", { name: `Entrar em ${NOME_LONGO}` })).toBeVisible()
+  await expect(page.locator(ETAPA_GRUPOS)).toBeVisible()
+  await expect(
+    page.locator(".f01-grupo").first().getByRole("button", { name: "Entrar" }),
+  ).toBeVisible()
 }
 
 // O fluxo e a régua dos botões valem nos dois temas: o texto é o mesmo, e a
@@ -259,22 +261,17 @@ for (const tema of ["claro", "escuro"] as const) {
       page,
     }, info) => {
       const estado = await simularEntrada(page)
-      await irAteOsInteresses(page, tema)
+      await irAteOsGrupos(page, tema)
       await semRolagemHorizontal(page)
       await capturar(page, `${info.project.name}-01-interesses-${tema}`)
 
-      await page.getByRole("button", { name: `Entrar em ${ESCOLHIDO.nome}` }).click()
-      await expect(page.getByRole("button", { name: `Sair de ${ESCOLHIDO.nome}` })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      )
+      const linhaEscolhida = page.locator(".f01-grupo").filter({ hasText: ESCOLHIDO.nome })
+      const botaoEscolhido = linhaEscolhida.getByRole("button")
+      await botaoEscolhido.click()
+      await expect(botaoEscolhido).toHaveAttribute("aria-pressed", "true")
+      await expect(botaoEscolhido).toHaveText(/Entrou/)
 
-      await page.getByRole("button", { name: "Continuar com 1 grupo", exact: true }).click()
-      await expect(page.locator(ETAPA_COMBINADO)).toBeVisible()
-      await page.getByRole("button", { name: "Entendi", exact: true }).click()
-
-      await expect(page.locator(ETAPA_AVISOS)).toBeVisible()
-      await page.getByRole("button", { name: "Agora não", exact: true }).click()
+      await page.getByRole("button", { name: "Continuar com 1", exact: true }).click()
 
       // O fim da entrada é o Início, e o POST levou exatamente o grupo marcado.
       await expect(page.locator('[data-tela="inicio"]')).toBeVisible()
@@ -300,7 +297,7 @@ for (const tema of ["claro", "escuro"] as const) {
 
     test("todos os botões Entrar da lista têm a mesma largura", async ({ page }) => {
       await simularEntrada(page)
-      await irAteOsInteresses(page, tema)
+      await irAteOsGrupos(page, tema)
 
       const botoes = page.locator(".f01-grupo > .pc-botao")
       await expect(botoes).toHaveCount(GRUPOS.length)

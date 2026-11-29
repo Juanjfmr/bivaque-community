@@ -148,6 +148,7 @@ export function PreviaF01() {
           <Tela
             progresso={progresso}
             concluir={concluir}
+            atualizar={(mudancas) => setProgresso((anterior) => ({ ...anterior, ...mudancas }))}
             voltar={voltar}
             erro={erro}
             previa={dadosDaPrevia(progresso)}

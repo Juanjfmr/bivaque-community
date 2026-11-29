@@ -1,5 +1,5 @@
 import { enviar, FalhaDaApi, ler } from "../api/cliente"
-import { ESTADOS_DA_ENTRADA } from "../navegacao/rotas"
+import { ESTADOS_DA_ENTRADA, estadoCanonicoDaEntrada } from "../navegacao/rotas"
 
 /**
  * A porta dos avisos do app (F09), no molde das outras jornadas: fala só com
@@ -196,8 +196,24 @@ export async function marcarTodosLidos(opcoes: Opcoes = {}): Promise<number> {
   return exigirNumero(corpo, "atualizados")
 }
 
+/** Leitura legada: devolve só as preferências, sem alterar consumidores atuais. */
 export async function lerPreferenciasDeAviso(opcoes: Opcoes = {}): Promise<PreferenciasDeAviso> {
-  return lerPreferenciasDoCorpo(await ler("/api/app/avisos/preferencias", opcoes))
+  return (await lerEstadoDasPreferencias(opcoes)).preferencias
+}
+
+/**
+ * Estado completo da configuração da sessão. `configurado` é a linha gravada no
+ * servidor: conta escolha com tudo desligado e não confunde os padrões com
+ * preferência da pessoa.
+ */
+export async function lerEstadoDasPreferencias(
+  opcoes: Opcoes = {},
+): Promise<{ preferencias: PreferenciasDeAviso; configurado: boolean }> {
+  const corpo = await ler("/api/app/avisos/preferencias", opcoes)
+  return {
+    preferencias: lerPreferenciasDoCorpo(corpo),
+    configurado: corpo["configurado"] === true,
+  }
 }
 
 /** Grava a escolha e devolve o que ficou no servidor, não o que foi enviado. */
@@ -248,8 +264,9 @@ export function destinoEmRota(destino: string): DestinoNoApp | null {
   const chave = ROTAS_DE_DESTINO.get(nome)
   if (chave === undefined || valor === undefined) return { nome, parametros: undefined }
   const parametro = decodeURIComponent(valor)
-  if (chave === "estado" && !(ESTADOS_DA_ENTRADA as readonly string[]).includes(parametro)) {
+  const estado = chave === "estado" ? estadoCanonicoDaEntrada(parametro) : parametro
+  if (chave === "estado" && !(ESTADOS_DA_ENTRADA as readonly string[]).includes(estado)) {
     return null
   }
-  return { nome, parametros: { [chave]: parametro } }
+  return { nome, parametros: { [chave]: estado } }
 }
