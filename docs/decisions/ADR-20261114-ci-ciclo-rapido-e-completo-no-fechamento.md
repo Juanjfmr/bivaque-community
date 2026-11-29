@@ -193,3 +193,46 @@ label, lote enxuto vs. completo, provas de loja fora do PR), `tests/scope/app-su
 (suíte inteira dos seis tamanhos amarrada ao lote da main) e `tests/scope/merge-seguro.test.mjs`
 (recusa sem falar em label). A prova de runtime — PR CI completo verde sem label e Visual com 2
 shards no mesmo SHA — corre no PR deste lote e é registrada no cartão HRN-008.
+
+## Emenda de 29/11/2026 (HRN-009)
+
+Decisão do dono em 29/11 (opção A: filtro por caminho — "29 minutos ainda é muito tempo para
+mudanças pequenas"): o Visual Smoke de PR deixa de disparar em qualquer arquivo sob `apps/app/**`
+e passa a disparar só nos caminhos visuais. O PR que mexe só em lógica, teste de unidade, docs ou
+texto fora da lista não sobe o lote enxuto de ~29 min de runner (run 46212470785); o push na
+main e o `workflow_dispatch` continuam com o lote completo e sem filtro. A emenda HRN-008 fica de
+pé inteira; o que muda é quando o Visual de PR vale a pena.
+
+1. **A lista visual.** `on.pull_request.paths` do `bivaque-app-visual-smoke.yml` passa a ser
+   exatamente: `apps/app/src/**/*.tsx`, `apps/app/src/**/*.css`, `apps/app/components/**`,
+   `apps/app/lib/**/*.tsx`, `apps/app/lib/movimento.ts`, `apps/app/lib/assets.ts`,
+   `apps/app/lib/icones.ts`, `apps/app/public/**`, `apps/app/index.html`,
+   `apps/app/vite.config.ts`, `apps/app/components.json`, `apps/app/playwright.config.ts`,
+   `apps/app/tests/e2e/**`, `packages/tokens/**`,
+   `.github/workflows/bivaque-app-visual-smoke.yml` e `pnpm-lock.yaml`. Tela, componente visual,
+   estilo, recurso estático, config visual do app, spec visual, tokens, o próprio workflow e o
+   lockfile. Nada mais muda no workflow: jobs, steps, pins, timeouts, shards e nomes de checks
+   seguem como na emenda HRN-008.
+2. **Só o PR é filtrado.** Push na main e `workflow_dispatch` rodam o lote completo dos seis
+   tamanhos em toda árvore, sem filtro de caminho.
+3. **merge-seguro espelha a lista.** `GLOBS_DO_VISUAL`/`CAMINHOS_DO_VISUAL` em
+   `scripts/agents/merge-seguro.mjs` descreve a mesma lista, na mesma ordem; o guard de escopo
+   `tests/scope/workflows-ci.test.mjs` falha se workflow e script divergirem. A trava aceita a
+   ausência do Visual exatamente nos casos em que o workflow não dispara: os casos de
+   `tests/scope/merge-seguro.test.mjs` mostram o positivo (PR de `apps/app/lib/api/cliente.ts`,
+   `apps/app/tests/casca-cidade.test.ts` e `docs/x.md` mergeia sem Visual) e o negativo
+   (`apps/app/src/inicio/x.tsx`, `apps/app/src/styles.css`, `packages/tokens/x.ts` e
+   `apps/app/tests/e2e/x.spec.ts` recusam sem Visual).
+
+Motivo: a medição da emenda HRN-008 — o lote enxuto custa ~29 min de runner, e a maioria dos
+PRs do ciclo toca lógica ou teste de unidade sob `apps/app` que o Visual não prova; pagar os
+2 shards por qualquer arquivo do app mantém o feedback caro sem devolver prova visual.
+
+Risco aceito: regressão de fluxo do app causada por mudança só de lógica (por exemplo
+`apps/app/lib/api/*.ts`) não aparece mais no Visual do PR — aparece no lote completo da main, que
+continua em todo push. Condição de reabertura: quebra pós-merge na main que o Visual de PR teria
+pegado antes do merge, ou o dono rever o custo/benefício com novos números de runner. Prova:
+`tests/scope/workflows-ci.test.mjs` (paths do PR idênticos aos da trava; push e dispatch sem
+filtro), `tests/scope/merge-seguro.test.mjs` (positivo e negativo por caminho) e o run real do PR
+deste lote — que toca o próprio workflow, então o Visual roda — com o PR CI completo verde,
+registrado no cartão HRN-009.

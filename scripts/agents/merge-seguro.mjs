@@ -31,9 +31,9 @@
 // renomeados): na execução mais nova, Fast checks e agregador verdes bastam. Um
 // arquivo fora da lista volta à exigência do completo.
 //
-// Qualquer outro estado — completo ausente ou vermelho, Visual ausente num PR que
-// toca apps/app, check de outro SHA, SHA curto, merge recusado — é recusa com
-// mensagem clara e código de saída 1. O script nunca mergeia na dúvida.
+// Qualquer outro estado — completo ausente ou vermelho, Visual ausente num PR
+// que toca um path visual, check de outro SHA, SHA curto, merge recusado — é
+// recusa com mensagem clara e código de saída 1. O script nunca mergeia na dúvida.
 //
 // Uso: node scripts/agents/merge-seguro.mjs <numero-do-pr>
 //   GH_TOKEN (ou GITHUB_TOKEN, variável vazia conta como ausente) — token com
@@ -53,13 +53,54 @@ export const CHECK_AGREGADO = "Install, test, and build"
 export const CHECK_RAPIDO = "Fast checks"
 export const CHECK_VISUAL = "App mobile-first / 320-360-375-430-768-1440"
 
-// Os `paths` de bivaque-app-visual-smoke.yml: se o PR não toca nenhum deles, o
-// workflow não cria check algum, e a ausência do Visual é legítima.
-export const CAMINHOS_DO_VISUAL = [
-  /^apps\/app\//,
-  /^\.github\/workflows\/bivaque-app-visual-smoke\.yml$/,
-  /^pnpm-lock\.yaml$/,
+// Os `paths` de pull_request do bivaque-app-visual-smoke.yml (emenda de 29/11,
+// HRN-009): o Visual só roda no PR que toca tela, componente visual, estilo,
+// recurso estático, config visual do app, spec visual, tokens, o próprio
+// workflow ou o lockfile. A lista é a mesma do workflow, na mesma ordem; o
+// guard de escopo tests/scope/workflows-ci.test.mjs recusa se divergirem.
+export const GLOBS_DO_VISUAL = [
+  "apps/app/src/**/*.tsx",
+  "apps/app/src/**/*.css",
+  "apps/app/components/**",
+  "apps/app/lib/**/*.tsx",
+  "apps/app/lib/movimento.ts",
+  "apps/app/lib/assets.ts",
+  "apps/app/lib/icones.ts",
+  "apps/app/public/**",
+  "apps/app/index.html",
+  "apps/app/vite.config.ts",
+  "apps/app/components.json",
+  "apps/app/playwright.config.ts",
+  "apps/app/tests/e2e/**",
+  "packages/tokens/**",
+  ".github/workflows/bivaque-app-visual-smoke.yml",
+  "pnpm-lock.yaml",
 ]
+
+// Glob do filtro de paths do GitHub em regex ancorada: `**/` vale zero ou mais
+// pastas, `**` qualquer coisa (inclusive `/`) e `*` um trecho sem `/`.
+function globParaRegex(glob) {
+  let corpo = ""
+  for (let i = 0; i < glob.length; i += 1) {
+    const char = glob[i]
+    if (char === "*" && glob[i + 1] === "*" && glob[i + 2] === "/") {
+      corpo += "(?:[^/]+/)*"
+      i += 2
+    } else if (char === "*" && glob[i + 1] === "*") {
+      corpo += ".*"
+      i += 1
+    } else if (char === "*") {
+      corpo += "[^/]*"
+    } else {
+      corpo += /[a-zA-Z0-9_/-]/.test(char) ? char : `\\${char}`
+    }
+  }
+  return new RegExp(`^${corpo}$`)
+}
+
+// Se o PR não toca nenhum deles, o workflow não cria check algum, e a ausência
+// do Visual é legítima.
+export const CAMINHOS_DO_VISUAL = GLOBS_DO_VISUAL.map(globParaRegex)
 
 // Chave dos checks que o rito lê: qualquer um deles sem `check_suite.id` recusa,
 // porque não há como saber a que execução pertence.
@@ -231,20 +272,20 @@ export function avaliar({ headSha, estado, checkRuns = [], arquivos = [] }) {
 
   const doCompleto = `${rotuloSuite(escolhida)}, runs ${idTexto(ciCore)}, ${idTexto(agregado)}`
   const visuais = checkRuns.filter((run) => run?.name === CHECK_VISUAL)
-  const tocaOApp = arquivos.some((caminho) =>
+  const caminhoVisual = arquivos.find((caminho) =>
     CAMINHOS_DO_VISUAL.some((padrao) => padrao.test(caminho)),
   )
 
   if (!visuais.length) {
-    if (tocaOApp) {
+    if (caminhoVisual) {
       return {
         ok: false,
-        motivo: `o Visual Smoke não rodou e o PR toca apps/app — ele deveria ter rodado neste SHA (${doCompleto})`,
+        motivo: `o Visual Smoke não rodou e o PR toca ${caminhoVisual}, um path visual — ele deveria ter rodado neste SHA (${doCompleto})`,
       }
     }
     return {
       ok: true,
-      motivo: `PR CI completo verde; Visual Smoke pulado por paths (o PR não toca apps/app); ${doCompleto}`,
+      motivo: `PR CI completo verde; Visual Smoke pulado por paths (o PR não toca nenhum path visual); ${doCompleto}`,
     }
   }
 
@@ -258,10 +299,10 @@ export function avaliar({ headSha, estado, checkRuns = [], arquivos = [] }) {
 
   const naoPulados = visuais.filter((run) => run.conclusion !== "skipped")
   if (!naoPulados.length) {
-    if (tocaOApp) {
+    if (caminhoVisual) {
       return {
         ok: false,
-        motivo: `o Visual Smoke foi pulado, mas o PR toca apps/app — pulo por paths não se aplica (${rotuloDoRun(visuais[0])})`,
+        motivo: `o Visual Smoke foi pulado, mas o PR toca ${caminhoVisual}, um path visual — pulo por paths não se aplica (${rotuloDoRun(visuais[0])})`,
       }
     }
     return {

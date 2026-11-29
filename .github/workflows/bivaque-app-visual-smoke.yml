@@ -8,8 +8,27 @@ on:
     # completo (7 shards) neste PR; sem ela o PR roda o lote enxuto de 2 shards
     # (emenda de 29/11, HRN-008).
     types: [opened, synchronize, reopened, labeled]
+    # Só o que é visual dispara o lote no PR (emenda de 29/11, HRN-009): tela,
+    # componente visual, estilo, recurso estático, config visual do app, spec
+    # visual, tokens, o próprio workflow e o lockfile. Lógica, teste de
+    # unidade, docs e texto fora daqui não sobem o Visual — o lote completo
+    # segue em todo push na main e no workflow_dispatch. A mesma lista vive em
+    # GLOBS_DO_VISUAL (merge-seguro.mjs) e o guard de escopo recusa divergência.
     paths:
-      - 'apps/app/**'
+      - 'apps/app/src/**/*.tsx'
+      - 'apps/app/src/**/*.css'
+      - 'apps/app/components/**'
+      - 'apps/app/lib/**/*.tsx'
+      - 'apps/app/lib/movimento.ts'
+      - 'apps/app/lib/assets.ts'
+      - 'apps/app/lib/icones.ts'
+      - 'apps/app/public/**'
+      - 'apps/app/index.html'
+      - 'apps/app/vite.config.ts'
+      - 'apps/app/components.json'
+      - 'apps/app/playwright.config.ts'
+      - 'apps/app/tests/e2e/**'
+      - 'packages/tokens/**'
       - '.github/workflows/bivaque-app-visual-smoke.yml'
       - 'pnpm-lock.yaml'
   workflow_dispatch:
