@@ -10923,7 +10923,7 @@
       "phase": "HRN — Harness do quadro (16/11)",
       "priority": "P1",
       "category": "infra",
-      "status": "done",
+      "status": "now",
       "updatedAt": "2026-11-29",
       "completedAt": "2026-11-29",
       "sourceRevision": "777600a2",
@@ -10950,7 +10950,8 @@
         "tests/scope/loja-provas.test.mjs"
       ],
       "notes": [
-        "Execução inline pelo implementador do contrato no worktree ci-enxuto (branch claude/project-thread-hvd0o3), revisão 777600a2; sem PR e sem push por instrução do coordenador — a prova de runtime do GitHub corre no push."
+        "Execução inline pelo implementador do contrato no worktree ci-enxuto (branch claude/project-thread-hvd0o3), revisão 777600a2; sem PR e sem push por instrução do coordenador — a prova de runtime do GitHub corre no push.",
+        "29/11: volta a now até a prova de runtime (contrato exige requires_runtime_evidence). Revisão às cegas DeepSeek: PASS nos itens de aceite, sem bug nos if/agregadores; achado HIGH era o done antes do run real. Fecha em PR leve depois do merge do PR 344, com os IDs dos runs verdes do PR CI completo sem label e do Visual enxuto."
       ]
     }
   ],
