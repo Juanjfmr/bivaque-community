@@ -10907,7 +10907,11 @@
       "checklist": [
         "Trazer o ADR e o contrato para o repositório e validar o contrato",
         "Implementar por contrato com referências do Mobbin citadas",
-        "E2E da entrada em 375/768/1440, revisão às cegas e merge com CI verde"
+        "E2E da entrada em 375/768/1440, revisão às cegas e merge com CI verde",
+        "Sessão autenticada com aceite vigente, sem rascunho e sem vínculo volta à Conta em modo de escolha em vez de seguir para Vínculo (apps/app/src/entrada/estado.ts, etapas-enxutas.tsx).",
+        "Dispensa do cartão Comece fica por navegador (chave bivaque:comece-no-bivaque:dispensado em apps/app/src/inicio/progresso.ts); a aceite do COMECE-001 pede escopo por conta.",
+        "Falha de uma das cinco fontes esconde o cartão Comece inteiro (ComeceNoBivaque.tsx) em vez de marcar só o item.",
+        "Registrar em docs/agents/reviews/ o parecer do security-auditor do ADR-20261128-vinculo-familiar-da-sessao antes da ratificação, e criar no quadro os cards FAMILIA-001, COMECE-001, AVATAR-001 e CARTAO-002 citados no PR #343."
       ],
       "dependencies": ["BUGCID-001"],
       "tests": [],
@@ -10918,7 +10922,7 @@
       ],
       "links": [],
       "updatedAt": "2026-11-29",
-      "sourceRevision": "ed8b3a6fa"
+      "sourceRevision": "eef7a014a"
     }
   ],
   "launch": {
