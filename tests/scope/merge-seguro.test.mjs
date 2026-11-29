@@ -171,14 +171,16 @@ test("completo pendente: recusa esperando o run terminar", async () => {
   assert.equal(api.merges().length, 0)
 })
 
-test("completo ausente: recusa apontando a label ci:full", async () => {
+test("completo ausente: recusa apontando o push que dispara o run", async () => {
   // Given a PR whose checks only include the visual
   const { veredito } = await rodar({ checkRuns: [check(CHECK_VISUAL)] })
 
-  // Then the refusal names the missing job and the act that makes it run
+  // Then the refusal names the missing job and the act that makes it run: a new
+  // push — never the label, which stopped being a PR CI condition (HRN-008)
   assert.equal(veredito.ok, false)
   assert.match(veredito.motivo, /ci-core/)
-  assert.match(veredito.motivo, /ci:full/)
+  assert.match(veredito.motivo, /pull_request não leve/)
+  assert.doesNotMatch(veredito.motivo, /ci:full/)
 })
 
 test("visual ausente por paths, com o PR fora de apps/app: mergeia", async () => {
@@ -720,7 +722,7 @@ test("PR leve com fast vermelho: recusa", () => {
   assert.match(veredito.motivo, /Fast checks/)
 })
 
-test("PR leve sem agregador: recusa como completo ausente", () => {
+test("PR leve sem agregador: recusa como PR CI ausente, sem falar em label", () => {
   const veredito = avaliar({
     headSha: SHA,
     estado: "open",
@@ -728,7 +730,8 @@ test("PR leve sem agregador: recusa como completo ausente", () => {
     checkRuns: [check(CHECK_RAPIDO)],
   })
   assert.equal(veredito.ok, false)
-  assert.match(veredito.motivo, /ci:full/)
+  assert.match(veredito.motivo, /ci-core/)
+  assert.doesNotMatch(veredito.motivo, /ci:full/)
 })
 
 test("PR leve com fast em andamento: recusa", () => {

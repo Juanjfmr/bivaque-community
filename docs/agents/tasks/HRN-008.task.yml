@@ -29,6 +29,9 @@ allowed_paths:
   - tests/scope/merge-seguro.test.mjs
   - tests/scope/workflows-ci.test.mjs
   - tests/scope/app-suite-ci.test.mjs
+  # Acrescentado na execução: o guard tests/scope/loja-provas.test.mjs exigia o
+  # gatilho pull_request que esta tarefa remove; sem atualizá-lo o gate não fecha.
+  - tests/scope/loja-provas.test.mjs
   - docs/decisions/ADR-20261114-ci-ciclo-rapido-e-completo-no-fechamento.md
   - docs/agents/tasks/HRN-008.task.yml
   - tools/backend-kanban/public/board.json

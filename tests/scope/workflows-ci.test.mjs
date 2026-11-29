@@ -1,7 +1,10 @@
 // O CI é a única prova que o repositório tem contra "deve estar funcionando".
 // Estes testes leem os YAML dos workflows e travam as quatro medidas do HRN-005
 // (ADR-20261114, emenda de 16/11): cancelamento por PR, Claude só sob demanda,
-// label ci:full removida no merge e caches com fallback. Sem eles, apagar um
+// label ci:full removida no merge e caches com fallback. E as do HRN-008 (emenda
+// de 29/11): CI completo em todo PR não leve sem depender de label, Visual de PR
+// enxuto (2 shards, 2 projetos) com o completo guardado para main/dispatch/label
+// e Provas do app de loja fora do pull_request. Sem eles, apagar um
 // `concurrency:` ou trocar o cache por um download silencioso não faz nada falhar
 // até o próximo fechamento caro.
 
@@ -80,7 +83,7 @@ test("os navegadores vêm de cache com fallback no cache miss", () => {
 
   for (const [nome, blocos] of [
     ["pull-request-ci.yml", 2], // ci-core e o matrix e2e-stateful
-    ["bivaque-app-visual-smoke.yml", 1],
+    ["bivaque-app-visual-smoke.yml", 2], // lote completo e lote enxuto do PR
   ]) {
     // Given a workflow that installs Playwright Chromium
     const workflow = ler(nome)
@@ -185,7 +188,7 @@ test("a trava de merge é um script conferido, não um rito lembrado", () => {
   assert.match(licoes, /merge-seguro\.mjs/)
 })
 
-test("PR leve pula a stack, mas o agregador sempre reporta", () => {
+test("PR leve pula a stack; o completo roda em todo PR não leve, sem label", () => {
   // Given the PR CI workflow
   const workflow = ler("pull-request-ci.yml")
 
@@ -200,13 +203,77 @@ test("PR leve pula a stack, mas o agregador sempre reporta", () => {
   assert.match(workflow, /pull-requests: read/)
   assert.doesNotMatch(workflow, /pull-requests: write/)
 
-  // And both stack jobs are skipped for a light PR, even with ci:full
-  const gate =
-    "needs: changes\n    if: needs.changes.outputs.leve != 'true' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full'))"
+  // Then both stack jobs run on EVERY non-light PR, label or no label (HRN-008)
+  const gate = "needs: changes\n    if: needs.changes.outputs.leve != 'true'"
   assert.equal(workflow.split(gate).length - 1, 2, "ci-core e e2e-stateful")
+  // Negative: no stack job gains a second condition (a label would be one)
+  assert.doesNotMatch(workflow, /if: needs\.changes\.outputs\.leve != 'true' && /)
 
-  // And the aggregator runs for a light PR and demands the classifier and fast green
+  // And no label event re-runs the PR CI: the complete run comes from the push
+  assert.match(workflow, /types: \[opened, synchronize, reopened\]/)
+  assert.doesNotMatch(workflow, /types: \[opened, synchronize, reopened, labeled\]/)
+
+  // And the aggregator runs on every pull_request and demands the classifier
+  // and fast green, whatever the label state
   assert.match(workflow, /needs: \[changes, fast, ci-core, e2e-stateful\]/)
-  assert.match(workflow, /\|\| needs\.changes\.outputs\.leve == 'true'\)/)
+  assert.match(workflow, /\n {4}if: always\(\)\n {4}runs-on: ubuntu-24\.04/)
+  assert.doesNotMatch(workflow, /if: always\(\) && /)
   assert.match(workflow, /if \[ "\$ch" != "success" \] \|\| \[ "\$fa" != "success" \]; then/)
+})
+
+test("Visual de PR roda o lote enxuto; o completo fica para main, dispatch e label", () => {
+  // Given the visual smoke workflow with its two batches
+  const workflow = ler("bivaque-app-visual-smoke.yml")
+
+  // Then a PR without the label runs the lean batch: the whole suite restricted
+  // to the two guard projects, in two shards
+  assert.match(
+    workflow,
+    /visual-enxuto:\n {4}name: Visual enxuto \/ shard \$\{\{ matrix\.shard \}\}/,
+  )
+  assert.match(
+    workflow,
+    /if: github\.event_name == 'pull_request' && !contains\(github\.event\.pull_request\.labels\.\*\.name, 'ci:full'\)/,
+  )
+  assert.match(workflow, /shard: \[1, 2\]/)
+  assert.match(
+    workflow,
+    /run: pnpm --filter @bivaque\/app test:e2e --project=mobile-375 --project=desktop-1440 --shard=\$\{\{ matrix\.shard \}\}\/2 /,
+  )
+
+  // And the full batch keeps all seven shards with every project, gated to
+  // push on main, dispatch or the label
+  assert.match(workflow, /shard: \[1, 2, 3, 4, 5, 6, 7\]/)
+  assert.match(
+    workflow,
+    /if: github\.event_name != 'pull_request' \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'ci:full'\)/,
+  )
+  assert.match(
+    workflow,
+    /run: pnpm --filter @bivaque\/app test:e2e --shard=\$\{\{ matrix\.shard \}\}\/7 /,
+  )
+
+  // Negative: the lean command is not the whole suite and the full command has
+  // no project cut — the batches can never trade places
+  assert.doesNotMatch(
+    workflow,
+    /test:e2e --project=mobile-375 --project=desktop-1440 --shard=\$\{\{ matrix\.shard \}\}\/7/,
+  )
+  assert.doesNotMatch(workflow, /--shard=\$\{\{ matrix\.shard \}\}\/7 --project/)
+
+  // And the gate check keeps its name, aggregates both batches and fails when
+  // any executed shard failed
+  assert.match(workflow, /name: App mobile-first \/ 320-360-375-430-768-1440/)
+  assert.match(workflow, /needs: \[visual, visual-enxuto\]/)
+  assert.match(workflow, /for r in "\$cheio" "\$enxuto"; do/)
+})
+
+test("Provas do app de loja não roda em pull_request; só por dispatch", () => {
+  // Given the store app proofs workflow
+  const workflow = ler("app-loja-provas.yml")
+
+  // Then the only trigger left is the manual dispatch
+  assert.match(workflow, /on:\n {2}workflow_dispatch:\n/)
+  // Negative: no pull_request trigger, no paths for it, nothing
+  assert.doesNotMatch(workflow, /pull_request/)
 })

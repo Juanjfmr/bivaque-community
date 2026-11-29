@@ -6,7 +6,9 @@ const workflow = readFileSync(".github/workflows/app-loja-provas.yml", "utf8")
 
 test("workflow de provas tem escopo e permissões mínimas", () => {
   assert.match(workflow, /workflow_dispatch:/)
-  assert.match(workflow, /pull_request:/)
+  // Sem gatilho de PR (HRN-008, emenda de 29/11): falhou 10 de 12 em PR e o
+  // app de loja se prova no fechamento, por dispatch.
+  assert.doesNotMatch(workflow, /pull_request/)
   assert.match(workflow, /permissions:\s+contents: read/)
   assert.doesNotMatch(workflow, /secrets\.|--linked/)
   assert.doesNotMatch(workflow, /(?:write-all|contents:\s*write)/)

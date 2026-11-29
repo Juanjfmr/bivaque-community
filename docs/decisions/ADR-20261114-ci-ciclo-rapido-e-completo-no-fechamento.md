@@ -152,3 +152,44 @@ merge-seguro aplica a mesma classificação, contando o nome antigo dos renomead
 checks + agregador verdes. Qualquer arquivo fora da lista devolve o PR ao rito completo; push na
 main continua com o completo. Prova: `tests/scope/pr-leve.test.mjs`, os casos leves de
 `tests/scope/merge-seguro.test.mjs` e a guarda em `tests/scope/workflows-ci.test.mjs`.
+
+## Emenda de 29/11/2026 (HRN-008)
+
+Decisão do dono em 29/11 (opção A do diagnóstico de CI, thread do projeto): o completo volta a
+rodar em TODO PR não leve, desde o primeiro push — a label `ci:full` deixa de ser condição do PR
+CI e passa a valer só para o Visual Smoke. A decisão de 14/11 fica de pé no que a motivou (o fast
+é o ciclo de implementação; o completo continua pré-requisito de merge); o que cai é o rito de
+"aplicar a label no fechamento", que a medição desmentiu.
+
+Motivo, dos números de 22 a 28/11 (`gh run list --limit 300`): em pull_request, o PR CI completo
+falhou em 10 de 40 runs concluídos e o Visual Smoke em 8 de 23 — sempre DEPOIS da label aplicada
+no fim do lote. O PR #343 estava verde às 12:59 só com o fast e quebrou às 15:02 ao receber a
+label: o verde que o ciclo inteiro mostrava não provava nada, e cada fechamento virava loteria
+de flake com o run mais caro do repositório (~79 min de runner por run, 7 shards). "Provas do
+app de loja" falhou 10 de 12 em pull_request — gatilho que não prova nada e só queima runner.
+
+1. **PR CI completo sempre.** `ci-core` e `e2e-stateful` rodam em todo pull_request não leve,
+   com ou sem label; o agregador "Install, test, and build" roda em TODO pull_request e reprova
+   quando qualquer parte falha ou é cancelada. O evento `labeled` sai do `on:` do PR CI: nenhuma
+   label muda o que ele executa. PR leve (emenda de 18/11) segue igual: fast + agregador.
+2. **Visual de PR enxuto.** Sem a label, o PR roda a suíte inteira restrita a
+   `--project=mobile-375 --project=desktop-1440`, em 2 shards (job `visual-enxuto`); os 7
+   shards com todos os projetos ficam para push na main, `workflow_dispatch` e PR com a label
+   (job `visual`). O check "App mobile-first / 320-360-375-430-768-1440" preserva o nome, agrega
+   o lote que rodou e reprova qualquer shard executado que falhe.
+3. **Provas do app de loja saem do pull_request.** O gatilho de PR sai do workflow;
+   `workflow_dispatch` permanece — o app de loja se prova no fechamento, na mão.
+4. **merge-seguro segue mecânico, agora sem exigir a label.** Aceita ci-core + agregador verdes
+   e Visual Smoke verde (lote enxuto ou completo — o check é o mesmo) ou ausente por paths; a
+   recusa por completo ausente aponta o push que dispara o run, nunca a label.
+5. A label `ci:full` e o `ci-label-cleanup.yml` continuam: a label agora só amplia o Visual
+   Smoke de um PR para o lote completo, e a limpeza pós-merge evita que branches herdem esse
+   lote caro sem querer.
+
+Condição de reabertura: o custo de runner subir (medir min/run e runner-min por fechamento nas
+janelas seguintes) ou a taxa de falha pós-merge na main subir — quebra que o completo de PR
+deveria ter pegado antes do merge. Prova: `tests/scope/workflows-ci.test.mjs` (completo sem
+label, lote enxuto vs. completo, provas de loja fora do PR), `tests/scope/app-suite-ci.test.mjs`
+(suíte inteira dos seis tamanhos amarrada ao lote da main) e `tests/scope/merge-seguro.test.mjs`
+(recusa sem falar em label). A prova de runtime — PR CI completo verde sem label e Visual com 2
+shards no mesmo SHA — corre no PR deste lote e é registrada no cartão HRN-008.

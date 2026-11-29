@@ -26,3 +26,35 @@ test("o CI do app roda a suíte inteira, nos seis tamanhos", () => {
   const script = JSON.parse(read("apps/app/package.json")).scripts["test:e2e"]
   assert.match(script, /playwright test --config playwright\.config\.ts$/)
 })
+
+test("a suíte inteira dos seis tamanhos é o lote do push na main, não o lote enxuto do PR", () => {
+  // Given the visual smoke workflow with the two batches of HRN-008
+  const workflow = read(".github/workflows/bivaque-app-visual-smoke.yml")
+  const gateCompleto =
+    "if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')"
+
+  // Then the full-suite command (no project cut) sits in the job gated to
+  // push on main, dispatch and the label — in that order, before the lean job
+  const indiceGate = workflow.indexOf(gateCompleto)
+  const indiceSete = workflow.indexOf("--shard=${{ matrix.shard }}/7")
+  const indiceEnxuto = workflow.indexOf("visual-enxuto:")
+  assert.ok(indiceGate !== -1 && indiceSete !== -1, "job visual completo ausente")
+  assert.ok(
+    indiceGate < indiceSete && indiceSete < indiceEnxuto,
+    "o passo completo não está no job do push na main",
+  )
+
+  // Negative: the lean batch is gated to the PR without the label and its
+  // command is project-restricted — it never claims to be the whole suite
+  assert.ok(
+    workflow.includes(
+      "if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci:full')",
+    ),
+  )
+  const trechoEnxuto = workflow.slice(indiceEnxuto)
+  assert.match(
+    trechoEnxuto,
+    /--project=mobile-375 --project=desktop-1440 --shard=\$\{\{ matrix\.shard \}\}\/2/,
+  )
+  assert.doesNotMatch(trechoEnxuto, /--shard=\$\{\{ matrix\.shard \}\}\/7/)
+})
