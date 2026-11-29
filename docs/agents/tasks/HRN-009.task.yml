@@ -1,0 +1,63 @@
+task_id: HRN-009
+
+objective: >
+  O Visual Smoke so roda num PR quando o PR mexe em tela, componente visual, estilo,
+  recurso estatico, configuracao visual do app ou nos proprios specs visuais. PR so de
+  logica, teste de unidade, docs ou texto fora disso nao dispara o visual. Push na main e
+  workflow_dispatch seguem rodando o lote completo, e merge-seguro aceita a ausencia do
+  visual exatamente nos mesmos casos.
+
+authority:
+  - decisao do dono em 29/11/2026 ("29 minutos ainda e muito tempo para mudancas pequenas", opcao A, filtro por caminho)
+  - docs/decisions/ADR-20261114-ci-ciclo-rapido-e-completo-no-fechamento.md (emenda HRN-008, que esta tarefa estende)
+
+baseline:
+  status: FAIL-EVIDENCED
+  evidence: >
+    .github/workflows/bivaque-app-visual-smoke.yml dispara em pull_request para qualquer
+    arquivo em apps/app/**; o PR 344 (so workflows e scripts) nao tocava apps/app, mas um PR
+    que muda apenas apps/app/lib/api/*.ts ou um teste de unidade em apps/app/tests/ roda os
+    2 shards do lote enxuto (~29 min de runner, run 46212470785).
+
+allowed_paths:
+  - .github/workflows/bivaque-app-visual-smoke.yml
+  - scripts/agents/merge-seguro.mjs
+  - tests/scope/merge-seguro.test.mjs
+  - tests/scope/workflows-ci.test.mjs
+  - tests/scope/app-suite-ci.test.mjs
+  - docs/decisions/ADR-20261114-ci-ciclo-rapido-e-completo-no-fechamento.md
+  - docs/agents/tasks/HRN-009.task.yml
+  - tools/backend-kanban/public/board.json
+  - tools/backend-kanban/BOARD.md
+
+forbidden:
+  - mudar jobs, steps, pins, timeouts, shards ou nomes de checks do Visual Smoke
+  - mexer em pull-request-ci.yml, app-loja-provas.yml ou em scripts/ci/pr-leve.mjs
+  - aplicar o filtro de caminho ao push na main ou ao workflow_dispatch
+  - alterar codigo de produto ou specs de teste
+
+acceptance:
+  - os paths de pull_request do Visual Smoke sao exatamente a lista visual do contrato (apps/app/src/**/*.tsx, apps/app/src/**/*.css, apps/app/components/**, apps/app/lib/**/*.tsx, apps/app/lib/movimento.ts, apps/app/lib/assets.ts, apps/app/lib/icones.ts, apps/app/public/**, apps/app/index.html, apps/app/vite.config.ts, apps/app/components.json, apps/app/playwright.config.ts, apps/app/tests/e2e/**, packages/tokens/**, .github/workflows/bivaque-app-visual-smoke.yml, pnpm-lock.yaml)
+  - CAMINHOS_DO_VISUAL em merge-seguro.mjs descreve a mesma lista, e um guard de escopo falha se as duas listas divergirem
+  - casos de teste do merge-seguro mostram, no positivo, apps/app/lib/api/cliente.ts, apps/app/tests/casca-cidade.test.ts e docs/x.md sem visual aceitos, e no negativo apps/app/src/inicio/x.tsx, apps/app/src/styles.css, packages/tokens/x.ts e apps/app/tests/e2e/x.spec.ts sem visual recusados
+  - push na main e workflow_dispatch continuam sem filtro de caminho
+  - ADR-20261114 ganha a secao "Emenda de 29/11/2026 (HRN-009)" com a lista, o motivo e o risco aceito (regressao de fluxo do app por mudanca so de logica aparece no visual completo da main)
+  - card HRN-009 no quadro so por node tools/backend-kanban/src/board.mjs --apply, em now ate o run real
+
+proof:
+  - node scripts/agents/task-contract.mjs docs/agents/tasks/HRN-009.task.yml
+  - npx pnpm@11.18.0 test:scope
+  - npx pnpm@11.18.0 gate --fast
+  - node tools/backend-kanban/src/board.mjs --check
+  - o run real do PR no GitHub com o Visual Smoke rodando (o PR toca o proprio workflow) e o PR CI completo verdes
+
+risk: harness
+risk_level: R1
+
+reviewer_must_differ_from_executor: true
+
+retry_budget: 3
+on_budget_exhausted: HUMAN_DECISION
+
+closure:
+  requires_runtime_evidence: true
