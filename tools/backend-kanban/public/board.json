@@ -10923,7 +10923,7 @@
       "phase": "HRN — Harness do quadro (16/11)",
       "priority": "P1",
       "category": "infra",
-      "status": "now",
+      "status": "done",
       "updatedAt": "2026-11-29",
       "completedAt": "2026-11-29",
       "sourceRevision": "777600a2",
@@ -10951,7 +10951,8 @@
       ],
       "notes": [
         "Execução inline pelo implementador do contrato no worktree ci-enxuto (branch claude/project-thread-hvd0o3), revisão 777600a2; sem PR e sem push por instrução do coordenador — a prova de runtime do GitHub corre no push.",
-        "29/11: volta a now até a prova de runtime (contrato exige requires_runtime_evidence). Revisão às cegas DeepSeek: PASS nos itens de aceite, sem bug nos if/agregadores; achado HIGH era o done antes do run real. Fecha em PR leve depois do merge do PR 344, com os IDs dos runs verdes do PR CI completo sem label e do Visual enxuto."
+        "29/11: volta a now até a prova de runtime (contrato exige requires_runtime_evidence). Revisão às cegas DeepSeek: PASS nos itens de aceite, sem bug nos if/agregadores; achado HIGH era o done antes do run real. Fecha em PR leve depois do merge do PR 344, com os IDs dos runs verdes do PR CI completo sem label e do Visual enxuto.",
+        "29/11: prova de runtime no PR 344, SHA 37b4ff110, sem a label ci:full. PR CI completo verde (run 46212470711: CI core 7m25s, Stateful 375/768/1440 entre 6m29s e 7m45s, agregador verde). Visual enxuto verde em 2 shards (run 46212470785: 12m33s e 16m09s, ~29 min de runner contra ~79 do lote de 7); o job de 7 shards ficou pulado, como esperado. Merge pelo merge-seguro em 687d5039. Achados LOW da revisão (guards posicionais, job visual duplicado, mensagem da recusa em PR leve) ficam como dívida, sem efeito no gate."
       ]
     }
   ],
