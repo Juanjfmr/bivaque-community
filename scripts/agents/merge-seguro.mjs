@@ -2,13 +2,15 @@
 
 // merge-seguro.mjs — a única porta de merge da orquestração.
 //
-// O ADR-20261114 trocou branch protection pelo rito de fechamento (label ci:full →
-// completo verde no SHA → merge). O rito é palavra; este script é a trava mecânica:
-// confere pela API que o SHA do head do PR tem o PR CI completo (job `ci-core`
-// presente e verde — é ele que sobe a stack e roda build, pgTAP e E2E — e o
-// agregador "Install, test, and build" verde, que reprova quando um viewport do
-// e2e-stateful cai) e o Visual Smoke verde, ou ausente porque o PR não toca os
-// paths do workflow. Só então
+// O ADR-20261114 trocou branch protection pelo rito de fechamento; sua emenda de
+// 29/11 (HRN-008) tirou a label da condição: o PR CI completo roda em TODO PR não
+// leve desde o primeiro push, e a label `ci:full` só amplia o Visual Smoke para o
+// lote completo (7 shards). Este script é a trava mecânica: confere pela API que o
+// SHA do head do PR tem o PR CI completo (job `ci-core` presente e verde — é ele
+// que sobe a stack e roda build, pgTAP e E2E — e o agregador "Install, test, and
+// build" verde, que reprova quando um viewport do e2e-stateful cai) e o Visual
+// Smoke verde — lote enxuto ou completo, o check é o mesmo —, ou ausente porque o
+// PR não toca os paths do workflow. Só então
 // mergeia por squash, amarrando o merge ao SHA completo conferido.
 //
 // Cada execução de workflow é uma `check_suite`: o `ci-core` e o agregador valem
@@ -174,7 +176,7 @@ export function avaliar({ headSha, estado, checkRuns = [], arquivos = [] }) {
   if (!execucoes.length) {
     return {
       ok: false,
-      motivo: `o PR CI completo não rodou neste SHA (job ci-core ausente: check "${CHECK_COMPLETO}") — aplique a label ci:full e espere o run`,
+      motivo: `o PR CI completo não rodou neste SHA (job ci-core ausente: check "${CHECK_COMPLETO}") — o completo roda em todo pull_request não leve desde o primeiro push: dê um novo push (ou reabra o PR) e espere o run`,
     }
   }
 

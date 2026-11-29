@@ -4,8 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
-    # `labeled` faz aplicar a label ci:full disparar o run completo neste PR.
-    types: [opened, synchronize, reopened, labeled]
+    # Sem `labeled` (emenda de 29/11, HRN-008): o completo roda em todo PR não
+    # leve desde o primeiro push, e nenhuma label muda o que o PR CI executa.
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 # Cada push novo no mesmo PR cancela o run anterior: só a última árvore do PR
@@ -21,9 +22,10 @@ permissions:
 
 jobs:
   # PR leve (só quadro, docs e regras de agente; lista em scripts/ci/pr-leve.mjs) não
-  # sobe a stack: fast + agregador bastam, mesmo com a label ci:full. Qualquer arquivo
-  # fora da lista devolve o PR ao CI completo. Fora de pull_request a saída fica vazia
-  # e nada muda: push na main roda o completo de sempre.
+  # sobe a stack: fast + agregador bastam. Qualquer arquivo fora da lista devolve o PR
+  # ao CI completo — que roda em todo PR não leve desde o primeiro push (emenda de
+  # 29/11, HRN-008). Fora de pull_request a saída fica vazia e nada muda: push na
+  # main roda o completo de sempre.
   changes:
     name: Classify PR (leve ou completo)
     runs-on: ubuntu-24.04
@@ -104,10 +106,11 @@ jobs:
     # ubuntu-latest migrou para 26.04, que o Playwright 1.51.1 não suporta
     # (chromium). Pinar 24.04 até o Playwright ser atualizado (pin intencional).
     runs-on: ubuntu-24.04
-    # Completo só no fechamento do lote (label ci:full), push na main ou dispatch;
-    # ver ADR-20261114.
+    # Completo em todo PR não leve, desde o primeiro push — a label ci:full não
+    # é mais condição (emenda de 29/11, HRN-008); push na main e dispatch seguem
+    # completos como sempre.
     needs: changes
-    if: needs.changes.outputs.leve != 'true' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full'))
+    if: needs.changes.outputs.leve != 'true'
 
     steps:
       - name: Checkout
@@ -440,8 +443,9 @@ jobs:
     # ubuntu-latest migrou para 26.04, que o Playwright 1.51.1 não suporta (pin intencional).
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # Como o ci-core: em todo PR não leve, sem depender de label (emenda de 29/11).
     needs: changes
-    if: needs.changes.outputs.leve != 'true' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full'))
+    if: needs.changes.outputs.leve != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -629,14 +633,14 @@ jobs:
             ci-stack-logs/
 
   # Agregador: preserva o nome de check "Install, test, and build" (gate de merge).
-  # Verde se ci-core e os 3 stateful passaram (ou foram pulados sem a label); vermelho
-  # se qualquer parte falhou. O if always() garante que roda mesmo se um need falhar.
-  # Em PR leve ele também roda e sai verde só com o fast verde: o check obrigatório
-  # nunca fica pendente num PR de quadro/docs.
+  # Verde se ci-core e os 3 stateful passaram (ou foram pulados por PR leve); vermelho
+  # se qualquer parte falhou. O if always() garante que roda mesmo se um need falhar —
+  # e em TODO pull_request (emenda de 29/11, HRN-008), leve ou não, com ou sem label:
+  # o check obrigatório reporta sempre.
   ci:
     name: Install, test, and build
     needs: [changes, fast, ci-core, e2e-stateful]
-    if: always() && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full') || needs.changes.outputs.leve == 'true')
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
