@@ -10954,6 +10954,30 @@
         "29/11: volta a now até a prova de runtime (contrato exige requires_runtime_evidence). Revisão às cegas DeepSeek: PASS nos itens de aceite, sem bug nos if/agregadores; achado HIGH era o done antes do run real. Fecha em PR leve depois do merge do PR 344, com os IDs dos runs verdes do PR CI completo sem label e do Visual enxuto.",
         "29/11: prova de runtime no PR 344, SHA 37b4ff110, sem a label ci:full. PR CI completo verde (run 46212470711: CI core 7m25s, Stateful 375/768/1440 entre 6m29s e 7m45s, agregador verde). Visual enxuto verde em 2 shards (run 46212470785: 12m33s e 16m09s, ~29 min de runner contra ~79 do lote de 7); o job de 7 shards ficou pulado, como esperado. Merge pelo merge-seguro em 687d5039. Achados LOW da revisão (guards posicionais, job visual duplicado, mensagem da recusa em PR leve) ficam como dívida, sem efeito no gate."
       ]
+    },
+    {
+      "id": "HRN-009",
+      "title": "HRN-009: Visual Smoke de PR só nos caminhos visuais",
+      "phase": "HRN — Harness do quadro (16/11)",
+      "priority": "P1",
+      "category": "infra",
+      "status": "now",
+      "updatedAt": "2026-11-29",
+      "sourceRevision": "21e2dfbb",
+      "description": "Decisão do dono em 29/11 (\"29 minutos ainda é muito tempo para mudanças pequenas\", opção A): o Visual Smoke de PR só dispara quando o PR toca tela (.tsx do app), estilo, componente, recurso estático, config visual, spec visual, tokens, o próprio workflow ou o lockfile. Lógica, teste de unidade, docs e texto pulam o visual; push na main e dispatch seguem com o lote completo. merge-seguro usa a mesma lista (GLOBS_DO_VISUAL) e um guard de escopo recusa divergência. Emenda HRN-009 no ADR-20261114.",
+      "dependencies": ["HRN-008"],
+      "checklist": [
+        "[x] paths de pull_request do Visual Smoke trocados pela lista visual",
+        "[x] merge-seguro com a mesma lista e mensagens sobre caminhos visuais",
+        "[x] guard de sincronia workflow x merge-seguro e casos positivos e negativos",
+        "[x] emenda HRN-009 no ADR-20261114",
+        "[ ] run real do PR verde"
+      ],
+      "proof": [
+        "Contrato docs/agents/tasks/HRN-009.task.yml válido (R1). test:scope 328/328 e gate --fast verdes no worktree. Run real pendente: fecha depois do merge do PR, com os IDs dos runs."
+      ],
+      "tests": ["tests/scope/workflows-ci.test.mjs", "tests/scope/merge-seguro.test.mjs"],
+      "notes": []
     }
   ],
   "launch": {

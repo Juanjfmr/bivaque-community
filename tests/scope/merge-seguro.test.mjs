@@ -197,8 +197,8 @@ test("visual ausente por paths, com o PR fora de apps/app: mergeia", async () =>
   assert.equal(api.merges().length, 1)
 })
 
-test("visual ausente num PR que toca apps/app: recusa", async () => {
-  // Given a PR that changes the app shell
+test("visual ausente num PR que toca um path visual: recusa e não tenta o merge", async () => {
+  // Given a PR that changes a visual screen (.tsx under apps/app/src)
   const { veredito, api } = await rodar({
     arquivos: ["apps/app/src/routes/inicio.tsx"],
     checkRuns: [check(CHECK_COMPLETO), check(CHECK_AGREGADO)],
@@ -208,6 +208,51 @@ test("visual ausente num PR que toca apps/app: recusa", async () => {
   assert.equal(veredito.ok, false)
   assert.match(veredito.motivo, /deveria ter rodado/)
   assert.equal(api.merges().length, 0)
+})
+
+// Emenda de 29/11 (HRN-009): o Visual só roda no PR que toca os paths visuais
+// (GLOBS_DO_VISUAL, a mesma lista do workflow). Lógica do app, teste de unidade
+// e docs não sobem o Visual — a ausência do check é legítima, e a recusa
+// consiste exatamente nos mesmos casos em que o workflow não dispara.
+test("visual ausente num PR de só lógica, teste de unidade e docs: mergeia", async () => {
+  // Given a PR inside apps/app that touches no visual path
+  const { veredito, api } = await rodar({
+    arquivos: ["apps/app/lib/api/cliente.ts", "apps/app/tests/casca-cidade.test.ts", "docs/x.md"],
+    checkRuns: [check(CHECK_COMPLETO), check(CHECK_AGREGADO)],
+  })
+
+  // Then the PR CI completo (which did run) green is enough: the missing visual
+  // is a legitimate path skip, not a missing proof
+  assert.equal(veredito.ok, true)
+  assert.equal(veredito.merged, true)
+  assert.match(veredito.motivo, /pulado por paths/)
+  assert.equal(api.merges().length, 1)
+})
+
+test("visual ausente recusa em cada path visual do contrato, um a um", () => {
+  // Given the four visual shapes of the HRN-009 contract, each alone in a PR
+  for (const caminho of [
+    "apps/app/src/inicio/x.tsx",
+    "apps/app/src/styles.css",
+    "packages/tokens/x.ts",
+    "apps/app/tests/e2e/x.spec.ts",
+  ]) {
+    const veredito = avaliar({
+      headSha: SHA,
+      estado: "open",
+      arquivos: [caminho],
+      checkRuns: [check(CHECK_COMPLETO), check(CHECK_AGREGADO)],
+    })
+
+    // Then each one should have run the visual, and its absence refuses
+    assert.equal(veredito.ok, false, caminho)
+    assert.match(veredito.motivo, /deveria ter rodado/, caminho)
+    assert.match(
+      veredito.motivo,
+      new RegExp(caminho.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+      caminho,
+    )
+  }
 })
 
 test("visual vermelho: recusa mesmo com o completo verde", async () => {

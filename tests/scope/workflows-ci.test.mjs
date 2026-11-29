@@ -4,7 +4,9 @@
 // label ci:full removida no merge e caches com fallback. E as do HRN-008 (emenda
 // de 29/11): CI completo em todo PR não leve sem depender de label, Visual de PR
 // enxuto (2 shards, 2 projetos) com o completo guardado para main/dispatch/label
-// e Provas do app de loja fora do pull_request. Sem eles, apagar um
+// e Provas do app de loja fora do pull_request. E a do HRN-009 (emenda de
+// 29/11): o Visual de PR só dispara nos paths visuais, a mesma lista que a
+// trava de merge usa para legitimar a ausência do check. Sem eles, apagar um
 // `concurrency:` ou trocar o cache por um download silencioso não faz nada falhar
 // até o próximo fechamento caro.
 
@@ -12,6 +14,7 @@ import assert from "node:assert/strict"
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import test from "node:test"
+import { GLOBS_DO_VISUAL } from "../../scripts/agents/merge-seguro.mjs"
 
 const root = join(import.meta.dirname, "..", "..")
 const workflows = join(root, ".github", "workflows")
@@ -266,6 +269,26 @@ test("Visual de PR roda o lote enxuto; o completo fica para main, dispatch e lab
   assert.match(workflow, /name: App mobile-first \/ 320-360-375-430-768-1440/)
   assert.match(workflow, /needs: \[visual, visual-enxuto\]/)
   assert.match(workflow, /for r in "\$cheio" "\$enxuto"; do/)
+})
+
+test("Visual de PR só dispara nos paths visuais, a mesma lista da trava de merge", () => {
+  // Given the visual smoke workflow and the merge gate that legitimizes a
+  // missing visual from the same list of paths
+  const workflow = ler("bivaque-app-visual-smoke.yml")
+
+  // Then the pull_request paths are exactly the visual list of HRN-009, in the
+  // same order — the workflow and merge-seguro are one list, and any
+  // divergence (path a mais, a menos, ou renomeado só num lado) fails here
+  const bloco = workflow.slice(
+    workflow.indexOf("  pull_request:"),
+    workflow.indexOf("  workflow_dispatch:"),
+  )
+  const paths = [...bloco.slice(bloco.indexOf("paths:")).matchAll(/- '([^']+)'/g)].map((m) => m[1])
+  assert.deepEqual(paths, GLOBS_DO_VISUAL)
+
+  // Negative: push on main and workflow_dispatch stay unfiltered — the only
+  // `paths:` of the file is the pull_request one above
+  assert.equal((workflow.match(/\n {4}paths:/g) ?? []).length, 1)
 })
 
 test("Provas do app de loja não roda em pull_request; só por dispatch", () => {
