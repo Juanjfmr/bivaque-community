@@ -10961,7 +10961,7 @@
       "phase": "HRN — Harness do quadro (16/11)",
       "priority": "P1",
       "category": "infra",
-      "status": "now",
+      "status": "done",
       "updatedAt": "2026-11-29",
       "sourceRevision": "21e2dfbb",
       "description": "Decisão do dono em 29/11 (\"29 minutos ainda é muito tempo para mudanças pequenas\", opção A): o Visual Smoke de PR só dispara quando o PR toca tela (.tsx do app), estilo, componente, recurso estático, config visual, spec visual, tokens, o próprio workflow ou o lockfile. Lógica, teste de unidade, docs e texto pulam o visual; push na main e dispatch seguem com o lote completo. merge-seguro usa a mesma lista (GLOBS_DO_VISUAL) e um guard de escopo recusa divergência. Emenda HRN-009 no ADR-20261114.",
@@ -10977,7 +10977,11 @@
         "Contrato docs/agents/tasks/HRN-009.task.yml válido (R1). test:scope 328/328 e gate --fast verdes no worktree. Run real pendente: fecha depois do merge do PR, com os IDs dos runs."
       ],
       "tests": ["tests/scope/workflows-ci.test.mjs", "tests/scope/merge-seguro.test.mjs"],
-      "notes": []
+      "notes": [
+        "29/11: prova de runtime no PR 346 (toca o próprio workflow, então o Visual rodou): PR CI completo verde (run 46248100204) e Visual enxuto verde em 2 shards (run 46248100319). Revisão às cegas DeepSeek: PASS, conversão glob->regex conferida nos 16 itens; achados LOW (glob sem ?/[]/!, rename saindo do visual vira recusa e nunca verde falso, frase antiga da emenda HRN-008 no ADR) ficam como dívida. Merge pelo merge-seguro em e0bab3c7."
+      ],
+      "completedChecklist": [false, false, false, false, true],
+      "completedAt": "2026-11-29"
     }
   ],
   "launch": {
