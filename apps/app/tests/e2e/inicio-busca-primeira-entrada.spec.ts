@@ -88,7 +88,11 @@ test.describe("campo 'Buscar em [cidade]'", () => {
     await campo.press("Enter")
 
     await expect(page).toHaveURL(/\/app\/inicio$/)
-    await expect(page.getByRole("alert")).toContainText("ao menos duas letras")
+    await expect(
+      page.locator('[data-tela="inicio"]').getByRole("alert").filter({
+        hasText: "Escreva ao menos duas letras para buscar.",
+      }),
+    ).toBeVisible()
     expect(pedidos.busca()).toHaveLength(0)
   })
 
