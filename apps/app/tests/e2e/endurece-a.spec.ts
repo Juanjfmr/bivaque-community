@@ -31,7 +31,8 @@ test("título acompanha navegação e link pula ao conteúdo", async ({ page }) 
 test("foco dos campos e botões das peças permanece visível em cores forçadas", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" })
   await page.goto("/app/entrar")
-  const alvos = page.locator(".pc input:visible, .pc button:visible")
+  // Só o que recebe foco: as portas da entrada seguem desabilitadas até o aceite.
+  const alvos = page.locator(".pc input:visible:not(:disabled), .pc button:visible:not(:disabled)")
   await expect(alvos.first()).toBeVisible()
   for (const alvo of await alvos.all()) {
     await alvo.focus()
