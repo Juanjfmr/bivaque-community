@@ -40,6 +40,6 @@ for (const tela of ["inicio", "busca?q=escola"]) {
         : page.locator('[data-estado="erro"]')
     await expect(erro).toBeVisible()
     await expect(page.locator('[data-estado="sessao-vencida"]')).toHaveCount(0)
-    await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible()
+    await expect(erro.getByRole("button", { name: "Tentar de novo" })).toBeVisible()
   })
 }
