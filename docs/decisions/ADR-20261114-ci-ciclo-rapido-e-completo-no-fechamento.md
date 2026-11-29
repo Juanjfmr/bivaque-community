@@ -152,3 +152,87 @@ merge-seguro aplica a mesma classificação, contando o nome antigo dos renomead
 checks + agregador verdes. Qualquer arquivo fora da lista devolve o PR ao rito completo; push na
 main continua com o completo. Prova: `tests/scope/pr-leve.test.mjs`, os casos leves de
 `tests/scope/merge-seguro.test.mjs` e a guarda em `tests/scope/workflows-ci.test.mjs`.
+
+## Emenda de 29/11/2026 (HRN-008)
+
+Decisão do dono em 29/11 (opção A do diagnóstico de CI, thread do projeto): o completo volta a
+rodar em TODO PR não leve, desde o primeiro push — a label `ci:full` deixa de ser condição do PR
+CI e passa a valer só para o Visual Smoke. A decisão de 14/11 fica de pé no que a motivou (o fast
+é o ciclo de implementação; o completo continua pré-requisito de merge); o que cai é o rito de
+"aplicar a label no fechamento", que a medição desmentiu.
+
+Motivo, dos números de 22 a 28/11 (`gh run list --limit 300`): em pull_request, o PR CI completo
+falhou em 10 de 40 runs concluídos e o Visual Smoke em 8 de 23 — sempre DEPOIS da label aplicada
+no fim do lote. O PR #343 estava verde às 12:59 só com o fast e quebrou às 15:02 ao receber a
+label: o verde que o ciclo inteiro mostrava não provava nada, e cada fechamento virava loteria
+de flake com o run mais caro do repositório (~79 min de runner por run, 7 shards). "Provas do
+app de loja" falhou 10 de 12 em pull_request — gatilho que não prova nada e só queima runner.
+
+1. **PR CI completo sempre.** `ci-core` e `e2e-stateful` rodam em todo pull_request não leve,
+   com ou sem label; o agregador "Install, test, and build" roda em TODO pull_request e reprova
+   quando qualquer parte falha ou é cancelada. O evento `labeled` sai do `on:` do PR CI: nenhuma
+   label muda o que ele executa. PR leve (emenda de 18/11) segue igual: fast + agregador.
+2. **Visual de PR enxuto.** Sem a label, o PR roda a suíte inteira restrita a
+   `--project=mobile-375 --project=desktop-1440`, em 2 shards (job `visual-enxuto`); os 7
+   shards com todos os projetos ficam para push na main, `workflow_dispatch` e PR com a label
+   (job `visual`). O check "App mobile-first / 320-360-375-430-768-1440" preserva o nome, agrega
+   o lote que rodou e reprova qualquer shard executado que falhe.
+3. **Provas do app de loja saem do pull_request.** O gatilho de PR sai do workflow;
+   `workflow_dispatch` permanece — o app de loja se prova no fechamento, na mão.
+4. **merge-seguro segue mecânico, agora sem exigir a label.** Aceita ci-core + agregador verdes
+   e Visual Smoke verde (lote enxuto ou completo — o check é o mesmo) ou ausente por paths; a
+   recusa por completo ausente aponta o push que dispara o run, nunca a label.
+5. A label `ci:full` e o `ci-label-cleanup.yml` continuam: a label agora só amplia o Visual
+   Smoke de um PR para o lote completo, e a limpeza pós-merge evita que branches herdem esse
+   lote caro sem querer.
+
+Condição de reabertura: o custo de runner subir (medir min/run e runner-min por fechamento nas
+janelas seguintes) ou a taxa de falha pós-merge na main subir — quebra que o completo de PR
+deveria ter pegado antes do merge. Prova: `tests/scope/workflows-ci.test.mjs` (completo sem
+label, lote enxuto vs. completo, provas de loja fora do PR), `tests/scope/app-suite-ci.test.mjs`
+(suíte inteira dos seis tamanhos amarrada ao lote da main) e `tests/scope/merge-seguro.test.mjs`
+(recusa sem falar em label). A prova de runtime — PR CI completo verde sem label e Visual com 2
+shards no mesmo SHA — corre no PR deste lote e é registrada no cartão HRN-008.
+
+## Emenda de 29/11/2026 (HRN-009)
+
+Decisão do dono em 29/11 (opção A: filtro por caminho — "29 minutos ainda é muito tempo para
+mudanças pequenas"): o Visual Smoke de PR deixa de disparar em qualquer arquivo sob `apps/app/**`
+e passa a disparar só nos caminhos visuais. O PR que mexe só em lógica, teste de unidade, docs ou
+texto fora da lista não sobe o lote enxuto de ~29 min de runner (run 46212470785); o push na
+main e o `workflow_dispatch` continuam com o lote completo e sem filtro. A emenda HRN-008 fica de
+pé inteira; o que muda é quando o Visual de PR vale a pena.
+
+1. **A lista visual.** `on.pull_request.paths` do `bivaque-app-visual-smoke.yml` passa a ser
+   exatamente: `apps/app/src/**/*.tsx`, `apps/app/src/**/*.css`, `apps/app/components/**`,
+   `apps/app/lib/**/*.tsx`, `apps/app/lib/movimento.ts`, `apps/app/lib/assets.ts`,
+   `apps/app/lib/icones.ts`, `apps/app/public/**`, `apps/app/index.html`,
+   `apps/app/vite.config.ts`, `apps/app/components.json`, `apps/app/playwright.config.ts`,
+   `apps/app/tests/e2e/**`, `packages/tokens/**`,
+   `.github/workflows/bivaque-app-visual-smoke.yml` e `pnpm-lock.yaml`. Tela, componente visual,
+   estilo, recurso estático, config visual do app, spec visual, tokens, o próprio workflow e o
+   lockfile. Nada mais muda no workflow: jobs, steps, pins, timeouts, shards e nomes de checks
+   seguem como na emenda HRN-008.
+2. **Só o PR é filtrado.** Push na main e `workflow_dispatch` rodam o lote completo dos seis
+   tamanhos em toda árvore, sem filtro de caminho.
+3. **merge-seguro espelha a lista.** `GLOBS_DO_VISUAL`/`CAMINHOS_DO_VISUAL` em
+   `scripts/agents/merge-seguro.mjs` descreve a mesma lista, na mesma ordem; o guard de escopo
+   `tests/scope/workflows-ci.test.mjs` falha se workflow e script divergirem. A trava aceita a
+   ausência do Visual exatamente nos casos em que o workflow não dispara: os casos de
+   `tests/scope/merge-seguro.test.mjs` mostram o positivo (PR de `apps/app/lib/api/cliente.ts`,
+   `apps/app/tests/casca-cidade.test.ts` e `docs/x.md` mergeia sem Visual) e o negativo
+   (`apps/app/src/inicio/x.tsx`, `apps/app/src/styles.css`, `packages/tokens/x.ts` e
+   `apps/app/tests/e2e/x.spec.ts` recusam sem Visual).
+
+Motivo: a medição da emenda HRN-008 — o lote enxuto custa ~29 min de runner, e a maioria dos
+PRs do ciclo toca lógica ou teste de unidade sob `apps/app` que o Visual não prova; pagar os
+2 shards por qualquer arquivo do app mantém o feedback caro sem devolver prova visual.
+
+Risco aceito: regressão de fluxo do app causada por mudança só de lógica (por exemplo
+`apps/app/lib/api/*.ts`) não aparece mais no Visual do PR — aparece no lote completo da main, que
+continua em todo push. Condição de reabertura: quebra pós-merge na main que o Visual de PR teria
+pegado antes do merge, ou o dono rever o custo/benefício com novos números de runner. Prova:
+`tests/scope/workflows-ci.test.mjs` (paths do PR idênticos aos da trava; push e dispatch sem
+filtro), `tests/scope/merge-seguro.test.mjs` (positivo e negativo por caminho) e o run real do PR
+deste lote — que toca o próprio workflow, então o Visual roda — com o PR CI completo verde,
+registrado no cartão HRN-009.

@@ -1,17 +1,9 @@
 name: Provas do app de loja
 
+# Sem gatilho de PR (emenda de 29/11, HRN-008): falhou 10 de 12 runs em PR e o
+# app de loja se prova no fechamento, por dispatch. O workflow segue de pé.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - apps/app/android/**
-      - apps/app/ios/**
-      - apps/app/lib/nativo/**
-      - apps/app/src/nativo/**
-      - apps/app/lib/api/cliente.ts
-      - apps/app/capacitor.config.ts
-      - tests/nativo/**
-      - .github/workflows/app-loja-provas.yml
 
 permissions:
   contents: read

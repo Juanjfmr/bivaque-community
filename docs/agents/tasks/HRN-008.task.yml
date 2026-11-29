@@ -1,0 +1,75 @@
+task_id: HRN-008
+
+objective: >
+  Todo PR que nao e leve roda o CI completo (build, banco, E2E comuns e stateful) desde o
+  primeiro push, sem depender da label ci:full; o Visual Smoke de PR roda um lote enxuto
+  (suite inteira nos projetos mobile-375 e desktop-1440, em 2 shards) e os 7 shards com
+  todos os projetos ficam para push na main, workflow_dispatch e PR com a label ci:full;
+  "Provas do app de loja" deixa de rodar em pull_request; merge-seguro passa a aceitar
+  esse estado como apto a merge.
+
+authority:
+  - decisao do dono em 29/11/2026 (opcao A do diagnostico de CI, thread do projeto)
+  - docs/decisions/ADR-20261114-ci-ciclo-rapido-e-completo-no-fechamento.md (esta tarefa o emenda)
+
+baseline:
+  status: FAIL-EVIDENCED
+  evidence: >
+    gh run list --limit 300 (22 a 28/11/2026): em pull_request o PR CI completo falhou em
+    10 de 40 runs concluidos e o Visual Smoke em 8 de 23, sempre depois da label ci:full,
+    aplicada no fim do lote. PR 343: verde as 12:59 so com o fast, quebrou as 15:02 ao
+    receber a label. Visual completo custa ~79 min de runner por run (7 shards). Provas do
+    app de loja falhou 10 de 12 em pull_request.
+
+allowed_paths:
+  - .github/workflows/pull-request-ci.yml
+  - .github/workflows/bivaque-app-visual-smoke.yml
+  - .github/workflows/app-loja-provas.yml
+  - scripts/agents/merge-seguro.mjs
+  - tests/scope/merge-seguro.test.mjs
+  - tests/scope/workflows-ci.test.mjs
+  - tests/scope/app-suite-ci.test.mjs
+  # Acrescentado na execução: o guard tests/scope/loja-provas.test.mjs exigia o
+  # gatilho pull_request que esta tarefa remove; sem atualizá-lo o gate não fecha.
+  - tests/scope/loja-provas.test.mjs
+  - docs/decisions/ADR-20261114-ci-ciclo-rapido-e-completo-no-fechamento.md
+  - docs/agents/tasks/HRN-008.task.yml
+  - tools/backend-kanban/public/board.json
+  - tools/backend-kanban/BOARD.md
+
+forbidden:
+  - mudar steps, versoes, pins (Playwright 1.51.1, ubuntu-24.04) ou timeouts dos jobs existentes
+  - tocar no classificador de PR leve (scripts/ci/pr-leve.mjs) ou no job fast
+  - mudar o nome dos checks "Install, test, and build" e "App mobile-first / 320-360-375-430-768-1440"
+  - remover a label ci:full ou o workflow ci-label-cleanup.yml
+  - apagar o workflow app-loja-provas.yml (so sai o gatilho pull_request; workflow_dispatch fica)
+  - alterar codigo de produto, specs de teste do app ou de apps/web
+  - mexer em deploy-migrations.yml, claude-review.yml, readiness-dashboard.yml
+
+acceptance:
+  - em pull-request-ci.yml, ci-core e e2e-stateful rodam em todo pull_request nao leve, com ou sem label; o agregador ci roda em todo pull_request e continua reprovando quando qualquer parte falha ou e cancelada
+  - PR leve continua so com fast e agregador verde
+  - no Visual Smoke, sem a label ci:full um PR roda 2 shards da suite inteira restrita a --project=mobile-375 --project=desktop-1440; com a label, em push na main e em workflow_dispatch roda os 7 shards de sempre com todos os projetos; o agregador App mobile-first segue com o mesmo nome e reprova se qualquer shard executado falhar
+  - app-loja-provas.yml nao tem mais gatilho pull_request
+  - merge-seguro.mjs aceita PR cujo SHA de head tem ci-core e agregador verdes e Visual Smoke verde (lote enxuto ou completo) ou ausente por paths, sem exigir a label; a mensagem de recusa nao manda mais aplicar ci:full para o PR CI
+  - os guards de escopo descrevem as regras novas, com caso positivo e negativo, e tests/scope/app-suite-ci.test.mjs continua garantindo que push na main roda a suite inteira nos seis tamanhos
+  - ADR-20261114 ganha uma secao "Emenda de 29/11/2026 (HRN-008)" com a decisao, o motivo (numeros do baseline) e a condicao de reabertura (custo de runner ou falha pos-merge na main subir)
+  - card HRN-008 no quadro (via node tools/backend-kanban/src/board.mjs --apply <patch.json>, nunca a mao) com status done, evidencia e sourceRevision
+
+proof:
+  - node scripts/agents/task-contract.mjs docs/agents/tasks/HRN-008.task.yml
+  - npx pnpm@11.18.0 test:scope
+  - npx pnpm@11.18.0 gate --fast
+  - node tools/backend-kanban/src/board.mjs --check
+  - o run real do PR no GitHub (PR CI completo sem label e Visual com 2 shards) verde no SHA entregue
+
+risk: harness
+risk_level: R1
+
+reviewer_must_differ_from_executor: true
+
+retry_budget: 3
+on_budget_exhausted: HUMAN_DECISION
+
+closure:
+  requires_runtime_evidence: true
