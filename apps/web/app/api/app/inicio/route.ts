@@ -10,7 +10,57 @@ export const dynamic = "force-dynamic"
 
 const TAMANHO = 20
 
+/**
+ * As lentes do Início (V1-002, ADR-20261130). A lista é a do app
+ * (`apps/app/lib/lentes.ts`); aqui ela é a que a rota aceita. Vila não é lente.
+ */
+const LENTES = ["cidade", "bairro"] as const
+type LenteDoInicio = (typeof LENTES)[number]
+
+/**
+ * Chegada "recente": a data declarada cai entre 120 dias atrás e 90 dias à
+ * frente. Fora disso o cartão não aparece (a pessoa já se instalou, ou a chegada
+ * ainda está longe demais para ser o próximo passo).
+ */
+const DIAS_ANTES_DA_CHEGADA = 120
+const DIAS_DEPOIS_DA_CHEGADA = 90
+
 type Cliente = SupabaseClient<Database>
+
+function diaDeslocado(dias: number): string {
+  const data = new Date()
+  data.setUTCDate(data.getUTCDate() + dias)
+  return data.toISOString().slice(0, 10)
+}
+
+/**
+ * O bairro do próprio membro, pela função do banco (dono sempre vê o próprio). O
+ * id vem da sessão, nunca do pedido. Sem bairro, `null`: a opção Bairro some.
+ */
+async function bairroDaSessao(client: Cliente, userId: string): Promise<string | null> {
+  const { data, error } = await client.rpc("get_profile_neighborhood", { p_user_id: userId })
+  if (error) throw error
+  return typeof data === "string" && data.trim() !== "" ? data : null
+}
+
+/**
+ * A chegada declarada no cadastro, só quando é recente. A linha é a da própria
+ * pessoa (RLS `member_entry_moments_select_self`).
+ */
+async function chegadaRecente(client: Cliente, userId: string): Promise<{ data: string } | null> {
+  const { data, error } = await client
+    .from("member_entry_moments")
+    .select("moment,arrival_date")
+    .eq("user_id", userId)
+    .maybeSingle()
+  if (error) throw error
+  if (data === null || data.moment !== "arriving" || data.arrival_date === null) return null
+  const minima = diaDeslocado(-DIAS_ANTES_DA_CHEGADA)
+  const maxima = diaDeslocado(DIAS_DEPOIS_DA_CHEGADA)
+  return data.arrival_date >= minima && data.arrival_date <= maxima
+    ? { data: data.arrival_date }
+    : null
+}
 
 /**
  * Os grupos da cidade dos quais a pessoa participa, com a contagem de membros.
@@ -51,19 +101,39 @@ async function gruposDaPessoa(client: Cliente, userId: string, cidadeId: string)
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const auth = await exigirSessao(request)
   if (!auth.ok) return auth.resposta
-  const valor = new URL(request.url).searchParams.get("pagina")
+  const url = new URL(request.url)
+  const valor = url.searchParams.get("pagina")
   const pagina = valor === null ? 1 : Number(valor)
   if (!Number.isInteger(pagina) || pagina < 1 || pagina > 100) {
     return responder(request, { erro: "parametro-invalido" }, 400)
   }
+  // Lente fora da lista (Vila, caixa alta, vazio) é recusada antes de qualquer consulta.
+  const lentePedida = url.searchParams.get("lente") ?? "cidade"
+  if (!(LENTES as readonly string[]).includes(lentePedida)) {
+    return responder(request, { erro: "parametro-invalido" }, 400)
+  }
   try {
     const client = auth.sessao.cliente
-    const cidade = await cidadeDaSessao(client, auth.sessao.usuario.id)
+    const userId = auth.sessao.usuario.id
+    const cidade = await cidadeDaSessao(client, userId)
     if (cidade === null) return responder(request, { erro: "sem-cidade" }, 403)
+    // O bairro vem do perfil de quem pergunta: sem bairro, Bairro vira cidade inteira.
+    const bairro = await bairroDaSessao(client, userId)
+    const lente: LenteDoInicio = lentePedida === "bairro" && bairro !== null ? "bairro" : "cidade"
+    const chegada = pagina === 1 ? await chegadaRecente(client, userId) : null
     const inicio = (pagina - 1) * TAMANHO
     const fim = inicio + TAMANHO
     // Negócios e grupos não têm paginação própria: vêm só na primeira página.
     const primeira = pagina === 1
+    // A cidade fica sempre no filtro; o bairro só estreita dentro dela (V1-002).
+    let anunciosDaCidade = client
+      .from("listings")
+      .select("id,title,kind,price_cents,neighborhood")
+      .eq("locality_id", cidade.id)
+      .eq("status", "active")
+    if (lente === "bairro" && bairro !== null) {
+      anunciosDaCidade = anunciosDaCidade.eq("neighborhood", bairro)
+    }
     const [perguntas, eventos, anuncios, negocios, grupos] = await Promise.all([
       // A RPC já esconde as perguntas que a própria pessoa ocultou (hidden_questions).
       client.rpc("list_indications", {
@@ -81,11 +151,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         .order("starts_at", { ascending: true })
         .order("id", { ascending: true })
         .range(inicio, fim),
-      client
-        .from("listings")
-        .select("id,title,kind,price_cents,neighborhood")
-        .eq("locality_id", cidade.id)
-        .eq("status", "active")
+      anunciosDaCidade
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(inicio, fim),
@@ -117,6 +183,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         })),
         grupos,
         proximo: listas.some((lista) => lista.length > TAMANHO) ? pagina + 1 : null,
+        // A lente efetiva (Bairro só com bairro no perfil), o bairro do próprio
+        // membro para a tela decidir se a opção existe, e a chegada recente.
+        lente,
+        bairro,
+        chegada,
       },
       200,
     )
