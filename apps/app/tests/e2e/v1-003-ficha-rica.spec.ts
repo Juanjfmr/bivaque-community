@@ -14,6 +14,10 @@ const NOTA_B = "50000000-0000-4000-8000-0000000000a2"
 const NOTA_NOVA = "50000000-0000-4000-8000-0000000000a3"
 const SERVICO_A = "30000000-0000-4000-8000-0000000000a1"
 const SERVICO_B = "30000000-0000-4000-8000-0000000000a2"
+// A data da nota usa o fuso do aparelho; fixar o fuso do navegador deixa o dia esperado
+// determinístico, em qualquer máquina e no CI.
+test.use({ timezoneId: "America/Manaus" })
+
 const CAPTURAS = join(process.cwd(), "..", "..", ".visual", "v1-003")
 const LARGURAS_DA_EVIDENCIA = new Set(["mobile-375", "tablet-768", "desktop-1440"])
 
@@ -162,8 +166,13 @@ for (const tema of ["light", "dark"] as const) {
       await expect(lista.locator("li")).toHaveCount(2)
       await expect(lista).toContainText("Entrega rápida no Centro.")
       await expect(lista.locator(`[data-nota="${NOTA_A}"] time`)).toHaveText("28 de nov. de 2026")
-      await expect(lista.locator(`[data-nota="${NOTA_A}"]`).getByRole("button")).toHaveCount(0)
-      await expect(lista.locator(`[data-nota="${NOTA_B}"]`).getByRole("button")).toHaveCount(1)
+      // Nota alheia só oferece "Denunciar" (nunca "Apagar"); a própria só "Apagar".
+      const alheia = lista.locator(`[data-nota="${NOTA_A}"]`).getByRole("button")
+      await expect(alheia).toHaveCount(1)
+      await expect(alheia).toContainText("Denunciar")
+      const propria = lista.locator(`[data-nota="${NOTA_B}"]`).getByRole("button")
+      await expect(propria).toHaveCount(1)
+      await expect(propria).toContainText("Apagar")
       await semRolagemHorizontal(page)
       await capturar(page, `${tema}-01-ficha`, testInfo)
       await rolarAoFim(page)
@@ -293,6 +302,75 @@ for (const tema of ["light", "dark"] as const) {
       await capturar(page, `${tema}-03-notas-com-falha`, testInfo)
       await page.getByRole("button", { name: "Tentar de novo" }).click()
       await expect(page.locator('[data-lista="notas"]')).toContainText("Voltou a carregar.")
+    })
+
+    test("denuncia a nota de outra pessoa: motivo, envio, duplicata e falha", async ({
+      page,
+    }, testInfo) => {
+      await simularFicha(page)
+      await page.route(new RegExp(`/api/app/negocios/${FICHA}/notas(?:\\?|$)`), (rota) =>
+        rota.fulfill({
+          json: {
+            notas: [
+              {
+                id: NOTA_A,
+                texto: "Nota que incomoda.",
+                criadaEm: "2026-11-28T15:00:00Z",
+                minha: false,
+              },
+            ],
+            proximo: null,
+          },
+        }),
+      )
+      const enviados: Record<string, unknown>[] = []
+      let resposta: { status: number; json: Record<string, unknown> } = {
+        status: 201,
+        json: { denuncia: { id: "90000000-0000-4000-8000-000000000001" } },
+      }
+      await page.route(/\/api\/app\/denuncias$/, (rota) => {
+        enviados.push(rota.request().postDataJSON() as Record<string, unknown>)
+        return rota.fulfill(resposta)
+      })
+      await page.goto(`/app/negocio/${FICHA}`)
+      await page.getByRole("button", { name: /Denunciar a nota de/ }).click()
+      const formulario = page.locator('[data-formulario="denunciar-nota"]')
+      await expect(formulario).toBeVisible()
+      // Sem motivo não envia.
+      await expect(formulario.getByRole("button", { name: "Enviar denúncia" })).toBeDisabled()
+      await formulario.getByLabel("Conteúdo inadequado").check()
+      await formulario.getByLabel("Explicação (opcional)").fill("Linguagem ofensiva.")
+      await capturar(page, `${tema}-08-denunciar-nota`, testInfo)
+
+      // Falha: a mensagem do servidor aparece e o formulário continua aberto, com os dados.
+      resposta = {
+        status: 409,
+        json: {
+          erro: "ja-denunciado",
+          mensagem: "Você já denunciou este conteúdo. A denúncia anterior segue em análise.",
+        },
+      }
+      await formulario.getByRole("button", { name: "Enviar denúncia" }).click()
+      await expect(formulario.getByRole("alert")).toContainText("já denunciou")
+      await expect(formulario.getByLabel("Explicação (opcional)")).toHaveValue(
+        "Linguagem ofensiva.",
+      )
+
+      resposta = {
+        status: 201,
+        json: { denuncia: { id: "90000000-0000-4000-8000-000000000001" } },
+      }
+      await formulario.getByRole("button", { name: "Enviar denúncia" }).click()
+      await expect(page.getByRole("status")).toContainText("Denúncia enviada.")
+      await expect(formulario).toHaveCount(0)
+      expect(enviados.at(-1)).toEqual({
+        tipo: "provider_neighbor_note",
+        alvo: NOTA_A,
+        motivo: "conteudo-inadequado",
+        explicacao: "Linguagem ofensiva.",
+      })
+      // Nada do autor viaja: só o tipo, o id da nota, o motivo e o texto da pessoa.
+      expect(JSON.stringify(enviados)).not.toMatch(/autor|author/i)
     })
 
     test("na ficha do próprio negócio lê as notas e não oferece o formulário", async ({
@@ -451,6 +529,65 @@ for (const tema of ["light", "dark"] as const) {
       await semRolagemHorizontal(page)
       await rolarAoFim(page)
       await capturar(page, `${tema}-07-meu-negocio-catalogo`, testInfo)
+    })
+
+    test("preço editado enquanto outra gravação corre entra na fila, não se perde", async ({
+      page,
+    }) => {
+      let servicos = [
+        {
+          id: SERVICO_A,
+          titulo: "Marmita do dia",
+          descricao: null as string | null,
+          precoCentavos: null as number | null,
+        },
+      ]
+      await page.route(/\/api\/app\/negocio(?:\?|$)/, (rota) =>
+        rota.fulfill({
+          json: {
+            negocio: {
+              id: FICHA,
+              nome: "Marmitas da Ju",
+              categoria: "alimentacao",
+              categoriaNome: "Alimentação",
+              descricao: "Comida caseira.",
+              servicos,
+              fotos: [],
+              horario: null,
+              bairros: [],
+            },
+            categorias: [{ id: "alimentacao", nome: "Alimentação" }],
+            tipoDaConta: "membro",
+          },
+        }),
+      )
+      const gravados: (number | null)[] = []
+      let liberarPrimeira: () => void = () => {}
+      const primeiraSegura = new Promise<void>((resolver) => {
+        liberarPrimeira = resolver
+      })
+      await page.route(new RegExp(`/api/app/negocio/catalogo/${SERVICO_A}$`), async (rota) => {
+        const { precoCentavos } = rota.request().postDataJSON() as { precoCentavos: number | null }
+        gravados.push(precoCentavos)
+        // A primeira gravação fica em andamento até a segunda edição ter saído do campo.
+        if (gravados.length === 1) await primeiraSegura
+        servicos = servicos.map((item) => ({ ...item, precoCentavos }))
+        return rota.fulfill({ json: { servicos } })
+      })
+
+      await page.goto("/app/meu-negocio")
+      await page.getByRole("button", { name: "Catálogo", exact: true }).click()
+      const preco = page.getByLabel("Preço de Marmita do dia (R$, opcional)")
+      await preco.fill("25,90")
+      await preco.blur()
+      await expect.poll(() => gravados.length).toBe(1)
+      await preco.fill("30,00")
+      await preco.blur()
+      // A segunda edição não foi enviada em paralelo nem descartada: espera a vez.
+      expect(gravados).toEqual([2590])
+      liberarPrimeira()
+      await expect.poll(() => gravados).toEqual([2590, 3000])
+      await expect(page.locator(`[data-servico="${SERVICO_A}"]`)).toContainText("R$ 30,00")
     })
   })
 }

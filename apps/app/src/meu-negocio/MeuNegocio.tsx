@@ -203,8 +203,23 @@ export function MeuNegocio() {
     return () => controle.abort()
   }, [rodada])
 
-  async function executar<T>(acao: () => Promise<T>, aoConcluir: (valor: T) => void) {
-    if (ocupado) return
+  // `ocupado` em estado só desabilita os botões; a trava de verdade é o ref, que não fica
+  // velho entre dois eventos. Uma edição gravada ao SAIR do campo (preço, legenda) que chega
+  // com outra gravação em andamento não é perdida em silêncio: entra na fila e roda quando a
+  // atual termina. Botões e formulários continuam recusando o segundo clique.
+  const trava = useRef(false)
+  const fila = useRef<Array<() => void>>([])
+  async function executar<T>(
+    acao: () => Promise<T>,
+    aoConcluir: (valor: T) => void,
+    opcoes: { readonly enfileirar?: boolean } = {},
+  ) {
+    if (trava.current) {
+      if (opcoes.enfileirar === true)
+        fila.current.push(() => void executar(acao, aoConcluir, opcoes))
+      return
+    }
+    trava.current = true
     setOcupado(true)
     setMensagem(null)
     setAviso(null)
@@ -213,7 +228,9 @@ export function MeuNegocio() {
     } catch (falha: unknown) {
       setMensagem(mensagemDaFicha(falha))
     } finally {
+      trava.current = false
       setOcupado(false)
+      fila.current.shift()?.()
     }
   }
 
@@ -291,6 +308,7 @@ export function MeuNegocio() {
         setFicha((atual) => (atual === null ? atual : { ...atual, servicos }))
         setAviso(centavos === null ? "Preço removido." : "Preço salvo.")
       },
+      { enfileirar: true },
     )
   }
 
@@ -326,6 +344,7 @@ export function MeuNegocio() {
     void executar(
       () => legendarFoto(foto.id, texto),
       (fotos) => setFicha((atual) => (atual === null ? atual : { ...atual, fotos })),
+      { enfileirar: true },
     )
   }
 

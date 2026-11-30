@@ -65,6 +65,37 @@ describe("alvo da denuncia", () => {
     expect(isReportTargetType("profile")).toBe(false)
   })
 
+  it("a nota da vizinhança é alvo denunciável e só pela leitura de id e texto (sem autor)", async () => {
+    expect(isReportTargetType("provider_neighbor_note")).toBe(true)
+    const colunas: string[] = []
+    const tabelas: string[] = []
+    const id = crypto.randomUUID()
+    const supabase = {
+      from: vi.fn((tabela: string) => {
+        tabelas.push(tabela)
+        return {
+          select: (lista: string) => {
+            colunas.push(lista)
+            return { in: async () => ({ data: [{ id, body: "Nota ofensiva." }], error: null }) }
+          },
+        }
+      }),
+    }
+    expect(await validateReportTarget(supabase as never, "provider_neighbor_note", id)).toBe(true)
+    expect(tabelas).toEqual(["provider_neighbor_notes"])
+    expect(colunas).toEqual(["id, body"])
+    expect(colunas.join()).not.toContain("author")
+  })
+
+  it("nota que a RLS não mostra (outra cidade, oculta) não é denunciável", async () => {
+    const supabase = {
+      from: vi.fn(() => ({ select: () => ({ in: async () => ({ data: [], error: null }) }) })),
+    }
+    expect(
+      await validateReportTarget(supabase as never, "provider_neighbor_note", crypto.randomUUID()),
+    ).toBe(false)
+  })
+
   it("uuid malformado e recusado sem tocar o banco", async () => {
     const from = vi.fn()
     const supabase = { from } as never

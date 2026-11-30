@@ -38,56 +38,35 @@ type Opcoes = {
   linhas?: unknown[]
   erroRpc?: boolean
   erroInsert?: { code: string; message: string }
-  erroDelete?: boolean
+  erroDelete?: { code: string; message: string }
   apagou?: boolean
   podeEscrever?: boolean
 }
 
 function cliente(opcoes: Opcoes = {}) {
-  const gravacoes: { metodo: string; valores?: unknown; filtros: [string, unknown][] }[] = []
   const rpc = vi.fn(async (nome: string, _args?: unknown) => {
     if (nome === "can_account_write_content")
       return { data: opcoes.podeEscrever ?? true, error: null }
+    if (nome === "add_provider_neighbor_note")
+      return opcoes.erroInsert
+        ? { data: null, error: opcoes.erroInsert }
+        : {
+            data: [{ id: NOTA, body: "Entrega rápida.", created_at: "2026-11-30T12:00:00Z" }],
+            error: null,
+          }
+    if (nome === "delete_my_provider_neighbor_note")
+      return opcoes.erroDelete
+        ? { data: null, error: opcoes.erroDelete }
+        : { data: opcoes.apagou !== false, error: null }
     if (opcoes.erroRpc)
       return { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
     return { data: opcoes.linhas ?? [], error: null }
   })
-  const from = vi.fn((tabela: string) => {
-    if (tabela !== "provider_neighbor_notes") throw new Error(`Tabela inesperada: ${tabela}`)
-    const atual: { metodo: string; valores?: unknown; filtros: [string, unknown][] } = {
-      metodo: "",
-      filtros: [],
-    }
-    const consulta: Record<string, unknown> = {}
-    consulta["insert"] = (valores: unknown) => {
-      Object.assign(atual, { metodo: "insert", valores })
-      gravacoes.push(atual)
-      return consulta
-    }
-    consulta["delete"] = () => {
-      Object.assign(atual, { metodo: "delete" })
-      gravacoes.push(atual)
-      return consulta
-    }
-    consulta["select"] = () => consulta
-    consulta["eq"] = (coluna: string, valor: unknown) => {
-      atual.filtros.push([coluna, valor])
-      return consulta
-    }
-    consulta["single"] = async () =>
-      opcoes.erroInsert
-        ? { data: null, error: opcoes.erroInsert }
-        : {
-            data: { id: NOTA, body: "Entrega rápida.", created_at: "2026-11-30T12:00:00Z" },
-            error: null,
-          }
-    consulta["maybeSingle"] = async () =>
-      opcoes.erroDelete
-        ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
-        : { data: opcoes.apagou === false ? null : { id: NOTA }, error: null }
-    return consulta
+  // Nenhuma tabela é tocada: toda leitura e escrita de nota passa por RPC sob a sessão.
+  const from = vi.fn(() => {
+    throw new Error("as rotas de nota usam só RPC")
   })
-  return { client: { from, rpc } as never, from, rpc, gravacoes }
+  return { client: { from, rpc } as never, from, rpc }
 }
 
 function autenticar(mock: ReturnType<typeof cliente>) {
@@ -202,29 +181,33 @@ describe("V1-003 — notas: leitura", () => {
     expect(JSON.stringify(dados)).not.toMatch(new RegExp(`${AUTOR}|author|Fulano|autor`))
   })
 
-  it("pagina com cursor de data: a 21ª linha só indica que há mais", async () => {
+  it("pagina com cursor opaco (o id da última nota): a 21ª linha só indica que há mais", async () => {
     const mock = cliente({ linhas: Array.from({ length: 21 }, (_, i) => linha(i + 1)) })
     autenticar(mock)
     const dados = await (await ler(req(`negocios/${ID}/notas`), contexto)).json()
     expect(dados.notas).toHaveLength(20)
-    expect(dados.proximo).toBe(linha(20).created_at)
-    await ler(
-      req(`negocios/${ID}/notas?depois=${encodeURIComponent(linha(20).created_at)}`),
-      contexto,
-    )
+    expect(dados.proximo).toBe(linha(20).id)
+    expect(JSON.stringify(dados.proximo)).not.toContain("2026")
+    await ler(req(`negocios/${ID}/notas?depois=${linha(20).id}`), contexto)
     expect(mock.rpc).toHaveBeenLastCalledWith("list_provider_neighbor_notes", {
       p_provider_id: ID,
       p_limit: 21,
-      p_before: linha(20).created_at,
+      p_after: linha(20).id,
     })
   })
 
-  it("cursor inválido é 400", async () => {
-    const mock = cliente()
-    autenticar(mock)
-    expect((await ler(req(`negocios/${ID}/notas?depois=ontem`), contexto)).status).toBe(400)
-    expect(mock.rpc).not.toHaveBeenCalled()
-  })
+  it.each(["ontem", "2026-11-30T12:00:00Z"])(
+    "cursor que não é um id (%s) é 400",
+    async (depois) => {
+      const mock = cliente()
+      autenticar(mock)
+      expect(
+        (await ler(req(`negocios/${ID}/notas?depois=${encodeURIComponent(depois)}`), contexto))
+          .status,
+      ).toBe(400)
+      expect(mock.rpc).not.toHaveBeenCalled()
+    },
+  )
 
   it("sem notas é uma lista vazia válida", async () => {
     autenticar(cliente({ linhas: [] }))
@@ -242,7 +225,7 @@ describe("V1-003 — notas: leitura", () => {
 })
 
 describe("V1-003 — notas: escrita", () => {
-  it("grava só o texto e a ficha: sem cidade, sem autor, mesmo que o corpo mande", async () => {
+  it("grava pela RPC só com o texto e a ficha: sem cidade, sem autor, mesmo que o corpo mande", async () => {
     const mock = cliente()
     autenticar(mock)
     const resposta = await publicar(
@@ -260,8 +243,12 @@ describe("V1-003 — notas: escrita", () => {
       contexto,
     )
     expect(resposta.status).toBe(201)
-    expect(mock.gravacoes).toHaveLength(1)
-    expect(mock.gravacoes[0]?.valores).toEqual({ provider_id: ID, body: "Entrega rápida." })
+    expect(mock.rpc).toHaveBeenCalledTimes(1)
+    expect(mock.rpc).toHaveBeenCalledWith("add_provider_neighbor_note", {
+      p_provider_id: ID,
+      p_body: "Entrega rápida.",
+    })
+    expect(mock.from).not.toHaveBeenCalled()
     const dados = await resposta.json()
     expect(dados.nota).toEqual({
       id: NOTA,
@@ -315,6 +302,33 @@ describe("V1-003 — notas: escrita", () => {
     expect(JSON.stringify(dados)).not.toContain("segredo")
   })
 
+  it("recusa da RLS por conta suspensa ou com exclusão pedida é outra frase que 'fora da cidade'", async () => {
+    const recusa = { code: "42501", message: "segredo do Postgres" }
+    autenticar(cliente({ erroInsert: recusa, podeEscrever: false }))
+    const conta = await (
+      await publicar(req(`negocios/${ID}/notas`, "POST", texto), contexto)
+    ).json()
+    autenticar(cliente({ erroInsert: recusa, podeEscrever: true }))
+    const cidade = await (
+      await publicar(req(`negocios/${ID}/notas`, "POST", texto), contexto)
+    ).json()
+    expect(conta.mensagem).toContain("Sua conta")
+    expect(cidade.mensagem).toContain("membros ativos")
+    expect(conta.mensagem).not.toBe(cidade.mensagem)
+  })
+
+  it("falha ao conferir a conta depois da recusa é 503, não 403", async () => {
+    const mock = cliente({ erroInsert: { code: "42501", message: "segredo do Postgres" } })
+    const rpc = mock.rpc
+    rpc.mockImplementation(async (nome: string) =>
+      nome === "can_account_write_content"
+        ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
+        : { data: null, error: { code: "42501", message: "segredo do Postgres" } },
+    )
+    autenticar(mock)
+    expect((await publicar(req(`negocios/${ID}/notas`, "POST", texto), contexto)).status).toBe(503)
+  })
+
   it("o limite diário e o por negócio têm frases diferentes", async () => {
     autenticar(cliente({ erroInsert: { code: "54000", message: "too many notes today" } }))
     const hoje = await (await publicar(req(`negocios/${ID}/notas`, "POST", texto), contexto)).json()
@@ -330,34 +344,29 @@ describe("V1-003 — notas: escrita", () => {
 })
 
 describe("V1-003 — notas: remoção", () => {
-  it("apaga a nota da ficha pelo id do caminho, sob a sessão", async () => {
+  it("apaga pela RPC com o id da nota, sob a sessão", async () => {
     const mock = cliente()
     autenticar(mock)
     const resposta = await apagar(req(`negocios/${ID}/notas/${NOTA}`, "DELETE"), contextoDaNota)
     expect(resposta.status).toBe(200)
-    expect(mock.gravacoes[0]).toMatchObject({
-      metodo: "delete",
-      filtros: [
-        ["id", NOTA],
-        ["provider_id", ID],
-      ],
-    })
+    expect(mock.rpc).toHaveBeenCalledWith("delete_my_provider_neighbor_note", { p_id: NOTA })
+    expect(mock.from).not.toHaveBeenCalled()
   })
 
-  it("nota de outra pessoa ou inexistente é 404, nunca 200", async () => {
+  it("nota de outra pessoa, inexistente ou ocultada é 404, nunca 200", async () => {
     autenticar(cliente({ apagou: false }))
     const resposta = await apagar(req(`negocios/${ID}/notas/${NOTA}`, "DELETE"), contextoDaNota)
     expect(resposta.status).toBe(404)
   })
 
   it("conta suspensa ou com exclusão pedida é 403, não 404", async () => {
-    autenticar(cliente({ apagou: false, podeEscrever: false }))
+    autenticar(cliente({ erroDelete: { code: "42501", message: "account cannot write content" } }))
     const resposta = await apagar(req(`negocios/${ID}/notas/${NOTA}`, "DELETE"), contextoDaNota)
     expect(resposta.status).toBe(403)
   })
 
   it("falha do banco é 503 sem eco", async () => {
-    autenticar(cliente({ erroDelete: true }))
+    autenticar(cliente({ erroDelete: { code: "XX000", message: "segredo do Postgres" } }))
     const resposta = await apagar(req(`negocios/${ID}/notas/${NOTA}`, "DELETE"), contextoDaNota)
     expect(resposta.status).toBe(503)
     expect(await resposta.text()).not.toContain("segredo")
@@ -369,5 +378,6 @@ describe("V1-003 — notas: remoção", () => {
     const ruim = { params: Promise.resolve({ id: ID, notaId: "x" }) }
     expect((await apagar(req(`negocios/${ID}/notas/x`, "DELETE"), ruim)).status).toBe(404)
     expect(mock.from).not.toHaveBeenCalled()
+    expect(mock.rpc).not.toHaveBeenCalled()
   })
 })

@@ -122,16 +122,17 @@ export function validarNota(texto: string): string | null {
   return null
 }
 
-/** A data da nota por extenso curto: "30 de nov. de 2026". Sem hora, sem autor. */
+/**
+ * A data da nota por extenso curto: "30 de nov. de 2026". Sem hora, sem autor.
+ *
+ * Usa o fuso do APARELHO (a pessoa lê o dia do lugar onde está). A nota de outra pessoa chega
+ * do servidor como meio-dia de Brasília, então cai no mesmo dia em qualquer fuso do Brasil; a
+ * própria chega com a hora real e mostra o dia no fuso de quem a lê.
+ */
 export function dataDaNota(iso: string): string {
   const data = new Date(iso)
   if (Number.isNaN(data.getTime())) return ""
-  return data.toLocaleDateString("pt-BR", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "America/Manaus",
-  })
+  return data.toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" })
 }
 
 export function mensagemDaNota(falha: unknown): string {

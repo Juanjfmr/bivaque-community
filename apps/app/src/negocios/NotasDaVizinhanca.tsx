@@ -3,6 +3,8 @@ import { Botao } from "@/components/bivaque/botao"
 import { Campo } from "@/components/bivaque/campos"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
 import { Secao } from "@/components/bivaque/secao"
+import { FalhaDaApi } from "@/lib/api/cliente"
+import { EXPLICACAO_MAX, enviarDenuncia, MOTIVOS_DA_DENUNCIA } from "@/lib/dados/denuncias"
 import { apagarNota, lerNotas, type NotaDaVizinhanca, publicarNota } from "@/lib/dados/negocios"
 import { dataDaNota, mensagemDaNota, validarNota } from "@/src/negocios/formulario"
 
@@ -15,6 +17,10 @@ import { dataDaNota, mensagemDaNota, validarNota } from "@/src/negocios/formular
  * "Ver mais". Uma falha de leitura nunca vira "nenhuma nota".
  *
  * `podeEscrever` é falso na ficha do próprio negócio: o responsável lê, mas não comenta.
+ *
+ * A nota é anônima também contra bloqueio: não há como esconder a nota de quem bloqueou o
+ * autor sem revelar, pelo sumiço, quem a escreveu. A defesa é DENUNCIAR: toda nota alheia tem
+ * "Denunciar", que abre o motivo ali mesmo e segue para a moderação, que pode ocultar a nota.
  */
 export function NotasDaVizinhanca({
   negocioId,
@@ -32,6 +38,10 @@ export function NotasDaVizinhanca({
   const [mensagem, setMensagem] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [apagando, setApagando] = useState<string | null>(null)
+  const [denunciando, setDenunciando] = useState<string | null>(null)
+  const [motivo, setMotivo] = useState("")
+  const [explicacao, setExplicacao] = useState("")
+  const [erroDaDenuncia, setErroDaDenuncia] = useState<string | null>(null)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: rodada é o pedido de tentar de novo
   useEffect(() => {
@@ -105,6 +115,39 @@ export function NotasDaVizinhanca({
     }
   }
 
+  function abrirDenuncia(nota: NotaDaVizinhanca) {
+    setDenunciando(nota.id)
+    setApagando(null)
+    setMotivo("")
+    setExplicacao("")
+    setErroDaDenuncia(null)
+    setAviso(null)
+  }
+
+  async function denunciar(nota: NotaDaVizinhanca) {
+    if (ocupado || motivo === "" || explicacao.trim().length > EXPLICACAO_MAX) return
+    setOcupado(true)
+    setErroDaDenuncia(null)
+    try {
+      await enviarDenuncia({
+        tipo: "provider_neighbor_note",
+        alvo: nota.id,
+        motivo,
+        explicacao: explicacao.trim(),
+      })
+      setDenunciando(null)
+      setAviso("Denúncia enviada. A moderação vai analisar.")
+    } catch (falha: unknown) {
+      setErroDaDenuncia(
+        falha instanceof FalhaDaApi && falha.mensagem !== null
+          ? falha.mensagem
+          : "Não foi possível enviar a denúncia agora. Tente de novo.",
+      )
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   return (
     <Secao titulo="Notas da vizinhança" className="max-w-2xl">
       <div data-bloco="notas" className="grid gap-3">
@@ -167,8 +210,73 @@ export function NotasDaVizinhanca({
                         Apagar
                       </Botao>
                     )
-                  ) : null}
+                  ) : (
+                    <Botao
+                      tom="texto"
+                      icone="flag"
+                      data-acao="denunciar-nota"
+                      disabled={ocupado}
+                      aria-label={`Denunciar a nota de ${dataDaNota(nota.criadaEm)}`}
+                      onClick={() => abrirDenuncia(nota)}
+                    >
+                      Denunciar
+                    </Botao>
+                  )}
                 </div>
+                {denunciando === nota.id ? (
+                  <form
+                    data-formulario="denunciar-nota"
+                    className="mt-1 grid gap-3 border-t border-(--outline-variant) pt-3"
+                    onSubmit={(evento) => {
+                      evento.preventDefault()
+                      void denunciar(nota)
+                    }}
+                    noValidate
+                  >
+                    <fieldset className="grid gap-1">
+                      <legend className="text-sm font-medium">Motivo da denúncia</legend>
+                      {MOTIVOS_DA_DENUNCIA.map((item) => (
+                        <label key={item.valor} className="flex min-h-11 items-center gap-3">
+                          <input
+                            type="radio"
+                            name={`motivo-${nota.id}`}
+                            value={item.valor}
+                            checked={motivo === item.valor}
+                            onChange={() => setMotivo(item.valor)}
+                          />
+                          {item.rotulo}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <Campo
+                      id={`explicacao-${nota.id}`}
+                      rotulo="Explicação (opcional)"
+                      area
+                      valor={explicacao}
+                      aoMudar={setExplicacao}
+                      nota={`${explicacao.length}/${EXPLICACAO_MAX} caracteres. Não inclua dados pessoais.`}
+                    />
+                    {erroDaDenuncia === null ? null : (
+                      <p role="alert" className="text-sm text-(--destructive)">
+                        {erroDaDenuncia}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Botao type="button" tom="texto" onClick={() => setDenunciando(null)}>
+                        Cancelar
+                      </Botao>
+                      <Botao
+                        type="submit"
+                        tom="contornado"
+                        disabled={
+                          ocupado || motivo === "" || explicacao.trim().length > EXPLICACAO_MAX
+                        }
+                      >
+                        {ocupado ? "Enviando…" : "Enviar denúncia"}
+                      </Botao>
+                    </div>
+                  </form>
+                ) : null}
               </li>
             ))}
           </ul>

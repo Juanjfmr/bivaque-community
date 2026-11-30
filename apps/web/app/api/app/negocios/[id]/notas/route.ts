@@ -14,12 +14,16 @@ type Contexto = { params: Promise<{ id: string }> }
 
 // V1-003 — notas datadas da vizinhança sobre um negócio.
 //
-// GET lê pela RPC `list_provider_neighbor_notes` e POST grava na tabela, os dois com o
-// cliente da SESSÃO sob RLS e sem `service_role`. A cidade da nota é a do negócio e o
-// autor é a sessão: ambos são derivados no banco, e o corpo só traz o texto. A resposta
-// nunca carrega o autor; `minha` diz só se a nota é de quem lê, para ela poder apagá-la.
-// A RLS decide quem lê e quem escreve (mesma cidade, sem bloqueio, sem o dono do negócio,
-// conta sem veto); uma falha de leitura é 503, nunca uma lista vazia.
+// GET lê pela RPC `list_provider_neighbor_notes` e POST grava pela RPC
+// `add_provider_neighbor_note` (SECURITY INVOKER), os dois com o cliente da SESSÃO sob RLS e
+// sem `service_role`. A cidade da nota é a do negócio e o autor é a sessão: ambos são
+// derivados no banco, e o corpo só traz o texto. A resposta nunca carrega o autor; `minha`
+// diz só se a nota é de quem lê, para ela poder apagá-la. A nota é anônima também contra
+// bloqueio (nenhum filtro de bloqueio na leitura: seria oráculo de autoria); a defesa é a
+// denúncia. A RLS decide quem lê e quem escreve (mesma cidade, membro ativo para escrever,
+// sem o dono do negócio, conta sem veto); uma falha de leitura é 503, nunca uma lista vazia.
+// A paginação usa cursor opaco (`depois` = id da última nota); a nota de outra pessoa vem só
+// com a data (o banco entrega o meio-dia do dia), nunca com a hora.
 
 const PAGINA = 20
 const MENSAGEM_TEXTO = "Escreva uma nota de 3 a 500 caracteres."
@@ -41,13 +45,13 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
   const { id } = await params
   if (!ehUuid(id)) return responder(request, { erro: "negocio-nao-encontrado" }, 404)
   const depois = new URL(request.url).searchParams.get("depois")
-  if (depois !== null && Number.isNaN(Date.parse(depois)))
+  if (depois !== null && !ehUuid(depois))
     return responder(request, { erro: "dados-invalidos" }, 400)
   try {
     const { data, error } = await auth.sessao.cliente.rpc("list_provider_neighbor_notes", {
       p_provider_id: id,
       p_limit: PAGINA + 1,
-      ...(depois === null ? {} : { p_before: depois }),
+      ...(depois === null ? {} : { p_after: depois }),
     })
     if (error) throw error
     const linhas = (data ?? []) as LinhaDaNota[]
@@ -56,7 +60,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
       request,
       {
         notas: pagina.map(notaDe),
-        proximo: linhas.length > PAGINA ? (pagina.at(-1)?.created_at ?? null) : null,
+        proximo: linhas.length > PAGINA ? (pagina.at(-1)?.id ?? null) : null,
       },
       200,
     )
@@ -83,22 +87,32 @@ export async function POST(request: NextRequest, { params }: Contexto): Promise<
 
   try {
     // Só o texto e a ficha: sem cidade, sem autor (o banco não aceita nenhum dos dois do cliente).
-    const { data, error } = await auth.sessao.cliente
-      .from("provider_neighbor_notes")
-      .insert({ provider_id: id, body: texto })
-      .select("id,body,created_at")
-      .single()
+    const { data, error } = await auth.sessao.cliente.rpc("add_provider_neighbor_note", {
+      p_provider_id: id,
+      p_body: texto,
+    })
     if (error) {
-      if (error.code === "42501")
+      if (error.code === "42501") {
+        // Conta suspensa ou com exclusão pedida (veto de escrita) é outro caso que "não é da
+        // cidade do negócio": a RPC de autoverificação separa os dois, como na remoção.
+        const pode = await auth.sessao.cliente.rpc("can_account_write_content")
+        if (pode.error) throw pode.error
+        if (pode.data === false)
+          return responder(
+            request,
+            { erro: "recusado", mensagem: "Sua conta não pode escrever notas agora." },
+            403,
+          )
         return responder(
           request,
           {
             erro: "recusado",
             mensagem:
-              "Só membros da cidade do negócio podem deixar uma nota, e o responsável não pode comentar a própria ficha.",
+              "Só membros ativos da cidade do negócio podem deixar uma nota, e o responsável não pode comentar a própria ficha.",
           },
           403,
         )
+      }
       if (error.code === "54000")
         return responder(
           request,
@@ -114,11 +128,9 @@ export async function POST(request: NextRequest, { params }: Contexto): Promise<
         return responder(request, { erro: "dados-invalidos", mensagem: MENSAGEM_TEXTO }, 400)
       throw error
     }
-    return responder(
-      request,
-      { nota: notaDe({ ...(data as Omit<LinhaDaNota, "is_mine">), is_mine: true }) },
-      201,
-    )
+    const gravada = ((data ?? []) as Omit<LinhaDaNota, "is_mine">[])[0]
+    if (gravada === undefined) throw new Error("nota-sem-retorno")
+    return responder(request, { nota: notaDe({ ...gravada, is_mine: true }) }, 201)
   } catch {
     return responder(request, { erro: "escrita-indisponivel" }, 503)
   }
