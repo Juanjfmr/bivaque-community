@@ -2852,19 +2852,21 @@
         "Expurgo do documento de verificação em 7 dias após a decisão",
         "Expurgo da conta em 30 dias após o pedido de exclusão, preservando o conteúdo desvinculado",
         "pgTAP com teste positivo e negativo por prazo: expurga no vencido, preserva no vigente",
-        "Registro do expurgo sem reintroduzir dado pessoal no próprio log"
+        "Registro do expurgo sem reintroduzir dado pessoal no próprio log",
+        "Expurgo físico das notas da vizinhança removidas pelo autor (provider_neighbor_notes.author_deleted_at), preservando as que têm denúncia aberta até a decisão (V1-003, emenda Ficha rica do ADR-20261130)"
       ],
       "proof": [
         "docs/legal/TERMOS_E_CONDICOES.md §8.5 e docs/legal/PRIVACIDADE.md declaram os quatro prazos",
         "ADR-20260828 §8.3 — retenção escalonada aprovada pelo dono em 2026-08-28",
-        "Nenhum job de expurgo existe hoje em supabase/migrations"
+        "Nenhum job de expurgo existe hoje em supabase/migrations",
+        "V1-003 (PR #355): a remoção da nota pelo autor é lógica; linha e autora ficam retidas sem prazo até este expurgo"
       ],
       "links": [
         "Termos §8.5 | ../../docs/legal/TERMOS_E_CONDICOES.md",
         "ADR dos termos | ../../docs/decisions/ADR-20260828-termos-e-condicoes.md"
       ],
-      "updatedAt": "2026-08-28",
-      "sourceRevision": "8ded62c",
+      "updatedAt": "2026-11-30",
+      "sourceRevision": "45d0f0e",
       "dependencies": ["BLOCK-LEGAL-ENTRY"]
     },
     {

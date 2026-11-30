@@ -39,6 +39,7 @@ allowed_paths:
   - tests/unit/admin
   - apps/app/tests
   - tests/unit/app-api
+  - tests/e2e/f07-negocios-real.spec.ts
   - docs/agents/tasks/V1-003.task.yml
 
 forbidden:
