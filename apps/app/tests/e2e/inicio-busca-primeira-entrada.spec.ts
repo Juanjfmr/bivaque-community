@@ -250,7 +250,29 @@ test.describe("navegação e coluna de leitura", () => {
   })
 
   test("cada publicação da comunidade é cartão, com autor, lugar e ações", async ({ page }) => {
-    await simularInicio(page)
+    // V1-002: o bloco "Pedidos abertos" mostra só perguntas sem resposta. Este teste mede o
+    // cartão de uma pergunta sem resposta; a regra do bloco fica em v1-002-lentes-chegada.
+    await page.route(/\/api\/app\/inicio(?:\?|$)/, (rota) =>
+      rota.fulfill({
+        json: {
+          cidade: "Manaus",
+          perguntas: [
+            {
+              id: "p-0",
+              title: "Pediatra de confiança?",
+              reply_count: 0,
+              is_resolved: false,
+              group_name: null,
+            },
+          ],
+          eventos: [],
+          anuncios: [],
+          negocios: [],
+          grupos: [],
+          proximo: null,
+        },
+      }),
+    )
     await page.goto("/app/inicio")
 
     const cartao = page
