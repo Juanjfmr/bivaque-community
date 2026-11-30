@@ -10991,6 +10991,31 @@
       ],
       "completedChecklist": [false, false, false, false, true],
       "completedAt": "2026-11-29"
+    },
+    {
+      "id": "VERIF-EMAIL-FUNCIONAL",
+      "title": "Verificação extra pelo e-mail funcional .mil.br",
+      "phase": "Pós-lançamento",
+      "priority": "P3",
+      "category": "governance",
+      "status": "blocked",
+      "description": "Segunda via de verificação de militar, ao lado do Portal: código enviado ao e-mail funcional (@fab.mil.br, @eb.mil.br, @marinha.mil.br). Prova só o acesso atual a uma caixa .mil.br; não prova posto, situação nem vínculo militar (servidores civis usam os mesmos domínios) e não cobre veteranos, pensionistas e familiares. Decisão do dono em 30/11: entra depois do lançamento.",
+      "checklist": [
+        "ADR R3: o que o e-mail .mil.br prova, domínios aceitos, retenção do endereço, relação com Portal e moderação",
+        "Testar entrega para @eb.mil.br e @marinha.mil.br",
+        "Implementar fluxo de código para o e-mail funcional com testes positivos e negativos",
+        "Prova em 375/768/1440 nos dois temas"
+      ],
+      "proof": [
+        "30/11: e-mail de Auth enviado pelo Resend (bivaque.app) chegou na caixa @fab.mil.br do dono; a FAB aceita o domínio."
+      ],
+      "blockers": [
+        "ADR de verificação por e-mail funcional (R3) ainda não escrito; fica para depois do lançamento por decisão do dono em 30/11"
+      ],
+      "links": ["docs/decisions/ADR-20261105-entrada-enxuta-e-r3-sem-parada.md"],
+      "updatedAt": "2026-11-30",
+      "sourceRevision": "747c517",
+      "dependencies": []
     }
   ],
   "launch": {
