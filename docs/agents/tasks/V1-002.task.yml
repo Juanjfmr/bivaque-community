@@ -1,0 +1,65 @@
+# V1-002 Lentes e chegada (pacote V1.2 corrigido). Depende de V1-001.
+# Correções sobre o pacote: sem lente Vila (sem dado no banco, ADR-20261130); bairro vem do perfil.
+task_id: V1-002
+
+objective: >
+  Início e Comunidade ganham as lentes Cidade e Bairro (cidade do perfil por padrão, Bairro só para
+  quem tem bairro no perfil), o cartão "Chegou agora em <cidade>?" leva ao Guia "Primeiros dias" para
+  quem declarou chegada recente, e o bloco "Pedidos abertos" mostra perguntas sem resposta da lente.
+
+authority:
+  - docs/decisions/ADR-20261130-v1-lentes-ficha-indicacao-relatos.md
+  - docs/decisions/ADR-20261022-localizacao-padrao-de-mercado.md
+  - docs/decisions/ADR-20261116-execucao-pergunta-origem-dupla.md
+
+baseline:
+  status: FAIL-EVIDENCED
+  evidence: >
+    apps/web/app/api/app/inicio/route.ts e perguntas/route.ts não aceitam parâmetro de lente em
+    e0c9a06; apps/app não tem seletor de lente nem cartão de chegada.
+
+allowed_paths:
+  - apps/app/lib/lentes.ts
+  - apps/app/src/pecas
+  - apps/app/src/inicio
+  - apps/app/src/telas/Inicio.tsx
+  - apps/app/src/telas/Comunidade.tsx
+  - apps/app/src/telas/Guia.tsx
+  - apps/app/lib/dados
+  - apps/web/app/api/app/inicio/route.ts
+  - apps/web/app/api/app/perguntas
+  - apps/app/tests
+  - tests/unit/app-api
+  - docs/agents/tasks/V1-002.task.yml
+
+forbidden:
+  - lente Vila, coluna de vila ou qualquer dado de vila militar
+  - migration, função de banco, grant ou policy (se a lente exigir, parar e devolver ao coordenador)
+  - mostrar posto, Força ou OM de outro membro
+  - mudar a navegação principal
+  - push, merge ou abrir PR
+
+acceptance:
+  - "lente padrão é a cidade do perfil; persona de cidade diferente de Manaus abre na própria cidade"
+  - "Bairro filtra pelo profiles.neighborhood do próprio membro; sem bairro no perfil, a opção some e o conteúdo da cidade aparece inteiro"
+  - "?lente=bairro na URL da Comunidade sobrevive ao recarregar; valor inválido cai em cidade"
+  - "a API recusa lente inválida com 400 e nunca devolve conteúdo de outra cidade (teste negativo)"
+  - "cartão de chegada só aparece com chegada declarada recente e leva ao Guia da cidade do perfil"
+  - "Pedidos abertos lista perguntas sem resposta da lente ativa e abre o fluxo de pergunta existente"
+
+proof:
+  - npx pnpm@11.18.0 --filter @bivaque/app test
+  - npx pnpm@11.18.0 test
+  - npx pnpm@11.18.0 --filter @bivaque/app test:e2e
+  - npx pnpm@11.18.0 gate
+  - "capturas 375/768/1440 em claro e escuro de Início e Comunidade com e sem bairro em .visual/v1-002/"
+
+risk: interface e consulta por bairro
+risk_level: R2
+
+reviewer_must_differ_from_executor: true
+retry_budget: 2
+on_budget_exhausted: HUMAN_DECISION
+
+closure:
+  requires_runtime_evidence: true
