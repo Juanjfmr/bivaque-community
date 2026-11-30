@@ -15,6 +15,9 @@ function cidadeCom(partes: Partial<InicioDaCidade>): InicioDaCidade {
     negocios: [],
     grupos: [],
     proximo: null,
+    lente: "cidade",
+    bairro: null,
+    chegada: null,
     ...partes,
   }
 }
