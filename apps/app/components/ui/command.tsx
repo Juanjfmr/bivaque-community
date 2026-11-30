@@ -41,7 +41,7 @@ function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         showCloseButton={showCloseButton}
-        className={cn("top-[12vh] -translate-y-0 gap-0 overflow-hidden p-0", className)}
+        className={cn("top-[12svh] -translate-y-0 gap-0 overflow-hidden p-0", className)}
       >
         <DialogTitle className="sr-only">{title}</DialogTitle>
         <DialogDescription className="sr-only">{description}</DialogDescription>
@@ -78,7 +78,7 @@ function CommandList({ className, ...props }: React.ComponentProps<typeof Comman
     <CommandPrimitive.List
       data-slot="command-list"
       className={cn(
-        "max-h-[50vh] scroll-py-1 overflow-x-hidden overflow-y-auto p-1 outline-none",
+        "max-h-[50svh] scroll-py-1 overflow-x-hidden overflow-y-auto p-1 outline-none",
         className,
       )}
       {...props}

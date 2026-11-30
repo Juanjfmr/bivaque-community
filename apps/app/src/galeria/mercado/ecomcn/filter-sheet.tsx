@@ -144,7 +144,7 @@ export function FilterSheet({
         side={side}
         className={cn(
           "flex flex-col gap-0 p-0",
-          side === "bottom" ? "max-h-[88dvh]" : "w-full sm:max-w-sm",
+          side === "bottom" ? "max-h-[88svh]" : "w-full sm:max-w-sm",
           contentClassName,
         )}
       >

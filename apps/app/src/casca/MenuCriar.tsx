@@ -219,7 +219,7 @@ export function MenuCriar({ aoFechar }: { readonly aoFechar: () => void }) {
         {tipo !== null ? (
           <div
             data-criar-etapa="formulario"
-            className="mt-3 max-h-[76dvh] overflow-y-auto px-1 pb-2"
+            className="mt-3 max-h-[76svh] overflow-y-auto px-1 pb-2"
           >
             {tipo === "create-item" ? (
               <Desapego

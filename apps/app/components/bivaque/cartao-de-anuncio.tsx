@@ -68,7 +68,7 @@ export function CartaoDeFoto({
             nome={anuncio.salvo === true ? "bookmark" : "bookmark_border"}
             aria-pressed={anuncio.salvo === true}
             onClick={aoSalvar}
-            className="bg-(--surface-lowest)/85 backdrop-blur"
+            className="bg-(--surface-lowest)/95"
           />
         </span>
       </div>
@@ -174,7 +174,7 @@ export function CartaoDeNegocio({
             nome={negocio.salvo === true ? "bookmark" : "bookmark_border"}
             aria-pressed={negocio.salvo === true}
             onClick={aoSalvar}
-            className="bg-(--surface-lowest)/85 backdrop-blur"
+            className="bg-(--surface-lowest)/95"
           />
         </span>
       </div>

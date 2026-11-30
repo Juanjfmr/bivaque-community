@@ -340,7 +340,7 @@ body:has(.mercado-lab) [data-prova="controles-do-app"] {
   display: none;
 }
 .lab-folha-filtros {
-  max-height: 90dvh;
+  max-height: 90svh;
   border-radius: 24px 24px 0 0;
 }
 .lab-folha-filtros label {

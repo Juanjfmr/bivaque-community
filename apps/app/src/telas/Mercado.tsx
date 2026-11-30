@@ -29,6 +29,7 @@ import {
   useSobreposicaoDaEntrada,
 } from "@/lib/navegacao/react"
 import { lerAbaDaUrl, type SubAbaDoMercado } from "@/lib/navegacao/rotas"
+import { useRolagemDaRaiz } from "@/src/casca/usar-rolagem-da-raiz"
 import { useCasca } from "@/src/contexto/casca"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { acessoNegado, foiAbortada, sessaoVencida } from "@/src/eventos/formulario"
@@ -105,6 +106,7 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
   // A lista só devolve a rolagem quando o dado chegou (NAV-001).
   const carga = useCargaDaLista(dados !== null || erro !== null)
   useRolagemEFoco(carga)
+  useRolagemDaRaiz("mercado", carga)
 
   // A cidade é a da sessão, devolvida pela rota; `casca.cidade` segue no cabeçalho
   // enquanto a rota não traz nome (vazio honesto, nunca cidade inventada).

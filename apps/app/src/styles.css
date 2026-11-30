@@ -127,7 +127,9 @@
   --radius-chip: 0.75rem;
   --radius-card: 1rem;
   --radius-dialog: 1rem;
-  --altura-do-topo: 56px;
+  /* A barra do topo cresce com o recorte do aparelho (viewport-fit=cover): a altura
+     que as contas de layout usam já inclui o inset superior. */
+  --altura-do-topo: calc(56px + env(safe-area-inset-top, 0px));
   --altura-da-barra: 64px;
 }
 
@@ -343,7 +345,9 @@
   align-items: center;
   gap: 4px;
   min-height: var(--altura-do-topo);
-  padding: 0 8px;
+  /* O recorte do aparelho (notch, ilha dinâmica) fica fora do conteúdo da barra. */
+  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0
+    max(8px, env(safe-area-inset-left, 0px));
   border-bottom: 1px solid var(--outline-variant);
   background: var(--background);
   /* Antes de a fonte de ícones carregar, a ligadura é texto largo: o recorte
@@ -406,6 +410,14 @@
   overflow-anchor: none;
 }
 
+/* Campo com fonte abaixo de 16 px faz o iOS dar zoom ao focar (V1-001). Regra sem
+   camada: vence os utilitários de texto (`text-sm`) das telas, em todas as larguras. */
+input:not([type="hidden"]),
+select,
+textarea {
+  font-size: 16px;
+}
+
 /* A navegação: barra de baixo no celular e coluna da esquerda a partir de
    1024 px — o mesmo nó, como no protótipo. */
 [data-nav="principal"] {
@@ -424,6 +436,8 @@
     transform 0.3s cubic-bezier(0.2, 0, 0, 1),
     opacity 0.2s;
   padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 [data-nav="principal"][data-visivel="nao"] {
@@ -842,7 +856,7 @@
 @media (min-width: 768px) {
   [data-tela="conversas"],
   [data-tela="conversa"] {
-    height: calc(100dvh - var(--altura-do-topo) - 12px);
+    height: calc(100svh - var(--altura-do-topo) - 12px);
     max-width: 1120px;
     margin-inline: auto;
   }
@@ -1477,7 +1491,7 @@
 }
 
 .bv-criar-menu[data-modo="folha"] {
-  max-height: 88dvh;
+  max-height: 88svh;
 }
 
 .bv-criar-escolha {
@@ -1558,9 +1572,6 @@
 .bv-scrim[data-criar-fundo="pilha"] {
   background: transparent;
 }
-.bv-scrim[data-criar-fundo="painel"] {
-  backdrop-filter: blur(1.5px);
-}
 
 /* No escuro os divisores dos avisos dão um passo a mais de luz: o cartão não
    pode quase sumir no fundo (D19). */
@@ -1578,7 +1589,7 @@
    o que não cabe rola dentro dela — o rodapé de ação nunca encosta no limite
    do viewport. */
 [data-sobreposicao][data-formato="folha"] {
-  max-height: min(88dvh, 760px);
+  max-height: min(88svh, 760px);
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
 }
 
