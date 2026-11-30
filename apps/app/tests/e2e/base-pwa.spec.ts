@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs"
 import { join } from "node:path"
-import type { CDPSession, Page, TestInfo } from "@playwright/test"
+import type { CDPSession, Locator, Page, TestInfo } from "@playwright/test"
 import { expect, test } from "@playwright/test"
 import { simularInicio } from "./inicio-ajuda"
 import { aplicarStubMercado } from "./stub-mercado"
@@ -530,6 +530,78 @@ test.describe("base PWA: formulário longo e paisagem", () => {
       }
     })
     expect(laterais).toEqual({ esquerda: 16, direita: 16 })
+  })
+})
+
+/**
+ * Quantos elementos dentro da caixa rolam por conta própria (além dela). Abaixo de
+ * 640 px a folha em tela cheia é o único scroller: a conta tem de dar zero.
+ */
+async function scrollersAninhados(caixa: Locator): Promise<number> {
+  return caixa.evaluate((raiz) => {
+    let total = 0
+    for (const el of Array.from(raiz.querySelectorAll<HTMLElement>("*"))) {
+      const rolagem = getComputedStyle(el).overflowY
+      if ((rolagem === "auto" || rolagem === "scroll") && el.scrollHeight > el.clientHeight) {
+        total += 1
+      }
+    }
+    return total
+  })
+}
+
+/** Confere a folha ou diálogo: tela cheia abaixo de 640 px, folha acima. */
+async function conferirFormularioLongo(page: Page, caixa: Locator): Promise<void> {
+  const largura = page.viewportSize()?.width ?? 0
+  const altura = page.viewportSize()?.height ?? 0
+  await expect(caixa).toBeVisible()
+  // A caixa sobe com animação: a medida só vale depois que assenta.
+  if (largura < 640) {
+    await expect(caixa).toHaveAttribute("data-formulario", "sim")
+    await expect
+      .poll(async () => retangulo(await caixa.boundingBox()))
+      .toEqual([0, 0, largura, altura])
+    expect(await scrollersAninhados(caixa), "só a folha pode rolar").toBe(0)
+    // Quando o formulário passa da altura da tela, a própria tela cheia rola o
+    // conteúdo, uma vez só. Quando cabe, não há o que rolar e a conta não se aplica.
+    const transborda = await caixa.evaluate((el) => el.scrollHeight > el.clientHeight)
+    if (transborda) {
+      const posicao = await caixa.evaluate((el) => {
+        el.scrollTop = 200
+        return el.scrollTop
+      })
+      expect(posicao, "a tela cheia precisa rolar o formulário").toBeGreaterThan(0)
+    }
+  } else {
+    await expect.poll(async () => (await caixa.boundingBox())?.y ?? 0).toBeGreaterThan(0)
+    const medida = await caixa.boundingBox()
+    if (medida === null) throw new Error("a caixa precisa estar na tela para medir")
+    expect(medida.width).toBeLessThan(largura)
+  }
+}
+
+test.describe("base PWA: tela cheia com um só scroller", () => {
+  test("Criar (Desapego): a folha cobre a tela abaixo de 640 px e rola sozinha", async ({
+    page,
+  }) => {
+    await preparar(page)
+    await abrirRaiz(page, "inicio")
+    await page.locator('[data-nav="principal"] [data-acao="criar"]').click()
+    const folha = page.locator('[data-sobreposicao="menu-criar"]')
+    await folha.locator('[data-escolha="create-item"]').click()
+    await expect(folha.locator('[data-criar-etapa="formulario"]')).toBeVisible()
+    await conferirFormularioLongo(page, folha)
+  })
+
+  test("Pedir uma indicação: o diálogo cobre a tela abaixo de 640 px e rola sozinho", async ({
+    page,
+  }) => {
+    await preparar(page)
+    await abrirRaiz(page, "comunidade")
+    await page.locator('[data-acao="perguntar"]').first().click()
+    const dialogo = page.locator('[data-fluxo="perguntar"]')
+    await expect(dialogo).toBeVisible()
+    await conferirFormularioLongo(page, dialogo)
   })
 })
 

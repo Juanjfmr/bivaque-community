@@ -102,9 +102,34 @@ describe("base PWA: paisagem, véu e topo", () => {
     )
   })
 
-  it("formulário longo vira tela cheia abaixo de 640 px", () => {
+  it("a gaveta soma a safe area de cima e de baixo também (R2)", () => {
     expect(lerRaiz("src/styles.css")).toMatch(
-      /@media \(max-width: 639\.98px\) \{\s*\[data-formulario="sim"\]\[data-formato="folha"\],\s*\[data-formulario="sim"\]:not\(\[data-formato\]\) \{[^}]*height: 100svh/,
+      /\[data-sobreposicao\]\[data-formato="gaveta"\] \{[^}]*env\(safe-area-inset-top[^}]*env\(safe-area-inset-bottom/,
+    )
+  })
+
+  it("formulário longo vira tela cheia abaixo de 640 px, com a própria folha rolando", () => {
+    expect(lerRaiz("src/styles.css")).toMatch(
+      /@media \(max-width: 639\.98px\) \{\s*\[data-sobreposicao\]\[data-formulario="sim"\]\[data-formato="folha"\],\s*\.pc-folha\[data-formulario="sim"\]\[data-modo="folha"\],\s*\[data-formulario="sim"\]:not\(\[data-formato\]\):not\(\[data-modo\]\) \{[^}]*height: 100svh[^}]*overflow-y: auto/,
+    )
+  })
+
+  it("o Criar marca a folha como formulário e o trecho do formulário não rola abaixo de 640 px (R1)", () => {
+    const menu = lerRaiz("src/casca/MenuCriar.tsx")
+    expect(menu).toContain("formulario={tipo !== null}")
+    expect(menu).toContain('className="mt-3 px-1 pb-2 sm:max-h-[76svh] sm:overflow-y-auto"')
+    expect(menu).not.toMatch(/"mt-3 max-h-\[76svh\] overflow-y-auto/)
+  })
+
+  it("o Pedir uma indicação é tela cheia abaixo de 640 px (R1)", () => {
+    expect(lerRaiz("src/telas/Comunidade.tsx")).toMatch(
+      /data-fluxo="perguntar"\s*\n\s*data-formulario="sim"/,
+    )
+  })
+
+  it("o campo de texto da entrada do negócio fica em 16 px (R3)", () => {
+    expect(lerRaiz("src/styles.css")).toMatch(
+      /\.entrada-etapa-formulario input:not\(\[type="file"\], \[type="checkbox"\], \[type="radio"\]\) \{\s*min-height: 40px;\s*font-size: 16px;\s*\}/,
     )
   })
 

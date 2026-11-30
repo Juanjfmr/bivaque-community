@@ -195,6 +195,7 @@ export function MenuCriar({ aoFechar }: { readonly aoFechar: () => void }) {
           origemDoFluxo === null ? "[data-escolha]" : `[data-escolha="${origemDoFluxo}"]`
         }
         sobreposicao="menu-criar"
+        formulario={tipo !== null}
         {...(painel ? { fundoProps: { "data-criar-fundo": "painel" } } : {})}
         className="bv-criar-menu rounded-2xl border border-(--outline-variant) bg-(--surface-lowest) p-3 shadow-[0_28px_64px_-16px_var(--shadow-strong)]"
         acaoDoCabecalho={
@@ -219,7 +220,9 @@ export function MenuCriar({ aoFechar }: { readonly aoFechar: () => void }) {
         {tipo !== null ? (
           <div
             data-criar-etapa="formulario"
-            className="mt-3 max-h-[76svh] overflow-y-auto px-1 pb-2"
+            // Abaixo de 640 px a própria folha (tela cheia) rola: só acima disso este
+            // trecho tem o seu próprio scroller, para não aninhar dois.
+            className="mt-3 px-1 pb-2 sm:max-h-[76svh] sm:overflow-y-auto"
           >
             {tipo === "create-item" ? (
               <Desapego

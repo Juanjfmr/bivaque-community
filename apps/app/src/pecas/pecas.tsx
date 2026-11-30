@@ -734,6 +734,7 @@ export function Folha({
   modo = "folha",
   focoInicial,
   sobreposicao,
+  formulario = false,
   acaoDoCabecalho,
   fundoProps,
   className,
@@ -748,6 +749,8 @@ export function Folha({
   focoInicial?: string
   /** Id publicado em `data-sobreposicao`, para a casca e as provas. */
   sobreposicao?: string
+  /** Formulário longo: abaixo de 640 px a folha vira tela cheia (V1-001). */
+  formulario?: boolean
   /** No lugar do botão Fechar padrão (o Criar mantém o dele). */
   acaoDoCabecalho?: ReactNode
   /** Atributos do fundo, para quem já o pinta por CSS (`data-criar-fundo`). */
@@ -872,6 +875,7 @@ export function Folha({
         data-modo={modo}
         data-animacao={animacaoDaFolha(reduzido)}
         data-sobreposicao={sobreposicao}
+        data-formulario={formulario ? "sim" : undefined}
         style={
           {
             "--pc-folha-entrada": `${duracaoDaAbertura(reduzido, modo)}ms`,

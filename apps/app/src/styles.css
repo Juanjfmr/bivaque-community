@@ -431,8 +431,12 @@
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
+/* A gaveta encosta na borda direita e ocupa a altura toda: soma a safe area de
+   cima, de baixo e da direita (paisagem e aparelhos com recorte). */
 [data-sobreposicao][data-formato="gaveta"] {
+  padding-top: max(16px, env(safe-area-inset-top, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
 }
 
 /* A navegação: barra de baixo no celular e coluna da esquerda a partir de
@@ -1614,15 +1618,24 @@
 }
 
 /* Formulário longo em tela cheia abaixo de 640 px (V1-001): a folha cobre a tela,
-   com a safe area nas quatro bordas. Fica depois da folha: a regra acima tem a
-   mesma força e cortaria a altura em 88svh. Acima de 640 px segue como folha. */
+   com a safe area nas quatro bordas, e é ela o único scroller (o conteúdo não
+   tem um scroller de 76svh dentro). As seletoras têm especificidade (0,3,0): as
+   folhas (`[data-formato]` e `.pc-folha`, `.bv-criar-menu`) trazem 88svh com
+   força (0,2,0) e cortariam a altura. Acima de 640 px segue como folha. */
 @media (max-width: 639.98px) {
-  [data-formulario="sim"][data-formato="folha"],
-  [data-formulario="sim"]:not([data-formato]) {
+  [data-sobreposicao][data-formulario="sim"][data-formato="folha"],
+  .pc-folha[data-formulario="sim"][data-modo="folha"],
+  [data-formulario="sim"]:not([data-formato]):not([data-modo]) {
     inset: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    margin: 0;
     max-width: none;
     max-height: none;
     height: 100svh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-radius: 0;
     padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
       max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
@@ -3520,8 +3533,12 @@ body[data-profundidade="sim"] [data-casca="app"] {
   .entrada-etapa-selecao {
     min-height: 48px;
   }
-  /* No negócio os campos seguem a medida do bloco também no desktop. */
-  .entrada-etapa-formulario input:not([type="file"], [type="checkbox"], [type="radio"]),
+  /* No negócio os campos seguem a medida do bloco também no desktop. Campo de texto
+     fica em 16 px (sem zoom no iOS); a seleção segue na medida compacta. */
+  .entrada-etapa-formulario input:not([type="file"], [type="checkbox"], [type="radio"]) {
+    min-height: 40px;
+    font-size: 16px;
+  }
   .entrada-etapa-formulario .entrada-etapa-selecao {
     min-height: 40px;
     font-size: 15px;
