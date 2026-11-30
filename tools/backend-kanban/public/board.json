@@ -11045,6 +11045,32 @@
       ],
       "updatedAt": "2026-11-30",
       "sourceRevision": "747c51700"
+    },
+    {
+      "id": "PAINEL-SEGURANCA",
+      "title": "Painel do operador: segundo fator, papéis e ficha de membro antes do beta",
+      "phase": "Lançamento",
+      "priority": "P1",
+      "category": "backend",
+      "status": "next",
+      "description": "Escolha do dono em 30/11: antes do beta o painel do operador exige segundo fator TOTP (aal2), ganha os papéis admin, moderador e suporte com tela de equipe, e ganha busca e ficha de membro com lista fechada de campos e registro de leitura. Visão geral, módulos, conteúdo, cidades, métricas e comunicação ficam para depois do lançamento.",
+      "checklist": [
+        "PAINEL-001: segundo fator obrigatório no painel (resolvedor, telas de cadastro e desafio, private.is_operator com aal2, pgTAP)",
+        "PAINEL-002: operators.role, matriz por papel nas rotas e RPCs, tela Equipe com registro em operator_actions",
+        "PAINEL-003: busca por e-mail exato ou nome, ficha de membro sem dado sensível, member.view e member.search registrados",
+        "security-auditor e revisão independente em cada lote; ratificação do ADR pelo dono"
+      ],
+      "proof": [],
+      "blockers": [],
+      "links": [
+        "docs/decisions/ADR-20261130-painel-seguranca-minima.md",
+        "docs/agents/tasks/PAINEL-001.task.yml",
+        "docs/agents/tasks/PAINEL-002.task.yml",
+        "docs/agents/tasks/PAINEL-003.task.yml"
+      ],
+      "updatedAt": "2026-11-30",
+      "sourceRevision": "8801ac8",
+      "dependencies": []
     }
   ],
   "launch": {

@@ -1,0 +1,63 @@
+# PAINEL-002 Papéis admin, moderador e suporte e tela de equipe. Depende de PAINEL-001.
+task_id: PAINEL-002
+
+objective: >
+  Cada operador tem um papel (admin, moderador ou suporte) e só alcança as telas e RPCs da matriz do
+  ADR; só o admin concede, troca ou revoga papéis e remove o segundo fator de outro operador, com
+  cada mudança registrada em operator_actions.
+
+authority:
+  - docs/decisions/ADR-20261130-painel-seguranca-minima.md
+  - docs/agents/tasks/PAINEL-001.task.yml
+
+baseline:
+  status: FAIL-EVIDENCED
+  evidence: >
+    Em 8801ac8, public.operators não tem coluna de papel (20260806040949_operator_authorization.sql);
+    operator-nav.tsx mostra as seis telas a todo operador; papel só é dado por
+    private.promote_operator_by_email no SQL.
+
+allowed_paths:
+  - supabase/migrations
+  - supabase/tests
+  - supabase/seed.sql
+  - supabase/database.generated.ts
+  - apps/web/lib/admin
+  - apps/web/app/(admin)
+  - apps/web/app/api/admin
+  - tests/unit/admin
+  - tests/e2e
+  - docs/agents/tasks/PAINEL-002.task.yml
+
+forbidden:
+  - editar migration já aplicada
+  - deixar operador ativo sem papel depois da migration
+  - esconder tela só pelo menu sem recusar na rota e no RPC
+  - admin revogar a si mesmo ou rebaixar o último admin ativo
+  - push, merge ou abrir PR
+
+acceptance:
+  - "migration nova: operators.role not null com check (admin, moderador, suporte); linhas ativas existentes viram admin; pgTAP prova a conversão"
+  - "private.operator_has_role(text[]) e a variante por id exigem aal2; cada RPC de operador declara os papéis da matriz; pgTAP com caso positivo e negativo por papel"
+  - "suporte recebe 403 em denúncias e suspensões; moderador recebe 403 na fila de verificação e no documento; só admin abre Equipe, Chegadas e Registro das ações"
+  - "tela Equipe: conceder por e-mail de conta existente, trocar papel, revogar e remover fator, cada ação com motivo gravado em operator_actions; recusa de autorrevogação e do último admin"
+  - "E2E com um operador de cada papel no seed, nas rotas permitidas e negadas"
+
+proof:
+  - npx pnpm@11.18.0 test:db
+  - npx pnpm@11.18.0 db:lint
+  - npx pnpm@11.18.0 test
+  - npx pnpm@11.18.0 test:e2e
+  - npx pnpm@11.18.0 gate
+  - "capturas 375/768/1440 em claro e escuro da tela Equipe e da navegação por papel em .visual/painel-002/"
+
+risk: permissões do operador, RLS e auditoria
+risk_level: R3
+adr: docs/decisions/ADR-20261130-painel-seguranca-minima.md
+
+reviewer_must_differ_from_executor: true
+retry_budget: 2
+on_budget_exhausted: HUMAN_DECISION
+
+closure:
+  requires_runtime_evidence: true
