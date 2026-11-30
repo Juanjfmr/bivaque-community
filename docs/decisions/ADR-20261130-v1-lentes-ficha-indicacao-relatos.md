@@ -45,9 +45,34 @@ decisões de dados, tomadas por delegação:
   (`private.is_locality_member(uuid)` ou equivalente já usado nas tabelas de conteúdo, com veto de
   conta suspensa do ADR-20261118), nunca uma comparação literal de enum.
 - **Ficha rica.** `opening_hours` (texto curto) e `neighborhoods_served` na ficha, editáveis só pelo
-  dono; preço de referência reusa `provider_catalog_items.price_cents`. Notas datadas da vizinhança:
-  autor da mesma cidade do negócio, leitura só para membros dessa cidade, autor apagado ou bloqueado
-  some da leitura, nenhum dado de afiliação.
+  dono; preço de referência reusa `provider_catalog_items.price_cents`. Notas datadas da vizinhança
+  (emenda de 30/11 após a reprovação da revisão e da auditoria de segurança do V1-003):
+  - **Regras de dono.** O responsável não escreve nota na própria ficha; no máximo 3 notas por pessoa
+    em cada negócio e 10 por dia no total. O limite roda no gatilho de gravação, depois de um lock
+    consultivo por pessoa (`pg_advisory_xact_lock`) para duas notas simultâneas não furarem a conta, e
+    depois da checagem de visibilidade: negócio inexistente e negócio que a pessoa não vê dão o mesmo
+    `business not found`, nunca "limite" (o limite não vira oráculo de existência). Nota ocultada pelo
+    operador continua contando no limite.
+  - **Anonimato sem filtro de bloqueio.** A leitura **não** esconde a nota de quem bloqueou o autor, nem
+    o contrário. Esconder faria do bloqueio um oráculo de autoria: bloquear alguém e reler a ficha diria
+    se foi essa pessoa quem escreveu. A nota some só para conta com exclusão pedida ou apagada. O
+    autor nunca é devolvido (sem grant de coluna; RPC de leitura sem a coluna). Nota de outra pessoa sai
+    só com a data (meio-dia de Brasília, sem a hora real) e a paginação usa cursor opaco (o id da última
+    nota), sem horário; a própria nota sai com a hora real.
+  - **A defesa é a denúncia.** `provider_neighbor_note` entra em `report_target_type`; a denúncia usa a
+    rota existente `/api/app/denuncias` (alvo conferido pela RLS do próprio membro, autodenúncia
+    recusada), a fila do operador mostra o texto e `resolve_report` oculta ou remove a nota (`is_deleted`:
+    some para todos, a linha fica como evidência e o autor não a apaga). Toda nota alheia tem
+    "Denunciar" na ficha.
+  - **Escrita só de membro ativo.** A leitura exige ser membro da cidade (`private.is_locality_member`);
+    a gravação exige membro **ativo** (`private.is_active_locality_member`, `access = 'active'`): quem
+    está em `read_only` lê a ficha do prestador civil, mas não escreve. A gravação do app passa pela
+    RPC `add_provider_neighbor_note` (`security invoker`: a RLS vale inteira) e o autor vem de
+    `auth.uid()` por padrão da coluna; apagar passa pela RPC `delete_my_provider_neighbor_note`
+    (definer, com o veto de conta, que a rota separa de "não é sua").
+  - **A nota segue a cidade atual do negócio.** A cidade da nota é a do alcance do negócio, derivada no
+    banco (nunca enviada); se o negócio muda de cidade, a nota da cidade antiga não migra nem vaza: a
+    leitura exige que a cidade da nota seja a atual do negócio. Nenhum dado de afiliação.
 - **Indicação com consentimento.** A indicação nasce `pending_consent`, invisível a qualquer leitura
   de membro ou anônimo. Token aleatório de 32 bytes, guardado só como digest `bytea`. GET mostra a
   prévia sem consumir; só POST decide: aceitar cria (ou liga) a ficha de negócio visível na cidade;

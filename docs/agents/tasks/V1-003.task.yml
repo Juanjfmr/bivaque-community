@@ -1,6 +1,6 @@
 # V1-003 Ficha de negócio rica (pacote V1.3 corrigido). Depende de V1-002.
 # Correções sobre o pacote: predicado de cidade existente em vez de access = 'full' (enum inexistente);
-# RLS forçada e grants mínimos; nota presa à cidade do negócio; autor bloqueado ou apagado some; pgTAP.
+# RLS forçada e grants mínimos; nota presa à cidade do negócio; anônima e denunciável (sem filtro de bloqueio), autor apagado some; pgTAP.
 task_id: V1-003
 
 objective: >
@@ -31,6 +31,10 @@ allowed_paths:
   - apps/web/app/api/app/negocios
   - apps/web/app/api/app/negocio
   - apps/web/app/api/app/prestador/ficha
+  - apps/web/app/api/app/denuncias
+  - apps/web/lib/reports/reports.ts
+  - apps/app/src
+  - tests/unit/reports
   - apps/app/tests
   - tests/unit/app-api
   - docs/agents/tasks/V1-003.task.yml
@@ -46,7 +50,7 @@ acceptance:
   - "migration nova: opening_hours (<= 240) e neighborhoods_served (até 20, normalizados) em provider_profiles, update só do dono e com o veto de conta suspensa"
   - "tabela de notas com RLS habilitada e forçada, grants só a authenticated nos comandos usados; a cidade da nota é a do negócio (não a declarada pelo cliente)"
   - "pgTAP: membro da cidade lê e escreve nota; membro de outra cidade, anônimo e conta suspensa são negados; não-dono não edita horário nem bairros"
-  - "nota de autor bloqueado pelo leitor ou de conta apagada não aparece; leitura não devolve id do autor"
+  - "a nota é anônima também contra bloqueio (sem filtro de bloqueio: seria oráculo de autoria) e pode ser denunciada, com o operador ocultando a nota; nota de conta apagada ou com exclusão pedida não aparece; leitura não devolve id do autor; só membro ativo escreve"
   - "Meu negócio edita horário, bairros e preço; a ficha pública mostra preço em BRL e notas com data"
 
 proof:
