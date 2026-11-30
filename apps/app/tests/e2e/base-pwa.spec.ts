@@ -215,6 +215,29 @@ async function rolagem(page: Page): Promise<number> {
   return page.locator("#conteudo").evaluate((el) => el.scrollTop)
 }
 
+/**
+ * Espera a rolagem parar: depois de um gesto de toque a página segue por inércia
+ * (fling) até a velocidade cair. Medir antes disso mede o meio do movimento que o
+ * próprio gesto começou, e não a posição depois do gesto.
+ */
+async function esperarRolagemParar(page: Page): Promise<void> {
+  let ultima = await rolagem(page)
+  let parada = Date.now()
+  await expect
+    .poll(
+      async () => {
+        const atual = await rolagem(page)
+        if (atual !== ultima) {
+          ultima = atual
+          parada = Date.now()
+        }
+        return Date.now() - parada
+      },
+      { timeout: 5_000, intervals: [50] },
+    )
+    .toBeGreaterThanOrEqual(300)
+}
+
 async function alturaRolavel(page: Page): Promise<number> {
   return page.locator("#conteudo").evaluate((el) => Math.max(0, el.scrollHeight - el.clientHeight))
 }
@@ -442,12 +465,14 @@ test.describe("base PWA: carrossel com gesto de toque", () => {
     const carrosselAntes = await carrossel.evaluate((el) => el.scrollLeft)
     await gestoDeToque(page, cdp, { x, y }, { x: 0, y: -300 })
     await expect.poll(async () => Math.abs((await rolagem(page)) - paginaAntes)).toBeGreaterThan(40)
+    await esperarRolagemParar(page)
     // O gesto vertical não move o carrossel no eixo horizontal.
     expect(await carrossel.evaluate((el) => el.scrollLeft)).toBe(carrosselAntes)
 
     // O carrossel subiu com a página: volta ao centro da tela antes do toque horizontal.
     await carrossel.evaluate((el) => el.scrollIntoView({ block: "center" }))
     await page.waitForTimeout(200)
+    await esperarRolagemParar(page)
     const paginaDepois = await rolagem(page)
     const agora = await carrossel.boundingBox()
     if (agora === null) throw new Error("o carrossel saiu da tela antes do gesto horizontal")
@@ -462,7 +487,8 @@ test.describe("base PWA: carrossel com gesto de toque", () => {
         Math.abs((await carrossel.evaluate((el) => el.scrollLeft)) - carrosselAntes),
       )
       .toBeGreaterThan(40)
-    // O gesto horizontal não rola a página.
+    // O gesto horizontal não rola a página (depois que a rolagem parou, para medir o que sobrou).
+    await esperarRolagemParar(page)
     expect(Math.abs((await rolagem(page)) - paginaDepois)).toBeLessThanOrEqual(2)
   })
 })
