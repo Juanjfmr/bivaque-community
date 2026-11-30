@@ -3,9 +3,11 @@
 task_id: V1-002
 
 objective: >
-  Início e Comunidade ganham as lentes Cidade e Bairro (cidade do perfil por padrão, Bairro só para
-  quem tem bairro no perfil), o cartão "Chegou agora em <cidade>?" leva ao Guia "Primeiros dias" para
-  quem declarou chegada recente, e o bloco "Pedidos abertos" mostra perguntas sem resposta da lente.
+  O Início ganha as lentes Cidade e Bairro (cidade do perfil por padrão; Bairro só para quem tem bairro
+  no perfil e filtra só os anúncios, que são o que já tem bairro guardado). O cartão "Chegou agora em
+  <cidade>?" leva à seção "Chegando na cidade" do Guia da cidade do perfil para quem declarou chegada
+  recente, e o bloco "Pedidos abertos" mostra perguntas da cidade sem resposta. A Comunidade fica fora
+  desta entrega: segue na cidade do perfil, sem lente de Bairro (ADR-20261130, critério 3).
 
 authority:
   - docs/decisions/ADR-20261130-v1-lentes-ficha-indicacao-relatos.md
@@ -41,7 +43,7 @@ forbidden:
 
 acceptance:
   - "lente padrão é a cidade do perfil; persona de cidade diferente de Manaus abre na própria cidade"
-  - "Bairro filtra o conteúdo que já tem bairro guardado (hoje, só os anúncios) pelo profiles.neighborhood do próprio membro; sem bairro no perfil, a opção some e a cidade aparece inteira; negócios, pedidos e eventos seguem da cidade inteira na lente Bairro, e a tela diz isso (decisão do coordenador, V1-002)"
+  - "Bairro filtra o conteúdo que já tem bairro guardado (hoje, só os anúncios) pelo profiles.neighborhood do próprio membro; sem bairro no perfil, a opção some e a cidade aparece inteira; negócios, pedidos e eventos seguem da cidade inteira na lente Bairro, e a tela diz isso (decisão do coordenador, V1-002). O casamento do bairro é por igualdade sem diferenciar caixa, com escape de % e _ (sem curinga). Limitação conhecida: acento e espaço interno duplicado não são normalizados, então 'Sao Jose' não casa com 'São José'."
   - "A Comunidade segue na cidade do perfil, sem lente de Bairro, porque as perguntas não têm bairro e o bairro do autor não é exposto (ADR-20261130). No Início, a lente vale para a entrada do histórico."
   - "a API recusa lente inválida com 400 e nunca devolve conteúdo de outra cidade (teste negativo)"
   - "cartão de chegada só aparece com chegada declarada recente e leva à seção existente 'Chegando na cidade' do Guia da cidade do perfil"
@@ -52,7 +54,7 @@ proof:
   - npx pnpm@11.18.0 test
   - npx pnpm@11.18.0 --filter @bivaque/app test:e2e
   - npx pnpm@11.18.0 gate
-  - "capturas 375/768/1440 em claro e escuro do Início com e sem bairro em .visual/v1-002/ (Comunidade fora desta entrega, ver critério 3)"
+  - "capturas 375/768/1440 só no tema claro (o app de lançamento é só claro), por seção (Oportunidades e Pedidos abertos), em .visual/v1-002/ com nome contendo 'claro'; a prova de escuro é o fluxo do e2e nos três tamanhos"
 
 risk: interface e consulta por bairro
 risk_level: R2
