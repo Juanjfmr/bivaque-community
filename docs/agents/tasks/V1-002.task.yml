@@ -41,18 +41,18 @@ forbidden:
 
 acceptance:
   - "lente padrão é a cidade do perfil; persona de cidade diferente de Manaus abre na própria cidade"
-  - "Bairro filtra pelo profiles.neighborhood do próprio membro; sem bairro no perfil, a opção some e o conteúdo da cidade aparece inteiro"
-  - "?lente=bairro na URL da Comunidade sobrevive ao recarregar; valor inválido cai em cidade"
+  - "Bairro filtra o conteúdo que já tem bairro guardado (hoje, só os anúncios) pelo profiles.neighborhood do próprio membro; sem bairro no perfil, a opção some e a cidade aparece inteira; negócios, pedidos e eventos seguem da cidade inteira na lente Bairro, e a tela diz isso (decisão do coordenador, V1-002)"
+  - "A Comunidade segue na cidade do perfil, sem lente de Bairro, porque as perguntas não têm bairro e o bairro do autor não é exposto (ADR-20261130). No Início, a lente vale para a entrada do histórico."
   - "a API recusa lente inválida com 400 e nunca devolve conteúdo de outra cidade (teste negativo)"
-  - "cartão de chegada só aparece com chegada declarada recente e leva ao Guia da cidade do perfil"
-  - "Pedidos abertos lista perguntas sem resposta da lente ativa e abre o fluxo de pergunta existente"
+  - "cartão de chegada só aparece com chegada declarada recente e leva à seção existente 'Chegando na cidade' do Guia da cidade do perfil"
+  - "Pedidos abertos lista perguntas da cidade sem resposta e abre o fluxo de pergunta existente; a lente Bairro não filtra pedidos (perguntas não têm bairro) e a tela diz que seguem da cidade inteira"
 
 proof:
   - npx pnpm@11.18.0 --filter @bivaque/app test
   - npx pnpm@11.18.0 test
   - npx pnpm@11.18.0 --filter @bivaque/app test:e2e
   - npx pnpm@11.18.0 gate
-  - "capturas 375/768/1440 em claro e escuro de Início e Comunidade com e sem bairro em .visual/v1-002/"
+  - "capturas 375/768/1440 em claro e escuro do Início com e sem bairro em .visual/v1-002/ (Comunidade fora desta entrega, ver critério 3)"
 
 risk: interface e consulta por bairro
 risk_level: R2
