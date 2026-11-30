@@ -4,58 +4,79 @@ import { useEffect, useRef } from "react"
 import { lerEntrada } from "@/lib/navegacao/entrada"
 import type { CargaDaEntrada } from "@/lib/navegacao/restauracao"
 import { rotaPeloCaminho } from "@/lib/navegacao/rotas"
+import { useCasca } from "@/src/contexto/casca"
 
 import {
+  chaveDaRolagemDaRaiz,
   guardarRolagemDaRaiz,
   lerRolagemDaRaiz,
   posicaoAoEntrar,
+  primeiraVisitaDaEntrada,
   type RaizComRolagemGuardada,
 } from "./rolagem-da-raiz"
 
 type Roteador = ReturnType<typeof useRouter>
 
+/** Entradas do histórico já vistas nesta página: a revisita (Voltar) não é nova. */
+const ENTRADAS_VISTAS = new Set<string>()
+
 /**
- * A rolagem de uma raiz (Início, Comunidade, Mercado) lembrada na sessão (V1-001).
+ * A rolagem de uma lista de uma raiz (Início, Comunidade, Mercado) lembrada na
+ * sessão (V1-001). `lista` identifica a lista dentro da raiz (aba, filtro, tópico):
+ * trocar de lista troca a posição guardada.
  *
- * Usado na mesma tela, logo depois de `useRolagemEFoco`. A restauração da
- * navegação espera a carga e aplica a posição da entrada; este hook espera a
- * mesma carga e, se a entrada não traz posição, aplica a guardada da raiz. As
- * continuações de uma promessa rodam na ordem em que foram registradas, e a
- * navegação registra a dela primeiro: a posição da sessão vem depois da dela.
+ * Usado na mesma tela, logo depois de `useRolagemEFoco`. A navegação espera a
+ * carga e aplica a posição da entrada; este hook espera a mesma carga e, só numa
+ * entrada nova, aplica a guardada da lista. Uma entrada revisitada fica com a
+ * posição dela (inclusive o topo). Com uma sobreposição aberta, nada é restaurado.
  */
-export function useRolagemDaRaiz(raiz: RaizComRolagemGuardada, carga: CargaDaEntrada): void {
+export function useRolagemDaRaiz(
+  raiz: RaizComRolagemGuardada,
+  carga: CargaDaEntrada,
+  lista: string,
+): void {
   const roteador = useRouter()
+  const cidade = useCasca().cidade
+  const chave = chaveDaRolagemDaRaiz(cidade, raiz, lista)
   // Só grava depois que a posição de entrada foi aplicada. Antes disso, a montagem
   // (conteúdo ainda curto, ou a navegação zerando a rolagem) emite rolagem com 0 e
   // sobrescreveria a posição guardada antes de ela ser lida.
   const armada = useRef(false)
+  // A posição da sessão é aplicada uma vez por montagem: trocar de filtro depois
+  // não reposiciona a rolagem.
+  const restaurada = useRef(false)
 
-  // Grava enquanto a própria raiz é a tela ativa. O encolhimento da saída para um
-  // detalhe pode disparar rolagem antes de este efeito ser desmontado; sem a
-  // checagem, a posição do detalhe seria gravada como se fosse da raiz.
+  // Grava enquanto a própria raiz é a tela ativa e sem sobreposição aberta. O
+  // encolhimento da saída para um detalhe pode disparar rolagem antes de este
+  // efeito ser desmontado; sem a checagem, a posição do detalhe seria gravada.
   useEffect(() => {
     const alvo = conteudoDaRolagem()
     if (!alvo) return
     const aoRolar = () => {
       if (!armada.current || alturaRolavel(alvo) <= 0 || !raizAtiva(roteador, raiz)) return
-      guardarRolagemDaRaiz(armazemDaSessao(), raiz, alvo.scrollTop)
+      if (lerEntrada(roteador.state.location.state).sobreposicao !== null) return
+      guardarRolagemDaRaiz(armazemDaSessao(), chave, alvo.scrollTop)
     }
     alvo.addEventListener("scroll", aoRolar, { passive: true })
     return () => alvo.removeEventListener("scroll", aoRolar)
-  }, [roteador, raiz])
+  }, [roteador, raiz, chave])
 
   useEffect(() => {
     let desmontada = false
     armada.current = false
     void carga.concluida.then((concluiu) => {
       if (!concluiu || desmontada) return
-      const alvo = conteudoDaRolagem()
-      if (alvo) {
-        const atual = lerEntrada(roteador.state.location.state)
-        const guardada = lerRolagemDaRaiz(armazemDaSessao(), raiz)
-        const posicao = posicaoAoEntrar(atual.rolagem, guardada)
-        // Com posição na entrada, a navegação já a aplicou: não há o que fazer aqui.
-        if (posicao !== atual.rolagem) alvo.scrollTop = posicao
+      const atual = lerEntrada(roteador.state.location.state)
+      if (!restaurada.current && atual.sobreposicao === null) {
+        restaurada.current = true
+        const alvo = conteudoDaRolagem()
+        if (alvo) {
+          const nova = primeiraVisitaDaEntrada(ENTRADAS_VISTAS, atual.chave)
+          const guardada = nova ? lerRolagemDaRaiz(armazemDaSessao(), chave) : 0
+          const posicao = posicaoAoEntrar(atual.rolagem, guardada)
+          // Com posição na entrada, a navegação já a aplicou: não há o que fazer aqui.
+          if (posicao !== atual.rolagem) alvo.scrollTop = posicao
+        }
       }
       armada.current = true
     })
@@ -63,7 +84,7 @@ export function useRolagemDaRaiz(raiz: RaizComRolagemGuardada, carga: CargaDaEnt
       desmontada = true
       armada.current = false
     }
-  }, [carga, roteador, raiz])
+  }, [carga, roteador, chave])
 }
 
 function conteudoDaRolagem(): HTMLElement | null {

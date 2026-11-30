@@ -106,7 +106,10 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
   // A lista só devolve a rolagem quando o dado chegou (NAV-001).
   const carga = useCargaDaLista(dados !== null || erro !== null)
   useRolagemEFoco(carga)
-  useRolagemDaRaiz("mercado", carga)
+  // A lista da rolagem é a aba e o critério (sem a página): cada aba e cada filtro
+  // guardam a sua posição, e a volta pela aba (que zera filtros) não herda outra.
+  const { pagina: _pagina, ...criterioDaLista } = filtros
+  useRolagemDaRaiz("mercado", carga, `${inicial}:${JSON.stringify(criterioDaLista)}`)
 
   // A cidade é a da sessão, devolvida pela rota; `casca.cidade` segue no cabeçalho
   // enquanto a rota não traz nome (vazio honesto, nunca cidade inventada).

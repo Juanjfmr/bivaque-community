@@ -129,7 +129,7 @@ export function Comunidade() {
   const [gruposProntos, setGruposProntos] = useState(false)
   const carga = useCargaDaLista(aba === "grp" ? gruposProntos : lista !== null || erro !== null)
   useRolagemEFoco(carga)
-  useRolagemDaRaiz("comunidade", carga)
+  useRolagemDaRaiz("comunidade", carga, `${aba}:${filtro}:${topico}`)
 
   useEffect(() => () => controle.abort(), [controle])
 

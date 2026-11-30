@@ -86,7 +86,8 @@ describe("base PWA: rolagem da raiz ligada às telas Início, Comunidade e Merca
     ["src/telas/Mercado.tsx", "mercado"],
   ])("%s chama o hook com a raiz %s logo depois da restauração da navegação", (arquivo, raiz) => {
     const codigo = lerRaiz(arquivo)
-    const chamada = `useRolagemDaRaiz("${raiz}", carga)`
+    // A chamada leva a lista (aba, filtro ou tópico): a posição é da lista, não da raiz.
+    const chamada = `useRolagemDaRaiz("${raiz}", carga, `
     expect(codigo).toContain(chamada)
     expect(codigo.indexOf("useRolagemEFoco(carga)")).toBeLessThan(codigo.indexOf(chamada))
   })

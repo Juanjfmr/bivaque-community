@@ -95,7 +95,7 @@ export function Inicio() {
   // A lista só devolve a rolagem quando o dado chegou (NAV-001).
   const carga = useCargaDaLista(dados !== null || erro !== null)
   useRolagemEFoco(carga)
-  useRolagemDaRaiz("inicio", carga)
+  useRolagemDaRaiz("inicio", carga, "principal")
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: rodada solicita nova leitura
   useEffect(() => {
