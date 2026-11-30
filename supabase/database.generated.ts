@@ -2233,6 +2233,48 @@ export type Database = {
           },
         ]
       }
+      provider_neighbor_notes: {
+        Row: {
+          author_user_id: string
+          body: string
+          created_at: string
+          id: string
+          locality_id: string
+          provider_id: string
+        }
+        Insert: {
+          author_user_id?: string
+          body: string
+          created_at?: string
+          id?: string
+          locality_id?: string
+          provider_id: string
+        }
+        Update: {
+          author_user_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          locality_id?: string
+          provider_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_neighbor_notes_locality_id_fkey"
+            columns: ["locality_id"]
+            isOneToOne: false
+            referencedRelation: "localities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_neighbor_notes_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "provider_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       provider_portfolio_photos: {
         Row: {
           caption: string | null
@@ -2278,6 +2320,8 @@ export type Database = {
           display_name: string
           id: string
           is_deleted: boolean
+          neighborhoods_served: string[]
+          opening_hours: string | null
           owner_user_id: string
           updated_at: string
         }
@@ -2290,6 +2334,8 @@ export type Database = {
           display_name: string
           id?: string
           is_deleted?: boolean
+          neighborhoods_served?: string[]
+          opening_hours?: string | null
           owner_user_id: string
           updated_at?: string
         }
@@ -2302,6 +2348,8 @@ export type Database = {
           display_name?: string
           id?: string
           is_deleted?: boolean
+          neighborhoods_served?: string[]
+          opening_hours?: string | null
           owner_user_id?: string
           updated_at?: string
         }
@@ -3393,6 +3441,15 @@ export type Database = {
           request_title: string
         }[]
       }
+      list_provider_neighbor_notes: {
+        Args: { p_before?: string; p_limit?: number; p_provider_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          is_mine: boolean
+        }[]
+      }
       list_question_replies: {
         Args: { p_request_id: string }
         Returns: {
@@ -3843,6 +3900,14 @@ export type Database = {
           p_window_seconds: number
         }
         Returns: boolean
+      }
+      set_business_page_details: {
+        Args: {
+          p_neighborhoods: string[]
+          p_opening_hours: string
+          p_provider_id: string
+        }
+        Returns: undefined
       }
       set_community_image: {
         Args: {
