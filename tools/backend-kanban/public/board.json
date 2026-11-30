@@ -10841,13 +10841,20 @@
       "dependencies": ["LAN-TROCA", "OPS-CONCORRENCIA-LANCAMENTO", "ENDURECE-A", "ENDURECE-B"],
       "tests": [],
       "blockers": [],
-      "updatedAt": "2026-11-23",
-      "sourceRevision": "9c075d211",
+      "updatedAt": "2026-11-30",
+      "sourceRevision": "747c51700",
       "links": ["docs/LANCAMENTO.md"],
       "proof": [
         "23/11: separado do LAN-PROVA por decisão do coordenador sobre a pausa da loja pelo dono (o web vai primeiro); o LAN-PROVA fica com a prova da loja.",
         "25/11: rodada enxuta (inventário, sem execução nova, por pausa de cota). E2E de todas as jornadas: depende de LAN-TROCA (#328 vermelho) e da entrada nova ENTRA-001, que precisa entrar antes da prova final — rodar agora seria refeito. Segurança: última revisão de borda em ENDURECE-B (#307, 19/11); desde então mudaram 53 arquivos em api/proxy/lib/next.config/migrations (incluindo 20261121002331_sessao_nativa_limiter e 20261122083205_push_nativo) — uma passada do security-auditor sobre git diff d6f886419..main nesses caminhos é o item a rodar na retomada. Desempenho e concorrência: OPS-CONCORRENCIA-LANCAMENTO done (login ~100-120/s, leitura ~1.000 req/s p95 99 ms, local); reavaliar no ambiente implantado. Ensaio de deploy: o build de produção de apps/web e apps/app roda no CI; deploy real e avançar producao são atos do dono. Ratificação: docs/decisions/RATIFICACAO.md lista as decisões por delegação para o dono no fim.",
-        "25/11: revisão de segurança da borda d6f886419..origin/main (api, proxy, lib, next.config, migrations): PASS, sem CRITICAL/HIGH/MEDIUM. Dois LOW: token de push nativo troca de dono (risco aceito no ADR-20261118, testado) e moderador pode remover outro moderador em /api/app/grupos/[id]/membros/[usuario] (regra de produto; se só membro comum, acrescentar .eq(\"role\",\"member\") ou ajustar a policy). Nota fora do diff: ORIGENS_LOCAIS valem em produção, sem exploração hoje (SameSite=lax)."
+        "25/11: revisão de segurança da borda d6f886419..origin/main (api, proxy, lib, next.config, migrations): PASS, sem CRITICAL/HIGH/MEDIUM. Dois LOW: token de push nativo troca de dono (risco aceito no ADR-20261118, testado) e moderador pode remover outro moderador em /api/app/grupos/[id]/membros/[usuario] (regra de produto; se só membro comum, acrescentar .eq(\"role\",\"member\") ou ajustar a policy). Nota fora do diff: ORIGENS_LOCAIS valem em produção, sem exploração hoje (SameSite=lax).",
+        "30/11: E2E de todas as jornadas com banco, uma vez, no CI completo da main em 747c51700 (depois do ENTRA-001, #343): PR CI run 46318163888 verde (CI core com banco e E2E comuns, Stateful mobile-375, tablet-768 e desktop-1440, App mobile-first 320-1440) e Visual Smoke run 46318163892 verde nos 7 shards. Tema claro (escuro fora do lançamento desde 14/11).",
+        "30/11: revisão de segurança final do web pelo security-auditor sobre 7abd88550..747c51700 (#339, #341, #343; a passada de 25/11 cobriu d6f886419 até #338): PASS, sem CRITICAL/HIGH. MEDIUM corrigido neste lote: a policy avatars_select_authenticated deixava qualquer conta autenticada, inclusive não verificada, listar o bucket avatars e baixar as fotos pela Storage API, passando por cima do portão de co-localidade de /api/avatar/[userId]; migration 20261129224054_avatars_leitura_so_do_dono troca por avatars_select_own (só a própria pasta) e o pgTAP nega a leitura cruzada e a volta da policy antiga. LOW novo (POST de avatar sem limite por usuário) foi para AVATAR-LIMITE, depois do beta; os dois LOW de 25/11 seguem iguais. Revisão às cegas do DeepSeek só sobre o diff da correção.",
+        "30/11: RATIFICACAO.md conferida contra docs/decisions: 25 linhas na tabela (entrou ADR-20261117-f10-salvos-no-app, que aguardava ratificação e faltava) e a emenda de 29/11 do bucket avatars; a paleta (R1, autorizada pelo dono em 02/11) fica fora de propósito. Só os textos legais v3 têm ratificação; o resto está pronto para o dono assinar."
+      ],
+      "completedChecklist": [true, true],
+      "notes": [
+        "30/11: fica aberto. O done depende de LAN-TROCA (next; LAN-F02, F03, F06, F07, F08, F09, F10 em next e PROXY-SURFACE-RISK em repo) e o validador recusa antes disso. Atos do dono que restam: publicar (deploy do web e avançar producao), reavaliar desempenho e concorrência no ambiente implantado com scripts/load/concurrency.mjs (teto do login no GoTrue e pool do PostgREST), e ratificar a lista de docs/decisions/RATIFICACAO.md."
       ]
     },
     {
@@ -10989,6 +10996,28 @@
       ],
       "completedChecklist": [false, false, false, false, true],
       "completedAt": "2026-11-29"
+    },
+    {
+      "id": "AVATAR-LIMITE",
+      "title": "Limite por usuário no envio da foto de perfil",
+      "phase": "Lançamento",
+      "priority": "P3",
+      "category": "backend",
+      "status": "repo",
+      "description": "Achado LOW do security-auditor na prova final do web (30/11): POST /api/app/voce/avatar não tem limite por usuário e aceita conta não verificada; cada chamada decodifica até 25 MP no sharp (sanitize-image), gastando CPU e memória do runtime. Não enche o storage (chave única por pessoa, upsert). Depois do beta fechado, por decisão do coordenador.",
+      "checklist": [
+        "Limitador por usuário no POST de avatar (ou exigir vínculo), no mesmo módulo de limites das rotas",
+        "Teste positivo e negativo (dentro do limite passa; acima recebe 429)"
+      ],
+      "dependencies": [],
+      "tests": [],
+      "blockers": [],
+      "links": ["apps/web/app/api/app/voce/avatar/route.ts"],
+      "proof": [
+        "30/11: achado LOW da revisão de segurança do LAN-PROVA-WEB sobre 7abd88550..747c51700."
+      ],
+      "updatedAt": "2026-11-30",
+      "sourceRevision": "747c51700"
     }
   ],
   "launch": {
