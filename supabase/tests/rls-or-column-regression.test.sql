@@ -496,13 +496,13 @@ select results_eq(
 );
 
 select is_empty(
-  $
+  $$
     select policyname
     from pg_policies
     where schemaname = 'storage'
       and tablename = 'objects'
       and policyname = 'avatars_select_authenticated'
-  $,
+  $$,
   'GUARD: avatars não volta a ser legível por qualquer conta autenticada'
 );
 

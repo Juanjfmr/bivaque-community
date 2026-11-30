@@ -231,7 +231,7 @@ select isnt_empty(
 -- LAN-PROVA-WEB (29/11): avatars deixou de ser legível por qualquer conta
 -- autenticada; só o dono lê a própria pasta, o resto vem por URL assinada.
 select is_empty(
-  $ select 1 from storage.objects where bucket_id = 'avatars' $,
+  $$ select 1 from storage.objects where bucket_id = 'avatars' $$,
   'avatars: authenticated outsiders cannot SELECT');
 
 -- ── anon continua sem ler ───────────────────────────────────────────────────
