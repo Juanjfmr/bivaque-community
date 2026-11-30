@@ -228,9 +228,11 @@ select isnt_empty(
       where bucket_id = 'listing-photos'
         and name = 'a0000000-0000-4000-8000-000000000001/security.jpg' $$,
   'listing-photos: outsider retains existing cross-city SELECT');
-select isnt_empty(
+-- LAN-PROVA-WEB (29/11): avatars deixou de ser legível por qualquer conta
+-- autenticada; só o dono lê a própria pasta, o resto vem por URL assinada.
+select is_empty(
   $$ select 1 from storage.objects where bucket_id = 'avatars' $$,
-  'avatars: authenticated outsiders retain existing SELECT');
+  'avatars: authenticated outsiders cannot SELECT');
 
 -- ── anon continua sem ler ───────────────────────────────────────────────────
 set local role anon;

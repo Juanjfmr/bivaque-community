@@ -49,9 +49,9 @@ select isnt_empty(
   'member can see their own avatar'
 );
 
-select isnt_empty(
+select is_empty(
   $$ select 1 from storage.objects where bucket_id = 'avatars' and owner = '10000000-0000-4000-8000-000000000002'::uuid $$,
-  'member can view another member avatar'
+  'member cannot read another member avatar directly (signed URL from the server only)'
 );
 
 select isnt_empty(
@@ -81,9 +81,9 @@ select set_config(
 );
 select set_config('request.jwt.claim.role', 'authenticated', true);
 
-select isnt_empty(
+select is_empty(
   $$ select 1 from storage.objects where bucket_id = 'avatars' $$,
-  'non-member can still view avatars'
+  'non-member cannot list or read avatars'
 );
 
 select is_empty(

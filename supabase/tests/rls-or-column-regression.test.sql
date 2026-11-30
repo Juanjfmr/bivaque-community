@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(69);
+select plan(70);
 
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- GUARD 1: anon/authenticated have ZERO privileges on private.* tables
@@ -476,7 +476,8 @@ select results_eq(
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- GUARD 9: storage policies exist with correct names.
 -- SEC-006: INSERT/UPDATE pelo cliente foram removidos de propósito; restam as
--- policies de leitura e de exclusão.
+-- policies de leitura e de exclusão. LAN-PROVA-WEB (29/11): a leitura de avatars
+-- passou a ser só do dono (avatars_select_own); a antiga não pode voltar.
 select results_eq(
   $$
     select count(*)
@@ -484,7 +485,7 @@ select results_eq(
     where schemaname = 'storage'
       and tablename = 'objects'
       and policyname in (
-        'avatars_select_authenticated',
+        'avatars_select_own',
         'avatars_delete_own',
         'event_photos_select_scoped',
         'event_photos_delete_own'
@@ -492,6 +493,17 @@ select results_eq(
   $$,
   array[4::bigint],
   'GUARD: all 4 remaining storage policies intact'
+);
+
+select is_empty(
+  $$
+    select policyname
+    from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'avatars_select_authenticated'
+  $$,
+  'GUARD: avatars não volta a ser legível por qualquer conta autenticada'
 );
 
 -- ═══════════════════════════════════════════════════════════════════════════════
