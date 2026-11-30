@@ -24,7 +24,9 @@ const corpo = {
 }
 
 function responder(valor: unknown) {
-  const fetch = vi.fn(async () => new Response(JSON.stringify(valor)))
+  const fetch = vi.fn(
+    async (_url: string, _opcoes?: unknown) => new Response(JSON.stringify(valor)),
+  )
   vi.stubGlobal("fetch", fetch)
   return fetch
 }
@@ -36,10 +38,17 @@ describe("lerInicio com lente", () => {
     expect(fetch).toHaveBeenCalledWith("/api/app/inicio", expect.anything())
   })
 
-  it("lente pedida vai à URL", async () => {
+  it("lente Bairro vai à URL", async () => {
     const fetch = responder(corpo)
     await lerInicio({ lente: "bairro" })
     expect(fetch).toHaveBeenCalledWith("/api/app/inicio?lente=bairro", expect.anything())
+  })
+
+  it("lente Cidade não gera query: a URL é a mesma de quando não há lente (negativo)", async () => {
+    const fetch = responder({ ...corpo, lente: "cidade", bairro: null, chegada: null })
+    await lerInicio({ lente: "cidade" })
+    expect(fetch).toHaveBeenCalledWith("/api/app/inicio", expect.anything())
+    expect(fetch.mock.calls[0]?.[0]).not.toContain("?")
   })
 
   it("devolve lente efetiva, bairro do membro e chegada recente", async () => {

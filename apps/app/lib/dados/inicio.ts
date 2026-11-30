@@ -152,13 +152,23 @@ function lenteDaResposta(corpo: Linha): Lente {
   return lerLente(valor) ?? invalido()
 }
 
+/**
+ * Lê o Início da cidade do perfil. `lente` é o que a tela pede; a resposta diz
+ * qual lente o servidor aplicou em `lente`. Pedir Bairro não garante Bairro: sem
+ * bairro no perfil (ou se o servidor não conseguiu lê-lo), a resposta volta como
+ * `cidade` e com `bairro: null`. `chegada` vem `null` quando não há chegada
+ * recente ou quando a leitura dela falhou no servidor.
+ *
+ * A lente Cidade é o padrão do servidor e não vai à URL: só `lente=bairro` é enviado.
+ * Sem `lente` (ou com `cidade`), a chamada é a de antes da V1-002.
+ */
 export async function lerInicio(
   opcoes: { signal?: AbortSignal; pagina?: number; lente?: Lente } = {},
 ): Promise<InicioDaCidade> {
   const parametros = new URLSearchParams()
   if (opcoes.pagina !== undefined) parametros.set("pagina", String(opcoes.pagina))
-  // A lente só vai à URL quando a tela a pede: sem ela, a chamada é a de sempre.
-  if (opcoes.lente !== undefined) parametros.set("lente", opcoes.lente)
+  // Só a lente Bairro vai à URL: a Cidade é o padrão e a chamada fica como antes.
+  if (opcoes.lente === "bairro") parametros.set("lente", "bairro")
   const busca = parametros.toString()
   const corpo = await ler(`/api/app/inicio${busca === "" ? "" : `?${busca}`}`, opcoes)
   const proximo = corpo["proximo"]
