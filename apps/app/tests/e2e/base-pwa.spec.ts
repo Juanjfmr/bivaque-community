@@ -317,6 +317,26 @@ test.describe("base PWA: rolagem das raízes na sessão", () => {
     })
   }
 
+  test("entrada revisitada no topo fica no topo, mesmo com posição guardada na sessão", async ({
+    page,
+  }) => {
+    await preparar(page)
+    // A: Início no topo. B: outra entrada de Início, rolada (grava a posição da sessão).
+    await abrirRaiz(page, "inicio")
+    await irPelaAba(page, "mercado")
+    await irPelaAba(page, "inicio")
+    const alvo = await posicaoAlvo(page)
+    await rolarPara(page, alvo)
+    await expect.poll(() => rolagem(page)).toBeGreaterThanOrEqual(alvo - 2)
+
+    // Voltar até A: a revisita (Voltar) não recebe a posição da sessão e fica no topo.
+    await page.goBack()
+    await esperarRaiz(page, "mercado")
+    await page.goBack()
+    await esperarRaiz(page, "inicio")
+    await expect.poll(() => rolagem(page)).toBeLessThanOrEqual(2)
+  })
+
   test("voltar do navegador devolve a rolagem de Início", async ({ page }) => {
     await preparar(page)
     await abrirRaiz(page, "inicio")

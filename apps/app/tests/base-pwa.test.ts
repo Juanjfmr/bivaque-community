@@ -104,7 +104,7 @@ describe("base PWA: paisagem, véu e topo", () => {
 
   it("formulário longo vira tela cheia abaixo de 640 px", () => {
     expect(lerRaiz("src/styles.css")).toMatch(
-      /@media \(max-width: 639\.98px\) \{\s*\[data-formulario="sim"\] \{[^}]*height: 100svh/,
+      /@media \(max-width: 639\.98px\) \{\s*\[data-formulario="sim"\]\[data-formato="folha"\],\s*\[data-formulario="sim"\]:not\(\[data-formato\]\) \{[^}]*height: 100svh/,
     )
   })
 
