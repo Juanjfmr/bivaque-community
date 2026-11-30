@@ -3,8 +3,8 @@
   "title": "Prontidão do Bivaque",
   "scopeVersion": "2026-11-05",
   "source": "docs/LANCAMENTO.md",
-  "generatedAt": "2026-11-30T00:15:02.153Z",
-  "revision": "747c5170076af12b81cf291a04b6cde98c01aeca",
+  "generatedAt": "2026-11-30T02:38:38.864Z",
+  "revision": "8119d0435d5634c5bcd56985467529c88f59d0e7",
   "boardUpdatedAt": "2026-11-07",
   "stage": "Em construção",
   "metrics": {
@@ -468,7 +468,7 @@
     {
       "id": "BLOCK-RESEND",
       "title": "Resend e domínio de e-mail transacional",
-      "status": "blocked"
+      "status": "declared"
     },
     {
       "id": "LAN-LOJA",
@@ -479,25 +479,25 @@
   "changes": [],
   "checks": {
     "frontend": {
-      "status": "inconclusive",
-      "revision": "747c5170076af12b81cf291a04b6cde98c01aeca",
+      "status": "pending",
+      "revision": "8119d0435d5634c5bcd56985467529c88f59d0e7",
       "urls": [
-        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46318163888",
-        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46318163892"
+        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46342125310",
+        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46342125308"
       ]
     },
     "backend": {
-      "status": "success",
-      "revision": "747c5170076af12b81cf291a04b6cde98c01aeca",
+      "status": "pending",
+      "revision": "8119d0435d5634c5bcd56985467529c88f59d0e7",
       "urls": [
-        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46318163888"
+        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46342125310"
       ]
     },
     "integration": {
-      "status": "inconclusive",
-      "revision": "747c5170076af12b81cf291a04b6cde98c01aeca",
+      "status": "pending",
+      "revision": "8119d0435d5634c5bcd56985467529c88f59d0e7",
       "urls": [
-        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46318163888"
+        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46342125310"
       ]
     }
   },
