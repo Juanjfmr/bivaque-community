@@ -572,8 +572,8 @@
       "phase": "Launch blocker",
       "priority": "BLOCK",
       "category": "infra",
-      "status": "blocked",
-      "description": "O outbox, o adaptador Resend e o domínio verificado existem. Falta um projeto de deploy do Bivaque com os secrets e uma entrega real.",
+      "status": "done",
+      "description": "Resend ligado em produção pelo domínio bivaque.app: chave e remetente na Vercel, SMTP do Supabase Auth pelo Resend, limites acima do disjuntor e segredos do worker no Vault. Entrega real provada em 30/11.",
       "checklist": [
         "Criar conta",
         "Verificar domínio",
@@ -593,20 +593,22 @@
         "Resend verificou stoqio.com.br, incluindo DKIM, MX e SPF, em 2026-08-24",
         "GitHub Actions possui secret RESEND_API_KEY desde 2026-08-17, sem leitura ou exposição do valor",
         "Vercel mostra Juanjfmr/bivaque-community apenas como novo repositório ainda não importado; não existe projeto do Bivaque para configurar o runtime ou provar entrega",
-        "05/11: o resíduo do /auth/v1/verify público saiu deste cartão para ENTRADA-DESAFIO-HUMANO (congelado), pelo ADR-20261105."
+        "05/11: o resíduo do /auth/v1/verify público saiu deste cartão para ENTRADA-DESAFIO-HUMANO (congelado), pelo ADR-20261105.",
+        "25/11: domínio de envio passou a ser bivaque.app (DNS na Hostinger: DKIM resend._domainkey, CNAME send e rsend, DMARC p=none), conferido no DNS público; sem MX, o Bivaque não recebe e-mail.",
+        "27/11: projeto de deploy existe (Vercel hub-militar/bivaque-community-web, www.bivaque.app). RESEND_API_KEY gravada pela integração oficial Resend-Vercel (acesso só a esse projeto); RESEND_FROM_EMAIL = Bivaque <naoresponder@bivaque.app>. Supabase de produção (pjgvnfiscwwfhezbqwxi): SMTP pela integração Resend-Supabase com o mesmo remetente; email_sent 600/h e sign_in_sign_ups 600/5 min (acima do disjuntor de 500/h); token_verifications mantido em 30/5 min. Fila public.outbox de produção estava vazia antes de ligar o worker.",
+        "30/11: Vault de produção com outbox-worker-endpoint (https://www.bivaque.app) e outbox-worker-secret gerado no banco e copiado pelo dono para OUTBOX_WORKER_SECRET na Vercel; redeploy da produção (mesmo código de 01/11, PR #119) com Ignore Build Step desmarcado. Prova real: e-mail de Auth para o dono saiu pelo Resend e aparece Delivered no painel do Resend; dono confirmou o recebimento.",
+        "30/11: decisão do dono — card fecha com a prova do canal; a prova de uma mensagem passando pela fila do app (outbox) fica no OUTBOX-INVITE-RECIPIENTS, para a publicação do código atual. Modelos de e-mail do Supabase ainda são os padrão em inglês (assunto 'Reset your password' no código de 01/11)."
       ],
-      "blockers": [
-        "Criar o projeto de deploy do Bivaque e configurar RESEND_API_KEY e RESEND_FROM_EMAIL",
-        "Provar uma entrega real pelo outbox em ambiente implantado"
-      ],
+      "blockers": [],
       "links": [
         "Status: infraestrutura | ../../docs/historico/PRODUCT_STATUS.md",
         "docs/decisions/ADR-20261105-entrada-enxuta-e-r3-sem-parada.md"
       ],
-      "updatedAt": "2026-11-05",
-      "sourceRevision": "15f1e273",
+      "updatedAt": "2026-11-30",
+      "sourceRevision": "747c517",
       "dependencies": [],
-      "completedChecklist": [true, true, true, false, false, false, false]
+      "completedChecklist": [true, true, true, true, true, true, true],
+      "completedAt": "2026-11-30"
     },
     {
       "id": "BLOCK-WHATSAPP",
@@ -2381,10 +2383,10 @@
       "tests": [],
       "links": ["docs/historico/superpowers/specs/2026-09-08-reconstrucao-visual-web-design.md"],
       "dependencies": ["BLOCK-RESEND"],
-      "updatedAt": "2026-11-18",
-      "sourceRevision": "6d998a7",
+      "updatedAt": "2026-11-30",
+      "sourceRevision": "747c517",
       "blockers": [
-        "BLOCK-RESEND: entrega real de e-mail depende do provedor e das chaves (ato do dono); próximo passo: dono cria a conta/chave do Resend e o coordenador roda a prova de entrega."
+        "Prova de entrega de uma mensagem pela fila do app (outbox) em produção; depende da publicação do código atual pela branch producao (ato do dono). Canal Resend já provado no BLOCK-RESEND em 30/11."
       ]
     },
     {
@@ -10996,6 +10998,31 @@
       ],
       "completedChecklist": [false, false, false, false, true],
       "completedAt": "2026-11-29"
+    },
+    {
+      "id": "VERIF-EMAIL-FUNCIONAL",
+      "title": "Verificação extra pelo e-mail funcional .mil.br",
+      "phase": "Pós-lançamento",
+      "priority": "P3",
+      "category": "governance",
+      "status": "blocked",
+      "description": "Segunda via de verificação de militar, ao lado do Portal: código enviado ao e-mail funcional (@fab.mil.br, @eb.mil.br, @marinha.mil.br). Prova só o acesso atual a uma caixa .mil.br; não prova posto, situação nem vínculo militar (servidores civis usam os mesmos domínios) e não cobre veteranos, pensionistas e familiares. Decisão do dono em 30/11: entra depois do lançamento.",
+      "checklist": [
+        "ADR R3: o que o e-mail .mil.br prova, domínios aceitos, retenção do endereço, relação com Portal e moderação",
+        "Testar entrega para @eb.mil.br e @marinha.mil.br",
+        "Implementar fluxo de código para o e-mail funcional com testes positivos e negativos",
+        "Prova em 375/768/1440 nos dois temas"
+      ],
+      "proof": [
+        "30/11: e-mail de Auth enviado pelo Resend (bivaque.app) chegou na caixa @fab.mil.br do dono; a FAB aceita o domínio."
+      ],
+      "blockers": [
+        "ADR de verificação por e-mail funcional (R3) ainda não escrito; fica para depois do lançamento por decisão do dono em 30/11"
+      ],
+      "links": ["docs/decisions/ADR-20261105-entrada-enxuta-e-r3-sem-parada.md"],
+      "updatedAt": "2026-11-30",
+      "sourceRevision": "747c517",
+      "dependencies": []
     },
     {
       "id": "AVATAR-LIMITE",
