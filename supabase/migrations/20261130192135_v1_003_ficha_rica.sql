@@ -16,7 +16,10 @@
 --    bloqueio foi tirado de propósito, porque esconder a nota de quem bloqueou o autor
 --    viraria um oráculo de autoria (bloquear X e ver se a nota some). A defesa é a denúncia:
 --    provider_neighbor_note é alvo de denúncia e o operador oculta ou remove a nota.
---    Nota de conta com exclusão pedida ou de conta apagada some.
+--    Nota de conta com exclusão pedida ou de conta apagada some. A hora exata da nota também
+--    não sai: o cliente não tem SELECT em created_at (só a RPC de leitura, que dá o dia).
+--    O autor remove a própria nota por remoção LÓGICA (author_deleted_at), nunca por DELETE:
+--    a denúncia aberta contra ela continua resolvível pelo operador e a vaga não volta.
 --
 -- Provado em supabase/tests/v1-003-ficha-rica.sql.
 
@@ -172,8 +175,13 @@ create table public.provider_neighbor_notes (
   body text not null check (char_length(body) between 3 and 500),
   created_at timestamptz not null default now(),
   -- Ocultação do operador (resolve_report 'hide'/'remove'): some para todos, inclusive o
-  -- autor, e o autor não apaga o que está oculto (a evidência da denúncia fica).
-  is_deleted boolean not null default false
+  -- autor, e o autor não remove o que está oculto (a evidência da denúncia fica).
+  is_deleted boolean not null default false,
+  -- Remoção pelo próprio autor: lógica, some para todos (inclusive na lista dele), mas a
+  -- linha fica — a denúncia aberta continua com texto e autora para o operador, e a nota
+  -- removida segue contando nos limites (apagar e republicar não libera vaga). O expurgo
+  -- físico fica fora do V1-003. Se a conta do autor é apagada, a FK em cascata leva a linha.
+  author_deleted_at timestamptz
 );
 
 create index provider_neighbor_notes_provider_idx
@@ -184,14 +192,15 @@ create index provider_neighbor_notes_author_idx
 alter table public.provider_neighbor_notes enable row level security;
 alter table public.provider_neighbor_notes force row level security;
 
--- Grants mínimos: o cliente lê só as colunas sem o autor, escreve só o texto e a ficha
--- (pela RPC add_provider_neighbor_note) e apaga a própria nota (a policy decide). Não há
--- UPDATE: nota não se edita, apaga-se e escreve-se outra. service_role só lê e oculta.
+-- Grants mínimos: o cliente lê só as colunas sem o autor e SEM created_at (a hora exata de uma
+-- nota anônima aproxima quem a escreveu de um atendimento; a RPC de leitura entrega o dia), escreve
+-- só o texto e a ficha (pela RPC add_provider_neighbor_note) e não tem DELETE: a remoção da própria
+-- nota é a RPC delete_my_provider_neighbor_note (lógica). Não há UPDATE: nota não se edita.
+-- service_role só lê e oculta.
 revoke all on table public.provider_neighbor_notes from public, anon, authenticated;
-grant select (id, provider_id, locality_id, body, created_at)
+grant select (id, provider_id, locality_id, body)
   on table public.provider_neighbor_notes to authenticated;
 grant insert (provider_id, body) on table public.provider_neighbor_notes to authenticated;
-grant delete on table public.provider_neighbor_notes to authenticated;
 grant select on table public.provider_neighbor_notes to service_role;
 grant update (is_deleted) on table public.provider_neighbor_notes to service_role;
 
@@ -261,11 +270,11 @@ revoke all on function private.can_read_provider_note(uuid, uuid, uuid) from pub
 grant execute on function private.can_read_provider_note(uuid, uuid, uuid) to authenticated;
 
 -- Antes de gravar: a cidade vem do negócio, o autor vem da sessão e o texto vai aparado.
--- Primeiro o lock da pessoa (duas notas simultâneas não furam o limite), depois a
+-- Primeiro o veto de conta, depois o lock da pessoa (duas notas simultâneas não furam o limite), depois a
 -- visibilidade (negócio que não existe e negócio que a pessoa não vê dão o mesmo
 -- 'business not found' 42501, antes de qualquer contagem: o limite nunca vira oráculo de
 -- que o negócio existe). Limites contra spam: 3 notas por autor em cada negócio e 10 por
--- dia no total; a nota ocultada pelo operador continua contando.
+-- dia no total; a nota ocultada pelo operador ou removida pelo autor continua contando.
 create function private.provider_neighbor_notes_before_insert()
 returns trigger
 language plpgsql
@@ -278,6 +287,12 @@ declare
 begin
   if v_me is null then
     raise exception 'unauthenticated' using errcode = '42501';
+  end if;
+
+  -- O veto de conta vem primeiro: conta suspensa ou com exclusão pedida recebe o erro do veto,
+  -- nunca o do limite (a RLS restritiva também veta, mas só depois deste gatilho).
+  if not private.can_write_own_content() then
+    raise exception 'account cannot write content' using errcode = '42501';
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_me::text, 0));
@@ -293,6 +308,7 @@ begin
   new.body := pg_catalog.btrim(new.body);
   new.created_at := now();
   new.is_deleted := false;
+  new.author_deleted_at := null;
 
   if (
     select count(*) from public.provider_neighbor_notes n
@@ -324,6 +340,7 @@ for select
 to authenticated
 using (
   not is_deleted
+  and author_deleted_at is null
   and private.can_read_provider_note(provider_id, locality_id, author_user_id)
 );
 
@@ -345,28 +362,15 @@ with check (
   )
 );
 
--- O autor apaga a própria nota, menos a que o operador ocultou (é a evidência da denúncia).
-create policy provider_neighbor_notes_delete_autor
-on public.provider_neighbor_notes
-for delete
-to authenticated
-using (author_user_id = (select auth.uid()) and not is_deleted);
-
 -- Mesmo veto das demais tabelas de conteúdo (AUTHZ-006/007): conta suspensa ou com
--- exclusão pedida não escreve nem apaga; leitura preservada.
+-- exclusão pedida não escreve; leitura preservada. Não há policy de DELETE: a remoção do autor é
+-- lógica, pela RPC delete_my_provider_neighbor_note (que leva o veto dentro).
 create policy provider_neighbor_notes_veto_conta_insert
 on public.provider_neighbor_notes
 as restrictive
 for insert
 to authenticated
 with check ((select private.can_write_own_content()));
-
-create policy provider_neighbor_notes_veto_conta_delete
-on public.provider_neighbor_notes
-as restrictive
-for delete
-to authenticated
-using ((select private.can_write_own_content()));
 
 -- Escrita do app: SECURITY INVOKER, então toda a RLS acima vale (cidade, membro ativo, dono,
 -- veto de conta) e o gatilho põe cidade e autor. Devolve só o que o cliente pode ler.
@@ -377,20 +381,24 @@ security invoker
 set search_path = ''
 as $$
 begin
+  -- created_at não tem SELECT para o cliente, então não pode ir em RETURNING; o gatilho grava
+  -- created_at := now() e a transação é a mesma, logo now() devolve exatamente o mesmo valor.
   return query
   insert into public.provider_neighbor_notes as n (provider_id, body)
   values (p_provider_id, p_body)
-  returning n.id, n.body, n.created_at;
+  returning n.id, n.body, now();
 end;
 $$;
 
 revoke all on function public.add_provider_neighbor_note(uuid, text) from public, anon;
 grant execute on function public.add_provider_neighbor_note(uuid, text) to authenticated;
 
--- Apagar a própria nota. SECURITY DEFINER para devolver "não achei" igual para nota alheia,
--- inexistente ou ocultada (sem oráculo), com o veto de conta vindo de fora da RLS: conta
--- suspensa ou com exclusão pedida recebe 42501, a rota separa isso de "não é sua".
-create function public.delete_my_provider_neighbor_note(p_id uuid)
+-- Remover a própria nota, só no negócio informado: remoção LÓGICA (author_deleted_at). A nota
+-- some para todos, inclusive na lista do autor, mas a linha fica para a denúncia aberta e para
+-- os limites. SECURITY DEFINER para devolver "não achei" igual para nota alheia, de outro
+-- negócio, inexistente, ocultada ou já removida (sem oráculo); o veto de conta vem de dentro:
+-- conta suspensa ou com exclusão pedida recebe 42501 e a rota separa isso de "não é sua".
+create function public.delete_my_provider_neighbor_note(p_provider_id uuid, p_id uuid)
 returns boolean
 language plpgsql
 security definer
@@ -407,17 +415,20 @@ begin
     raise exception 'account cannot write content' using errcode = '42501';
   end if;
 
-  delete from public.provider_neighbor_notes n
+  update public.provider_neighbor_notes n
+     set author_deleted_at = now()
    where n.id = p_id
+     and n.provider_id = p_provider_id
      and n.author_user_id = v_me
-     and not n.is_deleted;
+     and not n.is_deleted
+     and n.author_deleted_at is null;
   get diagnostics v_rows = row_count;
   return v_rows > 0;
 end;
 $$;
 
-revoke all on function public.delete_my_provider_neighbor_note(uuid) from public, anon;
-grant execute on function public.delete_my_provider_neighbor_note(uuid) to authenticated;
+revoke all on function public.delete_my_provider_neighbor_note(uuid, uuid) from public, anon;
+grant execute on function public.delete_my_provider_neighbor_note(uuid, uuid) to authenticated;
 
 -- Leitura do app: as notas do negócio, mais novas primeiro, com `is_mine` para a pessoa
 -- poder apagar a própria — e nenhuma coluna de autor. SECURITY DEFINER para ler a coluna
@@ -425,9 +436,11 @@ grant execute on function public.delete_my_provider_neighbor_note(uuid) to authe
 --   * Nota de outra pessoa sai só com o DIA (meio-dia no horário de Brasília): a hora exata
 --     de uma nota anônima aproxima quem a escreveu de um atendimento. A própria vai com a
 --     hora real.
---   * A paginação é por cursor opaco: o id da última nota entregue. Ele não carrega horário
---     e só vale dentro do mesmo negócio e entre notas que a pessoa lê; cursor desconhecido
---     devolve página vazia (nunca erro que diferencie "existe" de "não existe").
+--   * A paginação é por cursor opaco: o id da última nota entregue. Ele não carrega horário.
+--     A âncora vale se for do mesmo negócio e da cidade atual dele, e a pessoa pode ler o
+--     negócio — mesmo que a nota tenha sido removida, ocultada ou o autor tenha pedido exclusão
+--     depois de entregue: a página seguinte vem do mesmo ponto. Cursor desconhecido devolve
+--     página vazia (nunca erro que diferencie "existe" de "não existe").
 create function public.list_provider_neighbor_notes(
   p_provider_id uuid,
   p_limit integer default 20,
@@ -452,8 +465,7 @@ begin
       from public.provider_neighbor_notes c
      where c.id = p_after
        and c.provider_id = p_provider_id
-       and not c.is_deleted
-       and private.can_read_provider_note(c.provider_id, c.locality_id, c.author_user_id);
+       and private.can_read_provider_note(c.provider_id, c.locality_id, v_me);
     if v_cursor_at is null then
       return;
     end if;
@@ -473,6 +485,7 @@ begin
     from public.provider_neighbor_notes n
    where n.provider_id = p_provider_id
      and not n.is_deleted
+     and n.author_deleted_at is null
      and private.can_read_provider_note(n.provider_id, n.locality_id, n.author_user_id)
      and (p_after is null or (n.created_at, n.id) < (v_cursor_at, p_after))
    order by n.created_at desc, n.id desc

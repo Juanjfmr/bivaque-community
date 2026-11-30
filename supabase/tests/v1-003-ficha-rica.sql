@@ -8,7 +8,7 @@
 -- Execução somente em Supabase LOCAL: fixtures de exemplo e rollback.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(129);
+select plan(147);
 
 \ir fixtures/foundation.inc
 
@@ -76,9 +76,16 @@ select ok(
   and not has_table_privilege('authenticated', 'public.provider_neighbor_notes', 'truncate')
   and not has_table_privilege('anon', 'public.provider_neighbor_notes', 'select')
   and not has_table_privilege('anon', 'public.provider_neighbor_notes', 'insert')
-  and has_table_privilege('authenticated', 'public.provider_neighbor_notes', 'delete'),
-  'authenticated so tem os comandos usados (select de colunas, insert, delete); anon nada'
+  and not has_table_privilege('authenticated', 'public.provider_neighbor_notes', 'delete'),
+  'authenticated so tem select de colunas e insert de colunas (sem update nem delete); anon nada'
 );
+select ok(
+  not has_column_privilege('authenticated', 'public.provider_neighbor_notes', 'created_at', 'select')
+  and not has_column_privilege('authenticated', 'public.provider_neighbor_notes', 'author_deleted_at', 'select')
+  and not has_column_privilege('authenticated', 'public.provider_neighbor_notes', 'is_deleted', 'select')
+  and has_column_privilege('authenticated', 'public.provider_neighbor_notes', 'body', 'select')
+  and has_column_privilege('authenticated', 'public.provider_neighbor_notes', 'id', 'select'),
+  'a hora exata da nota nao e lida pelo cliente (so o dia, pela RPC); sem colunas de moderacao');
 select ok(
   not has_column_privilege('authenticated', 'public.provider_neighbor_notes', 'author_user_id', 'select')
   and not has_column_privilege('authenticated', 'public.provider_neighbor_notes', 'author_user_id', 'insert')
@@ -89,16 +96,16 @@ select ok(
 select ok(
   not has_function_privilege('authenticated', 'private.provider_locality_id(uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.add_provider_neighbor_note(uuid,text)', 'execute')
-  and has_function_privilege('authenticated', 'public.delete_my_provider_neighbor_note(uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.delete_my_provider_neighbor_note(uuid,uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.list_provider_neighbor_notes(uuid,integer,uuid)', 'execute')
   and not has_function_privilege('anon', 'public.add_provider_neighbor_note(uuid,text)', 'execute')
-  and not has_function_privilege('anon', 'public.delete_my_provider_neighbor_note(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.delete_my_provider_neighbor_note(uuid,uuid)', 'execute')
   and not has_function_privilege('anon', 'public.list_provider_neighbor_notes(uuid,integer,uuid)', 'execute'),
   'o cliente nao executa a cidade do negocio; as 3 RPCs de nota so para authenticated'
 );
 select ok(
   (select not prosecdef from pg_proc where oid = 'public.add_provider_neighbor_note(uuid,text)'::regprocedure)
-  and (select prosecdef from pg_proc where oid = 'public.delete_my_provider_neighbor_note(uuid)'::regprocedure)
+  and (select prosecdef from pg_proc where oid = 'public.delete_my_provider_neighbor_note(uuid,uuid)'::regprocedure)
   and (select position('pg_advisory_xact_lock' in prosrc) > 0
          from pg_proc where oid = 'private.provider_neighbor_notes_before_insert()'::regprocedure)
   and (select column_default like '%auth.uid()%' from information_schema.columns
@@ -113,7 +120,7 @@ select is((
     and tablename = 'provider_neighbor_notes'
     and permissive = 'RESTRICTIVE'
     and policyname like '%\_veto\_conta\_%'
-), 2, 'notas com veto restritivo de conta em insert e delete');
+), 1, 'notas com veto restritivo de conta no insert (nao ha policy de delete: a remocao e a RPC)');
 
 -- ── Horário e bairros: o dono grava, normalizado.
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000001');
@@ -301,10 +308,11 @@ $q$), 0, 'nao-dono nao muda o preco');
 -- ── Notas da vizinhança: escrita por membro da cidade do negócio.
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000002');
 select is((
-  select n.body from public.add_provider_neighbor_note(
+  select (n.created_at = now())::text || n.body from public.add_provider_neighbor_note(
     current_setting('test.negocio')::uuid, '  Entrega rapida no Centro.  '
   ) n
-), 'Entrega rapida no Centro.', 'membro da cidade escreve nota pela RPC e recebe o texto aparado');
+), 'trueEntrega rapida no Centro.',
+  'membro da cidade escreve nota pela RPC e recebe o texto aparado e o created_at da propria gravacao');
 reset role;
 select is((
   select locality_id from public.provider_neighbor_notes limit 1
@@ -371,6 +379,16 @@ select throws_ok(
   $$ select * from public.provider_neighbor_notes $$,
   '42501', null,
   'select * tambem nao entrega o autor'
+);
+select throws_ok(
+  $$ select created_at from public.provider_neighbor_notes $$,
+  '42501', null,
+  'a leitura direta nao entrega a hora exata da nota'
+);
+select throws_ok(
+  $$ select id from public.provider_neighbor_notes order by created_at $$,
+  '42501', null,
+  'nem ordenar pela hora exata a leitura direta deixa'
 );
 select is((
   select count(*)::integer from public.list_provider_neighbor_notes(current_setting('test.negocio')::uuid)
@@ -475,7 +493,8 @@ select throws_ok(
   'anonimo nao escreve pela RPC'
 );
 select throws_ok(
-  $$ select public.delete_my_provider_neighbor_note('99999999-9999-4999-8999-999999999999') $$,
+  $$ select public.delete_my_provider_neighbor_note(
+       current_setting('test.negocio')::uuid, '99999999-9999-4999-8999-999999999999') $$,
   '42501', null,
   'anonimo nao apaga pela RPC'
 );
@@ -485,19 +504,18 @@ select throws_ok(
   'anonimo nao le as notas pela RPC'
 );
 
--- Notas não se editam; só o autor apaga.
+-- Notas não se editam e ninguém apaga direto: a remoção do autor é a RPC (lógica).
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000002');
 select is(pg_temp.authz_probe_mutation($q$
   update public.provider_neighbor_notes set body = 'Editada'
 $q$), -1, 'ninguem edita nota (sem grant de update)');
+select is(pg_temp.authz_probe_mutation($q$
+  delete from public.provider_neighbor_notes
+$q$), -1, 'nem o autor apaga direto: sem grant de delete, a nota so sai pela RPC logica');
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000001');
 select is(pg_temp.authz_probe_mutation($q$
   delete from public.provider_neighbor_notes
-$q$), 0, 'a dona do negocio nao apaga a nota de outra pessoa');
-select pg_temp.agir_como('10000000-0000-4000-8000-000000000004');
-select is(pg_temp.authz_probe_mutation($q$
-  delete from public.provider_neighbor_notes
-$q$), 0, 'outro membro da cidade nao apaga a nota alheia');
+$q$), -1, 'a dona do negocio nao apaga a nota de outra pessoa');
 
 -- Limite por autor: 3 por negócio.
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000002');
@@ -510,26 +528,55 @@ select throws_ok(
   '54000', 'too many notes for this business',
   'a quarta nota do mesmo autor no mesmo negocio e recusada'
 );
+-- O veto de conta vem ANTES do limite: conta suspensa com as 3 notas recebe o veto, nao 54000.
+reset role;
+insert into public.profile_suspensions (user_id) values ('10000000-0000-4000-8000-000000000002');
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000002');
+select throws_ok(
+  $$ select * from public.add_provider_neighbor_note(current_setting('test.negocio')::uuid, 'Quarta nota.') $$,
+  '42501', 'account cannot write content',
+  'conta suspensa no limite recebe o veto de conta, nao o limite'
+);
+reset role;
+delete from public.profile_suspensions where user_id = '10000000-0000-4000-8000-000000000002';
+insert into public.account_deletion_requests (user_id, due_at)
+values ('10000000-0000-4000-8000-000000000002', now() + interval '30 days');
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000002');
+select throws_ok(
+  $$ select * from public.add_provider_neighbor_note(current_setting('test.negocio')::uuid, 'Quarta nota.') $$,
+  '42501', 'account cannot write content',
+  'conta com exclusao pedida no limite recebe o veto de conta, nao o limite'
+);
+reset role;
+delete from public.account_deletion_requests where user_id = '10000000-0000-4000-8000-000000000002';
+-- Horas distintas e conhecidas, para provar a hora real da propria nota e o dia das alheias.
+update public.provider_neighbor_notes set created_at = now() - interval '2 seconds'
+where body = 'Entrega rapida no Centro.';
+update public.provider_neighbor_notes set created_at = now() - interval '1 second'
+where body = 'Segunda nota.';
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000002');
 
 -- Leitura: a nota dos outros sai so com o DIA (meio-dia em Brasilia); a propria, com a hora real.
-select ok((
-  select bool_and(l.created_at = n.created_at)
+select is((
+  select count(distinct l.created_at)::integer
   from public.list_provider_neighbor_notes(current_setting('test.negocio')::uuid) l
-  join public.provider_neighbor_notes n on n.id = l.id
   where l.is_mine
-), 'a autora ve a hora real da propria nota');
+), 3, 'a autora ve a hora real das proprias notas (tres horas distintas)');
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000001');
 select ok((
   select bool_and(
            (l.created_at at time zone 'America/Sao_Paulo')::time = time '12:00'
            and (l.created_at at time zone 'America/Sao_Paulo')::date
-               = (n.created_at at time zone 'America/Sao_Paulo')::date
+               = (now() at time zone 'America/Sao_Paulo')::date
          )
   from public.list_provider_neighbor_notes(current_setting('test.negocio')::uuid) l
-  join public.provider_neighbor_notes n on n.id = l.id
   where not l.is_mine
 ), 'a nota de outra pessoa sai so com a data (meio-dia), sem a hora real');
--- Paginacao por cursor opaco: o id da ultima nota entregue.
+select is((
+  select count(distinct l.created_at)::integer
+  from public.list_provider_neighbor_notes(current_setting('test.negocio')::uuid) l
+), 1, 'tres notas de horas diferentes saem com o mesmo valor: a hora nao vaza');
+-- Paginacao por cursor opaco: o id da ultima nota entregue (ordem: Terceira, Segunda, Primeira).
 select is((
   select count(*)::integer from public.list_provider_neighbor_notes(current_setting('test.negocio')::uuid, 2)
 ), 2, 'a primeira pagina respeita o limite');
@@ -559,37 +606,88 @@ select is((
   )
 ), 0, 'cursor desconhecido devolve pagina vazia, sem erro que diferencie');
 
--- Apagar pela RPC: so a propria; devolve false para alheia, inexistente e ja apagada.
+-- Remocao pela RPC (logica): so a propria, so no negocio certo.
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000004');
 select is(
-  public.delete_my_provider_neighbor_note((
-    select id from public.provider_neighbor_notes where body = 'Segunda nota.'
+  public.delete_my_provider_neighbor_note(current_setting('test.negocio')::uuid, (
+    select id from public.provider_neighbor_notes where body = 'Terceira nota.'
   )),
   false,
-  'outro membro nao apaga a nota alheia pela RPC (devolve false)'
+  'outro membro nao remove a nota alheia pela RPC (devolve false)'
 );
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000002');
-select is(pg_temp.authz_probe_mutation($q$
-  delete from public.provider_neighbor_notes
-  where body in ('Segunda nota.', 'Terceira nota.')
-$q$), 2, 'o autor apaga as proprias notas');
 select is(
-  public.delete_my_provider_neighbor_note((
-    select id from public.provider_neighbor_notes where body = 'Segunda nota.'
+  public.delete_my_provider_neighbor_note('99999999-9999-4999-8999-999999999999', (
+    select id from public.provider_neighbor_notes where body = 'Terceira nota.'
   )),
+  false,
+  'negocio errado: a RPC nao remove a nota de outro negocio (false)'
+);
+select is((
+  select count(*)::integer from public.provider_neighbor_notes
+  where body = 'Terceira nota.'
+), 1, 'a nota continua visivel depois da tentativa com o negocio errado');
+-- A ancora do cursor removida continua valendo: a proxima pagina vem do mesmo ponto.
+select is(
+  public.delete_my_provider_neighbor_note(
+    current_setting('test.negocio')::uuid, current_setting('test.cursor')::uuid
+  ),
   true,
-  'o autor apaga a propria nota pela RPC'
+  'a autora remove a nota que serviu de cursor'
+);
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000001');
+select is((
+  select count(*)::integer
+  from public.list_provider_neighbor_notes(
+    current_setting('test.negocio')::uuid, 50, current_setting('test.cursor')::uuid
+  )
+), 1, 'com a nota do cursor removida, a proxima pagina ainda vem (a ancora vale)');
+select is((
+  select count(*)::integer from public.list_provider_neighbor_notes(current_setting('test.negocio')::uuid)
+), 2, 'a nota removida pelo autor some da leitura dos outros');
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000002');
+select is((
+  select count(*)::integer from public.list_provider_neighbor_notes(current_setting('test.negocio')::uuid)
+), 2, 'e some tambem da lista do proprio autor');
+select is(
+  public.delete_my_provider_neighbor_note(
+    current_setting('test.negocio')::uuid, current_setting('test.cursor')::uuid
+  ),
+  false,
+  'remover de novo a mesma nota devolve false'
 );
 select is(
-  public.delete_my_provider_neighbor_note('99999999-9999-4999-8999-999999999999'),
+  public.delete_my_provider_neighbor_note(
+    current_setting('test.negocio')::uuid, '99999999-9999-4999-8999-999999999999'
+  ),
   false,
   'nota inexistente devolve false'
 );
-delete from public.provider_neighbor_notes where body in ('Segunda nota.', 'Terceira nota.');
+-- Apagar e republicar nao libera vaga: a nota removida continua contando (3 por negocio).
+select throws_ok(
+  $$ select * from public.add_provider_neighbor_note(current_setting('test.negocio')::uuid, 'Quarta, depois de remover.') $$,
+  '54000', 'too many notes for this business',
+  'apagar e republicar nao libera vaga: a nota removida continua contando no limite do negocio'
+);
+reset role;
 select is((
   select count(*)::integer from public.provider_neighbor_notes
   where provider_id = current_setting('test.negocio')::uuid
-), 1, 'depois de apagar, sobra so a primeira nota do autor');
+    and author_user_id = '10000000-0000-4000-8000-000000000002'
+), 3, 'a linha da nota removida continua na tabela (remocao logica)');
+select ok((
+  select author_deleted_at is not null from public.provider_neighbor_notes
+  where id = current_setting('test.cursor')::uuid
+), 'e marcada como removida pelo autor');
+-- Limpeza do cenario (como dono do banco): volta a so uma nota da autora neste negocio.
+delete from public.provider_neighbor_notes
+where provider_id = current_setting('test.negocio')::uuid
+  and body in ('Segunda nota.', 'Terceira nota.');
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000002');
+select is((
+  select count(*)::integer from public.provider_neighbor_notes
+  where provider_id = current_setting('test.negocio')::uuid
+), 1, 'depois da limpeza, sobra so a primeira nota da autora');
 
 -- Limite diario: 10 por dia no total. As notas de outros negocios sao fabricadas com o gatilho
 -- desligado (a ficha da casa so aceita 3 por negocio); o gatilho volta antes de qualquer teste.
@@ -644,14 +742,14 @@ select throws_ok(
   'conta suspensa nao escreve nota pela RPC'
 );
 select throws_ok(
-  $$ select public.delete_my_provider_neighbor_note((
-       select id from public.provider_neighbor_notes limit 1)) $$,
+  $$ select public.delete_my_provider_neighbor_note(
+       current_setting('test.negocio')::uuid, (select id from public.provider_neighbor_notes limit 1)) $$,
   '42501', 'account cannot write content',
   'conta suspensa nao apaga pela RPC (veto, distinto de nao e sua)'
 );
-select ok(pg_temp.authz_probe_mutation($q$
+select is(pg_temp.authz_probe_mutation($q$
   delete from public.provider_neighbor_notes
-$q$) <= 0, 'conta suspensa nao apaga a propria nota');
+$q$), -1, 'conta suspensa nao apaga direto (nem ninguem: sem grant de delete)');
 -- Suspensão vencida devolve a escrita.
 reset role;
 update public.profile_suspensions
@@ -681,7 +779,8 @@ select throws_ok(
   'exclusao pedida impede escrever nota pela RPC'
 );
 select throws_ok(
-  $$ select public.delete_my_provider_neighbor_note('99999999-9999-4999-8999-999999999999') $$,
+  $$ select public.delete_my_provider_neighbor_note(
+       current_setting('test.negocio')::uuid, '99999999-9999-4999-8999-999999999999') $$,
   '42501', 'account cannot write content',
   'exclusao pedida impede apagar pela RPC'
 );
@@ -787,16 +886,35 @@ select throws_ok(
   '42501', null,
   'membro nao resolve denuncia'
 );
+-- O autor remove a propria nota com a denuncia aberta: a denuncia sobrevive, com texto e autora.
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000004');
+select is(
+  public.delete_my_provider_neighbor_note(
+    current_setting('test.negocio')::uuid, current_setting('test.nota_u4')::uuid),
+  true,
+  'o autor remove a nota denunciada antes da decisao do operador'
+);
+select is((
+  select count(*)::integer from public.provider_neighbor_notes
+  where id = current_setting('test.nota_u4')::uuid
+), 0, 'a nota removida pelo autor some para ele (leitura direta)');
 reset role;
 select is((
   select target_excerpt from public.list_open_reports()
   where target_id = current_setting('test.nota_u4')::uuid
-), 'Nota de quem sera bloqueado.', 'a fila do operador mostra o texto da nota denunciada');
+), 'Nota de quem sera bloqueado.', 'a fila do operador continua mostrando o texto da nota removida pelo autor');
+select ok((
+  select target_author_name is not null from public.list_open_reports()
+  where target_id = current_setting('test.nota_u4')::uuid
+), 'e a autora da nota removida pelo autor');
+select is((
+  select status::text from public.reports where target_id = current_setting('test.nota_u4')::uuid
+), 'open', 'a denuncia aberta sobrevive a remocao pelo autor');
 select lives_ok(
   $$ select public.resolve_report(
        (select id from public.reports where target_id = current_setting('test.nota_u4')::uuid),
        '10000000-0000-4000-8000-0000000000d1', 'hide', 'ofensiva') $$,
-  'o operador oculta a nota denunciada'
+  'o operador oculta a nota denunciada, ja removida pelo autor (sem target missing)'
 );
 select lives_ok(
   $$ select public.resolve_report(
@@ -824,9 +942,10 @@ select is((
   where provider_id = current_setting('test.negocio')::uuid
 ), 1, 'a nota ocultada some tambem para a autora (so resta a de u2)');
 select is(
-  public.delete_my_provider_neighbor_note(current_setting('test.nota_u4')::uuid),
+  public.delete_my_provider_neighbor_note(
+    current_setting('test.negocio')::uuid, current_setting('test.nota_u4')::uuid),
   false,
-  'a autora nao apaga a nota ocultada (a evidencia fica)'
+  'a autora nao remove a nota ja ocultada (a evidencia fica)'
 );
 reset role;
 select is((

@@ -2235,6 +2235,7 @@ export type Database = {
       }
       provider_neighbor_notes: {
         Row: {
+          author_deleted_at: string | null
           author_user_id: string
           body: string
           created_at: string
@@ -2244,6 +2245,7 @@ export type Database = {
           provider_id: string
         }
         Insert: {
+          author_deleted_at?: string | null
           author_user_id?: string
           body: string
           created_at?: string
@@ -2253,6 +2255,7 @@ export type Database = {
           provider_id: string
         }
         Update: {
+          author_deleted_at?: string | null
           author_user_id?: string
           body?: string
           created_at?: string
@@ -3099,7 +3102,7 @@ export type Database = {
       degrade_locality_origins: { Args: never; Returns: number }
       delete_group: { Args: { p_group_id: string }; Returns: undefined }
       delete_my_provider_neighbor_note: {
-        Args: { p_id: string }
+        Args: { p_id: string; p_provider_id: string }
         Returns: boolean
       }
       distance_to_neighborhood: {
