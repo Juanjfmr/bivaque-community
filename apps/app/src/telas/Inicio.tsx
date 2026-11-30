@@ -378,7 +378,8 @@ export function Inicio() {
                 No seu bairro, só os anúncios. Negócios, pedidos e eventos seguem da cidade inteira.
               </p>
             ) : null}
-            {cidadeVazia ? (
+            {/* Na lente Bairro, a cidade vazia de anúncios não é "sem publicações": o vazio é do bairro. */}
+            {cidadeVazia && lenteAtiva !== "bairro" ? (
               <Secao titulo={`${cidade} está começando`} className="mt-4">
                 <EstadoVazio nivel="h3" titulo={vazio.titulo} texto={vazio.texto} icone="public">
                   <Botao tom="tonal" icone="add" onClick={() => void navegacao.abrir("menu-criar")}>
@@ -466,10 +467,18 @@ export function Inicio() {
                           : "Quando alguém publicar nesta cidade, você poderá consultar e entrar em contato."
                       }
                       icone="sell"
-                      acao={{
-                        rotulo: "Anunciar desapego",
-                        aoAcionar: () => void navegacao.irPara("mercado", { aba: "desapegos" }),
-                      }}
+                      acao={
+                        lenteAtiva === "bairro"
+                          ? {
+                              rotulo: "Ver anúncios da cidade",
+                              aoAcionar: () => escolherLente("cidade"),
+                            }
+                          : {
+                              rotulo: "Anunciar desapego",
+                              aoAcionar: () =>
+                                void navegacao.irPara("mercado", { aba: "desapegos" }),
+                            }
+                      }
                     />
                   ) : (
                     <Grade formato="carrossel-mobile">

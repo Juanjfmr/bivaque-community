@@ -28,11 +28,6 @@ export function lerLente(valor: unknown): Lente | null {
   return (LENTES as readonly string[]).includes(valor) ? (valor as Lente) : null
 }
 
-/** Bairro só vale com bairro no perfil; sem ele, a lente efetiva é a cidade. */
-export function lenteEfetiva(pedida: Lente, bairro: string | null): Lente {
-  return pedida === "bairro" && temBairro(bairro) ? "bairro" : "cidade"
-}
-
 /** As lentes que a tela oferece: Bairro some quando o perfil não tem bairro. */
 export function opcoesDeLente(bairro: string | null): readonly OpcaoDeLente[] {
   const cidade: OpcaoDeLente = { id: "cidade", rotulo: "Cidade" }

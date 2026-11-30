@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { LENTE_PADRAO, lenteEfetiva, lerLente, opcoesDeLente } from "@/lib/lentes"
+import { LENTE_PADRAO, lerLente, opcoesDeLente } from "@/lib/lentes"
 
 /**
  * As lentes do Início e da Comunidade (V1-002, ADR-20261130). Cidade é o padrão;
@@ -23,22 +23,6 @@ describe("lerLente", () => {
 
   it("o padrão é a cidade do perfil", () => {
     expect(LENTE_PADRAO).toBe("cidade")
-  })
-})
-
-describe("lenteEfetiva", () => {
-  it("mantém Bairro quando o membro tem bairro no perfil", () => {
-    expect(lenteEfetiva("bairro", "Centro")).toBe("bairro")
-  })
-
-  it("sem bairro no perfil, Bairro cai em cidade (negativo)", () => {
-    expect(lenteEfetiva("bairro", null)).toBe("cidade")
-    expect(lenteEfetiva("bairro", "   ")).toBe("cidade")
-  })
-
-  it("Cidade é sempre Cidade", () => {
-    expect(lenteEfetiva("cidade", "Centro")).toBe("cidade")
-    expect(lenteEfetiva("cidade", null)).toBe("cidade")
   })
 })
 
