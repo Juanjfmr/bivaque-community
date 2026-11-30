@@ -349,14 +349,32 @@ describe("V1-003 — notas: remoção", () => {
     autenticar(mock)
     const resposta = await apagar(req(`negocios/${ID}/notas/${NOTA}`, "DELETE"), contextoDaNota)
     expect(resposta.status).toBe(200)
-    expect(mock.rpc).toHaveBeenCalledWith("delete_my_provider_neighbor_note", { p_id: NOTA })
+    // O id do negócio da URL vai junto: a RPC só remove a nota desse negócio.
+    expect(mock.rpc).toHaveBeenCalledWith("delete_my_provider_neighbor_note", {
+      p_provider_id: ID,
+      p_id: NOTA,
+    })
     expect(mock.from).not.toHaveBeenCalled()
   })
 
-  it("nota de outra pessoa, inexistente ou ocultada é 404, nunca 200", async () => {
+  it("nota de outra pessoa, de outro negócio, inexistente ou ocultada é 404, nunca 200", async () => {
     autenticar(cliente({ apagou: false }))
     const resposta = await apagar(req(`negocios/${ID}/notas/${NOTA}`, "DELETE"), contextoDaNota)
     expect(resposta.status).toBe(404)
+  })
+
+  it("negócio errado na URL: passa o id da URL à RPC, que devolve false, e a rota dá 404", async () => {
+    const outro = "10000000-0000-4000-8000-0000000000bb"
+    const mock = cliente({ apagou: false })
+    autenticar(mock)
+    const resposta = await apagar(req(`negocios/${outro}/notas/${NOTA}`, "DELETE"), {
+      params: Promise.resolve({ id: outro, notaId: NOTA }),
+    })
+    expect(resposta.status).toBe(404)
+    expect(mock.rpc).toHaveBeenCalledWith("delete_my_provider_neighbor_note", {
+      p_provider_id: outro,
+      p_id: NOTA,
+    })
   })
 
   it("conta suspensa ou com exclusão pedida é 403, não 404", async () => {

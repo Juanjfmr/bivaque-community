@@ -11,9 +11,11 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 type Contexto = { params: Promise<{ id: string; notaId: string }> }
 
-// V1-003 — o autor apaga a própria nota pela RPC `delete_my_provider_neighbor_note`
-// (SECURITY DEFINER, identidade só do JWT). `false` cobre nota de outra pessoa, inexistente,
-// ocultada pelo operador ou já apagada, tudo igual: 404, nunca 200 e sem oráculo. Conta
+// V1-003 — o autor remove a própria nota pela RPC `delete_my_provider_neighbor_note(negócio, nota)`
+// (SECURITY DEFINER, identidade só do JWT; remoção LÓGICA: a linha fica para a moderação). O `[id]`
+// da URL vai junto: nota de outro negócio não é removida por esta rota. `false` cobre nota de
+// outra pessoa, de outro negócio, inexistente, ocultada pelo operador ou já removida, tudo igual:
+// 404, nunca 200 e sem oráculo. Conta
 // suspensa ou com exclusão pedida recebe 42501 da própria RPC e vira 403, não "não encontrada".
 
 export async function DELETE(request: NextRequest, { params }: Contexto): Promise<NextResponse> {
@@ -27,6 +29,7 @@ export async function DELETE(request: NextRequest, { params }: Contexto): Promis
 
   try {
     const { data, error } = await auth.sessao.cliente.rpc("delete_my_provider_neighbor_note", {
+      p_provider_id: id,
       p_id: notaId,
     })
     if (error) {

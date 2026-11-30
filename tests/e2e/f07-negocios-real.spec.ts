@@ -547,6 +547,13 @@ test.describe("F07 — página de negócio do membro (dono)", { tag: "@stateful"
 
     // ── O pedido, dos dois lados ────────────────────────────────────────────
     // O membro pede à ficha recém-publicada.
+    // O título de Meu negócio aparece antes de a leitura da ficha terminar. Trocar a sessão
+    // com essa leitura em voo a faz voltar 401, e o cliente do app responde com
+    // `location.assign("/app/entrar")`, que aborta o `goto` seguinte (net::ERR_ABORTED).
+    // Espera a ficha carregar (o campo traz o nome gravado) antes de tirar os cookies.
+    await expect(page.getByLabel("Nome do negócio")).toHaveValue(NOME_DO_NEGOCIO, {
+      timeout: 30_000,
+    })
     await context.clearCookies()
     await semearSessaoDeMembro(context, MEMBRO)
     await page.goto(`/app/negocio/${providerId}`)

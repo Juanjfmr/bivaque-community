@@ -120,7 +120,7 @@ export async function POST(request: NextRequest, { params }: Contexto): Promise<
             erro: "limite",
             mensagem: error.message.includes("today")
               ? "Você já deixou muitas notas hoje. Tente de novo amanhã."
-              : "Você já deixou três notas neste negócio. Apague uma para escrever outra.",
+              : "Você já deixou três notas neste negócio.",
           },
           429,
         )

@@ -232,7 +232,7 @@ for (const tema of ["light", "dark"] as const) {
         status: 429,
         json: {
           erro: "limite",
-          mensagem: "Você já deixou três notas neste negócio. Apague uma para escrever outra.",
+          mensagem: "Você já deixou três notas neste negócio.",
         },
       }
       await campo.fill("Chegou quentinha.")

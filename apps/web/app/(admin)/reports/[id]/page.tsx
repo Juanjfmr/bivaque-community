@@ -194,6 +194,7 @@ export default async function AdminReportDetailPage({
   const metaParts = [
     TARGET_LABELS[view.targetType] ?? view.targetType,
     target.communityName,
+    ...(target.detalhes ?? []),
     `Recebida em ${formatDate(view.receivedAt)}`,
   ].filter((part): part is string => part !== null && part.length > 0)
 
