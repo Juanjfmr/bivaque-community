@@ -1,0 +1,85 @@
+---
+id: ADR-20261130-v1-lentes-ficha-indicacao-relatos
+status: Aceito por delegação — aguarda ratificação
+risk: R3
+owner: Juan
+approved_at: 2026-11-30
+expires_at:
+linked_plan: docs/agents/tasks/V1-001.task.yml a V1-005.task.yml
+critic_verdict: pending
+critic_review: security-auditor e revisão independente em cada lote R3 (V1-003, V1-004, V1-005)
+---
+
+# V1 depois do beta: base PWA, lentes, ficha rica, indicação com consentimento, Mudança e relatos
+
+## Problem
+
+Em 30/11/2026 o dono trouxe a "Spec V1" e um pacote de PRs (V1.2 a V1.5) gerado fora do repositório.
+A spec original travava o app em Manaus, tirava Mercado, Você e Conversas da navegação e duplicava
+rotas; a versão revisada (pasta do projeto, `specs/Bivaque-Spec-V1-revisada.md`) mantém a navegação
+atual e abre na cidade do perfil. A revisão do pacote contra a `main` (`e0c9a06`) achou defeitos que
+impedem aplicar os arquivos como estão:
+
+1. Toda policy nova compara `locality_memberships.access = 'full'`; o enum
+   `locality_membership_access` só tem `active` e `read_only`, então as migrations falham.
+2. A família do relato era derivada de `community_invitations` (convite de grupo legado). O vínculo
+   real é `private.family_account_links` (`holder_user_id`, `family_user_id`). A função
+   `family_household_key` ficava aberta a `authenticated` e revelava o titular de qualquer pessoa.
+3. A indicação aceita não se ligava a ficha nenhuma; a limpeza de 14 dias não tinha quem a rodasse;
+   o token fugia do padrão `bytea` de 32 bytes dos convites existentes.
+4. O relato criava uma tabela paralela à `reports`, que já aceita o alvo `provider_profile`, e a
+   "pausa imediata" só marcava um campo.
+5. A lente "Vila" não tem dado no banco (o perfil guarda só `neighborhood`), e a vila militar de
+   alguém é dado de localização sensível.
+6. Nenhuma tabela nova tinha RLS forçada nem grants mínimos; nenhum pacote trazia pgTAP.
+
+## Decision
+
+O pacote é descartado como código; o conteúdo vira cinco contratos (`V1-001` a `V1-005`) com estas
+decisões de dados, tomadas por delegação:
+
+- **Lentes.** Lançam Cidade e Bairro. Bairro usa o `profiles.neighborhood` do próprio membro e o
+  bairro já guardado nos conteúdos; quem não tem bairro vê só Cidade. **Vila fica fora** até haver
+  fonte de dado e decisão própria; não se cria coluna de vila.
+- **Acesso por cidade.** Toda policy nova reusa o predicado existente de pertença à cidade
+  (`private.is_locality_member(uuid)` ou equivalente já usado nas tabelas de conteúdo, com veto de
+  conta suspensa do ADR-20261118), nunca uma comparação literal de enum.
+- **Ficha rica.** `opening_hours` (texto curto) e `neighborhoods_served` na ficha, editáveis só pelo
+  dono; preço de referência reusa `provider_catalog_items.price_cents`. Notas datadas da vizinhança:
+  autor da mesma cidade do negócio, leitura só para membros dessa cidade, autor apagado ou bloqueado
+  some da leitura, nenhum dado de afiliação.
+- **Indicação com consentimento.** A indicação nasce `pending_consent`, invisível a qualquer leitura
+  de membro ou anônimo. Token aleatório de 32 bytes, guardado só como digest `bytea`. GET mostra a
+  prévia sem consumir; só POST decide: aceitar cria (ou liga) a ficha de negócio visível na cidade;
+  recusar apaga a linha. Pendência com mais de 14 dias é apagada por job `pg_cron` diário e também
+  tratada como inexistente na leitura. Telefone de terceiro só existe enquanto pendente ou aceito.
+  "É seu negócio? Assumir ou remover" grava pedido pela rota do servidor, com limite por IP.
+- **Relatos.** Estendem `reports` (alvo `provider_profile`) e a rota de denúncia do app; nada de
+  tabela paralela. A família vem de `private.family_account_links` dentro de função `private`
+  (titular e familiares contam como um); nenhuma função pública devolve o titular. Duas famílias
+  distintas abrem revisão com prazo de 24 h na fila do operador; `seguranca` oculta o negócio da
+  listagem até a revisão; conduta/assédio não exige contato prévio.
+- **Mudança.** Coleção no Mercado com mês previsto (`MM/AAAA`, validado no banco) e o endereço segue a
+  escolha exato/aproximado do ADR-20261116 (CEP no anúncio); nenhum dia exato em lugar algum.
+- **Base PWA (V1-001)** é só `apps/app` e vem primeiro.
+
+Fica igual: navegação (Início · Comunidade · [Criar] · Mercado · Você, Conversas no topo), abertura na
+cidade do perfil, BLOCK-AFFILIATION.
+
+## Alternatives considered
+
+1. Aplicar o pacote e corrigir na PR: recusado, as migrations nem aplicam e o relato vazaria família.
+2. Tabela própria de relatos com contagem por família: recusado, duplica a moderação de `reports`.
+3. Vila como lente com coluna nova no perfil: adiado, cria dado sensível sem decisão do dono.
+4. Indicação publicada sem consentimento com remoção a pedido: recusado (LGPD, dado de terceiro).
+
+## Market or reference baseline
+
+Nextdoor usa vizinhança e cidade como escopos; recomendações de negócio dependem de o negócio
+reivindicar a página. LGPD art. 7º: dado de terceiro precisa de base legal; consentimento explícito é
+a base escolhida aqui.
+
+## Consequences
+
+Cinco lotes, um por PR. V1-003 a V1-005 passam por `security-auditor` e revisão independente; o
+resultado entra em `RATIFICACAO.md`.
