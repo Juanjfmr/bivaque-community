@@ -109,6 +109,8 @@ async function simular(page: Page): Promise<string[]> {
           foto: null,
           fotoDescricao: null,
           servicos: [],
+          horario: null,
+          bairros: [],
         },
       },
     }),

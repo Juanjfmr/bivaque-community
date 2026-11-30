@@ -509,6 +509,8 @@ async function stubNegocioQuePedePedido(page: Page): Promise<void> {
           cidade: "Manaus",
           podePedir: true,
           servicos: [],
+          horario: null,
+          bairros: [],
         },
       },
     }),

@@ -591,6 +591,8 @@ async function simularServidor(page: Page, estado: Estado): Promise<void> {
           foto: null,
           fotoDescricao: null,
           servicos: [],
+          horario: null,
+          bairros: [],
         },
       },
     }),

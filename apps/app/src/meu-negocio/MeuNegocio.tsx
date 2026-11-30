@@ -13,11 +13,13 @@ import {
   type MinhaFicha,
   moverFoto,
   moverServico,
+  mudarPrecoDoServico,
   publicarFoto,
   publicarServico,
   removerFoto,
   removerServico,
   type ServicoDaFicha,
+  salvarDetalhes,
   salvarMinhaFicha,
   salvarMinhaFichaDePrestador,
 } from "@/lib/dados/negocios"
@@ -31,7 +33,17 @@ import {
   useTrocarBusca,
 } from "@/lib/navegacao/react"
 import { FalhaDaLeitura } from "@/src/negocios/FalhaDaLeitura"
-import { mensagemDaFicha, validarFicha, validarServico } from "@/src/negocios/formulario"
+import {
+  bairrosDoTexto,
+  centavosDoTexto,
+  mensagemDaFicha,
+  precoEmReais,
+  precoParaCampo,
+  validarDetalhes,
+  validarFicha,
+  validarPreco,
+  validarServico,
+} from "@/src/negocios/formulario"
 import { Segmentos } from "@/src/pecas/segmentos"
 import { ContaDoNegocio } from "./ContaDoNegocio"
 import { PedidosRecebidos } from "./PedidosRecebidos"
@@ -97,6 +109,44 @@ function LegendaDaFoto({
   )
 }
 
+/**
+ * O preço de referência de um item, editado em campo próprio e gravado ao sair dele
+ * (um PATCH por edição concluída, como a legenda da foto). Vazio tira o preço: o item
+ * passa a aparecer "sob consulta" na ficha pública.
+ */
+function PrecoDoServico({
+  servico,
+  aoSalvar,
+  aoRecusar,
+}: {
+  readonly servico: ServicoDaFicha
+  readonly aoSalvar: (centavos: number | null) => void
+  readonly aoRecusar: (problema: string) => void
+}) {
+  const [texto, setTexto] = useState(precoParaCampo(servico.precoCentavos))
+  useEffect(() => setTexto(precoParaCampo(servico.precoCentavos)), [servico.precoCentavos])
+  return (
+    <Campo
+      id={`servico-preco-${servico.id}`}
+      rotulo={`Preço de ${servico.titulo} (R$, opcional)`}
+      valor={texto}
+      aoMudar={setTexto}
+      inputMode="decimal"
+      className="w-full sm:max-w-56"
+      onBlur={() => {
+        const problema = validarPreco(texto)
+        if (problema !== null) {
+          aoRecusar(problema)
+          return
+        }
+        const centavos = centavosDoTexto(texto)
+        if (centavos === "invalido" || centavos === servico.precoCentavos) return
+        aoSalvar(centavos)
+      }}
+    />
+  )
+}
+
 export function MeuNegocio() {
   const navegacao = useNavegacao()
   const busca = useBuscaDaRota()
@@ -115,6 +165,9 @@ export function MeuNegocio() {
   const [nome, setNome] = useState("")
   const [categoria, setCategoria] = useState("")
   const [descricao, setDescricao] = useState("")
+  const [horario, setHorario] = useState("")
+  const [bairrosTexto, setBairrosTexto] = useState("")
+  const [precoDoServico, setPrecoDoServico] = useState("")
   const [ocupado, setOcupado] = useState(false)
   const [mensagem, setMensagem] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -141,6 +194,8 @@ export function MeuNegocio() {
         setNome(lida.ficha.nome)
         setCategoria(lida.ficha.categoria)
         setDescricao(lida.ficha.descricao ?? "")
+        setHorario(lida.ficha.horario ?? "")
+        setBairrosTexto(lida.ficha.bairros.join(", "))
       })
       .catch((falha: unknown) => {
         if (!controle.signal.aborted) setErro(falha)
@@ -184,20 +239,57 @@ export function MeuNegocio() {
     )
   }
 
-  function publicarItem(evento: FormEvent<HTMLFormElement>) {
+  function gravarDetalhes(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    const problema = validarServico(tituloDoServico, descricaoDoServico)
+    const problema = validarDetalhes(horario, bairrosTexto)
     if (problema !== null) {
       setMensagem(problema)
       return
     }
     void executar(
-      () => publicarServico({ titulo: tituloDoServico, descricao: descricaoDoServico }),
+      () => salvarDetalhes({ horario, bairros: bairrosDoTexto(bairrosTexto) }),
+      (gravados) => {
+        // O que o banco guardou (normalizado) é a verdade: a tela passa a mostrá-lo.
+        setFicha((atual) => (atual === null ? atual : { ...atual, ...gravados }))
+        setHorario(gravados.horario ?? "")
+        setBairrosTexto(gravados.bairros.join(", "))
+        setAviso("Horário e bairros salvos.")
+      },
+    )
+  }
+
+  function publicarItem(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    const problema =
+      validarServico(tituloDoServico, descricaoDoServico) ?? validarPreco(precoDoServico)
+    if (problema !== null) {
+      setMensagem(problema)
+      return
+    }
+    const preco = centavosDoTexto(precoDoServico)
+    void executar(
+      () =>
+        publicarServico({
+          titulo: tituloDoServico,
+          descricao: descricaoDoServico,
+          precoCentavos: preco === "invalido" ? null : preco,
+        }),
       (servicos) => {
         setFicha((atual) => (atual === null ? atual : { ...atual, servicos }))
         setTituloDoServico("")
         setDescricaoDoServico("")
+        setPrecoDoServico("")
         setAviso("Serviço publicado.")
+      },
+    )
+  }
+
+  function precificar(servico: ServicoDaFicha, centavos: number | null) {
+    void executar(
+      () => mudarPrecoDoServico(servico.id, centavos),
+      (servicos) => {
+        setFicha((atual) => (atual === null ? atual : { ...atual, servicos }))
+        setAviso(centavos === null ? "Preço removido." : "Preço salvo.")
       },
     )
   }
@@ -390,6 +482,37 @@ export function MeuNegocio() {
               </Secao>
             </div>
 
+            {ficha === null ? null : (
+              <div hidden={aba !== "ficha"}>
+                <Secao titulo="Atendimento" className="max-w-2xl">
+                  <form onSubmit={gravarDetalhes} aria-busy={ocupado} noValidate>
+                    <Formulario>
+                      <Campo
+                        id="negocio-horario"
+                        rotulo="Horário de atendimento (opcional)"
+                        area
+                        valor={horario}
+                        aoMudar={setHorario}
+                        nota={`${horario.length}/240 caracteres. Ex.: Seg a sex, 8h às 18h.`}
+                      />
+                      <Campo
+                        id="negocio-bairros"
+                        rotulo="Bairros atendidos (opcional)"
+                        valor={bairrosTexto}
+                        aoMudar={setBairrosTexto}
+                        nota="Separe por vírgula. Até 20 bairros."
+                      />
+                      <div className="flex justify-end">
+                        <Botao type="submit" tom="contornado" disabled={ocupado}>
+                          {ocupado ? "Salvando…" : "Salvar atendimento"}
+                        </Botao>
+                      </div>
+                    </Formulario>
+                  </form>
+                </Secao>
+              </div>
+            )}
+
             {ficha === null ? (
               aba === "catalogo" ? (
                 <Secao titulo="Catálogo" className="max-w-2xl">
@@ -427,6 +550,14 @@ export function MeuNegocio() {
                                 {servico.descricao}
                               </small>
                             )}
+                            <small
+                              data-preco-do-servico
+                              className="text-[13px] font-semibold text-(--on-surface-variant)"
+                            >
+                              {servico.precoCentavos === null
+                                ? "Sem preço de referência"
+                                : precoEmReais(servico.precoCentavos)}
+                            </small>
                           </div>
                           <div className="flex shrink-0 items-center gap-1">
                             <BotaoDeIcone
@@ -456,6 +587,11 @@ export function MeuNegocio() {
                               }}
                             />
                           </div>
+                          <PrecoDoServico
+                            servico={servico}
+                            aoSalvar={(centavos) => precificar(servico, centavos)}
+                            aoRecusar={setMensagem}
+                          />
                         </li>
                       ))}
                     </ul>
@@ -475,6 +611,14 @@ export function MeuNegocio() {
                         valor={descricaoDoServico}
                         aoMudar={setDescricaoDoServico}
                         nota={`${descricaoDoServico.length}/600 caracteres.`}
+                      />
+                      <Campo
+                        id="servico-preco"
+                        rotulo="Preço de referência em R$ (opcional)"
+                        valor={precoDoServico}
+                        aoMudar={setPrecoDoServico}
+                        inputMode="decimal"
+                        nota="Ex.: 25,90. Deixe em branco para não mostrar preço."
                       />
                       <div className="flex justify-end">
                         <Botao type="submit" tom="contornado" disabled={ocupado}>

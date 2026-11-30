@@ -26,6 +26,8 @@ const ficha = {
   descricao: "Apoio prático para quem está chegando à cidade.",
   servicos: [],
   fotos: [],
+  horario: null,
+  bairros: [],
 }
 
 const recebido = {

@@ -11,7 +11,11 @@ export type Negocio = ResumoDoNegocio &
   Readonly<{
     cidade: string
     podePedir: boolean
-    servicos: readonly Readonly<{ id: string; titulo: string; descricao: string | null }>[]
+    servicos: readonly ServicoDaFicha[]
+    /** Horário de atendimento em texto livre (até 240 caracteres); `null` = não informado. */
+    horario: string | null
+    /** Bairros que o negócio atende, já normalizados pelo banco. */
+    bairros: readonly string[]
     foto: string | null
     fotoDescricao: string | null
   }>
@@ -54,7 +58,13 @@ export type DadosDoPedido = Readonly<{
 }>
 
 /** Um serviço do catálogo da ficha, como o app o edita. */
-export type ServicoDaFicha = Readonly<{ id: string; titulo: string; descricao: string | null }>
+export type ServicoDaFicha = Readonly<{
+  id: string
+  titulo: string
+  descricao: string | null
+  /** Preço de referência em centavos; `null` é "sob consulta", nunca zero. */
+  precoCentavos: number | null
+}>
 export type FotoDaFicha = Readonly<{ id: string; url: string; legenda: string | null }>
 /** A ficha do PRÓPRIO negócio (Meu negócio). `null` = ainda não criada. */
 export type MinhaFicha = Readonly<{
@@ -65,6 +75,21 @@ export type MinhaFicha = Readonly<{
   descricao: string | null
   servicos: readonly ServicoDaFicha[]
   fotos: readonly FotoDaFicha[]
+  horario: string | null
+  bairros: readonly string[]
+}>
+export type DetalhesDaFicha = Readonly<{ horario: string | null; bairros: readonly string[] }>
+/** Uma nota datada da vizinhança. Não há autor: nem o id, nem o nome. */
+export type NotaDaVizinhanca = Readonly<{
+  id: string
+  texto: string
+  criadaEm: string
+  /** A nota é de quem lê; só ela pode ser apagada. */
+  minha: boolean
+}>
+export type ListaDeNotas = Readonly<{
+  notas: readonly NotaDaVizinhanca[]
+  proximo: string | null
 }>
 export type DadosDaFicha = Readonly<{ nome: string; categoria: string; descricao: string }>
 
@@ -140,10 +165,33 @@ export function pedidoDe(valor: unknown): PedidoDeServico {
 }
 function servicoDe(valor: unknown): ServicoDaFicha {
   const corpo = registro(valor)
+  const preco = numeroOpcional(corpo, "precoCentavos")
+  if (preco !== null && (!Number.isInteger(preco) || preco < 0)) foraDoContrato()
   return {
     id: texto(corpo, "id"),
     titulo: texto(corpo, "titulo"),
     descricao: opcional(corpo, "descricao"),
+    precoCentavos: preco,
+  }
+}
+function bairrosDe(corpo: Corpo): readonly string[] {
+  return lista(corpo, "bairros").map((valor) => {
+    if (typeof valor !== "string" || valor.trim() === "") foraDoContrato()
+    return valor
+  })
+}
+function detalhesDe(valor: unknown): DetalhesDaFicha {
+  const corpo = registro(valor)
+  return { horario: opcional(corpo, "horario"), bairros: bairrosDe(corpo) }
+}
+function notaDe(valor: unknown): NotaDaVizinhanca {
+  const corpo = registro(valor)
+  if (typeof corpo["minha"] !== "boolean") foraDoContrato()
+  return {
+    id: texto(corpo, "id"),
+    texto: texto(corpo, "texto"),
+    criadaEm: texto(corpo, "criadaEm"),
+    minha: corpo["minha"],
   }
 }
 function fotoDe(valor: unknown): FotoDaFicha {
@@ -160,6 +208,8 @@ function minhaFichaDe(valor: unknown): MinhaFicha {
     descricao: opcional(corpo, "descricao"),
     servicos: lista(corpo, "servicos").map(servicoDe),
     fotos: lista(corpo, "fotos").map(fotoDe),
+    horario: opcional(corpo, "horario"),
+    bairros: bairrosDe(corpo),
   }
 }
 function servicosDe(corpo: Corpo): readonly ServicoDaFicha[] {
@@ -201,14 +251,9 @@ export async function buscarNegocio(
     podePedir: corpo["podePedir"],
     foto: opcional(corpo, "foto"),
     fotoDescricao: opcional(corpo, "fotoDescricao"),
-    servicos: lista(corpo, "servicos").map((valor) => {
-      const servico = registro(valor)
-      return {
-        id: texto(servico, "id"),
-        titulo: texto(servico, "titulo"),
-        descricao: opcional(servico, "descricao"),
-      }
-    }),
+    servicos: lista(corpo, "servicos").map(servicoDe),
+    horario: opcional(corpo, "horario"),
+    bairros: bairrosDe(corpo),
   }
 }
 
@@ -310,10 +355,40 @@ export async function salvarMinhaFichaDePrestador(
 }
 
 export async function publicarServico(
-  dados: Readonly<{ titulo: string; descricao: string }>,
+  dados: Readonly<{ titulo: string; descricao: string; precoCentavos?: number | null }>,
   opcoes: { signal?: AbortSignal } = {},
 ): Promise<readonly ServicoDaFicha[]> {
   return servicosDe(await enviar("POST", "/api/app/negocio/catalogo", dados, opcoes))
+}
+
+/** Muda só o preço de referência do item; `null` o tira ("sob consulta"). */
+export async function mudarPrecoDoServico(
+  id: string,
+  precoCentavos: number | null,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<readonly ServicoDaFicha[]> {
+  return servicosDe(
+    await enviar(
+      "PATCH",
+      `/api/app/negocio/catalogo/${encodeURIComponent(id)}`,
+      { precoCentavos },
+      opcoes,
+    ),
+  )
+}
+
+/** Horário e bairros atendidos; o banco normaliza e o que volta é o que ficou gravado. */
+export async function salvarDetalhes(
+  dados: Readonly<{ horario: string; bairros: readonly string[] }>,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<DetalhesDaFicha> {
+  const corpo = await enviar(
+    "PATCH",
+    "/api/app/negocio/detalhes",
+    { horario: dados.horario.trim() === "" ? null : dados.horario.trim(), bairros: dados.bairros },
+    opcoes,
+  )
+  return detalhesDe(corpo["detalhes"])
 }
 
 export async function moverServico(
@@ -382,5 +457,46 @@ export async function removerFoto(
 ): Promise<readonly FotoDaFicha[]> {
   return fotosDe(
     await enviar("DELETE", `/api/app/negocio/fotos/${encodeURIComponent(id)}`, undefined, opcoes),
+  )
+}
+
+// ── Notas datadas da vizinhança (V1-003) ───────────────────────────────────
+
+export async function lerNotas(
+  negocioId: string,
+  opcoes: { signal?: AbortSignal; depois?: string } = {},
+): Promise<ListaDeNotas> {
+  const busca = opcoes.depois === undefined ? "" : `?depois=${encodeURIComponent(opcoes.depois)}`
+  const corpo = await ler(
+    `/api/app/negocios/${encodeURIComponent(negocioId)}/notas${busca}`,
+    opcoes,
+  )
+  return { notas: lista(corpo, "notas").map(notaDe), proximo: opcional(corpo, "proximo") }
+}
+
+export async function publicarNota(
+  negocioId: string,
+  textoDaNota: string,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<NotaDaVizinhanca> {
+  const corpo = await enviar(
+    "POST",
+    `/api/app/negocios/${encodeURIComponent(negocioId)}/notas`,
+    { texto: textoDaNota },
+    opcoes,
+  )
+  return notaDe(corpo["nota"])
+}
+
+export async function apagarNota(
+  negocioId: string,
+  notaId: string,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<void> {
+  await enviar(
+    "DELETE",
+    `/api/app/negocios/${encodeURIComponent(negocioId)}/notas/${encodeURIComponent(notaId)}`,
+    undefined,
+    opcoes,
   )
 }

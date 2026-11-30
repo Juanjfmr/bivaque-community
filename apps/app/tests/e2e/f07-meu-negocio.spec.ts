@@ -51,6 +51,7 @@ const servico = {
   id: "30000000-0000-4000-8000-0000000000a1",
   titulo: "",
   descricao: null as string | null,
+  precoCentavos: null as number | null,
 }
 
 test.describe("F07 — Meu negócio", () => {
@@ -69,6 +70,8 @@ test.describe("F07 — Meu negócio", () => {
       descricao: ficha === null ? null : String(ficha["descricao"] ?? ""),
       servicos,
       fotos,
+      horario: null,
+      bairros: [],
     })
 
     await page.route(/\/api\/app\/negocio(?:\?|$)/, async (rota) => {
@@ -90,6 +93,7 @@ test.describe("F07 — Meu negócio", () => {
         id: servico.id,
         titulo: corpo["titulo"] ?? "",
         descricao: corpo["descricao"] ?? null,
+        precoCentavos: null,
       })
       return rota.fulfill({ status: 201, json: { servicos } })
     })
