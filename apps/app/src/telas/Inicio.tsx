@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Botao } from "@/components/bivaque/botao"
 import { CabecaDePagina } from "@/components/bivaque/cabeca-de-pagina"
 import { CartaoVitrineAnuncio, CartaoVitrineNegocio } from "@/components/bivaque/cartao-vitrine"
+import { ChipsDeFiltro } from "@/components/bivaque/chips-de-filtro"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
 import { EstadoDeErro, EstadoVazio } from "@/components/bivaque/estado-vazio"
 import { Grade } from "@/components/bivaque/grade"
@@ -21,7 +22,14 @@ import {
 import { type InicioDaCidade, lerInicio } from "@/lib/dados/inicio"
 import { listarAnunciosSalvos, marcarSalvoAnuncio } from "@/lib/dados/mercado"
 import type { NomeDeIcone } from "@/lib/icones"
-import { useCargaDaLista, useNavegacao, useRolagemEFoco } from "@/lib/navegacao/react"
+import { LENTE_PADRAO, type Lente, lerLente, opcoesDeLente } from "@/lib/lentes"
+import { mudancaDaLista } from "@/lib/navegacao/listas"
+import {
+  useCargaDaLista,
+  useEntradaDaTela,
+  useNavegacao,
+  useRolagemEFoco,
+} from "@/lib/navegacao/react"
 import type { SubAbaDoMercado } from "@/lib/navegacao/rotas"
 import { registrarRecente } from "@/src/busca/recentes"
 import { termoAceito } from "@/src/busca/termo-url"
@@ -31,6 +39,7 @@ import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAces
 import { foiAbortada } from "@/src/eventos/formulario"
 import { type TipoDeFalha, tipoDeFalha } from "@/src/eventos/tipo-de-falha"
 import { CartaoDaPublicacao } from "@/src/inicio/CartaoDaPublicacao"
+import { CartaoDeChegada } from "@/src/inicio/CartaoDeChegada"
 import { ComeceNoBivaque } from "@/src/inicio/ComeceNoBivaque"
 import { rotuloDaCategoria } from "@/src/inicio/categorias"
 import { inicioVazio, vazioDoInicio } from "@/src/inicio/vazio"
@@ -80,6 +89,19 @@ export function Inicio() {
   const [dados, setDados] = useState<InicioDaCidade | null>(null)
   const [erro, setErro] = useState<TipoDeFalha | null>(null)
   const [rodada, setRodada] = useState(0)
+  // A lente mora na entrada do histórico, como a aba da Comunidade: voltar à tela
+  // devolve a lente escolhida. Sem escolha, é a cidade do perfil.
+  const entrada = useEntradaDaTela()
+  const [lente, setLente] = useState<Lente>(
+    () => lerLente(entrada.filtros["inicio-lente"]) ?? LENTE_PADRAO,
+  )
+
+  function escolherLente(id: string) {
+    const nova = lerLente(id)
+    if (nova === null || nova === lente) return
+    setLente(nova)
+    void navegacao.atualizar(mudancaDaLista("inicio-lente", nova))
+  }
   const [termo, setTermo] = useState("")
   const [termoCurto, setTermoCurto] = useState(false)
   const campoDaBusca = useRef<HTMLInputElement | null>(null)
@@ -97,12 +119,12 @@ export function Inicio() {
   useRolagemEFoco(carga)
   useRolagemDaRaiz("inicio", carga, "principal")
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: rodada solicita nova leitura
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rodada e lente pedem nova leitura
   useEffect(() => {
     const controle = new AbortController()
     setDados(null)
     setErro(null)
-    void lerInicio({ signal: controle.signal })
+    void lerInicio({ signal: controle.signal, lente })
       .then((valor) => {
         if (!controle.signal.aborted) setDados(valor)
       })
@@ -110,7 +132,7 @@ export function Inicio() {
         if (!controle.signal.aborted) setErro(tipoDeFalha(falha))
       })
     return () => controle.abort()
-  }, [rodada])
+  }, [rodada, lente])
 
   const eventoId = dados?.eventos[0]?.id
   // A consulta do Início é a cidade da sessão: ela preenche a casca quando a
@@ -237,6 +259,12 @@ export function Inicio() {
     .slice(0, 4)
   const cidadeVazia = inicioVazio(dados)
   const vazio = vazioDoInicio(cidade)
+  // Pedidos abertos (V1-002): perguntas da cidade sem nenhuma resposta. A lista
+  // já vem sem as resolvidas; o `slice` acima põe as sem resposta primeiro.
+  const pedidosAbertos = perguntas.filter((pergunta) => pergunta.respostas === 0)
+  const lenteAtiva = dados?.lente ?? lente
+  // Bairro só aparece como escolha quando o perfil tem bairro (sem isso, sobra só a cidade).
+  const opcoesDaLente = opcoesDeLente(dados?.bairro ?? null)
 
   return (
     <section data-tela="inicio" className="grid gap-2">
@@ -335,7 +363,23 @@ export function Inicio() {
       ) : (
         <div data-home="conteudo">
           <div data-home="leitura" className="grid min-w-0 gap-0">
-            {cidadeVazia ? (
+            {dados.chegada === null ? null : <CartaoDeChegada cidade={cidade} />}
+            {opcoesDaLente.length > 1 ? (
+              <ChipsDeFiltro
+                itens={opcoesDaLente}
+                valor={lente}
+                aoEscolher={escolherLente}
+                rotulo="Lente do Início"
+                className="mt-2"
+              />
+            ) : null}
+            {lenteAtiva === "bairro" ? (
+              <p className="mt-2 text-sm text-(--on-surface-variant)">
+                No seu bairro, só os anúncios. Negócios, pedidos e eventos seguem da cidade inteira.
+              </p>
+            ) : null}
+            {/* Na lente Bairro, a cidade vazia de anúncios não é "sem publicações": o vazio é do bairro. */}
+            {cidadeVazia && lenteAtiva !== "bairro" ? (
               <Secao titulo={`${cidade} está começando`} className="mt-4">
                 <EstadoVazio nivel="h3" titulo={vazio.titulo} texto={vazio.texto} icone="public">
                   <Botao tom="tonal" icone="add" onClick={() => void navegacao.abrir("menu-criar")}>
@@ -412,13 +456,29 @@ export function Inicio() {
                   {anuncios.length === 0 ? (
                     <EstadoVazio
                       nivel="h3"
-                      titulo="As primeiras oportunidades aparecem aqui"
-                      texto="Quando alguém publicar nesta cidade, você poderá consultar e entrar em contato."
+                      titulo={
+                        lenteAtiva === "bairro"
+                          ? "Nenhum anúncio no seu bairro ainda"
+                          : "As primeiras oportunidades aparecem aqui"
+                      }
+                      texto={
+                        lenteAtiva === "bairro"
+                          ? "Os anúncios da cidade continuam na lente Cidade."
+                          : "Quando alguém publicar nesta cidade, você poderá consultar e entrar em contato."
+                      }
                       icone="sell"
-                      acao={{
-                        rotulo: "Anunciar desapego",
-                        aoAcionar: () => void navegacao.irPara("mercado", { aba: "desapegos" }),
-                      }}
+                      acao={
+                        lenteAtiva === "bairro"
+                          ? {
+                              rotulo: "Ver anúncios da cidade",
+                              aoAcionar: () => escolherLente("cidade"),
+                            }
+                          : {
+                              rotulo: "Anunciar desapego",
+                              aoAcionar: () =>
+                                void navegacao.irPara("mercado", { aba: "desapegos" }),
+                            }
+                      }
                     />
                   ) : (
                     <Grade formato="carrossel-mobile">
@@ -445,18 +505,18 @@ export function Inicio() {
                 </Secao>
 
                 <Secao
-                  titulo="A comunidade procura"
+                  titulo="Pedidos abertos"
                   acoes={
                     <Botao tom="texto" onClick={() => void navegacao.irPara("comunidade")}>
                       Ver perguntas
                     </Botao>
                   }
                 >
-                  {perguntas.length === 0 ? (
+                  {pedidosAbertos.length === 0 ? (
                     <EstadoVazio
                       nivel="h3"
-                      titulo="Uma pergunta pode ajudar muita gente"
-                      texto="Busque uma indicação ou compartilhe uma dúvida com sua cidade."
+                      titulo="Nenhum pedido esperando resposta"
+                      texto="Quando alguém pedir uma indicação, ela aparece aqui para você responder."
                       icone="forum"
                       acao={{
                         rotulo: "Pedir indicação",
@@ -465,7 +525,7 @@ export function Inicio() {
                     />
                   ) : (
                     <div className="grid gap-2">
-                      {perguntas.map((pergunta) => (
+                      {pedidosAbertos.map((pergunta) => (
                         <CartaoDaPublicacao
                           key={pergunta.id}
                           publicacao={{

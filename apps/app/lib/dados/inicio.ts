@@ -1,9 +1,13 @@
 import { FalhaDaApi, ler } from "../api/cliente"
+import { type Lente, lerLente } from "../lentes"
 
 /**
  * A porta do Início e da Busca (ADR-20261105 §2): fala só com `/api/app/inicio`
  * e `/api/app/busca`. Campo obrigatório torto é falha de serviço, nunca lista
  * vazia; campo que o banco não tem (imagem, autor) fica de fora, não inventado.
+ *
+ * Os campos de lente (V1-002) são aditivos: ausentes valem o padrão (cidade,
+ * sem bairro, sem chegada); presentes fora do contrato são falha de serviço.
  */
 
 export type PerguntaDoInicio = Readonly<{
@@ -30,6 +34,9 @@ export type NegocioDoInicio = Readonly<{ id: string; nome: string; categoria: st
 export type GrupoDoInicio = Readonly<{ id: string; nome: string; membros: number }>
 export type ItemDoInicio = Readonly<{ id: string; title: string; detalhe: string | null }>
 
+/** Chegada declarada recente (a data de chegada, `YYYY-MM-DD`). Ausente é `null`. */
+export type ChegadaDoInicio = Readonly<{ data: string }>
+
 export type InicioDaCidade = Readonly<{
   cidade: string
   perguntas: PerguntaDoInicio[]
@@ -38,6 +45,11 @@ export type InicioDaCidade = Readonly<{
   negocios: NegocioDoInicio[]
   grupos: GrupoDoInicio[]
   proximo: number | null
+  /** A lente que o servidor aplicou: Bairro só com bairro no perfil. */
+  lente: Lente
+  /** O bairro do próprio membro; `null` quando o perfil não tem bairro. */
+  bairro: string | null
+  chegada: ChegadaDoInicio | null
 }>
 export type BuscaDaCidade = Readonly<{
   cidade: string
@@ -119,11 +131,46 @@ function cidade(corpo: Linha): string {
   return typeof nome === "string" && nome !== "" ? nome : invalido()
 }
 
+/** Ausente é `null`; presente tem de ser texto (ou nulo), senão a resposta não é do contrato. */
+function bairroDoPerfil(corpo: Linha): string | null {
+  const valor = corpo["bairro"]
+  if (valor === undefined || valor === null) return null
+  if (typeof valor !== "string") return invalido()
+  return valor.trim() === "" ? null : valor
+}
+
+function chegadaDoMembro(corpo: Linha): ChegadaDoInicio | null {
+  const valor = corpo["chegada"]
+  if (valor === undefined || valor === null) return null
+  if (typeof valor !== "object" || Array.isArray(valor)) return invalido()
+  return { data: exigirTexto(valor as Linha, "data") }
+}
+
+function lenteDaResposta(corpo: Linha): Lente {
+  const valor = corpo["lente"]
+  if (valor === undefined || valor === null) return "cidade"
+  return lerLente(valor) ?? invalido()
+}
+
+/**
+ * Lê o Início da cidade do perfil. `lente` é o que a tela pede; a resposta diz
+ * qual lente o servidor aplicou em `lente`. Pedir Bairro não garante Bairro: sem
+ * bairro no perfil (ou se o servidor não conseguiu lê-lo), a resposta volta como
+ * `cidade` e com `bairro: null`. `chegada` vem `null` quando não há chegada
+ * recente ou quando a leitura dela falhou no servidor.
+ *
+ * A lente Cidade é o padrão do servidor e não vai à URL: só `lente=bairro` é enviado.
+ * Sem `lente` (ou com `cidade`), a chamada é a de antes da V1-002.
+ */
 export async function lerInicio(
-  opcoes: { signal?: AbortSignal; pagina?: number } = {},
+  opcoes: { signal?: AbortSignal; pagina?: number; lente?: Lente } = {},
 ): Promise<InicioDaCidade> {
-  const sufixo = opcoes.pagina === undefined ? "" : `?pagina=${opcoes.pagina}`
-  const corpo = await ler(`/api/app/inicio${sufixo}`, opcoes)
+  const parametros = new URLSearchParams()
+  if (opcoes.pagina !== undefined) parametros.set("pagina", String(opcoes.pagina))
+  // Só a lente Bairro vai à URL: a Cidade é o padrão e a chamada fica como antes.
+  if (opcoes.lente === "bairro") parametros.set("lente", "bairro")
+  const busca = parametros.toString()
+  const corpo = await ler(`/api/app/inicio${busca === "" ? "" : `?${busca}`}`, opcoes)
   const proximo = corpo["proximo"]
   if (proximo !== null && (typeof proximo !== "number" || !Number.isInteger(proximo)))
     return invalido()
@@ -135,6 +182,9 @@ export async function lerInicio(
     negocios: lista(corpo, "negocios", negocio),
     grupos: lista(corpo, "grupos", grupo),
     proximo,
+    lente: lenteDaResposta(corpo),
+    bairro: bairroDoPerfil(corpo),
+    chegada: chegadaDoMembro(corpo),
   }
 }
 
