@@ -7,11 +7,11 @@ import {
   opcoesDoApp,
   responder,
 } from "../../../../../lib/app-api/rota-do-app"
-import { negocioDoDono } from "../../../../../lib/providers/app-negocio"
 import {
   type EntradaDaFicha,
   salvarFichaDoPrestador,
 } from "../../../../../lib/providers/ficha-do-prestador"
+import { fichaRicaDoDono } from "../../negocio/_ficha"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const auth = await exigirSessao(request)
   if (!auth.ok) return auth.resposta
   try {
-    const negocio = await negocioDoDono(auth.sessao.cliente, auth.sessao.usuario.id)
+    const negocio = await fichaRicaDoDono(auth.sessao.cliente, auth.sessao.usuario.id)
     return responder(request, { negocio, categorias: categorias() }, 200)
   } catch {
     return responder(request, { erro: "leitura-indisponivel" }, 503)
@@ -90,7 +90,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
         resultado.status,
       )
     }
-    const negocio = await negocioDoDono(client, userId)
+    const negocio = await fichaRicaDoDono(client, userId)
     if (negocio === null) throw new Error("Ficha sem confirmação")
     return responder(request, { negocio, categorias: categorias() }, 200)
   } catch {

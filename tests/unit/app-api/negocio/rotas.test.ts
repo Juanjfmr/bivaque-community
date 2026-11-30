@@ -417,7 +417,7 @@ describe("F07 — escrita da ficha pela porta", () => {
     const resposta = await ler(req("negocio"))
     const dados = await resposta.json()
     expect(dados.negocio.servicos).toEqual([
-      { id: ITEM, titulo: "Limpeza completa", descricao: null },
+      { id: ITEM, titulo: "Limpeza completa", descricao: null, precoCentavos: null },
     ])
     expect(dados.negocio.fotos).toEqual([
       { id: FOTO, url: "https://midia.example.invalid/assinada", legenda: "Trabalho" },
@@ -451,6 +451,7 @@ describe("F07 — catálogo e fotos da ficha", () => {
         provider_id: FICHA,
         title: "Limpeza completa",
         description: "Higienização",
+        price_cents: null,
         position: 1,
       },
     })

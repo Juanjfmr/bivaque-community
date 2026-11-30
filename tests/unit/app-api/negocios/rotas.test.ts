@@ -36,6 +36,8 @@ const negocio = {
   display_name: "Climatiza",
   category: "assistencia_tecnica",
   bio: "Instalação e manutenção",
+  opening_hours: "Seg a sex, 8h às 18h",
+  neighborhoods_served: ["Centro", "Flores"],
   owner_user_id: "outro",
   provider_reach: [{ scope_type: "community", scope_id: COMUNIDADE, active: true }],
 }
@@ -113,7 +115,10 @@ function cliente(opcoes: Opcoes = {}) {
           error: null,
         }
       if (tabela === "provider_catalog_items")
-        return { data: [{ id: "s1", title: "Limpeza", description: null }], error: null }
+        return {
+          data: [{ id: "s1", title: "Limpeza", description: null, price_cents: 15000 }],
+          error: null,
+        }
       if (tabela === "provider_portfolio_photos")
         return {
           data: opcoes.comFoto ? [{ photo_path: "privado/foto.jpg", caption: "Trabalho" }] : [],
@@ -340,7 +345,9 @@ describe("F07 — rotas sob a sessão", () => {
       nome: "Climatiza",
       cidade: "Manaus",
       podePedir: true,
-      servicos: [{ id: "s1", titulo: "Limpeza", descricao: null }],
+      servicos: [{ id: "s1", titulo: "Limpeza", descricao: null, precoCentavos: 15000 }],
+      horario: "Seg a sex, 8h às 18h",
+      bairros: ["Centro", "Flores"],
       foto: "https://midia.example.invalid/assinada",
     })
     expect(mock.assinar).toHaveBeenCalledWith("privado/foto.jpg", 300)
