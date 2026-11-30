@@ -68,7 +68,7 @@ decisões de dados, tomadas por delegação:
     negócio, nota)` (definer, com o veto de conta) marca `author_deleted_at`. A nota some para todos,
     inclusive para o autor, mas a linha fica: a denúncia aberta contra ela continua com texto e autora na
     fila do operador, `resolve_report` (ocultar ou remover) funciona sobre ela e a vaga não volta. O
-    **expurgo físico** de notas removidas fica **fora do V1-003** (card próprio). A RPC só remove a nota
+    **expurgo físico** de notas removidas fica **fora do V1-003** (item no cartão `MVP-RETENTION-PURGE` do quadro). A RPC só remove a nota
     do negócio informado pela URL. Quando a conta do autor é apagada, a FK em cascata leva a linha.
   - **Riscos residuais aceitos.** (1) Canal de tempo: quem monitora a ficha, em especial o dono, consegue
     datar uma nota nova pela hora em que ela aparece; a mitigação é a data sem hora na tela e na API, e
