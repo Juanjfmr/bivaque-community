@@ -56,6 +56,7 @@ export function FormularioDePedido({
   return (
     <Sobreposicao
       id="contato-interesse"
+      formulario
       titulo="Pedir orçamento"
       descricao={`Conte para ${nome} o que você precisa.`}
       aoFechar={aoFechar}

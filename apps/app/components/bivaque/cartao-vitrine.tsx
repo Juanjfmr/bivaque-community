@@ -81,7 +81,7 @@ function Salvar({
       aria-pressed={salvo}
       isActive={salvo}
       onClick={aoSalvar}
-      className="!top-2 !right-2 !min-h-11 !min-w-11 !justify-center !rounded-full !bg-(--surface-lowest)/90 !text-(--on-surface) shadow-sm backdrop-blur-sm"
+      className="!top-2 !right-2 !min-h-11 !min-w-11 !justify-center !rounded-full !bg-(--surface-lowest)/95 !text-(--on-surface) shadow-sm"
       icon={
         <Icone
           nome={salvo ? "bookmark" : "bookmark_border"}

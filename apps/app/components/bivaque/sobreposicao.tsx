@@ -26,6 +26,7 @@ export function Sobreposicao({
   titulo,
   descricao,
   formato = "folha",
+  formulario = false,
   children,
   aoFechar,
 }: {
@@ -33,6 +34,8 @@ export function Sobreposicao({
   readonly titulo: string
   readonly descricao?: string
   readonly formato?: "folha" | "dialogo" | "gaveta"
+  /** Formulário longo: abaixo de 640 px a folha vira tela cheia (V1-001). */
+  readonly formulario?: boolean
   readonly children?: ReactNode
   readonly aoFechar: () => void
 }) {
@@ -67,6 +70,7 @@ export function Sobreposicao({
         showCloseButton={false}
         data-sobreposicao={id}
         data-formato={formato}
+        data-formulario={formulario ? "sim" : undefined}
         onCloseAutoFocus={(evento) => {
           const alvo = acionador.current
           if (!(alvo instanceof HTMLElement) || !alvo.isConnected) return
@@ -76,9 +80,9 @@ export function Sobreposicao({
         className={cn(
           "bv-painel fixed z-45 border border-(--outline-variant) bg-(--surface-lowest) shadow-[0_10px_32px_var(--shadow-strong)]",
           formato === "folha" &&
-            "inset-x-0 bottom-0 mx-auto max-h-[88dvh] max-w-150 overflow-y-auto rounded-t-2xl p-4",
+            "inset-x-0 bottom-0 mx-auto max-h-[88svh] max-w-150 overflow-y-auto rounded-t-2xl p-4",
           formato === "dialogo" &&
-            "inset-x-4 top-[12%] mx-auto max-h-[76dvh] max-w-140 overflow-y-auto rounded-2xl p-4",
+            "inset-x-4 top-[12%] mx-auto max-h-[76svh] max-w-140 overflow-y-auto rounded-2xl p-4",
           gaveta && "inset-y-0 right-0 w-[min(400px,100vw)] overflow-y-auto rounded-l-2xl p-4",
         )}
       >

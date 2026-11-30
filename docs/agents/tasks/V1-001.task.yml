@@ -4,7 +4,8 @@ task_id: V1-001
 objective: >
   O app em /app passa a ter ritmo de app nativo no navegador do celular: safe-area e altura por svh,
   sem backdrop-filter, campos com fonte de 16px (sem zoom no iOS), formulários longos em tela cheia
-  até 640px, posição de rolagem restaurada ao voltar (sessionStorage) e carrossel com pan-y.
+  até 640px, posição de rolagem de cada lista restaurada ao voltar (sessionStorage) e carrossel com
+  touch-action compatível: o gesto horizontal rola o carrossel e o vertical rola a página.
 
 authority:
   - docs/decisions/ADR-20261130-v1-lentes-ficha-indicacao-relatos.md
@@ -36,7 +37,9 @@ acceptance:
   - "viewport com viewport-fit=cover; barra do topo e navegação respeitam env(safe-area-inset-*); alturas de tela usam svh"
   - "todo input, select e textarea tem font-size computado >= 16px em 375px"
   - "voltar de um detalhe para Início, Comunidade e Mercado restaura a rolagem (sessionStorage por rota)"
-  - "carrosséis usam touch-action pan-y e não prendem a rolagem vertical"
+  - "carrosséis usam touch-action compatível (auto ou manipulation, nunca pan-y nem pan-x pan-y) e o gesto vertical sobre o carrossel rola a página"
+  - "voltar de um detalhe para Início, Comunidade e Mercado restaura a rolagem da lista; Imóveis e Desapegos não dividem posição"
+  - "formulários longos viram tela cheia abaixo de 640px, com paisagem respeitando safe-area nas laterais"
   - "prefers-reduced-motion respeitado em toda transição tocada"
 
 proof:

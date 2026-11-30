@@ -91,7 +91,7 @@ export function AceiteDeConviteDePrestador({
   }
 
   return (
-    <main className="pc f01 mx-auto grid min-h-dvh w-full max-w-xl content-center gap-4 px-4 py-10">
+    <main className="pc f01 mx-auto grid min-h-svh w-full max-w-xl content-center gap-4 px-4 py-10">
       <section data-tela="convite-de-prestador" className="grid gap-3">
         <header className="grid gap-1">
           <p className="text-[13px] font-medium text-(--primary)">Convite de prestador</p>

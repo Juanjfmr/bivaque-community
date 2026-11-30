@@ -359,7 +359,7 @@ export function Conversa() {
   return (
     <section
       data-tela="conversa"
-      className="grid min-h-[calc(100dvh-var(--altura-do-topo)-20px)] min-w-0 gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:gap-3 md:min-h-0 md:pb-0"
+      className="grid min-h-[calc(100svh-var(--altura-do-topo)-20px)] min-w-0 gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:gap-3 md:min-h-0 md:pb-0"
     >
       <div data-conversa="grade" className="grid min-w-0 gap-2 md:min-h-0 md:gap-0">
         <aside

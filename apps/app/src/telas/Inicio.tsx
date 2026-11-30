@@ -25,6 +25,7 @@ import { useCargaDaLista, useNavegacao, useRolagemEFoco } from "@/lib/navegacao/
 import type { SubAbaDoMercado } from "@/lib/navegacao/rotas"
 import { registrarRecente } from "@/src/busca/recentes"
 import { termoAceito } from "@/src/busca/termo-url"
+import { useRolagemDaRaiz } from "@/src/casca/usar-rolagem-da-raiz"
 import { useCasca } from "@/src/contexto/casca"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { foiAbortada } from "@/src/eventos/formulario"
@@ -94,6 +95,7 @@ export function Inicio() {
   // A lista só devolve a rolagem quando o dado chegou (NAV-001).
   const carga = useCargaDaLista(dados !== null || erro !== null)
   useRolagemEFoco(carga)
+  useRolagemDaRaiz("inicio", carga, "principal")
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: rodada solicita nova leitura
   useEffect(() => {

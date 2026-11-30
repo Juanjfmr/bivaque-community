@@ -288,7 +288,7 @@ export function Escrever({
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent
           data-dialogo="escrever-grupo"
-          className="max-h-[90dvh] overflow-y-auto"
+          className="max-h-[90svh] overflow-y-auto"
           onCloseAutoFocus={(evento) => {
             if (!publicou.current) return
             publicou.current = false

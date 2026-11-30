@@ -165,6 +165,7 @@ function FormularioDaCidade({
   return (
     <Sobreposicao
       id="folha"
+      formulario
       titulo={editando ? "Editar encontro" : "Novo encontro"}
       descricao={DESCRICAO_DA_FOLHA}
       aoFechar={aoFechar}

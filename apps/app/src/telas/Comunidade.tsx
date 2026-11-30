@@ -24,6 +24,7 @@ import {
   useRolagemEFoco,
   useSobreposicaoDaEntrada,
 } from "@/lib/navegacao/react"
+import { useRolagemDaRaiz } from "@/src/casca/usar-rolagem-da-raiz"
 import { useCasca } from "@/src/contexto/casca"
 import { Perguntar } from "@/src/criar/Perguntar"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
@@ -128,6 +129,7 @@ export function Comunidade() {
   const [gruposProntos, setGruposProntos] = useState(false)
   const carga = useCargaDaLista(aba === "grp" ? gruposProntos : lista !== null || erro !== null)
   useRolagemEFoco(carga)
+  useRolagemDaRaiz("comunidade", carga, `${aba}:${filtro}:${topico}`)
 
   useEffect(() => () => controle.abort(), [controle])
 
@@ -237,7 +239,8 @@ export function Comunidade() {
           showCloseButton
           unstyled
           data-fluxo="perguntar"
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[90dvh] max-w-xl overflow-y-auto rounded-t-2xl border border-(--outline-variant) bg-(--surface-lowest) p-5 shadow-xl sm:inset-x-4 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 sm:rounded-2xl"
+          data-formulario="sim"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[90svh] max-w-xl overflow-y-auto rounded-t-2xl border border-(--outline-variant) bg-(--surface-lowest) p-5 shadow-xl sm:inset-x-4 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 sm:rounded-2xl"
         >
           <DialogTitle className="pr-12 text-xl">Pedir uma indicação</DialogTitle>
           <DialogDescription className="text-sm text-(--on-surface-variant)">

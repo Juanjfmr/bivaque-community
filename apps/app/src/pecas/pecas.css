@@ -50,7 +50,7 @@
 }
 
 .pc {
-  min-height: 100dvh;
+  min-height: 100svh;
   background: var(--pc-fundo);
   color: var(--pc-tinta);
   font-family: var(--font-plain);
@@ -962,8 +962,8 @@
   min-height: calc(56px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 0 0;
   padding-inline: max(4px, calc((100% - var(--pc-coluna, 40rem)) / 2 + 6px));
-  background: color-mix(in srgb, var(--pc-fundo) 92%, transparent);
-  backdrop-filter: blur(10px);
+  /* Fundo opaco: o conteúdo que rola por baixo não aparece através do topo. */
+  background: var(--pc-fundo);
 }
 
 .pc-topo-titulo {
@@ -1028,7 +1028,7 @@
   z-index: 50;
   width: 100%;
   max-width: 34rem;
-  max-height: 88dvh;
+  max-height: 88svh;
   margin: 0 auto;
   padding: 0 0 env(safe-area-inset-bottom);
   overflow: auto;
@@ -1060,7 +1060,7 @@
   left: 50%;
   width: 620px;
   max-width: calc(100vw - 24px);
-  max-height: 84dvh;
+  max-height: 84svh;
   margin: 0;
   border-radius: 24px;
   transform: translate(-50%, -50%);

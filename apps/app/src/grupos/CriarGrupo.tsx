@@ -79,6 +79,7 @@ export function CriarGrupo({
   return (
     <Sobreposicao
       id="grupo-novo"
+      formulario
       titulo="Novo grupo"
       descricao="O grupo fica na cidade do seu perfil. Quem cria administra e aprova as entradas."
       aoFechar={aoFechar}
