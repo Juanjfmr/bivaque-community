@@ -61,8 +61,9 @@ describe("chave da rolagem: cidade, raiz e lista", () => {
 })
 
 describe("guardar e ler a rolagem da lista", () => {
-  const chaveDesapegos = chaveDaRolagemDaRaiz("Manaus", "mercado", "desapegos:{}")
-  const chaveImoveis = chaveDaRolagemDaRaiz("Manaus", "mercado", "imoveis:{}")
+  // Chaves literais: o formato já é conferido no bloco da chave acima.
+  const chaveDesapegos = "bivaque:rolagem:manaus:mercado:desapegos:{}"
+  const chaveImoveis = "bivaque:rolagem:manaus:mercado:imoveis:{}"
 
   it("devolve a posição guardada da mesma lista", () => {
     const armazem = armazemDeMapa()

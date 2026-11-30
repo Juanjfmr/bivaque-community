@@ -962,7 +962,8 @@
   min-height: calc(56px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 0 0;
   padding-inline: max(4px, calc((100% - var(--pc-coluna, 40rem)) / 2 + 6px));
-  background: color-mix(in srgb, var(--pc-fundo) 92%, transparent);
+  /* Fundo opaco: o conteúdo que rola por baixo não aparece através do topo. */
+  background: var(--pc-fundo);
 }
 
 .pc-topo-titulo {

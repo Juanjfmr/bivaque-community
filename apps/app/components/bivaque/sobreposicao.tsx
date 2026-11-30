@@ -26,6 +26,7 @@ export function Sobreposicao({
   titulo,
   descricao,
   formato = "folha",
+  formulario = false,
   children,
   aoFechar,
 }: {
@@ -33,6 +34,8 @@ export function Sobreposicao({
   readonly titulo: string
   readonly descricao?: string
   readonly formato?: "folha" | "dialogo" | "gaveta"
+  /** Formulário longo: abaixo de 640 px a folha vira tela cheia (V1-001). */
+  readonly formulario?: boolean
   readonly children?: ReactNode
   readonly aoFechar: () => void
 }) {
@@ -67,6 +70,7 @@ export function Sobreposicao({
         showCloseButton={false}
         data-sobreposicao={id}
         data-formato={formato}
+        data-formulario={formulario ? "sim" : undefined}
         onCloseAutoFocus={(evento) => {
           const alvo = acionador.current
           if (!(alvo instanceof HTMLElement) || !alvo.isConnected) return

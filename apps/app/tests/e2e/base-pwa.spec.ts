@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs"
 import { join } from "node:path"
-import type { Page, TestInfo } from "@playwright/test"
+import type { CDPSession, Page, TestInfo } from "@playwright/test"
 import { expect, test } from "@playwright/test"
 import { simularInicio } from "./inicio-ajuda"
 import { aplicarStubMercado } from "./stub-mercado"
@@ -100,30 +100,18 @@ const SELETOR_DO_DETALHE: Record<Raiz, string> = {
 }
 
 /**
- * Rola a lista até o primeiro cartão de detalhe ficar no meio da tela e devolve a
- * posição resultante. Os cartões de Início começam bem abaixo do topo, por isso a
- * posição não é fixa: ela é a que a pessoa teria ao tocar num cartão.
+ * Índice do primeiro detalhe que cruza a área visível (-1 quando nenhum cruza).
+ * Cruzar basta: o disparo do evento não exige o cartão inteiro na tela.
  */
-async function rolarAteODetalhe(page: Page, raiz: Raiz): Promise<number> {
-  await posicaoAlvo(page)
-  await page
-    .locator(SELETOR_DO_DETALHE[raiz])
-    .first()
-    .evaluate((el) => el.scrollIntoView({ block: "center" }))
-  await page.waitForTimeout(250)
-  const posicao = await rolagem(page)
-  expect(posicao, "a raiz precisa rolar até o detalhe para medir a volta").toBeGreaterThan(0)
-  return posicao
-}
-
-/**
- * Abre um detalhe que cruza a área visível, sem rolar a página para alcançá-lo (um
- * clique que rola mudaria a posição que o teste quer medir). O disparo do evento
- * não exige o cartão inteiro na tela: faixas em carrossel ficam parcialmente fora.
- */
-async function abrirDetalheVisivel(page: Page, raiz: Raiz): Promise<void> {
-  const seletor = SELETOR_DO_DETALHE[raiz]
-  const { altura, caixas } = await page.$$eval(seletor, (elementos) => ({
+async function indiceDoDetalheVisivel(
+  page: Page,
+  raiz: Raiz,
+): Promise<{
+  indice: number
+  total: number
+  caixas: ReadonlyArray<{ top: number; bottom: number }>
+}> {
+  const { altura, caixas } = await page.$$eval(SELETOR_DO_DETALHE[raiz], (elementos) => ({
     altura: window.innerHeight,
     caixas: elementos.map((el) => {
       const caixa = el.getBoundingClientRect()
@@ -131,16 +119,96 @@ async function abrirDetalheVisivel(page: Page, raiz: Raiz): Promise<void> {
     }),
   }))
   const indice = caixas.findIndex((caixa) => caixa.bottom > 0 && caixa.top < altura)
+  return { indice, total: caixas.length, caixas }
+}
+
+/**
+ * Rola a lista até um detalhe ficar à vista e devolve a posição resultante. Primeiro
+ * tenta a rolagem padrão (a mesma das outras medições); se nenhum detalhe cruzar a
+ * tela ali (Início começa bem abaixo do topo), centraliza o primeiro cartão.
+ */
+async function rolarAteODetalhe(page: Page, raiz: Raiz): Promise<number> {
+  const alvo = await posicaoAlvo(page)
+  await rolarPara(page, alvo)
+  if ((await indiceDoDetalheVisivel(page, raiz)).indice < 0) {
+    await page
+      .locator(SELETOR_DO_DETALHE[raiz])
+      .first()
+      .evaluate((el) => el.scrollIntoView({ block: "center" }))
+    await page.waitForTimeout(250)
+  }
+  const posicao = await rolagem(page)
+  expect(posicao, "a raiz precisa rolar até o detalhe para medir a volta").toBeGreaterThan(0)
+  return posicao
+}
+
+/**
+ * Abre um detalhe que cruza a área visível, sem rolar a página para alcançá-lo (um
+ * clique que rola mudaria a posição que o teste quer medir).
+ */
+async function abrirDetalheVisivel(page: Page, raiz: Raiz): Promise<void> {
+  const { indice, total, caixas } = await indiceDoDetalheVisivel(page, raiz)
   expect(
     indice,
-    `precisa haver um item visível para abrir o detalhe (${caixas.length} itens: ${JSON.stringify(caixas.slice(0, 6))})`,
+    `precisa haver um item visível para abrir o detalhe (${total} itens: ${JSON.stringify(caixas.slice(0, 6))})`,
   ).toBeGreaterThanOrEqual(0)
-  await page.locator(seletor).nth(indice).dispatchEvent("click")
+  await page.locator(SELETOR_DO_DETALHE[raiz]).nth(indice).dispatchEvent("click")
 }
 
 /** A seta de voltar do app (a da barra do topo visível no tamanho atual). */
 async function voltarPelaSeta(page: Page): Promise<void> {
   await page.locator('[data-acao="voltar"]:visible').first().click()
+}
+
+type Ponto = { readonly x: number; readonly y: number }
+
+type Caixa = {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+/** A caixa arredondada como [x, y, largura, altura], ou null quando não há caixa. */
+function retangulo(caixa: Caixa | null): number[] | null {
+  if (caixa === null) return null
+  return [
+    Math.round(caixa.x),
+    Math.round(caixa.y),
+    Math.round(caixa.width),
+    Math.round(caixa.height),
+  ]
+}
+
+/**
+ * Um gesto de toque de verdade: o dedo toca em `inicio`, desliza `deslocamento` em
+ * passos e levanta. `Input.synthesizeScrollGesture` com toque não rolou nada neste
+ * headless (mouse e wheel rolam); a sequência de eventos de toque rola.
+ */
+async function gestoDeToque(
+  page: Page,
+  cdp: CDPSession,
+  inicio: Ponto,
+  deslocamento: Ponto,
+): Promise<void> {
+  const passos = 12
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: inicio.x, y: inicio.y }],
+  })
+  for (let i = 1; i <= passos; i++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [
+        {
+          x: inicio.x + (deslocamento.x * i) / passos,
+          y: inicio.y + (deslocamento.y * i) / passos,
+        },
+      ],
+    })
+    await page.waitForTimeout(16)
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
 }
 
 async function rolagem(page: Page): Promise<number> {
@@ -178,6 +246,8 @@ test.describe("base PWA: fonte, backdrop e viewport", () => {
     test(`${raiz}: todo campo de texto tem fonte de 16 px ou mais`, async ({ page }) => {
       await preparar(page)
       await abrirRaiz(page, raiz)
+      // A regra vale abaixo de 1024 px, onde o campo é tocado (o zoom do iOS é desse caso).
+      test.skip((page.viewportSize()?.width ?? 0) >= 1024, "regra de 16 px só abaixo de 1024 px")
       const campos = await page.$$eval(
         'input:not([type="hidden"]), select, textarea',
         (elementos) =>
@@ -332,6 +402,117 @@ test.describe("base PWA: voltar de um detalhe devolve a rolagem da raiz", () => 
   })
 })
 
+test.describe("base PWA: carrossel com gesto de toque", () => {
+  test("gesto vertical rola a página e o horizontal rola o carrossel", async ({ page }) => {
+    await preparar(page)
+    await abrirRaiz(page, "inicio")
+    // O carrossel só existe abaixo de 720 px: nos tamanhos maiores a grade é outra.
+    test.skip((page.viewportSize()?.width ?? 0) >= 720, "carrossel só abaixo de 720 px")
+
+    const carrossel = page.locator('[data-grade="carrossel-mobile"]').first()
+    await carrossel.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(200)
+    const caixa = await carrossel.boundingBox()
+    if (caixa === null) throw new Error("o carrossel precisa estar na tela para o gesto")
+    const x = caixa.x + caixa.width / 2
+    const y = caixa.y + caixa.height / 2
+
+    const cdp = await page.context().newCDPSession(page)
+    const paginaAntes = await rolagem(page)
+    const carrosselAntes = await carrossel.evaluate((el) => el.scrollLeft)
+    await gestoDeToque(page, cdp, { x, y }, { x: 0, y: -300 })
+    await expect.poll(async () => Math.abs((await rolagem(page)) - paginaAntes)).toBeGreaterThan(40)
+    // O gesto vertical não move o carrossel no eixo horizontal.
+    expect(await carrossel.evaluate((el) => el.scrollLeft)).toBe(carrosselAntes)
+
+    // O carrossel subiu com a página: volta ao centro da tela antes do toque horizontal.
+    await carrossel.evaluate((el) => el.scrollIntoView({ block: "center" }))
+    await page.waitForTimeout(200)
+    const paginaDepois = await rolagem(page)
+    const agora = await carrossel.boundingBox()
+    if (agora === null) throw new Error("o carrossel saiu da tela antes do gesto horizontal")
+    await gestoDeToque(
+      page,
+      cdp,
+      { x: agora.x + agora.width / 2, y: agora.y + agora.height / 2 },
+      { x: -240, y: 0 },
+    )
+    await expect
+      .poll(async () =>
+        Math.abs((await carrossel.evaluate((el) => el.scrollLeft)) - carrosselAntes),
+      )
+      .toBeGreaterThan(40)
+    // O gesto horizontal não rola a página.
+    expect(Math.abs((await rolagem(page)) - paginaDepois)).toBeLessThanOrEqual(2)
+  })
+})
+
+/** Negócio que aceita pedido: o formulário de orçamento abre só para ele. */
+async function stubNegocioQuePedePedido(page: Page): Promise<void> {
+  await page.route(/\/api\/app\/negocios\/n-1(?:\?|$)/, (rota) =>
+    rota.fulfill({
+      json: {
+        negocio: {
+          id: "n-1",
+          nome: "Oficina de teste",
+          categoria: "servicos",
+          categoriaNome: "Serviços",
+          descricao: null,
+          foto: null,
+          fotoDescricao: null,
+          cidade: "Manaus",
+          podePedir: true,
+          servicos: [],
+        },
+      },
+    }),
+  )
+}
+
+test.describe("base PWA: formulário longo e paisagem", () => {
+  test("Pedir orçamento: tela cheia abaixo de 640 px e folha acima", async ({ page }) => {
+    await preparar(page)
+    await stubNegocioQuePedePedido(page)
+    await page.goto("/app/pedidos/novo?destino=n-1")
+    const folha = page.locator('[data-sobreposicao="contato-interesse"]')
+    await expect(folha).toBeVisible()
+    const janela = page.viewportSize()
+    const largura = janela?.width ?? 0
+    const altura = janela?.height ?? 0
+
+    // A folha sobe com animação: a medida só vale depois que a caixa assenta.
+    if (largura < 640) {
+      await expect(folha).toHaveAttribute("data-formulario", "sim")
+      await expect
+        .poll(async () => retangulo(await folha.boundingBox()))
+        .toEqual([0, 0, largura, altura])
+    } else {
+      // Acima de 640 px o formulário segue como folha: não cobre a tela inteira.
+      await expect.poll(async () => (await folha.boundingBox())?.y ?? 0).toBeGreaterThan(0)
+      const caixa = await folha.boundingBox()
+      if (caixa === null) throw new Error("a folha precisa estar na tela para medir")
+      expect(caixa.width).toBeLessThan(largura)
+    }
+  })
+
+  test("paisagem: a página mantém 16 px nas laterais (no navegador a safe area vale zero)", async ({
+    page,
+  }) => {
+    // Celular na horizontal: a largura de um aparelho deitado, dentro da faixa de campos.
+    await page.setViewportSize({ width: 844, height: 390 })
+    await preparar(page)
+    await abrirRaiz(page, "inicio")
+    const laterais = await page.locator("#conteudo").evaluate((el) => {
+      const estilo = getComputedStyle(el)
+      return {
+        esquerda: Number.parseFloat(estilo.paddingLeft),
+        direita: Number.parseFloat(estilo.paddingRight),
+      }
+    })
+    expect(laterais).toEqual({ esquerda: 16, direita: 16 })
+  })
+})
+
 // Capturas de evidência (V1-001): só nos três tamanhos de referência, em claro e no
 // escuro dormente (o launch é claro-only; o escuro entra pelo `data-tema`). Saem em
 // `.visual/v1-001/` na raiz do repositório (ignorada pelo git).
@@ -372,24 +553,7 @@ test.describe("base PWA: captura de formulário 375/768/1440 em claro e escuro",
       mkdirSync(PASTA_DA_EVIDENCIA, { recursive: true })
       await preparar(page)
       // O formulário carrega o negócio de destino pela API: um negócio que aceita pedido.
-      await page.route(/\/api\/app\/negocios\/n-1(?:\?|$)/, (rota) =>
-        rota.fulfill({
-          json: {
-            negocio: {
-              id: "n-1",
-              nome: "Oficina de teste",
-              categoria: "servicos",
-              categoriaNome: "Serviços",
-              descricao: null,
-              foto: null,
-              fotoDescricao: null,
-              cidade: "Manaus",
-              podePedir: true,
-              servicos: [],
-            },
-          },
-        }),
-      )
+      await stubNegocioQuePedePedido(page)
       await page.goto("/app/pedidos/novo?destino=n-1")
       await expect(page.locator("h1[data-titulo-da-tela]")).toBeVisible()
       if (tema === "escuro") {

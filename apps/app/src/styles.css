@@ -402,7 +402,10 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: clip;
-  padding: 0 16px calc(var(--altura-da-barra) + 2.5rem + env(safe-area-inset-bottom));
+  padding-top: 0;
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-bottom: calc(var(--altura-da-barra) + 2.5rem + env(safe-area-inset-bottom));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
   overscroll-behavior: contain;
   /* A rolagem é da entrada, restaurada por `lib/navegacao`: a âncora do
      navegador ajustava a posição restaurada quando o conteúdo acima assentava
@@ -411,11 +414,25 @@
 }
 
 /* Campo com fonte abaixo de 16 px faz o iOS dar zoom ao focar (V1-001). Regra sem
-   camada: vence os utilitários de texto (`text-sm`) das telas, em todas as larguras. */
-input:not([type="hidden"]),
-select,
-textarea {
-  font-size: 16px;
+   camada: vence os utilitários de texto (`text-sm`) das telas. Vale abaixo de 1024 px,
+   onde o campo é tocado; no desktop os campos compactos seguem o seu tamanho. */
+@media (max-width: 1023.98px) {
+  input:not([type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* A borda do aparelho em paisagem (viewport-fit=cover): o que encosta numa borda
+   soma a safe area dela. Regras sem camada, como as de cima. */
+[data-sobreposicao][data-formato="folha"] {
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+[data-sobreposicao][data-formato="gaveta"] {
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
 /* A navegação: barra de baixo no celular e coluna da esquerda a partir de
@@ -719,6 +736,9 @@ textarea {
     width: 100%;
     min-width: 0;
     overflow-x: auto;
+    /* manipulation: o swipe horizontal rola o carrossel e o vertical rola a página.
+       Um valor que fecha o eixo horizontal tiraria o swipe do scroller nativo. */
+    touch-action: manipulation;
     overscroll-behavior-inline: contain;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: 2px;
@@ -1591,6 +1611,22 @@ textarea {
 [data-sobreposicao][data-formato="folha"] {
   max-height: min(88svh, 760px);
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+/* Formulário longo em tela cheia abaixo de 640 px (V1-001): a folha cobre a tela,
+   com a safe area nas quatro bordas. Fica depois da folha: a regra acima tem a
+   mesma força e cortaria a altura em 88svh. Acima de 640 px segue como folha. */
+@media (max-width: 639.98px) {
+  [data-formulario="sim"][data-formato="folha"],
+  [data-formulario="sim"]:not([data-formato]) {
+    inset: 0;
+    max-width: none;
+    max-height: none;
+    height: 100svh;
+    border-radius: 0;
+    padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+      max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  }
 }
 
 [data-sobreposicao][data-formato="gaveta"] {

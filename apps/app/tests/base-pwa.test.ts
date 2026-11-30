@@ -68,14 +68,82 @@ describe("base PWA: alturas de tela em svh", () => {
 })
 
 describe("base PWA: campos com fonte de 16 px", () => {
-  it("a regra sem camada fixa 16 px em input (exceto oculto), select e textarea", () => {
+  it("a regra sem camada fixa 16 px em input (exceto oculto), select e textarea abaixo de 1024 px", () => {
     expect(lerRaiz("src/styles.css")).toMatch(
-      /input:not\(\[type="hidden"\]\),\s*select,\s*textarea \{\s*font-size: 16px;\s*\}/,
+      /@media \(max-width: 1023\.98px\) \{\s*input:not\(\[type="hidden"\]\),\s*select,\s*textarea \{\s*font-size: 16px;\s*\}/,
+    )
+  })
+
+  it("o campo de busca do laboratório do Mercado também fica em 16 px", () => {
+    expect(lerRaiz("src/galeria/mercado/mercado-lab.css")).toMatch(
+      /\.lab-busca input \{\s*font-size: 16px;\s*\}/,
     )
   })
 
   it("o campo base do shadcn não diminui a fonte no tablet (sem md:text-sm)", () => {
     expect(lerRaiz("components/ui/input.tsx")).not.toMatch(/md:text-sm/)
+  })
+})
+
+describe("base PWA: paisagem, véu e topo", () => {
+  it("a página mantém a safe area nas laterais (viewport-fit=cover)", () => {
+    const css = lerRaiz("src/styles.css")
+    expect(css).toContain("padding-left: max(16px, env(safe-area-inset-left, 0px));")
+    expect(css).toContain("padding-right: max(16px, env(safe-area-inset-right, 0px));")
+  })
+
+  it("folha e gaveta somam a safe area da borda que encostam", () => {
+    const css = lerRaiz("src/styles.css")
+    expect(css).toMatch(
+      /\[data-sobreposicao\]\[data-formato="folha"\] \{[^}]*env\(safe-area-inset-left/,
+    )
+    expect(css).toMatch(
+      /\[data-sobreposicao\]\[data-formato="gaveta"\] \{[^}]*env\(safe-area-inset-right/,
+    )
+  })
+
+  it("formulário longo vira tela cheia abaixo de 640 px", () => {
+    expect(lerRaiz("src/styles.css")).toMatch(
+      /@media \(max-width: 639\.98px\) \{\s*\[data-formulario="sim"\] \{[^}]*height: 100svh/,
+    )
+  })
+
+  it("o véu da folha usa o token --scrim (e não um preto fixo de 10%)", () => {
+    const sheet = lerRaiz("components/ui/sheet.tsx")
+    expect(sheet).toContain("bg-(--scrim)")
+    expect(sheet).not.toContain("bg-black/10")
+  })
+
+  it("o topo das telas (.pc-topo) tem fundo opaco, sem transparência por cima do conteúdo", () => {
+    const bloco = lerRaiz("src/pecas/pecas.css").match(/\.pc-topo \{[^}]*\}/)
+    expect(bloco?.[0] ?? "").toContain("background: var(--pc-fundo);")
+    expect(bloco?.[0] ?? "").not.toContain("color-mix")
+  })
+
+  it.each([
+    ["src/negocios/FormularioDePedido.tsx", 'id="contato-interesse"\n      formulario'],
+    ["src/grupos/CriarGrupo.tsx", 'id="grupo-novo"\n      formulario'],
+    ["src/eventos/FormularioDeEncontro.tsx", 'id="folha"\n      formulario'],
+  ])("%s marca a folha de formulário para tela cheia abaixo de 640 px", (arquivo, marca) => {
+    expect(lerRaiz(arquivo)).toContain(marca)
+  })
+
+  it("o diálogo de anúncio de imóvel também é tela cheia abaixo de 640 px", () => {
+    expect(lerRaiz("components/bivaque/formulario-imovel.tsx")).toContain('data-formulario="sim"')
+  })
+})
+
+describe("base PWA: carrossel com touch-action compatível", () => {
+  it("o carrossel mobile declara touch-action manipulation", () => {
+    const bloco = lerRaiz("src/styles.css").match(/\.bv-grade\.bv-carrossel-mobile \{[^}]*\}/)
+    expect(bloco?.[0] ?? "").toContain("touch-action: manipulation;")
+  })
+
+  it("nenhum arquivo do app usa pan-y (ele tiraria o pan horizontal do carrossel)", () => {
+    const culpados = TELAS_E_COMPONENTES.filter((caminho) =>
+      /pan-y|pan-x pan-y/.test(readFileSync(caminho, "utf8")),
+    )
+    expect(culpados.map((caminho) => caminho.slice(RAIZ.length))).toEqual([])
   })
 })
 
