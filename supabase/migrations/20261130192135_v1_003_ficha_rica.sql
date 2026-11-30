@@ -10,9 +10,13 @@
 --    levam o veto de conta suspensa (private.can_write_own_content, AUTHZ-007).
 -- 2. provider_neighbor_notes: a cidade da nota é a do NEGÓCIO, derivada aqui no banco
 --    (private.provider_locality_id) e nunca enviada pelo cliente; só quem é membro dessa
---    cidade lê e escreve (private.is_locality_member, nunca comparação de enum); o autor
---    nunca é devolvido (sem grant de coluna e RPC de leitura sem a coluna); nota de autor
---    bloqueado (nos dois sentidos), de conta com exclusão pedida ou de conta apagada some.
+--    cidade lê (private.is_locality_member) e só quem é membro ATIVO escreve
+--    (private.is_active_locality_member); o autor nunca é devolvido (sem grant de coluna e
+--    RPC de leitura sem a coluna). A nota é anônima também contra bloqueio: o filtro por
+--    bloqueio foi tirado de propósito, porque esconder a nota de quem bloqueou o autor
+--    viraria um oráculo de autoria (bloquear X e ver se a nota some). A defesa é a denúncia:
+--    provider_neighbor_note é alvo de denúncia e o operador oculta ou remove a nota.
+--    Nota de conta com exclusão pedida ou de conta apagada some.
 --
 -- Provado em supabase/tests/v1-003-ficha-rica.sql.
 
@@ -162,10 +166,14 @@ create table public.provider_neighbor_notes (
   provider_id uuid not null references public.provider_profiles (id) on delete cascade,
   -- Preenchida pelo gatilho a partir do alcance do negócio; o cliente não tem INSERT aqui.
   locality_id uuid not null references public.localities (id) on delete cascade,
-  -- Preenchido pelo gatilho com a sessão; nunca lido nem enviado pelo cliente.
-  author_user_id uuid not null references auth.users (id) on delete cascade,
+  -- A sessão (auth.uid()) por padrão e reafirmada pelo gatilho; nunca lido nem enviado
+  -- pelo cliente. O default existe para o tipo gerado do cliente não exigir o autor.
+  author_user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   body text not null check (char_length(body) between 3 and 500),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- Ocultação do operador (resolve_report 'hide'/'remove'): some para todos, inclusive o
+  -- autor, e o autor não apaga o que está oculto (a evidência da denúncia fica).
+  is_deleted boolean not null default false
 );
 
 create index provider_neighbor_notes_provider_idx
@@ -176,15 +184,16 @@ create index provider_neighbor_notes_author_idx
 alter table public.provider_neighbor_notes enable row level security;
 alter table public.provider_neighbor_notes force row level security;
 
--- Grants mínimos: o cliente lê só as colunas sem o autor, escreve só o texto e a ficha,
--- apaga a própria nota (a policy decide). Não há UPDATE: nota não se edita, apaga-se e
--- escreve-se outra.
+-- Grants mínimos: o cliente lê só as colunas sem o autor, escreve só o texto e a ficha
+-- (pela RPC add_provider_neighbor_note) e apaga a própria nota (a policy decide). Não há
+-- UPDATE: nota não se edita, apaga-se e escreve-se outra. service_role só lê e oculta.
 revoke all on table public.provider_neighbor_notes from public, anon, authenticated;
 grant select (id, provider_id, locality_id, body, created_at)
   on table public.provider_neighbor_notes to authenticated;
 grant insert (provider_id, body) on table public.provider_neighbor_notes to authenticated;
 grant delete on table public.provider_neighbor_notes to authenticated;
-grant all on table public.provider_neighbor_notes to service_role;
+grant select on table public.provider_neighbor_notes to service_role;
+grant update (is_deleted) on table public.provider_neighbor_notes to service_role;
 
 -- A cidade do negócio: o alcance de cidade ativo; para o prestador civil (alcance de
 -- comunidade) a cidade da comunidade. Determinística quando houver mais de um alcance.
@@ -218,13 +227,15 @@ as $$
   );
 $$;
 
-revoke all on function private.provider_locality_id(uuid) from public, anon;
-grant execute on function private.provider_locality_id(uuid) to authenticated;
+-- Só as funções SECURITY DEFINER abaixo a chamam: o cliente não a executa (ela devolveria a
+-- cidade de qualquer negócio, visível ou não).
+revoke all on function private.provider_locality_id(uuid) from public, anon, authenticated;
 
 -- Quem pode ler uma nota: membro da cidade da nota, que é a cidade ATUAL do negócio, com
 -- o negócio visível a ele; a nota própria sempre; a de outra pessoa só se ela não pediu
--- exclusão de conta e não há bloqueio entre as duas (nos dois sentidos). Recebe as
--- colunas da linha (não relê a tabela) para não recursar na RLS forçada.
+-- exclusão de conta. NÃO há filtro de bloqueio, em nenhum sentido: a nota é anônima e quem
+-- bloqueia alguém não pode descobrir, pelo sumiço de uma nota, que essa pessoa a escreveu.
+-- Recebe as colunas da linha (não relê a tabela) para não recursar na RLS forçada.
 create function private.can_read_provider_note(
   p_provider_id uuid,
   p_locality_id uuid,
@@ -242,17 +253,7 @@ as $$
     and private.can_see_provider(p_provider_id)
     and (
       p_author_user_id = (select auth.uid())
-      or (
-        not private.account_deletion_requested(p_author_user_id)
-        and not exists (
-          select 1
-            from public.dm_blocks b
-           where (b.blocker_user_id = (select auth.uid())
-                  and b.blocked_user_id = p_author_user_id)
-              or (b.blocker_user_id = p_author_user_id
-                  and b.blocked_user_id = (select auth.uid()))
-        )
-      )
+      or not private.account_deletion_requested(p_author_user_id)
     );
 $$;
 
@@ -260,8 +261,11 @@ revoke all on function private.can_read_provider_note(uuid, uuid, uuid) from pub
 grant execute on function private.can_read_provider_note(uuid, uuid, uuid) to authenticated;
 
 -- Antes de gravar: a cidade vem do negócio, o autor vem da sessão e o texto vai aparado.
--- Negócio que não existe e negócio que a pessoa não vê dão o mesmo 42501. Limites contra
--- spam: 3 notas por autor em cada negócio e 10 por dia no total.
+-- Primeiro o lock da pessoa (duas notas simultâneas não furam o limite), depois a
+-- visibilidade (negócio que não existe e negócio que a pessoa não vê dão o mesmo
+-- 'business not found' 42501, antes de qualquer contagem: o limite nunca vira oráculo de
+-- que o negócio existe). Limites contra spam: 3 notas por autor em cada negócio e 10 por
+-- dia no total; a nota ocultada pelo operador continua contando.
 create function private.provider_neighbor_notes_before_insert()
 returns trigger
 language plpgsql
@@ -276,8 +280,11 @@ begin
     raise exception 'unauthenticated' using errcode = '42501';
   end if;
 
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_me::text, 0));
+
   v_locality_id := private.provider_locality_id(new.provider_id);
-  if v_locality_id is null then
+  if v_locality_id is null
+     or not private.can_read_provider_note(new.provider_id, v_locality_id, v_me) then
     raise exception 'business not found' using errcode = '42501';
   end if;
 
@@ -285,6 +292,7 @@ begin
   new.author_user_id := v_me;
   new.body := pg_catalog.btrim(new.body);
   new.created_at := now();
+  new.is_deleted := false;
 
   if (
     select count(*) from public.provider_neighbor_notes n
@@ -314,9 +322,13 @@ create policy provider_neighbor_notes_select_cidade
 on public.provider_neighbor_notes
 for select
 to authenticated
-using (private.can_read_provider_note(provider_id, locality_id, author_user_id));
+using (
+  not is_deleted
+  and private.can_read_provider_note(provider_id, locality_id, author_user_id)
+);
 
--- Escreve quem lê (mesma cidade, negócio visível, sem bloqueio) e não é o dono do negócio.
+-- Escreve quem lê, é membro ATIVO da cidade (read_only lê, não escreve) e não é o dono do
+-- negócio. A cidade e o negócio visível já vêm de can_read_provider_note.
 create policy provider_neighbor_notes_insert_cidade
 on public.provider_neighbor_notes
 for insert
@@ -324,6 +336,7 @@ to authenticated
 with check (
   author_user_id = (select auth.uid())
   and private.can_read_provider_note(provider_id, locality_id, author_user_id)
+  and private.is_active_locality_member(locality_id)
   and not exists (
     select 1
       from public.provider_profiles p
@@ -332,11 +345,12 @@ with check (
   )
 );
 
+-- O autor apaga a própria nota, menos a que o operador ocultou (é a evidência da denúncia).
 create policy provider_neighbor_notes_delete_autor
 on public.provider_neighbor_notes
 for delete
 to authenticated
-using (author_user_id = (select auth.uid()));
+using (author_user_id = (select auth.uid()) and not is_deleted);
 
 -- Mesmo veto das demais tabelas de conteúdo (AUTHZ-006/007): conta suspensa ou com
 -- exclusão pedida não escreve nem apaga; leitura preservada.
@@ -354,13 +368,70 @@ for delete
 to authenticated
 using ((select private.can_write_own_content()));
 
+-- Escrita do app: SECURITY INVOKER, então toda a RLS acima vale (cidade, membro ativo, dono,
+-- veto de conta) e o gatilho põe cidade e autor. Devolve só o que o cliente pode ler.
+create function public.add_provider_neighbor_note(p_provider_id uuid, p_body text)
+returns table (id uuid, body text, created_at timestamptz)
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  return query
+  insert into public.provider_neighbor_notes as n (provider_id, body)
+  values (p_provider_id, p_body)
+  returning n.id, n.body, n.created_at;
+end;
+$$;
+
+revoke all on function public.add_provider_neighbor_note(uuid, text) from public, anon;
+grant execute on function public.add_provider_neighbor_note(uuid, text) to authenticated;
+
+-- Apagar a própria nota. SECURITY DEFINER para devolver "não achei" igual para nota alheia,
+-- inexistente ou ocultada (sem oráculo), com o veto de conta vindo de fora da RLS: conta
+-- suspensa ou com exclusão pedida recebe 42501, a rota separa isso de "não é sua".
+create function public.delete_my_provider_neighbor_note(p_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me uuid := (select auth.uid());
+  v_rows integer;
+begin
+  if v_me is null then
+    raise exception 'unauthenticated' using errcode = '28000';
+  end if;
+  if not private.can_write_own_content() then
+    raise exception 'account cannot write content' using errcode = '42501';
+  end if;
+
+  delete from public.provider_neighbor_notes n
+   where n.id = p_id
+     and n.author_user_id = v_me
+     and not n.is_deleted;
+  get diagnostics v_rows = row_count;
+  return v_rows > 0;
+end;
+$$;
+
+revoke all on function public.delete_my_provider_neighbor_note(uuid) from public, anon;
+grant execute on function public.delete_my_provider_neighbor_note(uuid) to authenticated;
+
 -- Leitura do app: as notas do negócio, mais novas primeiro, com `is_mine` para a pessoa
 -- poder apagar a própria — e nenhuma coluna de autor. SECURITY DEFINER para ler a coluna
 -- do autor que o cliente não pode selecionar; a regra de quem lê é a mesma da policy.
+--   * Nota de outra pessoa sai só com o DIA (meio-dia no horário de Brasília): a hora exata
+--     de uma nota anônima aproxima quem a escreveu de um atendimento. A própria vai com a
+--     hora real.
+--   * A paginação é por cursor opaco: o id da última nota entregue. Ele não carrega horário
+--     e só vale dentro do mesmo negócio e entre notas que a pessoa lê; cursor desconhecido
+--     devolve página vazia (nunca erro que diferencie "existe" de "não existe").
 create function public.list_provider_neighbor_notes(
   p_provider_id uuid,
   p_limit integer default 20,
-  p_before timestamptz default null
+  p_after uuid default null
 )
 returns table (id uuid, body text, created_at timestamptz, is_mine boolean)
 language plpgsql
@@ -368,23 +439,233 @@ stable
 security definer
 set search_path = ''
 as $$
+declare
+  v_me uuid := (select auth.uid());
+  v_cursor_at timestamptz;
 begin
-  if (select auth.uid()) is null then
+  if v_me is null then
     raise exception 'unauthenticated' using errcode = '42501';
   end if;
 
+  if p_after is not null then
+    select c.created_at into v_cursor_at
+      from public.provider_neighbor_notes c
+     where c.id = p_after
+       and c.provider_id = p_provider_id
+       and not c.is_deleted
+       and private.can_read_provider_note(c.provider_id, c.locality_id, c.author_user_id);
+    if v_cursor_at is null then
+      return;
+    end if;
+  end if;
+
   return query
-  select n.id, n.body, n.created_at, n.author_user_id = (select auth.uid())
+  select n.id,
+         n.body,
+         case
+           when n.author_user_id = v_me then n.created_at
+           else (
+             pg_catalog.date_trunc('day', n.created_at at time zone 'America/Sao_Paulo')
+             + interval '12 hours'
+           ) at time zone 'America/Sao_Paulo'
+         end,
+         n.author_user_id = v_me
     from public.provider_neighbor_notes n
    where n.provider_id = p_provider_id
+     and not n.is_deleted
      and private.can_read_provider_note(n.provider_id, n.locality_id, n.author_user_id)
-     and (p_before is null or n.created_at < p_before)
+     and (p_after is null or (n.created_at, n.id) < (v_cursor_at, p_after))
    order by n.created_at desc, n.id desc
    limit least(greatest(coalesce(p_limit, 20), 1), 50);
 end;
 $$;
 
-revoke all on function public.list_provider_neighbor_notes(uuid, integer, timestamptz)
+revoke all on function public.list_provider_neighbor_notes(uuid, integer, uuid)
   from public, anon;
-grant execute on function public.list_provider_neighbor_notes(uuid, integer, timestamptz)
+grant execute on function public.list_provider_neighbor_notes(uuid, integer, uuid)
   to authenticated;
+
+-- ── 3. Denúncia da nota ─────────────────────────────────────────────────────
+-- A defesa contra nota abusiva é denunciar (não bloquear): provider_neighbor_note vira alvo.
+-- O valor do enum só é USADO dentro de corpos de função (resolvidos em execução), nunca em
+-- policy, índice ou default desta mesma migration (a transação ainda não o enxerga).
+alter type public.report_target_type add value if not exists 'provider_neighbor_note';
+
+-- Autodenúncia continua barrada em todos os alvos (como em 20260821000032), agora também na nota.
+create or replace function private.reports_block_self()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner_id uuid;
+begin
+  case new.target_type::text
+    when 'post' then
+      select user_id into v_owner_id
+      from public.posts where id = new.target_id;
+    when 'comment' then
+      select user_id into v_owner_id
+      from public.comments where id = new.target_id;
+    when 'group' then
+      select owner_user_id into v_owner_id
+      from public.groups where id = new.target_id;
+    when 'message' then
+      select sender_id into v_owner_id
+      from public.dm_messages where id = new.target_id;
+    when 'recommendation_request' then
+      select author_id into v_owner_id
+      from public.recommendation_requests where id = new.target_id;
+    when 'recommendation_reply' then
+      select author_id into v_owner_id
+      from public.recommendation_replies where id = new.target_id;
+    when 'provider_neighbor_note' then
+      select author_user_id into v_owner_id
+      from public.provider_neighbor_notes where id = new.target_id;
+    else
+      v_owner_id := null;
+  end case;
+
+  if v_owner_id is not null and v_owner_id = new.reporter_user_id then
+    raise exception 'cannot report your own content';
+  end if;
+
+  return new;
+end;
+$$;
+
+-- Mesma decisão do operador de 20261107044654, com a nota como alvo: ocultar ou remover
+-- marca is_deleted (a linha e a evidência ficam; a nota some para todos pela policy).
+create or replace function public.resolve_report(
+  p_report_id uuid, p_operator_user_id uuid, p_action text, p_note text default null
+)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_report public.reports;
+  v_table text;
+  v_author_column text;
+  v_author uuid;
+begin
+  if not coalesce(public.is_current_user_operator(p_operator_user_id), false) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_action is null or p_action not in ('hide','dismiss','remove')
+    or char_length(p_note) > 1000 then
+    raise exception 'invalid decision' using errcode = '22023';
+  end if;
+  select * into v_report from public.reports where id = p_report_id and status = 'open' for update;
+  if not found then raise exception 'already resolved' using errcode = 'P0002'; end if;
+  case v_report.target_type::text
+    when 'post' then v_table := 'public.posts'; v_author_column := 'user_id';
+    when 'comment' then v_table := 'public.comments'; v_author_column := 'user_id';
+    when 'group' then v_table := 'public.groups'; v_author_column := 'owner_user_id';
+    when 'message' then v_table := 'public.dm_messages'; v_author_column := 'sender_id';
+    when 'recommendation_request' then v_table := 'public.recommendation_requests'; v_author_column := 'author_id';
+    when 'recommendation_reply' then v_table := 'public.recommendation_replies'; v_author_column := 'author_id';
+    when 'provider_profile' then v_table := 'public.provider_profiles'; v_author_column := 'owner_user_id';
+    when 'provider_neighbor_note' then v_table := 'public.provider_neighbor_notes'; v_author_column := 'author_user_id';
+    else raise exception 'unsupported target' using errcode = '22023';
+  end case;
+  -- Tabela e coluna vêm apenas da lista fixa acima, nunca de entrada do cliente.
+  execute format('select %I from %s where id = $1 for update',v_author_column,v_table)
+    into v_author using v_report.target_id;
+  if p_action in ('hide','remove') then
+    if v_author is null then raise exception 'target missing' using errcode = 'P0002'; end if;
+    -- Remoção lógica preserva vínculos, respostas e evidência; o alvo sai da comunidade pela RLS.
+    execute format('update %s set is_deleted = true where id = $1',v_table) using v_report.target_id;
+  end if;
+  update public.reports set status='resolved', resolved_by=p_operator_user_id,
+    resolved_at=now(), operator_note=nullif(btrim(p_note),'') where id=p_report_id;
+  insert into public.operator_actions(actor_id,action,target_type,target_id,reason)
+    values(p_operator_user_id,'report_' || p_action,'report',p_report_id,nullif(btrim(p_note),''));
+  insert into public.notifications(recipient_user_id,actor_user_id,type,action,target_type,target_id)
+    values(v_report.reporter_user_id,null,'report_resolved','resolved','report',p_report_id);
+  if v_author is not null then
+    -- Sem id da denúncia, denunciante, justificativa ou ator na linha que o autor pode ler.
+    insert into public.notifications(recipient_user_id,actor_user_id,type,action,target_type,target_id)
+      values(v_author,null,'moderation_decision',p_action,'user',v_author);
+  end if;
+end;
+$$;
+revoke all on function public.resolve_report(uuid,uuid,text,text) from public,anon,authenticated;
+grant execute on function public.resolve_report(uuid,uuid,text,text) to service_role;
+
+-- A fila do operador mostra o texto e o nome de quem escreveu a nota (só service_role).
+create or replace function public.list_open_reports()
+returns table (
+  id uuid,
+  target_type public.report_target_type,
+  target_id uuid,
+  reason text,
+  created_at timestamptz,
+  target_excerpt text,
+  target_author_name text,
+  open_reports_on_target integer
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    r.id,
+    r.target_type,
+    r.target_id,
+    r.reason,
+    r.created_at,
+    left(t.excerpt, 240) as target_excerpt,
+    pr.display_name as target_author_name,
+    (
+      select count(*)::int
+      from public.reports dup
+      where dup.target_type = r.target_type
+        and dup.target_id = r.target_id
+        and dup.status = 'open'
+    ) as open_reports_on_target
+  from public.reports r
+  left join lateral (
+    select
+      case r.target_type::text
+        when 'post' then
+          (select p.content from public.posts p where p.id = r.target_id)
+        when 'comment' then
+          (select c.content from public.comments c where c.id = r.target_id)
+        when 'group' then
+          (select g.name from public.groups g where g.id = r.target_id)
+        when 'message' then
+          (select m.content from public.dm_messages m where m.id = r.target_id)
+        when 'recommendation_request' then
+          (select q.title from public.recommendation_requests q where q.id = r.target_id)
+        when 'recommendation_reply' then
+          (select y.body from public.recommendation_replies y where y.id = r.target_id)
+        when 'provider_neighbor_note' then
+          (select z.body from public.provider_neighbor_notes z where z.id = r.target_id)
+        else null
+      end as excerpt,
+      case r.target_type::text
+        when 'post' then
+          (select p.user_id from public.posts p where p.id = r.target_id)
+        when 'comment' then
+          (select c.user_id from public.comments c where c.id = r.target_id)
+        when 'group' then
+          (select g.owner_user_id from public.groups g where g.id = r.target_id)
+        when 'message' then
+          (select m.sender_id from public.dm_messages m where m.id = r.target_id)
+        when 'recommendation_request' then
+          (select q.author_id from public.recommendation_requests q where q.id = r.target_id)
+        when 'recommendation_reply' then
+          (select y.author_id from public.recommendation_replies y where y.id = r.target_id)
+        when 'provider_neighbor_note' then
+          (select z.author_user_id from public.provider_neighbor_notes z where z.id = r.target_id)
+        else null
+      end as author_id
+  ) t on true
+  left join public.profiles pr on pr.user_id = t.author_id
+  where r.status = 'open'
+  order by r.created_at asc;
+$$;
+
+revoke all on function public.list_open_reports() from public, anon, authenticated;
+grant execute on function public.list_open_reports() to service_role;

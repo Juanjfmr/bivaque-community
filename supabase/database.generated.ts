@@ -2239,6 +2239,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          is_deleted: boolean
           locality_id: string
           provider_id: string
         }
@@ -2247,7 +2248,8 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
-          locality_id?: string
+          is_deleted?: boolean
+          locality_id: string
           provider_id: string
         }
         Update: {
@@ -2255,6 +2257,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          is_deleted?: boolean
           locality_id?: string
           provider_id?: string
         }
@@ -2896,6 +2899,14 @@ export type Database = {
         Args: { p_group_id: string; p_user_id: string }
         Returns: undefined
       }
+      add_provider_neighbor_note: {
+        Args: { p_body: string; p_provider_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+        }[]
+      }
       add_to_waitlist: {
         Args: { p_city_name: string; p_email: string; p_state_code: string }
         Returns: undefined
@@ -3087,6 +3098,10 @@ export type Database = {
       }
       degrade_locality_origins: { Args: never; Returns: number }
       delete_group: { Args: { p_group_id: string }; Returns: undefined }
+      delete_my_provider_neighbor_note: {
+        Args: { p_id: string }
+        Returns: boolean
+      }
       distance_to_neighborhood: {
         Args: { p_neighborhood_id: string }
         Returns: number
@@ -3442,7 +3457,7 @@ export type Database = {
         }[]
       }
       list_provider_neighbor_notes: {
-        Args: { p_before?: string; p_limit?: number; p_provider_id: string }
+        Args: { p_after?: string; p_limit?: number; p_provider_id: string }
         Returns: {
           body: string
           created_at: string
@@ -4129,6 +4144,7 @@ export type Database = {
         | "recommendation_request"
         | "recommendation_reply"
         | "provider_profile"
+        | "provider_neighbor_note"
       service_request_status:
         | "open"
         | "in_conversation"
@@ -4382,6 +4398,7 @@ export const Constants = {
         "recommendation_request",
         "recommendation_reply",
         "provider_profile",
+        "provider_neighbor_note",
       ],
       service_request_status: [
         "open",
