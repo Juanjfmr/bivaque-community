@@ -4,7 +4,6 @@ import { Campo } from "@/components/bivaque/campos"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
 import { Secao } from "@/components/bivaque/secao"
 import { apagarNota, lerNotas, type NotaDaVizinhanca, publicarNota } from "@/lib/dados/negocios"
-import { FalhaDaLeitura } from "@/src/negocios/FalhaDaLeitura"
 import { dataDaNota, mensagemDaNota, validarNota } from "@/src/negocios/formulario"
 
 /**
@@ -113,7 +112,16 @@ export function NotasDaVizinhanca({
           Recados de quem mora na cidade deste negócio. Ninguém aparece pelo nome.
         </p>
         {erro !== null ? (
-          <FalhaDaLeitura falha={erro} aoTentar={() => setRodada((atual) => atual + 1)} />
+          // Bloco embutido na ficha: a falha é só dele (sem tela de erro inteira nem
+          // segundo h1) e sempre oferece nova tentativa — nunca vira "nenhuma nota".
+          <div data-estado="falha-das-notas" className="grid justify-items-start gap-2">
+            <p role="alert" className="text-sm text-(--destructive)">
+              Não foi possível carregar as notas agora.
+            </p>
+            <Botao tom="contornado" icone="refresh" onClick={() => setRodada((atual) => atual + 1)}>
+              Tentar de novo
+            </Botao>
+          </div>
         ) : notas === null ? (
           <EsqueletoDeLista linhas={2} />
         ) : notas.length === 0 ? (

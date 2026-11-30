@@ -284,6 +284,9 @@ for (const tema of ["light", "dark"] as const) {
       await page.goto(`/app/negocio/${FICHA}`)
       await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible()
       await expect(page.locator('[data-estado="sem-notas"]')).toHaveCount(0)
+      await expect(page.locator('[data-estado="falha-das-notas"]')).toBeVisible()
+      // A falha é do bloco: a tela continua com um só título.
+      await expect(page.locator("h1")).toHaveCount(1)
       // A ficha continua inteira: a falha é só do bloco de notas.
       await expect(page.locator('[data-campo="horario"]')).toBeVisible()
       await rolarAoFim(page)
