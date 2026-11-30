@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest, NextResponse } from "next/server"
 import type { Database } from "supabase/database.generated"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
+import { log } from "../../../../lib/logger"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
 import { cidadeDaSessao } from "../eventos/_comum"
 
@@ -34,6 +35,17 @@ function diaDeslocado(dias: number): string {
 }
 
 /**
+ * Texto literal para `ilike`: os curingas (`%`, `_`) e a própria barra viram
+ * caracteres comuns. Assim o bairro casa só com o nome, sem caixa, e nunca como
+ * padrão (um bairro com `%` não vira "todos").
+ *
+ * Limite: `ilike` não tira acento. "Flôres" não casa com "Flores".
+ */
+function literalParaIlike(texto: string): string {
+  return texto.replace(/[\\%_]/g, (caractere) => `\\${caractere}`)
+}
+
+/**
  * O bairro do próprio membro, pela função do banco (dono sempre vê o próprio). O
  * id vem da sessão, nunca do pedido. Sem bairro, `null`: a opção Bairro some.
  */
@@ -60,6 +72,41 @@ async function chegadaRecente(client: Cliente, userId: string): Promise<{ data: 
   return data.arrival_date >= minima && data.arrival_date <= maxima
     ? { data: data.arrival_date }
     : null
+}
+
+/**
+ * Leitura que não derruba o Início: falha vira `null` e fica no log, sem id nem
+ * texto da pessoa. O bairro falho serve a lente Cidade; a chegada falha, sem cartão.
+ */
+function leituraParcialFalhou(leitura: "bairro" | "chegada", falha: unknown): null {
+  log.error("app inicio: leitura parcial indisponivel", {
+    leitura,
+    error: falha instanceof Error ? falha.message : "unknown",
+  })
+  return null
+}
+
+/**
+ * Anúncios ativos da cidade, do mais novo para o mais antigo. A cidade é sempre
+ * o filtro; o bairro só estreita dentro dela (V1-002).
+ */
+async function consultaDeAnuncios(
+  client: Cliente,
+  cidadeId: string,
+  bairro: string | null,
+  inicio: number,
+  fim: number,
+) {
+  let consulta = client
+    .from("listings")
+    .select("id,title,kind,price_cents,neighborhood")
+    .eq("locality_id", cidadeId)
+    .eq("status", "active")
+  if (bairro !== null) consulta = consulta.ilike("neighborhood", literalParaIlike(bairro))
+  return await consulta
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(inicio, fim)
 }
 
 /**
@@ -117,48 +164,52 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const userId = auth.sessao.usuario.id
     const cidade = await cidadeDaSessao(client, userId)
     if (cidade === null) return responder(request, { erro: "sem-cidade" }, 403)
-    // O bairro vem do perfil de quem pergunta: sem bairro, Bairro vira cidade inteira.
-    const bairro = await bairroDaSessao(client, userId)
-    const lente: LenteDoInicio = lentePedida === "bairro" && bairro !== null ? "bairro" : "cidade"
-    const chegada = pagina === 1 ? await chegadaRecente(client, userId) : null
     const inicio = (pagina - 1) * TAMANHO
     const fim = inicio + TAMANHO
-    // Negócios e grupos não têm paginação própria: vêm só na primeira página.
+    // Negócios, grupos e a chegada só na primeira página: não têm paginação própria.
     const primeira = pagina === 1
-    // A cidade fica sempre no filtro; o bairro só estreita dentro dela (V1-002).
-    let anunciosDaCidade = client
-      .from("listings")
-      .select("id,title,kind,price_cents,neighborhood")
-      .eq("locality_id", cidade.id)
-      .eq("status", "active")
-    if (lente === "bairro" && bairro !== null) {
-      anunciosDaCidade = anunciosDaCidade.eq("neighborhood", bairro)
-    }
-    const [perguntas, eventos, anuncios, negocios, grupos] = await Promise.all([
-      // A RPC já esconde as perguntas que a própria pessoa ocultou (hidden_questions).
-      client.rpc("list_indications", {
-        p_locality_id: cidade.id,
-        p_resolved: false,
-        p_limit: TAMANHO + 1,
-        p_offset: inicio,
-      }),
-      client
-        .from("events")
-        .select("id,title,venue,starts_at")
-        .eq("locality_id", cidade.id)
-        .eq("status", "upcoming")
-        .gte("starts_at", new Date().toISOString())
-        .order("starts_at", { ascending: true })
-        .order("id", { ascending: true })
-        .range(inicio, fim),
-      anunciosDaCidade
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(inicio, fim),
-      // O alcance de cada negócio é decidido dentro da RPC (can_see_provider).
-      primeira ? client.rpc("search_providers") : Promise.resolve({ data: [], error: null }),
-      primeira ? gruposDaPessoa(client, auth.sessao.usuario.id, cidade.id) : Promise.resolve([]),
-    ])
+    // Com Bairro pedido, o filtro depende do bairro lido agora: os anúncios vêm
+    // depois dele. Nos outros casos, todas as leituras correm juntas.
+    const anunciosDependemDoBairro = lentePedida === "bairro"
+    const [bairro, chegada, perguntas, eventos, anunciosDeInicio, negocios, grupos] =
+      await Promise.all([
+        // Bairro e chegada são leituras à parte: se uma falha, o Início segue.
+        bairroDaSessao(client, userId).catch((falha: unknown) =>
+          leituraParcialFalhou("bairro", falha),
+        ),
+        primeira
+          ? chegadaRecente(client, userId).catch((falha: unknown) =>
+              leituraParcialFalhou("chegada", falha),
+            )
+          : Promise.resolve(null),
+        // A RPC já esconde as perguntas que a própria pessoa ocultou (hidden_questions).
+        client.rpc("list_indications", {
+          p_locality_id: cidade.id,
+          p_resolved: false,
+          p_limit: TAMANHO + 1,
+          p_offset: inicio,
+        }),
+        client
+          .from("events")
+          .select("id,title,venue,starts_at")
+          .eq("locality_id", cidade.id)
+          .eq("status", "upcoming")
+          .gte("starts_at", new Date().toISOString())
+          .order("starts_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(inicio, fim),
+        anunciosDependemDoBairro
+          ? Promise.resolve(null)
+          : consultaDeAnuncios(client, cidade.id, null, inicio, fim),
+        // O alcance de cada negócio é decidido dentro da RPC (can_see_provider).
+        primeira ? client.rpc("search_providers") : Promise.resolve({ data: [], error: null }),
+        primeira ? gruposDaPessoa(client, userId, cidade.id) : Promise.resolve([]),
+      ])
+    // Sem bairro no perfil (ou falha ao lê-lo), Bairro vira cidade inteira.
+    const lente: LenteDoInicio = lentePedida === "bairro" && bairro !== null ? "bairro" : "cidade"
+    const anuncios =
+      anunciosDeInicio ??
+      (await consultaDeAnuncios(client, cidade.id, lente === "bairro" ? bairro : null, inicio, fim))
     if (perguntas.error || eventos.error || anuncios.error || negocios.error) {
       throw new Error("leitura indisponível")
     }

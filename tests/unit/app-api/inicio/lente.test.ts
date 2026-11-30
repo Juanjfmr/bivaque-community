@@ -9,9 +9,10 @@ import { resolverSessaoDaRequisicao } from "web/lib/app-api/sessao-do-next"
 /**
  * V1-002 — lentes e chegada no `/api/app/inicio`.
  *
- * O cliente simulado aplica os `eq` de verdade sobre linhas de fixture: o que a
- * rota devolve é o que a consulta acharia, não o que a rota diz ter pedido. Assim
- * o vazamento de outra cidade, ou de bairro vindo do pedido, aparece no corpo.
+ * O cliente simulado aplica os `eq` e os `ilike` de verdade sobre linhas de
+ * fixture: o que a rota devolve é o que a consulta acharia, não o que a rota diz
+ * ter pedido. Assim o vazamento de outra cidade, o curinga de bairro e o bairro
+ * vindo do pedido aparecem no corpo.
  */
 
 const resolver = vi.mocked(resolverSessaoDaRequisicao)
@@ -20,6 +21,7 @@ const SESSAO = "pessoa"
 const CIDADE = "cidade-atual"
 
 type Linha = Record<string, unknown>
+type Falha = "get_profile_neighborhood" | "member_entry_moments" | "listings"
 
 const ANUNCIOS: Linha[] = [
   {
@@ -40,6 +42,16 @@ const ANUNCIOS: Linha[] = [
     locality_id: CIDADE,
     status: "active",
   },
+  // Bairro com grafia diferente da do perfil: casa sem caixa (ilike).
+  {
+    id: "a-parque",
+    title: "Bicicleta",
+    kind: "item",
+    price_cents: 4,
+    neighborhood: "parque 10",
+    locality_id: CIDADE,
+    status: "active",
+  },
   // Outra cidade com o mesmo nome de bairro: nunca pode aparecer na lente Bairro.
   {
     id: "a-outra",
@@ -52,15 +64,34 @@ const ANUNCIOS: Linha[] = [
   },
 ]
 
+const TODOS_DA_CIDADE = ["a-centro", "a-flores", "a-parque"]
+
 type Fixture = {
   bairro: string | null
   chegada: Linha | null
+  falhas?: Falha[]
+}
+
+/** O LIKE do Postgres: `%` e `_` são curingas, `\` escapa, e o casamento não distingue caixa. */
+function casaIlike(valor: string, padrao: string): boolean {
+  let regex = "^"
+  for (let i = 0; i < padrao.length; i++) {
+    const caractere = padrao[i] ?? ""
+    if (caractere === "\\" && i + 1 < padrao.length) {
+      regex += (padrao[i + 1] ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      i++
+    } else if (caractere === "%") regex += ".*"
+    else if (caractere === "_") regex += "."
+    else regex += caractere.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  }
+  return new RegExp(`${regex}$`, "is").test(valor)
 }
 
 function cliente(fixture: Fixture) {
   const chamadas: Array<[string, string, unknown]> = []
   const consultas: string[] = []
   const rpcs: Array<[string, Record<string, unknown>]> = []
+  const falhas = new Set<Falha>(fixture.falhas ?? [])
 
   const from = (tabela: string) => {
     consultas.push(tabela)
@@ -83,6 +114,7 @@ function cliente(fixture: Fixture) {
                 },
               ]
             : []
+    const erro = falhas.has(tabela as Falha) ? { message: "segredo postgres" } : null
     const resultado = (): Linha[] => {
       const filtradas = base.filter((linha) => filtros.every((filtro) => filtro(linha)))
       return intervalo === null ? filtradas : filtradas.slice(intervalo[0], intervalo[1] + 1)
@@ -96,15 +128,23 @@ function cliente(fixture: Fixture) {
       filtros.push((linha) => linha[coluna] === valor)
       return query
     }
+    query["ilike"] = (coluna: string, padrao: string) => {
+      chamadas.push([tabela, coluna, padrao])
+      filtros.push((linha) => casaIlike(String(linha[coluna] ?? ""), padrao))
+      return query
+    }
     query["range"] = (inicio: number, fim: number) => {
       intervalo = [inicio, fim]
       return query
     }
-    query["maybeSingle"] = async () => ({ data: resultado()[0] ?? null, error: null })
+    query["maybeSingle"] = async () => ({
+      data: erro === null ? (resultado()[0] ?? null) : null,
+      error: erro,
+    })
     // biome-ignore lint/suspicious/noThenProperty: reproduz o builder do PostgREST
     Object.defineProperty(query, "then", {
       value: (resolve: (valor: unknown) => void) =>
-        Promise.resolve(resolve({ data: resultado(), error: null })),
+        Promise.resolve(resolve({ data: erro === null ? resultado() : null, error: erro })),
     })
     return query
   }
@@ -112,6 +152,9 @@ function cliente(fixture: Fixture) {
   const rpc = (nome: string, args: Record<string, unknown>) => {
     rpcs.push([nome, args])
     if (nome === "get_profile_neighborhood") {
+      if (falhas.has(nome)) {
+        return Promise.resolve({ data: null, error: { message: "segredo postgres" } })
+      }
       // Como a função do banco: o dono vê o próprio bairro; o id vem da sessão.
       const dono = args["p_user_id"] === SESSAO
       return Promise.resolve({ data: dono ? fixture.bairro : null, error: null })
@@ -165,7 +208,7 @@ describe("lente do início (V1-002)", () => {
     const { status, corpo } = await ler()
     expect(status).toBe(200)
     expect(corpo).toMatchObject({ cidade: "Porto Velho", lente: "cidade", bairro: "Centro" })
-    expect(idsDosAnuncios(corpo)).toEqual(["a-centro", "a-flores"])
+    expect(idsDosAnuncios(corpo)).toEqual(TODOS_DA_CIDADE)
   })
 
   it("lente Bairro filtra os anúncios pelo bairro do próprio membro, dentro da cidade", async () => {
@@ -180,12 +223,30 @@ describe("lente do início (V1-002)", () => {
     expect(mock.chamadas).toContainEqual(["listings", "locality_id", CIDADE])
   })
 
+  it("o bairro do perfil casa com o anúncio sem diferença de caixa (Parque 10 e parque 10)", async () => {
+    const mock = cliente({ bairro: "Parque 10", chegada: null })
+    autenticar(mock)
+    const { corpo } = await ler("?lente=bairro")
+    expect(corpo.lente).toBe("bairro")
+    expect(idsDosAnuncios(corpo)).toEqual(["a-parque"])
+  })
+
+  it("um bairro com % ou _ não vira curinga: só casa com o nome literal (negativo)", async () => {
+    for (const bairro of ["Centro%", "%", "Fl_res", "_", "Centro\\"]) {
+      const mock = cliente({ bairro, chegada: null })
+      autenticar(mock)
+      const { corpo } = await ler("?lente=bairro")
+      expect(corpo.lente).toBe("bairro")
+      expect(idsDosAnuncios(corpo)).toEqual([])
+    }
+  })
+
   it("sem bairro no perfil, Bairro vira cidade inteira e a opção não existe (bairro null)", async () => {
     const mock = cliente({ bairro: null, chegada: null })
     autenticar(mock)
     const { corpo } = await ler("?lente=bairro")
     expect(corpo).toMatchObject({ lente: "cidade", bairro: null })
-    expect(idsDosAnuncios(corpo)).toEqual(["a-centro", "a-flores"])
+    expect(idsDosAnuncios(corpo)).toEqual(TODOS_DA_CIDADE)
     expect(mock.chamadas.some(([, coluna]) => coluna === "neighborhood")).toBe(false)
   })
 
@@ -234,5 +295,40 @@ describe("lente do início (V1-002)", () => {
     await ler("?user_id=outra-pessoa")
     expect(mock.chamadas).toContainEqual(["member_entry_moments", "user_id", SESSAO])
     expect(mock.chamadas.some(([, , valor]) => valor === "outra-pessoa")).toBe(false)
+  })
+
+  it("falha ao ler o bairro serve a lente Cidade, sem 503 (negativo: a opção some)", async () => {
+    const mock = cliente({
+      bairro: "Centro",
+      chegada: null,
+      falhas: ["get_profile_neighborhood"],
+    })
+    autenticar(mock)
+    const { status, corpo } = await ler("?lente=bairro")
+    expect(status).toBe(200)
+    expect(corpo).toMatchObject({ lente: "cidade", bairro: null })
+    expect(idsDosAnuncios(corpo)).toEqual(TODOS_DA_CIDADE)
+  })
+
+  it("falha ao ler a chegada vira null e o resto do Início segue, sem 503", async () => {
+    const mock = cliente({
+      bairro: "Centro",
+      chegada: chegando(-5),
+      falhas: ["member_entry_moments"],
+    })
+    autenticar(mock)
+    const { status, corpo } = await ler("?lente=bairro")
+    expect(status).toBe(200)
+    expect(corpo.chegada).toBeNull()
+    expect(corpo).toMatchObject({ lente: "bairro", bairro: "Centro" })
+    expect(idsDosAnuncios(corpo)).toEqual(["a-centro"])
+  })
+
+  it("falha em leitura crítica (anúncios) continua 503 (negativo)", async () => {
+    const mock = cliente({ bairro: "Centro", chegada: null, falhas: ["listings"] })
+    autenticar(mock)
+    const { status, corpo } = await ler()
+    expect(status).toBe(503)
+    expect(corpo).toEqual({ erro: "leitura-indisponivel" })
   })
 })
