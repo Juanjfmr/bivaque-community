@@ -11,9 +11,11 @@ import { larguraDaProva } from "./inicio-busca-ajuda"
  * efetiva é Bairro só com bairro no perfil, o filtro de Bairro vale para os
  * anúncios do próprio bairro, e a chegada só aparece quando recente. A persona
  * é de Porto Velho, para provar que o Início abre na cidade do perfil, e não em
- * Manaus.
+ * Manaus. Os cartões de "Comece no Bivaque" também são simulados, para que a
+ * tela não mostre o erro de uma leitura que o teste não cobre.
  *
- * Prova: 375, 768 e 1440, claro e escuro. Capturas em `.visual/v1-002/`.
+ * Prova: 375, 768 e 1440, claro e escuro para o fluxo. O app de lançamento é só
+ * claro (`tema.ts`), então as capturas são só no claro.
  */
 
 type Anuncio = {
@@ -128,15 +130,95 @@ async function simularInicio(page: Page, persona: Persona): Promise<string[]> {
   return lentes
 }
 
+/**
+ * As leituras do cartão "Comece no Bivaque", com o formato mínimo que o app aceita
+ * como contrato. Progresso zero: é o estado de quem acabou de entrar.
+ */
+async function simularComeceNoBivaque(page: Page): Promise<void> {
+  const caminho = (url: URL) => url.pathname
+  await page.route(
+    (url) => caminho(url) === "/api/app/voce",
+    (rota) =>
+      rota.fulfill({
+        json: {
+          perfil: {
+            nome: "Ana Souza",
+            bio: null,
+            cidade: { id: "cidade-pv", nome: "Porto Velho" },
+            outbound: null,
+            localizacao: { cep: null, definida: false },
+            distanciaDisponivel: false,
+          },
+          contagens: { salvos: 0, anuncios: 0, perguntas: 0, grupos: 0 },
+          conta: { exclusaoPendente: false },
+        },
+      }),
+  )
+  await page.route(
+    (url) => caminho(url) === "/api/app/voce/familia",
+    (rota) =>
+      rota.fulfill({
+        json: { familia: { podeConvidar: false, pendentes: [] }, vinculoAceito: false },
+      }),
+  )
+  await page.route(
+    (url) => caminho(url) === "/api/app/voce/avatar",
+    (rota) => rota.fulfill({ json: { temFoto: false, url: null } }),
+  )
+  await page.route(
+    (url) => caminho(url) === "/api/app/prestador/conta",
+    (rota) =>
+      rota.fulfill({
+        json: {
+          conta: { email: null, temFicha: false, telefone: null, telefonePublico: false },
+        },
+      }),
+  )
+  await page.route(
+    (url) => caminho(url) === "/api/app/avisos/preferencias",
+    (rota) =>
+      rota.fulfill({
+        json: {
+          preferencias: {
+            comments: false,
+            events: false,
+            productNews: false,
+            indications: false,
+            messages: false,
+            resumoCidade: "off",
+            channels: [],
+          },
+          configurado: false,
+        },
+      }),
+  )
+}
+
+/**
+ * A leitura do Guia da cidade do perfil, sem entradas: a seção "Chegando na cidade"
+ * é desenhada pela estrutura do Guia, então basta a resposta vazia do contrato.
+ */
+async function simularGuia(page: Page): Promise<void> {
+  await page.route(
+    (url) => url.pathname === "/api/app/guia",
+    (rota) => rota.fulfill({ json: { cidade: "Porto Velho", entradas: [], proximo: null } }),
+  )
+}
+
 const DIRETORIO_DAS_CAPTURAS = join(process.cwd(), "..", "..", ".visual", "v1-002")
 
-async function capturar(page: Page, nome: string): Promise<void> {
+/**
+ * Captura da viewport com a seção levada ao alcance, pelo título. O contêiner de
+ * rolagem é o do app: a seção é rolada para dentro da viewport antes da captura,
+ * e a imagem mostra o que a pessoa veria naquele ponto da tela.
+ */
+async function capturarSecao(page: Page, titulo: string, nome: string): Promise<void> {
   mkdirSync(DIRETORIO_DAS_CAPTURAS, { recursive: true })
-  // A rolagem do app é de um contêiner interno: a captura é do elemento da tela
-  // inteira, para incluir o que fica abaixo da dobra (Pedidos abertos).
-  await page
-    .locator('[data-tela="inicio"]')
-    .screenshot({ path: join(DIRETORIO_DAS_CAPTURAS, `${nome}.png`) })
+  const secao = page.locator('[data-secao="sim"]').filter({
+    has: page.getByRole("heading", { name: titulo, exact: true }),
+  })
+  await secao.first().scrollIntoViewIfNeeded()
+  await page.screenshot({ path: join(DIRETORIO_DAS_CAPTURAS, `${nome}.png`) })
 }
 
 test.beforeEach(({ page: _pagina }, testInfo) => {
@@ -154,6 +236,7 @@ for (const tema of ["light", "dark"] as const) {
     }, testInfo) => {
       const erros: string[] = []
       page.on("pageerror", (erro) => erros.push(erro.message))
+      await simularComeceNoBivaque(page)
       const lentes = await simularInicio(page, SEM_BAIRRO)
       await page.goto("/app/inicio")
 
@@ -168,12 +251,19 @@ for (const tema of ["light", "dark"] as const) {
       const larguraDaTela = await page.evaluate(() => document.documentElement.scrollWidth)
       expect(larguraDaTela).toBeLessThanOrEqual(testInfo.project.use.viewport?.width ?? 0)
       expect(erros).toEqual([])
-      await capturar(page, `inicio-${testInfo.project.name}-${tema}-sem-bairro`)
+      if (tema === "light") {
+        await capturarSecao(
+          page,
+          "Oportunidades perto de você",
+          `${testInfo.project.name}-claro-sem-bairro-anuncios`,
+        )
+      }
     })
 
-    test("com bairro no perfil: Bairro filtra os anúncios do próprio bairro", async ({
+    test("com bairro no perfil: Bairro filtra os anúncios e a nota diz o que segue da cidade", async ({
       page,
     }, testInfo) => {
+      await simularComeceNoBivaque(page)
       const lentes = await simularInicio(page, COM_BAIRRO_E_CHEGADA)
       await page.goto("/app/inicio")
 
@@ -187,23 +277,46 @@ for (const tema of ["light", "dark"] as const) {
       await expect(chipBairro).toHaveAttribute("data-estado", "on")
       await expect(page.getByText("Sofá retrátil", { exact: true })).toHaveCount(0)
       await expect(page.getByText("Berço com colchão", { exact: true })).toBeVisible()
+      // O escopo é dito na tela: Negócios, pedidos e eventos seguem da cidade inteira.
+      await expect(
+        page.getByText(/Negócios, pedidos e eventos seguem da cidade inteira/),
+      ).toBeVisible()
       expect(lentes).toContain("bairro")
 
       const larguraDaTela = await page.evaluate(() => document.documentElement.scrollWidth)
       expect(larguraDaTela).toBeLessThanOrEqual(testInfo.project.use.viewport?.width ?? 0)
-      await capturar(page, `inicio-${testInfo.project.name}-${tema}-com-bairro`)
+      if (tema === "light") {
+        await capturarSecao(
+          page,
+          "Oportunidades perto de você",
+          `${testInfo.project.name}-claro-com-bairro-anuncios`,
+        )
+      }
     })
 
-    test("chegada recente leva ao guia de chegada da cidade do perfil", async ({ page }) => {
+    test("chegada recente leva à seção 'Chegando na cidade' do guia da cidade do perfil", async ({
+      page,
+    }, testInfo) => {
+      await simularComeceNoBivaque(page)
       await simularInicio(page, COM_BAIRRO_E_CHEGADA)
+      await simularGuia(page)
       await page.goto("/app/inicio")
 
       await expect(page.getByText("Chegou agora em Porto Velho?")).toBeVisible()
       await page.getByRole("button", { name: "Abrir o guia de chegada" }).click()
       await expect(page).toHaveURL(/\/app\/guia$/)
+      await expect(page.getByRole("heading", { name: "Chegando na cidade" })).toBeVisible()
+      if (tema === "light") {
+        await page.screenshot({
+          path: join(DIRETORIO_DAS_CAPTURAS, `${testInfo.project.name}-claro-guia-chegada.png`),
+        })
+      }
     })
 
-    test("Pedidos abertos lista só o que não tem resposta e abre o pedido", async ({ page }) => {
+    test("Pedidos abertos lista só o que não tem resposta e abre o pedido", async ({
+      page,
+    }, testInfo) => {
+      await simularComeceNoBivaque(page)
       await simularInicio(page, SEM_BAIRRO)
       await page.goto("/app/inicio")
 
@@ -211,9 +324,35 @@ for (const tema of ["light", "dark"] as const) {
       await expect(page.getByText("Pediatra perto do Centro?", { exact: true })).toBeVisible()
       await expect(page.getByText("Diarista confiável?", { exact: true })).toHaveCount(0)
 
+      if (tema === "light") {
+        await capturarSecao(
+          page,
+          "Pedidos abertos",
+          `${testInfo.project.name}-claro-sem-bairro-pedidos`,
+        )
+      }
       // O pedido abre pelo botão de resposta do cartão: é o fluxo de pergunta existente.
       await page.getByRole("button", { name: "Responder", exact: true }).click()
       await expect(page).toHaveURL(/\/app\/pergunta\/p-sem$/)
+    })
+
+    test("voltar ao Início restaura a lente Bairro pela entrada do histórico", async ({ page }) => {
+      await simularComeceNoBivaque(page)
+      await simularInicio(page, COM_BAIRRO_E_CHEGADA)
+      await page.goto("/app/inicio")
+
+      const chipBairro = page.locator('[data-chip="bairro"]')
+      await chipBairro.click()
+      await expect(page.getByText("Sofá retrátil", { exact: true })).toHaveCount(0)
+
+      await page.locator('[data-acao="atalho"][data-valor="negocios"]').click()
+      await expect(page).toHaveURL(/\/app\/negocios$/)
+      await page.goBack()
+
+      await expect(page).toHaveURL(/\/app\/inicio$/)
+      await expect(chipBairro).toHaveAttribute("data-estado", "on")
+      await expect(page.getByText("Sofá retrátil", { exact: true })).toHaveCount(0)
+      await expect(page.getByText("Berço com colchão", { exact: true })).toBeVisible()
     })
   })
 }
