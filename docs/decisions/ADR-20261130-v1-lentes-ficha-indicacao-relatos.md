@@ -48,22 +48,39 @@ decisões de dados, tomadas por delegação:
   dono; preço de referência reusa `provider_catalog_items.price_cents`. Notas datadas da vizinhança
   (emenda de 30/11 após a reprovação da revisão e da auditoria de segurança do V1-003):
   - **Regras de dono.** O responsável não escreve nota na própria ficha; no máximo 3 notas por pessoa
-    em cada negócio e 10 por dia no total. O limite roda no gatilho de gravação, depois de um lock
-    consultivo por pessoa (`pg_advisory_xact_lock`) para duas notas simultâneas não furarem a conta, e
-    depois da checagem de visibilidade: negócio inexistente e negócio que a pessoa não vê dão o mesmo
-    `business not found`, nunca "limite" (o limite não vira oráculo de existência). Nota ocultada pelo
-    operador continua contando no limite.
+    em cada negócio e 10 por dia no total. O limite roda no gatilho de gravação, nesta ordem: veto de
+    conta (suspensa ou com exclusão pedida recebe o erro do veto, nunca o do limite), lock consultivo
+    por pessoa (`pg_advisory_xact_lock`, para duas notas simultâneas não furarem a conta), checagem de
+    visibilidade (negócio inexistente e negócio que a pessoa não vê dão o mesmo `business not found`,
+    nunca "limite": o limite não vira oráculo de existência) e só então as contagens. Nota ocultada
+    pelo operador ou removida pelo autor continua contando: apagar e republicar não libera vaga.
   - **Anonimato sem filtro de bloqueio.** A leitura **não** esconde a nota de quem bloqueou o autor, nem
     o contrário. Esconder faria do bloqueio um oráculo de autoria: bloquear alguém e reler a ficha diria
     se foi essa pessoa quem escreveu. A nota some só para conta com exclusão pedida ou apagada. O
     autor nunca é devolvido (sem grant de coluna; RPC de leitura sem a coluna). Nota de outra pessoa sai
     só com a data (meio-dia de Brasília, sem a hora real) e a paginação usa cursor opaco (o id da última
-    nota), sem horário; a própria nota sai com a hora real.
+    nota), sem horário; a própria nota sai com a hora real. A hora exata também não vaza pela leitura
+    direta: `authenticated` não tem SELECT em `created_at` (a RPC de escrita devolve `now()`, igual ao
+    valor gravado na mesma transação). A âncora do cursor continua valendo se a nota foi removida,
+    ocultada ou o autor pediu exclusão depois de entregue, desde que seja do mesmo negócio e da cidade
+    atual dele.
+  - **Remoção pelo autor é lógica.** Não há DELETE para o cliente: `delete_my_provider_neighbor_note(
+    negócio, nota)` (definer, com o veto de conta) marca `author_deleted_at`. A nota some para todos,
+    inclusive para o autor, mas a linha fica: a denúncia aberta contra ela continua com texto e autora na
+    fila do operador, `resolve_report` (ocultar ou remover) funciona sobre ela e a vaga não volta. O
+    **expurgo físico** de notas removidas fica **fora do V1-003** (card próprio). A RPC só remove a nota
+    do negócio informado pela URL. Quando a conta do autor é apagada, a FK em cascata leva a linha.
+  - **Riscos residuais aceitos.** (1) Canal de tempo: quem monitora a ficha, em especial o dono, consegue
+    datar uma nota nova pela hora em que ela aparece; a mitigação é a data sem hora na tela e na API, e
+    não se muda o código. (2) Autor que pede exclusão da conta: a nota some para os outros na hora, mas
+    quando a conta é de fato apagada a cascata leva a linha e a denúncia aberta perde a evidência; o
+    operador decide dentro do prazo de exclusão.
   - **A defesa é a denúncia.** `provider_neighbor_note` entra em `report_target_type`; a denúncia usa a
     rota existente `/api/app/denuncias` (alvo conferido pela RLS do próprio membro, autodenúncia
-    recusada), a fila do operador mostra o texto e `resolve_report` oculta ou remove a nota (`is_deleted`:
-    some para todos, a linha fica como evidência e o autor não a apaga). Toda nota alheia tem
-    "Denunciar" na ficha.
+    recusada), a fila do operador (lista e detalhe, "Nota da vizinhança") mostra o texto, a autora com
+    link para suspensões e o negócio, inclusive de nota removida pelo autor, e `resolve_report` oculta ou
+    remove a nota (`is_deleted`: some para todos, a linha fica como evidência e o autor não a remove).
+    Toda nota alheia tem "Denunciar" na ficha.
   - **Escrita só de membro ativo.** A leitura exige ser membro da cidade (`private.is_locality_member`);
     a gravação exige membro **ativo** (`private.is_active_locality_member`, `access = 'active'`): quem
     está em `read_only` lê a ficha do prestador civil, mas não escreve. A gravação do app passa pela

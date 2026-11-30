@@ -35,6 +35,8 @@ allowed_paths:
   - apps/web/lib/reports/reports.ts
   - apps/app/src
   - tests/unit/reports
+  - apps/web/app/(admin)/reports/**
+  - tests/unit/admin
   - apps/app/tests
   - tests/unit/app-api
   - docs/agents/tasks/V1-003.task.yml
@@ -50,7 +52,7 @@ acceptance:
   - "migration nova: opening_hours (<= 240) e neighborhoods_served (até 20, normalizados) em provider_profiles, update só do dono e com o veto de conta suspensa"
   - "tabela de notas com RLS habilitada e forçada, grants só a authenticated nos comandos usados; a cidade da nota é a do negócio (não a declarada pelo cliente)"
   - "pgTAP: membro da cidade lê e escreve nota; membro de outra cidade, anônimo e conta suspensa são negados; não-dono não edita horário nem bairros"
-  - "a nota é anônima também contra bloqueio (sem filtro de bloqueio: seria oráculo de autoria) e pode ser denunciada, com o operador ocultando a nota; nota de conta apagada ou com exclusão pedida não aparece; leitura não devolve id do autor; só membro ativo escreve"
+  - "a nota é anônima também contra bloqueio (sem filtro de bloqueio: seria oráculo de autoria) e pode ser denunciada, com o operador ocultando a nota (o painel mostra o texto, inclusive de nota removida pelo autor, que é remoção lógica); a hora exata não é lida pelo cliente; nota de conta apagada ou com exclusão pedida não aparece; leitura não devolve id do autor; só membro ativo escreve"
   - "Meu negócio edita horário, bairros e preço; a ficha pública mostra preço em BRL e notas com data"
 
 proof:
