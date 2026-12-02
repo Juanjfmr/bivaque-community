@@ -57,6 +57,7 @@ type Roteador = ReturnType<typeof useRouter>
  * instância do roteador serializa somente essa primeira escrita.
  */
 const MATERIALIZACOES = new WeakMap<Roteador, Promise<void>>()
+const ULTIMO_DESTINO = new WeakMap<Roteador, symbol>()
 
 async function esperarMaterializacao(roteador: Roteador): Promise<void> {
   // Falha na materialização não deve impedir a navegação da pessoa.
@@ -328,6 +329,23 @@ export function useNavegacao(): Navegacao {
           : abaDoDestino === undefined
             ? buscaAoTrocarDeRota(atual.rota.nome, destinoRota.nome)
             : { aba: abaDoDestino }
+      const endereco = {
+        to: destinoRota.caminho,
+        params: opcoes.parametros ?? {},
+        ...(busca === undefined ? {} : { search: busca }),
+      }
+      // Carrega a tela antes de trocar a entrada: a lista que sai ainda é dona da rolagem.
+      const intencao = Symbol()
+      const origem = roteador.history.location
+      ULTIMO_DESTINO.set(roteador, intencao)
+      await roteador.preloadRoute(endereco)
+      // Outro clique ou o Voltar durante o download tem prioridade.
+      if (
+        ULTIMO_DESTINO.get(roteador) !== intencao ||
+        origem.href !== roteador.history.location.href ||
+        origem.state.__TSR_index !== roteador.history.location.state.__TSR_index
+      )
+        return
       // A entrada que fica para trás guarda onde a pessoa parou e o que abriu
       // a próxima tela; é o que o Voltar devolve.
       await gravar(
@@ -339,9 +357,7 @@ export function useNavegacao(): Navegacao {
         true,
       )
       await roteador.navigate({
-        to: destinoRota.caminho,
-        params: opcoes.parametros ?? {},
-        ...(busca === undefined ? {} : { search: busca }),
+        ...endereco,
         state: { [CHAVE_DA_ENTRADA]: decisao.entrada },
         replace: opcoes.replace ?? decisao.replace,
         resetScroll: false,
