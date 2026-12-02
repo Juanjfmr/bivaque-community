@@ -29,6 +29,14 @@ const enderecoInicial =
       }
 
 let encaminhouParaEntrada = false
+let reciboDeExclusao: AbortSignal | undefined
+
+/** O pedido encerra a sessão. A tela encerra esta exceção ao sair ou se o pedido falhar. */
+export function preservarReciboDeExclusao(enquanto: AbortSignal): void {
+  reciboDeExclusao = enquanto
+}
+
+type Redirecionamento = boolean | "leitura"
 
 export const CABECALHOS_DO_APP: Readonly<Record<string, string>> = {
   "x-bivaque-app": "bivaque-spa",
@@ -91,7 +99,7 @@ function falhaDe(status: number, corpo: Record<string, unknown>): FalhaDaApi {
 
 async function interpretar(
   resposta: Response,
-  redirecionar = true,
+  redirecionar: Redirecionamento = true,
 ): Promise<Record<string, unknown>> {
   const lido = (await resposta.json().catch(() => ({}))) as unknown
   const dados =
@@ -102,6 +110,11 @@ async function interpretar(
     redirecionar &&
     resposta.status === 401 &&
     typeof window !== "undefined" &&
+    !(
+      redirecionar === "leitura" &&
+      reciboDeExclusao?.aborted === false &&
+      window.location.pathname.replace(/\/$/, "") === "/app/apagar-conta"
+    ) &&
     !encaminhouParaEntrada &&
     !window.location.pathname.startsWith("/app/entrar")
   ) {
@@ -119,7 +132,7 @@ async function interpretar(
 
 async function comRede(
   fazer: () => Promise<Response>,
-  redirecionar = true,
+  redirecionar: Redirecionamento = true,
 ): Promise<Record<string, unknown>> {
   let resposta: Response
   try {
@@ -195,7 +208,7 @@ async function chamar(
         ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
         ...(signal === undefined ? {} : { signal }),
       }),
-    !Capacitor.isNativePlatform() || metodo === "GET",
+    metodo === "GET" ? "leitura" : !Capacitor.isNativePlatform(),
   )
 }
 

@@ -1,11 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { Botao } from "@/components/bivaque/botao"
 import { CabecaDePagina } from "@/components/bivaque/cabeca-de-pagina"
 import { Campo } from "@/components/bivaque/campos"
 import { Secao } from "@/components/bivaque/secao"
+import { preservarReciboDeExclusao } from "@/lib/api/cliente"
 import { lerPerfil, type PedidoDeExclusao, pedirExclusao } from "@/lib/dados/voce"
 import { useNavegacao, useRolagemEFoco } from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
@@ -58,10 +59,16 @@ export function ApagarConta() {
     return () => controle.abort()
   }, [])
 
+  const recibo = useRef<AbortController | null>(null)
+  useEffect(() => () => recibo.current?.abort(), [])
+
   const podeEnviar = confirmacao.trim().toUpperCase() === PALAVRA
 
   const apagar = () => {
     if (!podeEnviar || enviando) return
+    const controle = new AbortController()
+    recibo.current = controle
+    preservarReciboDeExclusao(controle.signal)
     setEnviando(true)
     setErro(null)
     void pedirExclusao()
@@ -70,6 +77,7 @@ export function ApagarConta() {
         setPendente(true)
       })
       .catch(() => {
+        controle.abort()
         setErro("Não foi possível registrar o pedido agora. Tente novamente em instantes.")
       })
       .finally(() => setEnviando(false))
