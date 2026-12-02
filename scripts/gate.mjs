@@ -7,15 +7,17 @@
 //
 //   node scripts/gate.mjs           # lint + typecheck + typecheck:e2e + build + test + secrets
 //   node scripts/gate.mjs --fast    # só lint + typecheck + typecheck:e2e (loop de edição)
+//   node scripts/gate.mjs --release # exige build integrado, sem etapas omitidas
 //   node scripts/gate.mjs --json    # saída estruturada
 //
-// Exit 0 = verde. Exit 1 = vermelho. Não existe amarelo.
+// Exit 0 significa que as etapas executadas passaram; confira complete no JSON.
 
 import { spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
 
 const args = process.argv.slice(2)
 const FAST = args.includes("--fast")
+const RELEASE = args.includes("--release")
 const AS_JSON = args.includes("--json")
 
 const PNPM = ["npx", "pnpm@11.18.0"]
@@ -39,8 +41,8 @@ const stages = [
   },
   {
     name: "build",
-    pnpmArgs: ["--filter", "web", "build"],
-    why: "next build — limite servidor/cliente, que o typecheck não vê",
+    pnpmArgs: ["build"],
+    why: "build integrado: Vite, exportação para /app e Next",
     slow: true,
     needsEnv: true,
   },
@@ -49,6 +51,7 @@ const stages = [
     pnpmArgs: ["--filter", "@bivaque/app", "build"],
     why: "Vite — build estático do app",
     slow: true,
+    fallbackBuild: true,
   },
   { name: "test", pnpmArgs: ["test"], why: "unit + privacy + scope", slow: true },
   {
@@ -78,11 +81,17 @@ const selected = (FAST ? stages.filter((stage) => !stage.slow) : stages).filter(
     skipped.push(stage.name)
     return false
   }
-  return true
+  return !stage.fallbackBuild || !hasEnv
 })
 const results = []
+const bloqueio =
+  RELEASE && FAST
+    ? "--release não pode ser combinado com --fast"
+    : RELEASE && !hasEnv
+      ? `Build integrado exige ${ENV_FILE} ou as variáveis públicas do Supabase`
+      : null
 
-for (const stage of selected) {
+for (const stage of bloqueio ? [] : selected) {
   const started = Date.now()
   if (!AS_JSON) process.stdout.write(`\n── ${stage.name} ── ${stage.why}\n`)
 
@@ -107,15 +116,26 @@ for (const stage of selected) {
 
 const failed = results.find((result) => !result.ok)
 
+const green = !failed && !bloqueio
+const complete = green && !FAST && skipped.length === 0
+
 if (AS_JSON) {
-  console.log(JSON.stringify({ green: !failed, fast: FAST, skipped, results }, null, 2))
+  console.log(
+    JSON.stringify(
+      { green, complete, fast: FAST, release: RELEASE, skipped, results, bloqueio },
+      null,
+      2,
+    ),
+  )
 } else {
   console.log("\n────────────────────────────────")
   for (const result of results)
     console.log(`${result.ok ? "  ok " : "FAIL "} ${result.stage} (${result.seconds}s)`)
   for (const name of skipped) console.log(`PULOU ${name} (falta ${ENV_FILE})`)
 
-  if (failed) {
+  if (bloqueio) {
+    console.error(`GATE VERMELHO — ${bloqueio}.`)
+  } else if (failed) {
     console.log(`\nGATE VERMELHO — parou em \`${failed.stage}\`.`)
     console.log("Antes de atribuir a falha ao seu diff, confirme que ela reproduz num estado")
     console.log("limpo. Ver a seção de armadilhas conhecidas no AGENTS.md.")
@@ -123,13 +143,13 @@ if (AS_JSON) {
     const ressalvas = []
     if (FAST) ressalvas.push("--fast: testes não rodaram")
     if (skipped.length > 0) ressalvas.push(`${skipped.join(", ")} não rodou`)
-    console.log(`\nGATE VERDE${ressalvas.length > 0 ? ` (${ressalvas.join("; ")})` : ""}.`)
+    console.log(complete ? "\nGATE VERDE." : `\nGATE PARCIAL (${ressalvas.join("; ")}).`)
     if (FAST) console.log("--fast não autoriza declarar pronto. Rode o gate completo antes.")
     if (skipped.includes("build"))
       console.log(
-        `Verde sem build não prova que compila. Suba a stack e escreva ${ENV_FILE} antes de declarar pronto.`,
+        `O build isolado não prova a publicação conjunta. Suba a stack e escreva ${ENV_FILE} antes de declarar pronto.`,
       )
   }
 }
 
-process.exit(failed ? 1 : 0)
+process.exit(green ? 0 : 1)

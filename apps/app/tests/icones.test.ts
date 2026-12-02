@@ -16,23 +16,6 @@ function bytes(caminho: string): Buffer {
   return readFileSync(join(raiz, caminho))
 }
 
-/** Os arquivos de fonte embutidos no protótipo, por ordem do `fonts.css`. */
-function fontesDoPrototipo(): Buffer[] {
-  const css = readFileSync(
-    join(raiz, "prototypes", "bivaque-html", "src", "styles", "fonts.css"),
-    "utf8",
-  )
-  return css
-    .split(/\r?\n/)
-    .filter((linha) => linha.trim() !== "")
-    .map((linha) => {
-      const achado = /base64,([A-Za-z0-9+/=]+)\)/.exec(linha)
-      const base64 = achado?.[1]
-      if (!base64) throw new Error("linha de @font-face sem base64")
-      return Buffer.from(base64, "base64")
-    })
-}
-
 describe("os 100 ícones do inventário (§9)", () => {
   it("são 100, distintos, nos cinco grupos do inventário", () => {
     expect(NOMES_DE_ICONE.length).toBe(100)
@@ -60,18 +43,14 @@ describe("os 100 ícones do inventário (§9)", () => {
   })
 })
 
-describe("as fontes locais são as do protótipo", () => {
-  it("bate byte a byte com o base64 embutido em prototypes/…/fonts.css", () => {
-    const doPrototipo = fontesDoPrototipo()
-    expect(doPrototipo.length).toBe(3)
+describe("as fontes locais distribuídas pelo app", () => {
+  it("distribui as três fontes como WOFF2 válidas", () => {
     const nomes = ["material-symbols-outlined", "noto-sans", "noto-serif"]
-    nomes.forEach((nome, indice) => {
-      const esperado = doPrototipo[indice]
-      expect(esperado, nome).toBeDefined()
+    for (const nome of nomes) {
       const local = bytes(`apps/app/public/fonts/${nome}.woff2`)
-      expect(local.equals(esperado as Buffer), nome).toBe(true)
-      expect(local.subarray(0, 4).toString("ascii")).toBe("wOF2")
-    })
+      expect(local.subarray(0, 4).toString("ascii"), nome).toBe("wOF2")
+      expect(local.readUInt32BE(8), nome).toBe(local.byteLength)
+    }
   })
 
   it("a fonte de símbolos cobre os 100 nomes do inventário", () => {

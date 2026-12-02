@@ -12,25 +12,28 @@ const root = join(import.meta.dirname, "..", "..")
 // O projeto da Vercel do web tem Root Directory em apps/web: lá vale o
 // apps/web/vercel.json, que precisa subir à raiz antes de construir. O da raiz
 // fica alinhado para um projeto apontado à raiz do monorepo.
-for (const arquivo of ["vercel.json", join("apps", "web", "vercel.json")]) {
-  test(`${arquivo}: o buildCommand constrói o app, exporta para o web e constrói o web`, () => {
+const raizDoBuild = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).scripts.build
+
+for (const [arquivo, comando] of [
+  ["vercel.json", "pnpm build"],
+  [join("apps", "web", "vercel.json"), "cd ../.. && pnpm build"],
+]) {
+  test(`${arquivo}: usa o mesmo build integrado que o gate e o CI`, () => {
     const vercel = JSON.parse(readFileSync(join(root, arquivo), "utf8"))
-    const passos = String(vercel.buildCommand)
-      .split("&&")
-      .map((passo) => passo.trim())
-      .filter((passo) => passo !== "cd ../..")
-
-    const app = passos.findIndex((passo) => /--filter @bivaque\/app build$/.test(passo))
-    const exportar = passos.findIndex((passo) =>
-      /^node scripts\/export-app-to-web\.mjs$/.test(passo),
-    )
-    const web = passos.findIndex((passo) => /--filter web build$/.test(passo))
-
-    assert.ok(app >= 0, "falta construir o app")
-    assert.ok(exportar > app, "a exportação vem depois do build do app")
-    assert.ok(web > exportar, "o build do web vem depois da exportação")
+    assert.equal(vercel.buildCommand, comando)
   })
 }
+
+test("o build raiz monta Vite, copia o app e só então constrói o Next", () => {
+  const passos = raizDoBuild.split("&&").map((passo) => passo.trim())
+  const app = passos.findIndex((passo) => /--filter @bivaque\/app build$/.test(passo))
+  const exportar = passos.indexOf("node scripts/export-app-to-web.mjs")
+  const web = passos.findIndex((passo) => /--filter web build$/.test(passo))
+
+  assert.ok(app >= 0, "falta construir o app")
+  assert.ok(exportar > app, "a exportação vem depois do build do app")
+  assert.ok(web > exportar, "o build do web vem depois da exportação")
+})
 
 test("o script de exportação escreve onde o Next serve o app", () => {
   const script = readFileSync(join(root, "scripts", "export-app-to-web.mjs"), "utf8")
