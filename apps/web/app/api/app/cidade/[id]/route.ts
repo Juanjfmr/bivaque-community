@@ -1,6 +1,7 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
-import { cidadeDaSessao, ehUuid } from "../../eventos/_comum"
+import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
+import { ehUuid } from "../../eventos/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"

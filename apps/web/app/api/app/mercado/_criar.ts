@@ -17,10 +17,10 @@ import {
 } from "../../../../lib/listings/property"
 import { MAX_PHOTO_BYTES } from "../../../../lib/listings/types"
 import { validatePropertyDraft } from "../../../../lib/listings/validation"
+import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { enviarFotoDoAnuncio, FalhaDaFoto } from "../../../../lib/storage/listing-photo"
 import {
   cepDoCorpo,
-  cidadeDaSessao,
   ehUuid,
   interpretarErroDoBanco,
   lerFotoDoCorpo,

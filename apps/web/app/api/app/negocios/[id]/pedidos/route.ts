@@ -8,13 +8,14 @@ import {
   responder,
 } from "../../../../../../lib/app-api/rota-do-app"
 import { type LocalizacaoDoPedido, localizarPedido } from "../../../../../../lib/geo/anuncio"
+import { cidadeDaSessao } from "../../../../../../lib/locality/cidade-da-sessao"
 import { alcanceDaCidade, consultaNegocios } from "../../../../../../lib/providers/app-negocios"
 import { pedidoDoMembro } from "../../../../../../lib/service-requests/app-pedidos"
 import {
   requestInputFromBody,
   serviceRequestFailure,
 } from "../../../../../../lib/service-requests/request-form"
-import { cidadeDaSessao, ehUuid } from "../../../eventos/_comum"
+import { ehUuid } from "../../../eventos/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"

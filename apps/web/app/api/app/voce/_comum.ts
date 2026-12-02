@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
 import { formatarCep } from "../../../../lib/geo/cep"
-import { cidadeDaSessao } from "../eventos/_comum"
+import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 
 /**
  * O que as rotas da área "Você" compartilham (RUN-016 / ADR-20261105).

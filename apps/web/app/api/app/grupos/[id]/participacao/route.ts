@@ -7,8 +7,9 @@ import {
   responder,
 } from "../../../../../../lib/app-api/rota-do-app"
 import { entrarNoGrupo, lerMotivo } from "../../../../../../lib/communities/grupos"
+import { cidadeDaSessao } from "../../../../../../lib/locality/cidade-da-sessao"
 import { contarMembrosAprovados } from "../../../../../../lib/search/contagem-de-membros"
-import { cidadeDaSessao, ehUuid, interpretarErroDoBanco } from "../../../eventos/_comum"
+import { ehUuid, interpretarErroDoBanco } from "../../../eventos/_comum"
 import { apresentarGrupo, grupoDaSessao, participacao, registrarFalha } from "../../_comum"
 
 export const runtime = "nodejs"

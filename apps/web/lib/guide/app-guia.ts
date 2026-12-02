@@ -1,3 +1,5 @@
+import { CATEGORIAS_DO_GUIA, type CategoriaDoGuia } from "@bivaque/contracts/guia"
+
 /**
  * A régua do Guia para as rotas do app (RUN-009 / ADR-20261105 §2).
  *
@@ -9,8 +11,7 @@
  * forma do F05, para a virada da página não repetir nem perder entrada.
  */
 
-export const CATEGORIAS_DO_GUIA = ["school", "hospital", "transporter", "courier"] as const
-export type CategoriaDoGuia = (typeof CATEGORIAS_DO_GUIA)[number]
+export { CATEGORIAS_DO_GUIA, type CategoriaDoGuia } from "@bivaque/contracts/guia"
 
 export const LIMITE_PADRAO_DO_GUIA = 20
 export const LIMITE_MAXIMO_DO_GUIA = 50

@@ -8,8 +8,9 @@ import {
   responder,
   respostaIndisponivel,
 } from "../../../../../lib/app-api/rota-do-app"
+import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../../lib/logger"
-import { cidadeDaSessao, ehUuid } from "../../eventos/_comum"
+import { ehUuid } from "../../eventos/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"

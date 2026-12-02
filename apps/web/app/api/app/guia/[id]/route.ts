@@ -1,7 +1,9 @@
+import type { EntradaDoGuia } from "@bivaque/contracts/guia"
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
+import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../../lib/logger"
-import { cidadeDaSessao, ehUuid } from "../../eventos/_comum"
+import { ehUuid } from "../../eventos/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -61,7 +63,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
           site: result.data.website_url,
           telefone: result.data.phone,
           salvo: salvo.data !== null,
-        },
+        } satisfies EntradaDoGuia,
         podeSalvar: daCidade,
         podeSugerir: daCidade && artigo.data !== null,
       },

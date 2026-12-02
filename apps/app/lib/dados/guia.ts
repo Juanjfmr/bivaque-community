@@ -1,3 +1,8 @@
+import {
+  CATEGORIAS_DO_GUIA,
+  type CategoriaDoGuia,
+  type EntradaDoGuia,
+} from "@bivaque/contracts/guia"
 import { enviar, FalhaDaApi, ler } from "../api/cliente"
 
 /**
@@ -11,18 +16,11 @@ import { enviar, FalhaDaApi, ler } from "../api/cliente"
  * ela — um valor novo do banco não pode virar chip inventado.
  */
 
-export const CATEGORIAS_DO_GUIA = ["school", "hospital", "transporter", "courier"] as const
-export type CategoriaDoGuia = (typeof CATEGORIAS_DO_GUIA)[number]
-
-export type EntradaDoGuia = Readonly<{
-  id: string
-  categoria: CategoriaDoGuia
-  nome: string
-  descricao: string
-  site: string | null
-  telefone: string | null
-  salvo: boolean
-}>
+export {
+  CATEGORIAS_DO_GUIA,
+  type CategoriaDoGuia,
+  type EntradaDoGuia,
+} from "@bivaque/contracts/guia"
 
 export type GuiaDaCidade = Readonly<{
   entradas: readonly EntradaDoGuia[]
