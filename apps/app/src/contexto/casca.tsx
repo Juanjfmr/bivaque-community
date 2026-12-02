@@ -11,10 +11,10 @@ import {
 } from "react"
 
 import { cidadesDaCasca, comCidadeDaSessao, comCidadeTrocada } from "@/lib/casca"
-import { dadosDoApp } from "@/lib/dados"
 import { lerAvisos } from "@/lib/dados/avisos"
 import { lerConversas } from "@/lib/dados/conversas"
 import { lerPerfil } from "@/lib/dados/voce"
+import { CIDADE_DE_DEMONSTRACAO } from "@/lib/demo/cidade"
 import { lerProgresso } from "@/src/entrada/servidor"
 import { modoDeProvaAtivo } from "@/src/modo-de-prova"
 
@@ -77,14 +77,15 @@ export function ProvedorDaCasca({ children }: { children: ReactNode }) {
   const [conversaNoTopo, mostrarConversaNoTopo] = useState<PortaDaCasca["conversaNoTopo"]>(null)
   const [estado, setEstado] = useState<EstadoDaCasca>(() => {
     const semente = sementeDaProva()
-    const resumo = modoDeProvaAtivo() ? null : dadosDoApp.resumoDaCasca()
     // A cidade não vem do dado de demonstração nem de um padrão: o chip nascia
     // "Manaus" para quem tinha vínculo no Rio. Vazio é "ainda não sei", e as
     // leituras abaixo (perfil e Início) preenchem sem sobrescrever uma troca.
     // No modo de prova a base é a demonstração, com a semente por cima: as specs
     // não trazem cidade própria (correção 3 do BUGCID-001). Em produção o modo de
     // prova não existe, então nada disto chega a quem usa.
-    const base = modoDeProvaAtivo() ? dadosDoApp.resumoDaCasca() : semente
+    const base = modoDeProvaAtivo()
+      ? { cidade: CIDADE_DE_DEMONSTRACAO, cidadeDeCasa: CIDADE_DE_DEMONSTRACAO }
+      : semente
     const cidades = cidadesDaCasca({
       cidade: base.cidade ?? "",
       cidadeDeCasa: base.cidadeDeCasa ?? "",
@@ -95,7 +96,7 @@ export function ProvedorDaCasca({ children }: { children: ReactNode }) {
       cidadeDeCasa: cidades.cidadeDeCasa,
       avisos: semente.avisos ?? 0,
       conversas: semente.conversas ?? 0,
-      nomeDaPessoa: semente.nomeDaPessoa ?? resumo?.nomeDaPessoa ?? "",
+      nomeDaPessoa: semente.nomeDaPessoa ?? "",
     }
   })
 
@@ -118,7 +119,7 @@ export function ProvedorDaCasca({ children }: { children: ReactNode }) {
     const controle = new AbortController()
     // A demonstração só entra quando a resposta confirma que não há sessão.
     const cidadeDaDemonstracao = () => {
-      if (!controle.signal.aborted) confirmarCidadeDaSessao(dadosDoApp.resumoDaCasca().cidade)
+      if (!controle.signal.aborted) confirmarCidadeDaSessao(CIDADE_DE_DEMONSTRACAO)
     }
     void lerProgresso()
       .then(

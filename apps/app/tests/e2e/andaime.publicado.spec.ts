@@ -30,3 +30,26 @@ test("a bancada do Mercado fica fora do build de uso normal", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Página indisponível" })).toBeVisible()
   await expect(page.locator('[data-tela="mercado-lab"]')).toHaveCount(0)
 })
+
+test("Início não baixa Salvos; o endereço direto baixa a própria tela", async ({ page }) => {
+  const scripts = new Set<string>()
+  page.on("request", (request) => {
+    if (request.resourceType() === "script") scripts.add(new URL(request.url()).pathname)
+  })
+
+  await page.goto("/app/")
+  await expect(page.locator('[data-tela="inicio"]')).toBeVisible()
+  expect([...scripts].some((path) => /\/Salvos-.*\.js$/.test(path))).toBe(false)
+  const inicial = [...scripts].find((path) => /\/index-.*\.js$/.test(path))
+  expect(inicial).toBeDefined()
+  if (inicial === undefined) throw new Error("JS inicial ausente")
+  const codigo = await (await page.request.get(inicial)).text()
+  expect(codigo.includes("Liberar cargas pendentes"), "controles no JS inicial").toBe(false)
+  expect(codigo.includes("Sofá retrátil seminovo"), "dados demo no JS inicial").toBe(false)
+
+  await page.goto("/app/salvos")
+  await expect(page.locator('[data-tela="salvos"]')).toBeVisible()
+  expect([...scripts].some((path) => /\/Salvos-.*\.js$/.test(path))).toBe(true)
+  await page.goBack()
+  await expect(page.locator('[data-tela="inicio"]')).toBeVisible()
+})

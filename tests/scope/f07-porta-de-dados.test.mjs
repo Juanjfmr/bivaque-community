@@ -20,7 +20,11 @@ test("F07: telas ligadas usam a porta de negócios sem demonstração", () => {
     assert.match(fonte, /@\/lib\/dados\/negocios/)
   }
   const roteador = ler("apps/app/src/roteador.tsx")
-  assert.match(roteador, /import \{ Negocios \} from "@\/src\/negocios\/Negocios"/)
+  assert.ok(
+    roteador.includes(
+      'negocios: lazyRouteComponent(() => import("@/src/negocios/Negocios"), "Negocios")',
+    ),
+  )
   assert.match(roteador, /import \{ MeuNegocio \} from "@\/src\/meu-negocio\/MeuNegocio"/)
   assert.match(roteador, /import \{ PedidoNovo \} from "@\/src\/negocios\/PedidoNovo"/)
 })

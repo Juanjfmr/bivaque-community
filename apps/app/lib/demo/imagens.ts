@@ -24,3 +24,9 @@ export const IMAGENS: Readonly<Record<string, string>> = {
   "landing-app-inicio": "/app/demo/landing-app-inicio.webp",
   "landing-app-comunidade": "/app/demo/landing-app-comunidade.webp",
 }
+
+/** Aceita a imagem embutida ou resolve só uma chave conhecida do catálogo. */
+export function imagemDeDemonstracao(referencia: string): string {
+  if (referencia.startsWith("data:image/")) return referencia
+  return IMAGENS[referencia] ?? ""
+}

@@ -1,20 +1,21 @@
-import type { SearchMiddleware } from "@tanstack/react-router"
-import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router"
-import type { ComponentType } from "react"
+import type { RouteComponent, SearchMiddleware } from "@tanstack/react-router"
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  redirect,
+} from "@tanstack/react-router"
 
 import { esquecerEntradaDeOutroDocumento } from "@/lib/navegacao/dom"
 import { origemDoRoteador } from "@/lib/navegacao/origem"
 import { buscaDoEnderecoAntigo, ENDERECOS_ANTIGOS_DO_MERCADO, ROTAS } from "@/lib/navegacao/rotas"
 import { Casca } from "@/src/casca/Casca"
 import { TelaDeEntrada } from "@/src/entrada/TelaDeEntrada"
-import { MercadoLab } from "@/src/galeria/mercado/MercadoLab"
-import { TelaGaleria } from "@/src/galeria/TelaGaleria"
 import { AdministrarGrupo } from "@/src/grupos/AdministrarGrupo"
 import { MeuNegocio } from "@/src/meu-negocio/MeuNegocio"
 import { modoDeProvaAtivo } from "@/src/modo-de-prova"
-import { Negocios } from "@/src/negocios/Negocios"
 import { PedidoNovo } from "@/src/negocios/PedidoNovo"
-import { Agenda } from "@/src/telas/Agenda"
 import { Ajuda } from "@/src/telas/Ajuda"
 import { AlertasDeImovel } from "@/src/telas/AlertasDeImovel"
 import { Anuncio } from "@/src/telas/Anuncio"
@@ -29,12 +30,10 @@ import { Conduta } from "@/src/telas/Conduta"
 import { Contato } from "@/src/telas/Contato"
 import { Conversa } from "@/src/telas/Conversa"
 import { Conversas } from "@/src/telas/Conversas"
-import { Dono } from "@/src/telas/Dono"
 import { Evento } from "@/src/telas/Evento"
 import { Grupo } from "@/src/telas/Grupo"
 import { Guia } from "@/src/telas/Guia"
 import { Inicio } from "@/src/telas/Inicio"
-import { Mercado } from "@/src/telas/Mercado"
 import { MeusAnuncios } from "@/src/telas/MeusAnuncios"
 import { Minhas } from "@/src/telas/Minhas"
 import { Negocio } from "@/src/telas/Negocio"
@@ -45,8 +44,6 @@ import { PerfilDeMembro } from "@/src/telas/PerfilDeMembro"
 import { Pergunta } from "@/src/telas/Pergunta"
 import { Privacidade } from "@/src/telas/Privacidade"
 import { Publicacao } from "@/src/telas/Publicacao"
-import { Salvos } from "@/src/telas/Salvos"
-import { TelaDeProva } from "@/src/telas/TelaDeProva"
 import { TelaIndisponivel } from "@/src/telas/TelaIndisponivel"
 import { Termos } from "@/src/telas/Termos"
 import { VerbeteDoGuia } from "@/src/telas/VerbeteDoGuia"
@@ -108,7 +105,7 @@ const ROTAS_COM_BUSCA = new Set([
  * prova, que é o instrumento da bateria da onda 1 — a medição antiga não muda
  * até a revisão do instrumento de cada onda.
  */
-const TELAS_REAIS: Readonly<Partial<Record<string, ComponentType>>> = {
+const TELAS_REAIS: Readonly<Partial<Record<string, RouteComponent>>> = {
   ajuda: Ajuda,
   "alertas-de-imovel": AlertasDeImovel,
   anuncio: Anuncio,
@@ -119,7 +116,7 @@ const TELAS_REAIS: Readonly<Partial<Record<string, ComponentType>>> = {
   cidade: CidadeConsulta,
   conduta: Conduta,
   contato: Contato,
-  dono: Dono,
+  dono: lazyRouteComponent(() => import("@/src/telas/Dono"), "Dono"),
   entrar: TelaDeEntrada,
   ocultados: Ocultados,
   privacidade: Privacidade,
@@ -128,7 +125,7 @@ const TELAS_REAIS: Readonly<Partial<Record<string, ComponentType>>> = {
   conversa: Conversa,
   conversas: Conversas,
   negocio: Negocio,
-  agenda: Agenda,
+  agenda: lazyRouteComponent(() => import("@/src/telas/Agenda"), "Agenda"),
   busca: Busca,
   comunidade: Comunidade,
   evento: Evento,
@@ -136,31 +133,41 @@ const TELAS_REAIS: Readonly<Partial<Record<string, ComponentType>>> = {
   "grupo-administrar": AdministrarGrupo,
   guia: Guia,
   inicio: Inicio,
-  mercado: Mercado,
+  mercado: lazyRouteComponent(() => import("@/src/telas/Mercado"), "Mercado"),
   "meus-anuncios": MeusAnuncios,
   "meu-negocio": MeuNegocio,
   pedido: Pedido,
   "pedido-novo": PedidoNovo,
   pedidos: Pedidos,
   minhas: Minhas,
-  negocios: Negocios,
+  negocios: lazyRouteComponent(() => import("@/src/negocios/Negocios"), "Negocios"),
   pergunta: Pergunta,
   perfil: PerfilDeMembro,
   publicacao: Publicacao,
-  salvos: Salvos,
+  salvos: lazyRouteComponent(() => import("@/src/telas/Salvos"), "Salvos"),
   verbete: VerbeteDoGuia,
 }
 
-function TelaDaRota({ nome }: { nome: string }) {
-  const Real = modoDeProvaAtivo() ? undefined : TELAS_REAIS[nome]
-  return Real === undefined ? <TelaDeProva nome={nome} /> : <Real />
+// Entrega o componente lazy ao TanStack, que espera a carga antes de trocar
+// de rota. A casca e a restauração de histórico ficam no mesmo lugar.
+const TelaDeProva = import.meta.env.DEV
+  ? lazyRouteComponent(() => import("@/src/telas/TelaDeProva"), "TelaDeProva")
+  : null
+
+function telaDaRota(nome: string): RouteComponent {
+  const real = TELAS_REAIS[nome] ?? TelaIndisponivel
+  if (TelaDeProva !== null && modoDeProvaAtivo()) {
+    const Prova = TelaDeProva
+    return Object.assign(() => <Prova nome={nome} />, { preload: () => Prova.preload?.() })
+  }
+  return real
 }
 
 // `/app` é a raiz da base: mostra o Início no próprio endereço.
 const indice = createRoute({
   getParentRoute: () => raiz,
   path: "/",
-  component: () => <TelaDaRota nome="inicio" />,
+  component: telaDaRota("inicio"),
 })
 
 const paginas = ROTAS.filter(
@@ -169,7 +176,7 @@ const paginas = ROTAS.filter(
     rota.nome !== "indisponivel" &&
     ENDERECOS_ANTIGOS_DO_MERCADO[rota.nome] === undefined,
 ).flatMap((rota) => {
-  const Tela = () => <TelaDaRota nome={rota.nome} />
+  const Tela = telaDaRota(rota.nome)
   const busca = ROTAS_COM_BUSCA.has(rota.nome) ? { search: BUSCA_PERSISTENTE } : {}
   const definicoes = [
     createRoute({ getParentRoute: () => raiz, path: rota.caminho, component: Tela, ...busca }),
@@ -219,7 +226,7 @@ const enderecosAntigos = Object.entries(ENDERECOS_ANTIGOS_DO_MERCADO).flatMap(([
 const mercado = createRoute({
   getParentRoute: () => raiz,
   path: "/mercado",
-  component: () => <TelaDaRota nome="mercado" />,
+  component: telaDaRota("mercado"),
   search: BUSCA_PERSISTENTE,
 })
 
@@ -232,14 +239,18 @@ const mercado = createRoute({
 const galeria = createRoute({
   getParentRoute: () => raiz,
   path: "/galeria",
-  component: () => (modoDeProvaAtivo() ? <TelaGaleria /> : <TelaIndisponivel />),
+  component:
+    import.meta.env.DEV && modoDeProvaAtivo()
+      ? lazyRouteComponent(() => import("@/src/galeria/TelaGaleria"), "TelaGaleria")
+      : TelaIndisponivel,
 })
 
 const mercadoLab = createRoute({
   getParentRoute: () => raiz,
   path: "/galeria/mercado",
-  component: () =>
-    import.meta.env.DEV || modoDeProvaAtivo() ? <MercadoLab /> : <TelaIndisponivel />,
+  component: import.meta.env.DEV
+    ? lazyRouteComponent(() => import("@/src/galeria/mercado/MercadoLab"), "MercadoLab")
+    : TelaIndisponivel,
 })
 
 const arvore = raiz.addChildren([
