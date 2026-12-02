@@ -3,8 +3,8 @@
   "title": "Prontidão do Bivaque",
   "scopeVersion": "2026-11-05",
   "source": "docs/LANCAMENTO.md",
-  "generatedAt": "2026-12-02T19:25:58.637Z",
-  "revision": "e6561d2befd0ccbfed6f6c5ca626901d8a8bc07a",
+  "generatedAt": "2026-12-02T23:52:27.026Z",
+  "revision": "77e311147625f43f94fa363227db7da76c055303",
   "boardUpdatedAt": "2026-11-07",
   "stage": "Em construção",
   "metrics": {
@@ -479,25 +479,25 @@
   "changes": [],
   "checks": {
     "frontend": {
-      "status": "inconclusive",
-      "revision": "e6561d2befd0ccbfed6f6c5ca626901d8a8bc07a",
+      "status": "pending",
+      "revision": "77e311147625f43f94fa363227db7da76c055303",
       "urls": [
-        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46947192788",
-        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46947193025"
+        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46998463681",
+        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46998463647"
       ]
     },
     "backend": {
-      "status": "success",
-      "revision": "e6561d2befd0ccbfed6f6c5ca626901d8a8bc07a",
+      "status": "pending",
+      "revision": "77e311147625f43f94fa363227db7da76c055303",
       "urls": [
-        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46947192788"
+        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46998463681"
       ]
     },
     "integration": {
-      "status": "inconclusive",
-      "revision": "e6561d2befd0ccbfed6f6c5ca626901d8a8bc07a",
+      "status": "pending",
+      "revision": "77e311147625f43f94fa363227db7da76c055303",
       "urls": [
-        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46947192788"
+        "https://github.com/Juanjfmr/bivaque-community/actions/runs/46998463681"
       ]
     }
   },
