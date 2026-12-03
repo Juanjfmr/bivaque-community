@@ -37,8 +37,9 @@ const previa = {
   display_name: "Davi Marceneiro",
   category: "casa_e_reformas",
   city_name: "Manaus",
+  phone_masked: "(92) 9****-0001",
   // O banco nunca devolve estes dois; a rota também não os repassaria.
-  contact_phone: "92955550001",
+  contact_phone: "+5592955550001",
   indicated_by_user_id: USER,
 }
 
@@ -55,10 +56,13 @@ function publico(o: Opcoes = {}) {
       return o.erroLeitura
         ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
         : { data: o.linhas ?? [previa], error: null }
-    if (nome === "decide_professional_indication")
+    if (nome === "accept_professional_indication" || nome === "refuse_professional_indication")
       return o.erroDecisao
         ? { data: null, error: o.erroDecisao }
-        : { data: o.decisao ?? "accepted", error: null }
+        : {
+            data: o.decisao ?? (nome === "refuse_professional_indication" ? "refused" : "accepted"),
+            error: null,
+          }
     return { data: null, error: null }
   })
   return { rpc, from: vi.fn() }
@@ -77,7 +81,7 @@ function req(metodo = "GET", body?: string, cabecalhos: HeadersInit = headers, t
     ...(body === undefined ? {} : { body }),
   })
 }
-const aceitar = JSON.stringify({ decisao: "aceitar" })
+const aceitar = JSON.stringify({ decisao: "aceitar", telefone: "(92) 95555-0001" })
 const recusar = JSON.stringify({ decisao: "recusar" })
 
 function anonimo() {
@@ -99,7 +103,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs())
 
 describe("V1-004 — GET do link: prévia sem decidir", () => {
-  it("mostra ao profissional o próprio nome, a categoria e a cidade, e nada mais", async () => {
+  it("mostra o nome, a categoria, a cidade e o telefone MASCARADO, e nada mais", async () => {
     const resposta = await ler(req(), contexto())
     expect(resposta.status).toBe(200)
     const texto = await resposta.text()
@@ -109,9 +113,11 @@ describe("V1-004 — GET do link: prévia sem decidir", () => {
         categoria: "casa_e_reformas",
         categoriaNome: "Casa e reformas",
         cidade: "Manaus",
+        telefoneMascarado: "(92) 9****-0001",
       },
     })
     expect(texto).not.toContain("92955550001")
+    expect(texto).not.toContain("5555")
     expect(texto).not.toContain(USER)
     expect(resposta.headers.get("cache-control")).toBe("no-store")
   })
@@ -197,79 +203,38 @@ describe("V1-004 — GET do link: prévia sem decidir", () => {
   })
 })
 
-describe("V1-004 — POST do link: só ele decide", () => {
-  it("aceitar chama a RPC com o cliente público e responde 'aceita'", async () => {
-    const mock = publico({ decisao: "accepted" })
-    estado.publico = mock
-    const resposta = await decidir(req("POST", aceitar), contexto())
-    expect(resposta.status).toBe(200)
-    expect(await resposta.json()).toEqual({ decisao: "aceita" })
-    expect(mock.rpc).toHaveBeenCalledTimes(1)
-    expect(mock.rpc).toHaveBeenCalledWith("decide_professional_indication", {
-      p_token: TOKEN,
-      p_accept: true,
-    })
-  })
+function comSessao(cliente: ReturnType<typeof publico>, via: "cookie" | "bearer" = "cookie") {
+  resolver.mockResolvedValue({
+    estado: "autenticada",
+    via,
+    usuario: { id: USER, email: "profissional@example.invalid", appMetadata: {} },
+    cliente,
+    cabecalhos: {},
+  } as never)
+}
 
-  it("recusar chama a RPC com p_accept falso e responde 'recusada'", async () => {
+describe("V1-004 — POST recusar: só apaga, vale sem sessão", () => {
+  it("chama refuse_professional_indication pelo cliente público e responde 'recusada'", async () => {
     const mock = publico({ decisao: "refused" })
     estado.publico = mock
     const resposta = await decidir(req("POST", recusar), contexto())
     expect(resposta.status).toBe(200)
     expect(await resposta.json()).toEqual({ decisao: "recusada" })
-    expect(mock.rpc).toHaveBeenCalledWith("decide_professional_indication", {
-      p_token: TOKEN,
-      p_accept: false,
-    })
+    expect(mock.rpc).toHaveBeenCalledTimes(1)
+    expect(mock.rpc).toHaveBeenCalledWith("refuse_professional_indication", { p_token: TOKEN })
   })
 
-  it("com sessão, decide pelo cliente da sessão: o banco sabe quem decide", async () => {
-    const sessao = publico({ decisao: "accepted" })
-    const anon = publico()
-    estado.publico = anon
-    resolver.mockResolvedValue({
-      estado: "autenticada",
-      via: "cookie",
-      usuario: { id: USER, email: "membro@example.invalid", appMetadata: {} },
-      cliente: sessao,
-      cabecalhos: {},
-    } as never)
-    expect((await decidir(req("POST", aceitar), contexto())).status).toBe(200)
-    expect(sessao.rpc).toHaveBeenCalledTimes(1)
-    expect(anon.rpc).not.toHaveBeenCalled()
+  it("não consulta a sessão: recusar é porta anônima explícita", async () => {
+    await decidir(req("POST", recusar), contexto())
+    expect(resolver).not.toHaveBeenCalled()
   })
 
-  it("quem indicou, com sessão, recebe 403 e nenhuma decisão fica", async () => {
-    resolver.mockResolvedValue({
-      estado: "autenticada",
-      via: "cookie",
-      usuario: { id: USER, email: "membro@example.invalid", appMetadata: {} },
-      cliente: publico({ erroDecisao: { code: "42501", message: "segredo do Postgres" } }),
-      cabecalhos: {},
-    } as never)
-    const resposta = await decidir(req("POST", aceitar), contexto())
-    expect(resposta.status).toBe(403)
-    const texto = await resposta.text()
-    expect(JSON.parse(texto).erro).toBe("propria-indicacao")
-    expect(texto).not.toContain("segredo")
-  })
-
-  it("token que não vale (não encontrado, expirado, já decidido) é o mesmo 404 do GET", async () => {
+  it("token que não vale responde o mesmo 404 do GET", async () => {
     const leitura = await ler(req("GET", undefined, headers, "abc"), contexto("abc"))
     estado.publico = publico({ decisao: "not_found" })
-    const decisao = await decidir(req("POST", aceitar), contexto())
-    expect(decisao.status).toBe(404)
-    expect(await decisao.json()).toEqual(await leitura.json())
-  })
-
-  it("token malformado é 404 sem banco e sem limitador", async () => {
-    const mock = publico()
-    estado.publico = mock
-    const servico = limitador()
-    const resposta = await decidir(req("POST", aceitar, headers, "abc"), contexto("abc"))
+    const resposta = await decidir(req("POST", recusar), contexto())
     expect(resposta.status).toBe(404)
-    expect(mock.rpc).not.toHaveBeenCalled()
-    expect(servico).not.toHaveBeenCalled()
+    expect(await resposta.json()).toEqual(await leitura.json())
   })
 
   it.each([
@@ -280,12 +245,157 @@ describe("V1-004 — POST do link: só ele decide", () => {
   ])("sem a porta do app (origem e cabeçalho) é 403 antes do banco", async (cabecalhos) => {
     const mock = publico()
     estado.publico = mock
-    const resposta = await decidir(req("POST", aceitar, cabecalhos), contexto())
-    // Cliente nativo sem origem passa pela origem, mas o cabeçalho do app continua obrigatório.
-    expect(resposta.status).toBe(403)
+    expect((await decidir(req("POST", recusar, cabecalhos), contexto())).status).toBe(403)
     expect(mock.rpc).not.toHaveBeenCalled()
   })
 
+  it("limite por IP estourado é 429 e falha fechado quando o limitador cai", async () => {
+    const mock = publico()
+    estado.publico = mock
+    limitador({ data: false, error: null })
+    expect((await decidir(req("POST", recusar), contexto())).status).toBe(429)
+    limitador({ data: null, error: { code: "XX000" } })
+    expect((await decidir(req("POST", recusar), contexto())).status).toBe(503)
+    expect(mock.rpc).not.toHaveBeenCalled()
+  })
+
+  it("erro do banco é 503 sem vazar texto", async () => {
+    estado.publico = publico({ erroDecisao: { code: "XX000", message: "segredo do Postgres" } })
+    const resposta = await decidir(req("POST", recusar), contexto())
+    expect(resposta.status).toBe(503)
+    expect(await resposta.text()).not.toContain("segredo")
+  })
+})
+
+describe("V1-004 — POST aceitar: exige sessão de outra conta", () => {
+  it("sem sessão é 401 e nada chega ao banco, ao limitador nem ao cliente público", async () => {
+    const mock = publico()
+    estado.publico = mock
+    const servico = limitador()
+    const resposta = await decidir(req("POST", aceitar), contexto())
+    expect(resposta.status).toBe(401)
+    expect(mock.rpc).not.toHaveBeenCalled()
+    expect(servico).not.toHaveBeenCalled()
+  })
+
+  it.each(["token-invalido", "conflito-de-credenciais", "sem-credencial"])(
+    "sessão recusada (%s) é 401, sem queda para anônimo",
+    async (motivo) => {
+      const anon = publico()
+      estado.publico = anon
+      resolver.mockResolvedValue({
+        estado: "recusada",
+        sessao: { estado: "recusada", motivo },
+      } as never)
+      const resposta = await decidir(req("POST", aceitar), contexto())
+      expect(resposta.status).toBe(401)
+      expect(anon.rpc).not.toHaveBeenCalled()
+    },
+  )
+
+  it("com sessão, aceita pelo cliente da SESSÃO e manda token e telefone confirmado", async () => {
+    const sessao = publico({ decisao: "accepted" })
+    const anon = publico()
+    estado.publico = anon
+    comSessao(sessao)
+    const resposta = await decidir(req("POST", aceitar), contexto())
+    expect(resposta.status).toBe(200)
+    expect(await resposta.json()).toEqual({ decisao: "aceita" })
+    expect(sessao.rpc).toHaveBeenCalledTimes(1)
+    expect(sessao.rpc).toHaveBeenCalledWith("accept_professional_indication", {
+      p_token: TOKEN,
+      p_phone_confirmed: "(92) 95555-0001",
+    })
+    expect(anon.rpc).not.toHaveBeenCalled()
+  })
+
+  it("quem indicou (o banco responde not_found) recebe o MESMO 404 do GET: sem oráculo", async () => {
+    const leitura = await ler(req("GET", undefined, headers, "abc"), contexto("abc"))
+    comSessao(publico({ decisao: "not_found" }))
+    const resposta = await decidir(req("POST", aceitar), contexto())
+    expect(resposta.status).toBe(404)
+    expect(await resposta.json()).toEqual(await leitura.json())
+  })
+
+  it("exige o telefone: ausente, curto ou longo demais é 400 sem chamar o banco", async () => {
+    const sessao = publico()
+    comSessao(sessao)
+    for (const corpo of [
+      JSON.stringify({ decisao: "aceitar" }),
+      JSON.stringify({ decisao: "aceitar", telefone: "123" }),
+      JSON.stringify({ decisao: "aceitar", telefone: "9".repeat(25) }),
+      JSON.stringify({ decisao: "aceitar", telefone: 92955550001 }),
+    ]) {
+      const resposta = await decidir(req("POST", corpo), contexto())
+      expect(resposta.status).toBe(400)
+      expect((await resposta.json()).erro).toBe("telefone-invalido")
+    }
+    expect(sessao.rpc).not.toHaveBeenCalled()
+  })
+
+  it("telefone que o banco recusa (22023) é 400 telefone-invalido", async () => {
+    comSessao(publico({ erroDecisao: { code: "22023", message: "segredo do Postgres" } }))
+    const resposta = await decidir(req("POST", aceitar), contexto())
+    expect(resposta.status).toBe(400)
+    const texto = await resposta.text()
+    expect(JSON.parse(texto).erro).toBe("telefone-invalido")
+    expect(texto).not.toContain("segredo")
+  })
+
+  it("conta suspensa ou com exclusão pedida (42501) é 403 conta-sem-escrita, sem texto do banco", async () => {
+    comSessao(publico({ erroDecisao: { code: "42501", message: "segredo do Postgres" } }))
+    const resposta = await decidir(req("POST", aceitar), contexto())
+    expect(resposta.status).toBe(403)
+    const texto = await resposta.text()
+    expect(JSON.parse(texto).erro).toBe("conta-sem-escrita")
+    expect(texto).not.toContain("segredo")
+  })
+
+  it.each([
+    { ...headers, origin: "https://fora.example.invalid" },
+    { ...headers, "x-bivaque-app": "errado" },
+    { "content-type": "application/json", origin: headers.origin },
+  ])(
+    "com sessão por cookie, sem a porta do app (CSRF) é 403 antes do banco",
+    async (cabecalhos) => {
+      const sessao = publico()
+      comSessao(sessao)
+      expect((await decidir(req("POST", aceitar, cabecalhos), contexto())).status).toBe(403)
+      expect(sessao.rpc).not.toHaveBeenCalled()
+    },
+  )
+
+  it("token malformado é 404 sem banco e sem limitador", async () => {
+    const sessao = publico()
+    comSessao(sessao)
+    const servico = limitador()
+    const resposta = await decidir(req("POST", aceitar, headers, "abc"), contexto("abc"))
+    expect(resposta.status).toBe(404)
+    expect(sessao.rpc).not.toHaveBeenCalled()
+    expect(servico).not.toHaveBeenCalled()
+  })
+
+  it("limite por IP estourado é 429 e falha fechado quando o limitador cai", async () => {
+    const sessao = publico()
+    comSessao(sessao)
+    limitador({ data: false, error: null })
+    expect((await decidir(req("POST", aceitar), contexto())).status).toBe(429)
+    limitador({ data: null, error: { code: "XX000" } })
+    expect((await decidir(req("POST", aceitar), contexto())).status).toBe(503)
+    expect(sessao.rpc).not.toHaveBeenCalled()
+  })
+
+  it("sessão indisponível é 503 e erro do banco é 503 sem vazar texto", async () => {
+    resolver.mockResolvedValue({ estado: "indisponivel" } as never)
+    expect((await decidir(req("POST", aceitar), contexto())).status).toBe(503)
+    comSessao(publico({ erroDecisao: { code: "XX000", message: "segredo do Postgres" } }))
+    const resposta = await decidir(req("POST", aceitar), contexto())
+    expect(resposta.status).toBe(503)
+    expect(await resposta.text()).not.toContain("segredo")
+  })
+})
+
+describe("V1-004 — POST: corpo", () => {
   it.each([
     ["decisão desconhecida", JSON.stringify({ decisao: "talvez" })],
     ["sem decisão", JSON.stringify({})],
@@ -294,6 +404,7 @@ describe("V1-004 — POST do link: só ele decide", () => {
   ])("%s é 400 sem decidir nada", async (_nome, corpo) => {
     const mock = publico()
     estado.publico = mock
+    comSessao(mock)
     expect((await decidir(req("POST", corpo), contexto())).status).toBe(400)
     expect(mock.rpc).not.toHaveBeenCalled()
   })
@@ -309,24 +420,16 @@ describe("V1-004 — POST do link: só ele decide", () => {
     expect(mock.rpc).not.toHaveBeenCalled()
   })
 
-  it("limite por IP estourado é 429 e falha fechado quando o limitador cai", async () => {
-    const mock = publico()
-    estado.publico = mock
-    limitador({ data: false, error: null })
-    expect((await decidir(req("POST", aceitar), contexto())).status).toBe(429)
-    limitador({ data: null, error: { code: "XX000" } })
-    expect((await decidir(req("POST", aceitar), contexto())).status).toBe(503)
-    expect(mock.rpc).not.toHaveBeenCalled()
-  })
-
-  it("sessão indisponível é 503 e erro do banco é 503 sem vazar texto", async () => {
-    resolver.mockResolvedValue({ estado: "indisponivel" } as never)
-    expect((await decidir(req("POST", aceitar), contexto())).status).toBe(503)
-    anonimo()
-    estado.publico = publico({ erroDecisao: { code: "XX000", message: "segredo do Postgres" } })
-    const resposta = await decidir(req("POST", aceitar), contexto())
-    expect(resposta.status).toBe(503)
-    expect(await resposta.text()).not.toContain("segredo")
+  it("a função antiga decide_professional_indication nunca é chamada", async () => {
+    const sessao = publico()
+    const anon = publico()
+    estado.publico = anon
+    comSessao(sessao)
+    await decidir(req("POST", aceitar), contexto())
+    await decidir(req("POST", recusar), contexto())
+    for (const mock of [sessao, anon])
+      for (const [nome] of mock.rpc.mock.calls)
+        expect(nome).not.toBe("decide_professional_indication")
   })
 })
 

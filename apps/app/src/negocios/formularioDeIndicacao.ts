@@ -55,10 +55,21 @@ export function mensagemDoLink(falha: unknown): string {
     if (falha.codigo === "limite")
       return "Muitas tentativas. Aguarde alguns minutos e tente de novo."
     if (falha.codigo === "rede") return "Sem conexão. Confira a internet e tente de novo."
-    if (falha.motivoDoServidor === "propria-indicacao" && falha.mensagem !== null)
+    // Telefone recusado e conta sem escrita têm frase pronta do servidor; o resto, a genérica.
+    if (
+      (falha.motivoDoServidor === "telefone-invalido" ||
+        falha.motivoDoServidor === "conta-sem-escrita") &&
+      falha.mensagem !== null
+    )
       return falha.mensagem
   }
   return "Não foi possível responder agora. Tente de novo em instantes."
+}
+
+/** "+5592955550001" como a pessoa lê: "(92) 95555-0001". Fora do padrão brasileiro, devolve o texto. */
+export function telefoneParaTela(telefone: string): string {
+  const partes = /^\+55(\d{2})(\d{4,5})(\d{4})$/.exec(telefone)
+  return partes === null ? telefone : `(${partes[1]}) ${partes[2]}-${partes[3]}`
 }
 
 export function linkAbsoluto(caminho: string): string {

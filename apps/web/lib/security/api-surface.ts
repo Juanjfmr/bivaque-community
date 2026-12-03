@@ -86,7 +86,7 @@ export type RotaClassificada = Readonly<{
 }>
 
 /** Quantas rotas o manifesto cobre. Um rota nova exige classificação explícita. */
-export const TOTAL_DE_ROTAS = 135
+export const TOTAL_DE_ROTAS = 136
 
 function teste(arquivo: string, caso: string): ProvaDaRota {
   return { tipo: "teste", arquivo, caso }
@@ -237,6 +237,14 @@ const SESSAO: readonly Linha[] = [
     teste(
       "tests/unit/app-api/indicacoes-profissionais/sessao.test.ts",
       "manda só nome, telefone e categoria: cidade, quem indica e estado vêm do banco",
+    ),
+  ],
+  [
+    "/api/app/negocios/[id]/retirar",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/indicacoes-profissionais/retirar.test.ts",
+      "quem não aceitou a ficha recebe 404, igual a ficha inexistente",
     ),
   ],
   [
@@ -471,9 +479,9 @@ const PORTA_SEM_SESSAO: readonly Linha[] = [
   ],
   [
     "/api/app/indicacoes-profissionais/[token]",
-    "sessaoOpcional(",
+    "exigirSessao(",
     publica(
-      "O link da indicação é aberto pelo profissional, que ainda não tem conta: o token de 32 bytes é a credencial (só o digest é gravado); o GET só lê, o POST decide, e token inválido, expirado ou já usado respondem o mesmo 404.",
+      "A prévia do link da indicação existe antes da conta (o profissional ainda não tem uma): o token de 32 bytes é a credencial e só o digest é gravado; o GET só lê e mostra o telefone mascarado, recusar só apaga e token inválido, expirado ou já usado respondem o mesmo 404. ACEITAR (POST) exige sessão: sem sessão, com token inválido ou em conflito é 401, sem queda para anônimo.",
     ),
   ],
   [

@@ -1,13 +1,13 @@
 import { idLocal } from "@/lib/id"
 
 /**
- * Conteúdo de ensaio: não representa publicação, pedido ativo, evento confirmado,
- * estabelecimento verificado nem indicação enviada a outro membro.
+ * Conteúdo de ensaio: não representa publicação, pedido ativo, evento confirmado nem
+ * estabelecimento verificado. (A indicação de profissional deixou de ser rascunho em V1-004: é a
+ * folha real "Indicar um negócio", com o consentimento do indicado.)
  */
 export const TIPOS_RASCUNHO = [
   "create-request",
   "create-item",
-  "indicate",
   "create-event",
   "my-biz",
 ] as const
@@ -44,15 +44,6 @@ export const DEFINICOES_CRIAR: Record<
     detalhe: "Estado de conservação e retirada",
     secundario: "Bairro de retirada",
     exemplo: "Mesa de jantar com quatro cadeiras",
-  },
-  indicate: {
-    titulo: "Indicar negócio",
-    nome: "Indicação de negócio",
-    contexto: "Registre sua indicação de confiança, sem cadastrar o negócio em nome de terceiros.",
-    principal: "Nome do estabelecimento",
-    detalhe: "Por que você recomenda?",
-    secundario: "Categoria ou especialidade",
-    exemplo: "Oficina de confiança",
   },
   "create-event": {
     titulo: "Criar encontro",

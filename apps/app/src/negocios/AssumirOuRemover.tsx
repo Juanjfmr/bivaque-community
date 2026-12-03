@@ -75,7 +75,7 @@ export function AssumirOuRemover({
       {enviado ? (
         <div data-etapa="pedido-enviado" className="grid gap-3 px-1 pb-2">
           <b className="text-base">Recebemos o seu pedido</b>
-          <p className="text-sm">A equipe do Bivaque confere e responde por aqui.</p>
+          <p className="text-sm">A equipe analisa.</p>
           <div className="flex justify-end">
             <Botao onClick={aoFechar}>Fechar</Botao>
           </div>
@@ -117,7 +117,7 @@ export function AssumirOuRemover({
               aoMudar={setContato}
               maxLength={120}
               autoComplete="off"
-              nota="Telefone ou e-mail para a equipe falar com você."
+              nota="Telefone ou e-mail, se quiser que a equipe tenha como falar com você."
             />
             <Campo
               id="pedido-ficha-mensagem"

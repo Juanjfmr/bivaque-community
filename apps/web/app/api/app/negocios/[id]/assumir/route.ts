@@ -22,7 +22,7 @@ type Contexto = { params: Promise<{ id: string }> }
 // abertos da pessoa (429) e o veto da conta (403) respondem diferente, e nenhum depende do negócio.
 // O pedido não muda a ficha: é a fila do operador que decide.
 
-const MENSAGEM_RECEBIDA = "Recebemos o seu pedido. A equipe do Bivaque confere e responde por aqui."
+const MENSAGEM_RECEBIDA = "Recebemos o seu pedido. A equipe analisa."
 
 export async function POST(request: NextRequest, { params }: Contexto): Promise<NextResponse> {
   const auth = await exigirSessao(request)

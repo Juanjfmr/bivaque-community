@@ -24,9 +24,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const busca = new URL(request.url).searchParams
   const categoria = busca.get("categoria")
   const depois = busca.get("depois")
+  const indicadosDepois = busca.get("indicadosDepois")
   if (
     (categoria !== null && !validateCategory(categoria).ok) ||
-    (depois !== null && !ehUuid(depois))
+    (depois !== null && !ehUuid(depois)) ||
+    (indicadosDepois !== null && !ehUuid(indicadosDepois))
   ) {
     return responder(request, { erro: "dados-invalidos" }, 400)
   }
@@ -34,27 +36,40 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const client = auth.sessao.cliente
     const cidade = await cidadeDaSessao(client, auth.sessao.usuario.id)
     if (cidade === null) return responder(request, { erro: "sem-cidade" }, 403)
-    const alcance = await alcanceDaCidade(client, cidade.id)
-    let query = consultaNegocios(client, alcance)
-    if (categoria !== null) query = query.eq("category", categoria as ProviderCategory)
-    if (depois !== null) query = query.gt("id", depois)
-    const { data, error } = await query.order("id", { ascending: true }).limit(20)
-    if (error) throw error
-    const negocios = (data ?? []).map(resumoDoNegocio)
-    // V1-004: as fichas indicadas e aceitas pelo próprio profissional vêm na primeira página,
-    // separadas dos negócios com dono (não recebem pedido nem nota).
-    const indicados =
+    // `indicadosDepois` pagina só as fichas indicadas; `depois`, só os negócios com dono; a
+    // primeira página traz as duas listas.
+    let negocios: ReturnType<typeof resumoDoNegocio>[] = []
+    let proximo: string | null = null
+    if (indicadosDepois === null) {
+      const alcance = await alcanceDaCidade(client, cidade.id)
+      let query = consultaNegocios(client, alcance)
+      if (categoria !== null) query = query.eq("category", categoria as ProviderCategory)
+      if (depois !== null) query = query.gt("id", depois)
+      const { data, error } = await query.order("id", { ascending: true }).limit(20)
+      if (error) throw error
+      negocios = (data ?? []).map(resumoDoNegocio)
+      proximo = negocios.length === 20 ? (negocios.at(-1)?.id ?? null) : null
+    }
+    // V1-004: as fichas indicadas e aceitas pelo próprio profissional (com conta) vêm separadas dos
+    // negócios com dono (não recebem pedido nem nota), com a própria paginação.
+    const indicadas =
       depois === null
-        ? await indicadosDaCidade(client, cidade.id, categoria as ProviderCategory | null)
-        : []
+        ? await indicadosDaCidade(
+            client,
+            cidade.id,
+            categoria as ProviderCategory | null,
+            indicadosDepois,
+          )
+        : { indicados: [], proximo: null }
     return responder(
       request,
       {
         negocios,
-        indicados,
+        indicados: indicadas.indicados,
+        proximoIndicado: indicadas.proximo,
         categorias: PROVIDER_CATEGORIES.map((id) => ({ id, nome: PROVIDER_CATEGORY_LABELS[id] })),
         cidade: cidade.nome,
-        proximo: negocios.length === 20 ? (negocios.at(-1)?.id ?? null) : null,
+        proximo,
       },
       200,
     )

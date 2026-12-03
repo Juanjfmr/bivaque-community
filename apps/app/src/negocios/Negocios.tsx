@@ -36,6 +36,8 @@ export function Negocios() {
   const [rodada, setRodada] = useState(0)
   const [mais, setMais] = useState(false)
   const [erroMais, setErroMais] = useState(false)
+  const [maisIndicados, setMaisIndicados] = useState(false)
+  const [erroMaisIndicados, setErroMaisIndicados] = useState(false)
   const [salvos, setSalvos] = useState<ReadonlySet<string>>(() => new Set())
   const controle = useRef<AbortController | null>(null)
 
@@ -51,6 +53,8 @@ export function Negocios() {
     setErro(null)
     setMais(false)
     setErroMais(false)
+    setMaisIndicados(false)
+    setErroMaisIndicados(false)
     void lerNegocios({ categoria, signal: leitura.signal })
       .then((lidos) => {
         if (!leitura.signal.aborted) setDados(lidos)
@@ -68,12 +72,43 @@ export function Negocios() {
     setErroMais(false)
     try {
       const lidos = await lerNegocios({ categoria, depois: dados.proximo, signal: leitura.signal })
+      // As indicadas (e o cursor delas) não vêm nas páginas seguintes dos negócios: ficam como estão.
       if (!leitura.signal.aborted)
-        setDados({ ...lidos, negocios: [...dados.negocios, ...lidos.negocios] })
+        setDados({
+          ...lidos,
+          negocios: [...dados.negocios, ...lidos.negocios],
+          indicados: dados.indicados,
+          proximoIndicado: dados.proximoIndicado,
+        })
     } catch {
       if (!leitura.signal.aborted) setErroMais(true)
     } finally {
       if (!leitura.signal.aborted) setMais(false)
+    }
+  }
+
+  async function carregarMaisIndicados() {
+    const leitura = controle.current
+    if (dados === null || dados.proximoIndicado === null || maisIndicados || leitura === null)
+      return
+    setMaisIndicados(true)
+    setErroMaisIndicados(false)
+    try {
+      const lidos = await lerNegocios({
+        categoria,
+        indicadosDepois: dados.proximoIndicado,
+        signal: leitura.signal,
+      })
+      if (!leitura.signal.aborted)
+        setDados({
+          ...dados,
+          indicados: [...dados.indicados, ...lidos.indicados],
+          proximoIndicado: lidos.proximoIndicado,
+        })
+    } catch {
+      if (!leitura.signal.aborted) setErroMaisIndicados(true)
+    } finally {
+      if (!leitura.signal.aborted) setMaisIndicados(false)
     }
   }
 
@@ -208,7 +243,9 @@ export function Negocios() {
                           nome: negocio.nome,
                           categoria: negocio.categoriaNome,
                           cidade: dados.cidade,
-                          aguardando: true,
+                          // Indicada por um vizinho (selo e linha do cartão); sem "salvar": a ficha
+                          // indicada não tem lista de salvos.
+                          indicacoes: 1,
                         }}
                         aoAbrir={() =>
                           void navegacao.irPara("negocio", { parametros: { id: negocio.id } })
@@ -216,6 +253,25 @@ export function Negocios() {
                       />
                     ))}
                   </Grade>
+                  {erroMaisIndicados ? (
+                    <p role="alert" className="text-sm text-(--destructive)">
+                      Não foi possível carregar mais fichas indicadas. As anteriores continuam aqui.
+                    </p>
+                  ) : null}
+                  {dados.proximoIndicado === null ? null : (
+                    <Botao
+                      tom="contornado"
+                      data-acao="ver-mais-indicados"
+                      disabled={maisIndicados}
+                      onClick={() => void carregarMaisIndicados()}
+                    >
+                      {maisIndicados
+                        ? "Carregando…"
+                        : erroMaisIndicados
+                          ? "Tentar de novo"
+                          : "Ver mais indicados"}
+                    </Botao>
+                  )}
                 </section>
               )}
             </>

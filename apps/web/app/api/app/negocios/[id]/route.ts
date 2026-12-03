@@ -61,6 +61,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
           cidade: cidade.nome,
           indicado: false,
           telefone: null,
+          minha: perfil.data.owner_user_id === auth.sessao.usuario.id,
           podePedir: perfil.data.owner_user_id !== auth.sessao.usuario.id,
           servicos,
           horario: detalhes.horario,

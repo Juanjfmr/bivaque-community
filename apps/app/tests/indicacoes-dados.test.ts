@@ -7,12 +7,14 @@ import {
   lerMinhasIndicacoes,
   pedirParaAssumirOuRemover,
   retirarIndicacao,
+  retirarMinhaFicha,
 } from "@/lib/dados/indicacoes"
 import { buscarNegocio, lerNegocios } from "@/lib/dados/negocios"
 import {
   errosDaIndicacao,
   mensagemDaIndicacao,
   mensagemDoLink,
+  telefoneParaTela,
   telefoneValido,
 } from "@/src/negocios/formularioDeIndicacao"
 
@@ -78,9 +80,16 @@ describe("indicações do próprio membro", () => {
 })
 
 describe("link do profissional", () => {
-  it("a prévia é GET e traz só nome, área e cidade", async () => {
+  it("a prévia é GET e traz nome, área, cidade e o telefone MASCARADO, nada mais", async () => {
     const chamada = responder({
-      indicacao: { nome: "Ju", categoria: "reparos", categoriaNome: "Reparos", cidade: "Manaus" },
+      indicacao: {
+        nome: "Ju",
+        categoria: "reparos",
+        categoriaNome: "Reparos",
+        cidade: "Manaus",
+        telefoneMascarado: "(92) 9****-0001",
+        telefone: "+5592955550001",
+      },
     })
     const previa = await lerIndicacaoDoLink(TOKEN)
     expect(previa).toEqual({
@@ -88,24 +97,53 @@ describe("link do profissional", () => {
       categoria: "reparos",
       categoriaNome: "Reparos",
       cidade: "Manaus",
+      telefoneMascarado: "(92) 9****-0001",
     })
+    expect(JSON.stringify(previa)).not.toContain("5555")
     expect(chamada.mock.calls[0]?.[1].method ?? "GET").toBe("GET")
   })
 
-  it("só o POST decide, com a decisão no corpo", async () => {
+  it("aceitar manda a decisão e o telefone confirmado; recusar não manda telefone", async () => {
     const chamada = responder({ decisao: "aceita" })
-    expect(await decidirIndicacao(TOKEN, "aceitar")).toBe("aceita")
+    expect(await decidirIndicacao(TOKEN, "aceitar", "(92) 95555-0001")).toBe("aceita")
     expect(chamada.mock.calls[0]?.[1].method).toBe("POST")
-    expect(JSON.parse(String(chamada.mock.calls[0]?.[1].body))).toEqual({ decisao: "aceitar" })
-    responder({ decisao: "recusada" })
-    expect(await decidirIndicacao(TOKEN, "recusar")).toBe("recusada")
+    expect(JSON.parse(String(chamada.mock.calls[0]?.[1].body))).toEqual({
+      decisao: "aceitar",
+      telefone: "(92) 95555-0001",
+    })
+    const recusa = responder({ decisao: "recusada" })
+    expect(await decidirIndicacao(TOKEN, "recusar", "92955550001")).toBe("recusada")
+    expect(JSON.parse(String(recusa.mock.calls[0]?.[1].body))).toEqual({ decisao: "recusar" })
     responder({ decisao: "talvez" })
-    await expect(decidirIndicacao(TOKEN, "aceitar")).rejects.toBeInstanceOf(FalhaDaApi)
+    await expect(decidirIndicacao(TOKEN, "aceitar", "92955550001")).rejects.toBeInstanceOf(
+      FalhaDaApi,
+    )
+  })
+
+  it("aceitar sem sessão é 401 tipado (a tela leva a pessoa a entrar)", async () => {
+    responder({ autenticado: false, motivo: "sem-credencial" }, 401)
+    await expect(decidirIndicacao(TOKEN, "aceitar", "92955550001")).rejects.toMatchObject({
+      status: 401,
+      codigo: "sem-sessao",
+    })
   })
 
   it("link inexistente ou vencido é 404 uniforme", async () => {
     responder({ erro: "indicacao-nao-encontrada" }, 404)
     await expect(lerIndicacaoDoLink(TOKEN)).rejects.toMatchObject({ status: 404 })
+  })
+})
+
+describe("retirar minha ficha", () => {
+  it("POST sem corpo e confirmação do id; 404 igual para quem não aceitou", async () => {
+    const chamada = responder({ retirada: "n9" })
+    await retirarMinhaFicha("n9")
+    expect(chamada.mock.calls[0]?.[0]).toBe("/api/app/negocios/n9/retirar")
+    expect(chamada.mock.calls[0]?.[1].method).toBe("POST")
+    responder({ retirada: "outra" })
+    await expect(retirarMinhaFicha("n9")).rejects.toBeInstanceOf(FalhaDaApi)
+    responder({ erro: "negocio-nao-encontrado" }, 404)
+    await expect(retirarMinhaFicha("n9")).rejects.toMatchObject({ status: 404 })
   })
 })
 
@@ -133,13 +171,31 @@ describe("fichas indicadas na lista e na ficha", () => {
     responder({
       negocios: [],
       indicados: [resumo],
+      proximoIndicado: "n2",
       categorias: [],
       cidade: "Manaus",
       proximo: null,
     })
-    expect((await lerNegocios({})).indicados).toHaveLength(1)
+    const lida = await lerNegocios({})
+    expect(lida.indicados).toHaveLength(1)
+    expect(lida.proximoIndicado).toBe("n2")
     responder({ negocios: [], categorias: [], cidade: "Manaus", proximo: null })
-    expect((await lerNegocios({})).indicados).toEqual([])
+    const sem = await lerNegocios({})
+    expect(sem.indicados).toEqual([])
+    expect(sem.proximoIndicado).toBeNull()
+  })
+
+  it("a página seguinte das indicadas manda o cursor próprio", async () => {
+    const chamada = responder({
+      negocios: [],
+      indicados: [],
+      proximoIndicado: null,
+      categorias: [],
+      cidade: "Manaus",
+      proximo: null,
+    })
+    await lerNegocios({ categoria: "pets", indicadosDepois: "n2" })
+    expect(chamada.mock.calls[0]?.[0]).toBe("/api/app/negocios?categoria=pets&indicadosDepois=n2")
   })
 
   it("a ficha indicada traz o telefone; a comum, não", async () => {
@@ -154,17 +210,32 @@ describe("fichas indicadas na lista e na ficha", () => {
       bairros: [],
     }
     responder({
-      negocio: { ...base, indicado: true, telefone: "+5592999990000", podePedir: false },
+      negocio: {
+        ...base,
+        indicado: true,
+        telefone: "+5592999990000",
+        minha: true,
+        podePedir: false,
+      },
     })
     const indicada = await buscarNegocio("n2")
     expect(indicada.indicado).toBe(true)
     expect(indicada.telefone).toBe("+5592999990000")
+    expect(indicada.minha).toBe(true)
     responder({ negocio: { ...base, indicado: false, telefone: null, podePedir: true } })
-    expect((await buscarNegocio("n2")).telefone).toBeNull()
+    const comum = await buscarNegocio("n2")
+    expect(comum.telefone).toBeNull()
+    expect(comum.minha).toBe(false)
   })
 })
 
 describe("formulário de indicação", () => {
+  it("mostra o telefone como a pessoa lê e deixa de lado o que não é brasileiro", () => {
+    expect(telefoneParaTela("+5592955550001")).toBe("(92) 95555-0001")
+    expect(telefoneParaTela("+559232341234")).toBe("(92) 3234-1234")
+    expect(telefoneParaTela("+14155552671")).toBe("+14155552671")
+  })
+
   it("valida nome, telefone e área campo a campo", () => {
     expect(errosDaIndicacao("J", "123", "")).toEqual({
       nome: expect.any(String),

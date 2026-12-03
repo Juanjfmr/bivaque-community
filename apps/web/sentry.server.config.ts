@@ -10,7 +10,11 @@ Sentry.init({
           path.startsWith("/api/app/sessao/") ||
           path === "/api/app/sessao" ||
           path === "/api/app/entry/otp/verify" ||
-          path === "/api/app/voce/sair"
+          path === "/api/app/voce/sair" ||
+          // V1-004: o corpo tem nome e telefone de terceiro (indicação) ou contato (pedido).
+          path === "/api/app/indicacoes-profissionais" ||
+          path.startsWith("/api/app/indicacoes-profissionais/") ||
+          /^\/api\/app\/negocios\/[^/]+\/(?:assumir|retirar)$/.test(path)
         )
       },
     }),

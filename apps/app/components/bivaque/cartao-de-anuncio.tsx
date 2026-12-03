@@ -144,7 +144,9 @@ export function CartaoDeNegocio({
     negocio.aguardando === true
       ? "Aguardando o responsável"
       : (negocio.indicacoes ?? 0) > 0
-        ? `${negocio.indicacoes} indicações da comunidade`
+        ? negocio.indicacoes === 1
+          ? "1 indicação da comunidade"
+          : `${negocio.indicacoes} indicações da comunidade`
         : "Novo na cidade"
 
   return (
@@ -168,15 +170,17 @@ export function CartaoDeNegocio({
             className="rounded-none"
           />
         </button>
-        <span className="absolute top-2 right-2">
-          <BotaoDeIcone
-            rotulo={negocio.salvo === true ? "Remover dos salvos" : "Salvar negócio"}
-            nome={negocio.salvo === true ? "bookmark" : "bookmark_border"}
-            aria-pressed={negocio.salvo === true}
-            onClick={aoSalvar}
-            className="bg-(--surface-lowest)/95"
-          />
-        </span>
+        {aoSalvar === undefined ? null : (
+          <span className="absolute top-2 right-2">
+            <BotaoDeIcone
+              rotulo={negocio.salvo === true ? "Remover dos salvos" : "Salvar negócio"}
+              nome={negocio.salvo === true ? "bookmark" : "bookmark_border"}
+              aria-pressed={negocio.salvo === true}
+              onClick={aoSalvar}
+              className="bg-(--surface-lowest)/95"
+            />
+          </span>
+        )}
       </div>
       <button
         type="button"

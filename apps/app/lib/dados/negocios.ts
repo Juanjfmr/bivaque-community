@@ -22,11 +22,18 @@ export type Negocio = ResumoDoNegocio &
     indicado: boolean
     /** Telefone consentido da ficha indicada; `null` nas fichas com dono. */
     telefone: string | null
+    /**
+     * A ficha é da pessoa: ela é a dona do negócio, ou é a conta que aceitou a indicação (e pode
+     * retirar a ficha). Nunca revela de quem é a ficha dos outros.
+     */
+    minha: boolean
   }>
 export type ListaDeNegocios = Readonly<{
   negocios: readonly ResumoDoNegocio[]
   /** Fichas indicadas e aceitas pelo profissional (só na primeira página). */
   indicados: readonly ResumoDoNegocio[]
+  /** Cursor da próxima página das indicadas; `null` quando acabou. */
+  proximoIndicado: string | null
   categorias: readonly Readonly<{ id: string; nome: string }>[]
   cidade: string
   proximo: string | null
@@ -226,15 +233,23 @@ function fotosDe(corpo: Corpo): readonly FotoDaFicha[] {
 }
 
 export async function lerNegocios(
-  opcoes: { signal?: AbortSignal; categoria?: string; depois?: string } = {},
+  opcoes: {
+    signal?: AbortSignal
+    categoria?: string
+    depois?: string
+    /** Só as fichas indicadas, a partir deste cursor (a lista dos negócios não se repete). */
+    indicadosDepois?: string
+  } = {},
 ): Promise<ListaDeNegocios> {
   const busca = new URLSearchParams()
   if (opcoes.categoria) busca.set("categoria", opcoes.categoria)
   if (opcoes.depois) busca.set("depois", opcoes.depois)
+  if (opcoes.indicadosDepois) busca.set("indicadosDepois", opcoes.indicadosDepois)
   const corpo = await ler(`/api/app/negocios${busca.size === 0 ? "" : `?${busca}`}`, opcoes)
   return {
     negocios: lista(corpo, "negocios").map(resumo),
     indicados: Array.isArray(corpo["indicados"]) ? corpo["indicados"].map(resumo) : [],
+    proximoIndicado: typeof corpo["proximoIndicado"] === "string" ? corpo["proximoIndicado"] : null,
     categorias: lista(corpo, "categorias").map((valor) => {
       const categoria = registro(valor)
       return { id: texto(categoria, "id"), nome: texto(categoria, "nome") }
@@ -258,6 +273,7 @@ export async function buscarNegocio(
     podePedir: corpo["podePedir"],
     indicado: corpo["indicado"] === true,
     telefone: typeof corpo["telefone"] === "string" ? corpo["telefone"] : null,
+    minha: corpo["minha"] === true,
     foto: opcional(corpo, "foto"),
     fotoDescricao: opcional(corpo, "fotoDescricao"),
     servicos: lista(corpo, "servicos").map(servicoDe),

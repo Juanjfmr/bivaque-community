@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Botao } from "@/components/bivaque/botao"
+import { Campo } from "@/components/bivaque/campos"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import {
@@ -8,30 +9,44 @@ import {
   lerIndicacaoDoLink,
   type PreviaDaIndicacao,
 } from "@/lib/dados/indicacoes"
+import { Nota } from "@/src/pecas/pecas"
 import { FalhaDaLeitura } from "./FalhaDaLeitura"
-import { mensagemDoLink } from "./formularioDeIndicacao"
+import { MENSAGEM_DO_TELEFONE, mensagemDoLink, telefoneValido } from "./formularioDeIndicacao"
 
 /**
  * O link da indicação, aberto pelo PRÓPRIO profissional (V1-004). Fica na entrada do app
- * (`/app/entrar?indicacao=…`) e não pede conta.
+ * (`/app/entrar?indicacao=…`).
  *
- * Abrir o link só mostra a prévia, quantas vezes for: nada é decidido. Aceitar ou recusar é um
- * botão, e cada um é um POST. Link vencido, já respondido ou desconhecido cai na mesma frase.
+ * Abrir o link só mostra a prévia (com o telefone mascarado), quantas vezes for: nada é decidido.
+ * Recusar é um botão e vale sem conta. ACEITAR exige entrar com o e-mail (código) numa conta que
+ * não seja a de quem indicou e confirmar o número inteiro: o número que ele digitar é o que a
+ * cidade vê. Link vencido, já respondido, desconhecido ou de quem indicou cai na mesma frase.
  */
 
 const TEXTO_FINAL: Readonly<Record<DecisaoDaIndicacao, string>> = {
-  aceita: "Pronto. Você aparece para a cidade com o nome, a área e o telefone que recebemos.",
+  aceita:
+    "Pronto. A sua ficha está no Bivaque com o nome, a área e o telefone que você confirmou. Para retirar quando quiser, abra a ficha e toque em “Retirar minha ficha”.",
   recusada:
     "Tudo certo. Apagamos o nome e o telefone que recebemos. Você não aparece para ninguém.",
 }
 
-export function ConfirmarIndicacao({ token }: { readonly token: string }) {
+export function ConfirmarIndicacao({
+  token,
+  aoEntrar,
+}: {
+  readonly token: string
+  /** Leva a pessoa à entrada por e-mail e a devolve a este link, já com sessão. */
+  readonly aoEntrar: () => void
+}) {
   const [previa, setPrevia] = useState<PreviaDaIndicacao | null>(null)
   const [semLink, setSemLink] = useState(false)
   const [erro, setErro] = useState<unknown>(null)
   const [rodada, setRodada] = useState(0)
   const [enviando, setEnviando] = useState(false)
   const [mensagem, setMensagem] = useState<string | null>(null)
+  const [precisaEntrar, setPrecisaEntrar] = useState(false)
+  const [telefone, setTelefone] = useState("")
+  const [erroDoTelefone, setErroDoTelefone] = useState<string | null>(null)
   const [decisao, setDecisao] = useState<DecisaoDaIndicacao | null>(null)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: rodada é o pedido de tentar de novo
@@ -53,12 +68,21 @@ export function ConfirmarIndicacao({ token }: { readonly token: string }) {
 
   async function responder(escolha: "aceitar" | "recusar") {
     if (enviando) return
-    setEnviando(true)
     setMensagem(null)
+    setPrecisaEntrar(false)
+    if (escolha === "aceitar") {
+      if (!telefoneValido(telefone)) {
+        setErroDoTelefone(MENSAGEM_DO_TELEFONE)
+        return
+      }
+      setErroDoTelefone(null)
+    }
+    setEnviando(true)
     try {
-      setDecisao(await decidirIndicacao(token, escolha))
+      setDecisao(await decidirIndicacao(token, escolha, escolha === "aceitar" ? telefone : null))
     } catch (falha: unknown) {
       if (falha instanceof FalhaDaApi && falha.status === 404) setSemLink(true)
+      else if (falha instanceof FalhaDaApi && falha.status === 401) setPrecisaEntrar(true)
       else setMensagem(mensagemDoLink(falha))
     } finally {
       setEnviando(false)
@@ -79,7 +103,8 @@ export function ConfirmarIndicacao({ token }: { readonly token: string }) {
           </p>
         ) : semLink ? (
           <p data-estado="sem-link" className="text-sm">
-            Este link não vale mais. Ele pode ter expirado ou já ter sido respondido.
+            Este link não vale mais. Ele pode ter expirado, já ter sido respondido ou não poder ser
+            aceito por esta conta.
           </p>
         ) : erro !== null ? (
           <FalhaDaLeitura falha={erro} aoTentar={() => setRodada((atual) => atual + 1)} />
@@ -90,26 +115,59 @@ export function ConfirmarIndicacao({ token }: { readonly token: string }) {
             <p className="text-sm">
               Um membro da comunidade de {previa.cidade} indicou{" "}
               <b data-campo="nome-indicado">{previa.nome}</b> em{" "}
-              <b data-campo="categoria-indicada">{previa.categoriaNome}</b>.
+              <b data-campo="categoria-indicada">{previa.categoriaNome}</b>, com o telefone{" "}
+              <b data-campo="telefone-mascarado">{previa.telefoneMascarado}</b>.
             </p>
             <p className="text-sm">
-              Se você aceitar, o nome, a área e o telefone que ele informou ficam visíveis para os
+              Se você aceitar, o nome, a área e o telefone que você confirmar ficam visíveis para os
               membros de {previa.cidade}. Se recusar, apagamos tudo o que recebemos. Abrir este link
               não decide nada.
             </p>
+            <p className="text-[13px] text-(--on-surface-variant)">
+              Para aceitar, você entra com um código enviado ao seu e-mail, e a conta que aceita
+              fica registrada na ficha. Depois, você pode retirar a ficha quando quiser pelo botão
+              “Retirar minha ficha”, dentro dela.
+            </p>
+            <Campo
+              id="indicacao-telefone-confirmado"
+              rotulo="Confirme o seu telefone com DDD"
+              valor={telefone}
+              aoMudar={setTelefone}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              maxLength={24}
+              placeholder="(92) 99999-0000"
+              aria-invalid={erroDoTelefone !== null}
+              nota={
+                erroDoTelefone ??
+                "Digite o número inteiro. Se o indicado estiver errado, o que você digitar é o que vale."
+              }
+            />
+            {precisaEntrar ? (
+              <Nota>
+                Para aceitar, entre com o seu e-mail. Você volta a este link e confirma de novo.
+              </Nota>
+            ) : null}
             {mensagem === null ? null : (
               <p role="alert" className="text-sm text-(--destructive)">
                 {mensagem}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <Botao
-                data-acao="aceitar-indicacao"
-                disabled={enviando}
-                onClick={() => void responder("aceitar")}
-              >
-                {enviando ? "Enviando…" : "Aceitar e aparecer"}
-              </Botao>
+              {precisaEntrar ? (
+                <Botao data-acao="entrar-para-aceitar" onClick={aoEntrar}>
+                  Entrar com e-mail
+                </Botao>
+              ) : (
+                <Botao
+                  data-acao="aceitar-indicacao"
+                  disabled={enviando}
+                  onClick={() => void responder("aceitar")}
+                >
+                  {enviando ? "Enviando…" : "Aceitar e aparecer"}
+                </Botao>
+              )}
               <Botao
                 tom="contornado"
                 data-acao="recusar-indicacao"

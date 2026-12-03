@@ -14,7 +14,9 @@ const rotas = ler(join("lib", "navegacao", "rotas.ts"))
 
 describe("TROCA-005 — convite de prestador na entrada", () => {
   it("a entrada lê o token da busca e desenha o aceite, sem rota nova", () => {
-    expect(entrada).toContain('get("prestador")')
+    // O mesmo caminho serve à indicação de profissional (V1-004): o parâmetro é um argumento.
+    expect(entrada).toContain('tokenDoLinkExterno("prestador")')
+    expect(entrada).toContain("get(parametro)")
     expect(entrada).toContain("<AceiteDeConviteDePrestador")
     expect(convite).toContain("Aceitar convite")
     expect(convite).toContain("lerConviteDePrestador")

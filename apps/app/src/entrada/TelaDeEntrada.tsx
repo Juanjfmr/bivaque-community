@@ -77,39 +77,46 @@ const retornoInicial =
     ? null
     : retornoValido(new URLSearchParams(window.location.search).get("redirect"))
 
-/** Token do convite de prestador: 32 bytes em hexadecimal, como o banco o grava. */
-function tokenDoConviteDePrestador(): string | null {
+/**
+ * Token de um link externo da entrada: 32 bytes em hexadecimal, como o banco o grava. Vale para o
+ * convite de prestador (`?prestador=`) e para a indicação de profissional (`?indicacao=`, V1-004).
+ */
+function tokenDoLinkExterno(parametro: "prestador" | "indicacao"): string | null {
   if (typeof window === "undefined") return null
   const ler = (valor: string | null): string | null => {
     const bruto = (valor ?? "").trim()
     return /^[0-9a-fA-F]{64}$/.test(bruto) ? bruto : null
   }
-  const daBarra = ler(new URLSearchParams(window.location.search).get("prestador"))
+  const daBarra = ler(new URLSearchParams(window.location.search).get(parametro))
   if (daBarra !== null) return daBarra
   // O botão da tela de aceite manda a pessoa entrar com o retorno apontando de
   // volta ao aceite (retorno.ts): o token segue no endereço de retorno.
   if (retornoInicial === null) return null
   const noRetorno = new URL(retornoInicial, "https://bivaque.example.invalid")
   if (noRetorno.pathname !== "/app/entrar") return null
-  return ler(noRetorno.searchParams.get("prestador"))
+  return ler(noRetorno.searchParams.get(parametro))
 }
 
 /**
- * O caminho do convite de prestador na entrada: o aceite é o retorno depois do
- * código, e nunca o funil de membro (CPF, cidade, provisionamento).
+ * O caminho de um link externo na entrada: o aceite é o retorno depois do código, e nunca o funil
+ * de membro (CPF, cidade, provisionamento). O convite de prestador e a indicação de profissional
+ * usam o mesmo caminho; quem aceita a indicação precisa de sessão (V1-004), sem ser membro.
  */
-const conviteDePrestador = tokenDoConviteDePrestador()
+const tokenDoPrestador = tokenDoLinkExterno("prestador")
+const tokenDaIndicacao = tokenDoPrestador === null ? tokenDoLinkExterno("indicacao") : null
+const conviteExterno = tokenDoPrestador ?? tokenDaIndicacao
+const parametroDoConvite = tokenDoPrestador !== null ? "prestador" : "indicacao"
 const retornoDoConvite =
-  conviteDePrestador === null ? null : `/app/entrar?prestador=${conviteDePrestador}`
+  conviteExterno === null ? null : `/app/entrar?${parametroDoConvite}=${conviteExterno}`
 
-function EntradaDoApp() {
+export function TelaDeEntrada() {
   const navegacao = useNavegacao()
   const roteador = useRouter()
   const retorno = retornoInicial
   // Quem chega pelo retorno do aceite já começa no e-mail; quem abre o link do
   // convite vê o aceite primeiro e pede a entrada pelo botão.
   const [entrandoNoConvite, setEntrandoNoConvite] = useState(
-    conviteDePrestador !== null && retornoDoConvite !== null && retorno === retornoDoConvite,
+    conviteExterno !== null && retornoDoConvite !== null && retorno === retornoDoConvite,
   )
   const [progresso, setProgresso] = useState<Progresso | null>(() =>
     entrandoNoConvite
@@ -160,9 +167,8 @@ function EntradaDoApp() {
     [],
   )
 
-  // TROCA-005 — o convite de prestador chega pelo mesmo endereço da entrada,
-  // com o token na busca; é um estado da entrada, não uma tela nova.
-  const tokenDoPrestador = conviteDePrestador
+  // TROCA-005 — o convite de prestador (e, em V1-004, a indicação de profissional) chega pelo
+  // mesmo endereço da entrada, com o token na busca; é um estado da entrada, não uma tela nova.
 
   useEffect(() => {
     if (conviteDaUrl === null) return
@@ -175,10 +181,16 @@ function EntradaDoApp() {
   // trouxe a pessoa de volta ao aceite carrega o mesmo token, então sai junto —
   // nem a barra nem o histórico ficam com ele (M1 da revisão da correção 1).
   useEffect(() => {
-    if (tokenDoPrestador === null) return
+    if (conviteExterno === null) return
     const url = new URL(window.location.href)
-    if (!url.searchParams.has("prestador") && !url.searchParams.has("redirect")) return
+    if (
+      !url.searchParams.has("prestador") &&
+      !url.searchParams.has("indicacao") &&
+      !url.searchParams.has("redirect")
+    )
+      return
     url.searchParams.delete("prestador")
+    url.searchParams.delete("indicacao")
     url.searchParams.delete("redirect")
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`)
   }, [])
@@ -198,7 +210,7 @@ function EntradaDoApp() {
         // é do funil de membro, e o convite segue para o aceite.
         const email = emailEmTransito.current ?? ""
         const resultado =
-          conviteDePrestador === null
+          conviteExterno === null
             ? await verificarCodigoEVinculo(email, codigo)
             : await verificarSoOCodigo(email, codigo)
         if (resultado.estado === "membro") {
@@ -235,7 +247,7 @@ function EntradaDoApp() {
   useEffect(() => {
     // O convite de prestador não tem rascunho nem verificação de membro: a
     // entrada só pede o e-mail e o código, e o aceite é a tela da vez.
-    if (tokenDoPrestador !== null) return
+    if (conviteExterno !== null) return
     let ativo = true
     lerProgresso()
       .then(async (resposta) => {
@@ -289,7 +301,7 @@ function EntradaDoApp() {
   useEffect(() => {
     if (progresso === null || !autenticado) return
     // Convite de prestador não é cadastro de membro: nada de rascunho de entrada.
-    if (tokenDoPrestador !== null) return
+    if (conviteExterno !== null) return
     // Depois do provisionamento o rascunho deixou de ser escrito: a etapa
     // seguinte vive nas tabelas canônicas. Salvar aqui recriaria a linha que o
     // provisionamento transformou em marcador.
@@ -425,7 +437,7 @@ function EntradaDoApp() {
       let base = atual
       // O convite de prestador fecha a entrada na própria Conta: nunca o funil
       // de membro, e o token não volta para a barra de endereço.
-      if (tokenDoPrestador !== null && atual.etapa === "conta") {
+      if (conviteExterno !== null && atual.etapa === "conta") {
         setFalha(null)
         setTentar(null)
         setEntrandoNoConvite(false)
@@ -535,6 +547,18 @@ function EntradaDoApp() {
     [progresso, anterior, voltar],
   )
 
+  if (tokenDaIndicacao !== null && !entrandoNoConvite) {
+    return (
+      <ConfirmarIndicacao
+        token={tokenDaIndicacao}
+        aoEntrar={() => {
+          setProgresso({ ...progressoInicial(), via: "email", etapa: "conta", convite: false })
+          setEntrandoNoConvite(true)
+        }}
+      />
+    )
+  }
+
   if (tokenDoPrestador !== null && !entrandoNoConvite) {
     return (
       <AceiteDeConviteDePrestador
@@ -607,20 +631,4 @@ function EntradaDoApp() {
       </MolduraContexto.Provider>
     </ProvedorDoServidorDaEntrada>
   )
-}
-
-/** V1-004: token da indicação de profissional, 32 bytes em hexadecimal. */
-function tokenDaIndicacao(): string | null {
-  const bruto = new URLSearchParams(window.location.search).get("indicacao") ?? ""
-  return /^[0-9a-fA-F]{64}$/.test(bruto) ? bruto : null
-}
-
-/**
- * A entrada em `/app/entrar`. O link de indicação (`?indicacao=<token>`) é de quem foi indicado,
- * não de quem entra: abre a confirmação, sem conta e sem decidir nada ao abrir. Qualquer outro
- * endereço segue a entrada do app.
- */
-export function TelaDeEntrada() {
-  const indicacao = tokenDaIndicacao()
-  return indicacao === null ? <EntradaDoApp /> : <ConfirmarIndicacao token={indicacao} />
 }

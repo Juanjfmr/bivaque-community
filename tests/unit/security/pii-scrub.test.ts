@@ -107,4 +107,41 @@ describe("tokens no fragmento da URL", () => {
     expect(saida).not.toContain("r0&")
     expect(saida).toContain("expires_in=3600")
   })
+
+  // V1-004: o token do link da indicação (32 bytes em hex) é credencial, no caminho e na busca.
+  it("esconde o token da indicação no caminho da API e no ?indicacao= do link", () => {
+    const token = "ab".repeat(32)
+    const texto = `POST /api/app/indicacoes-profissionais/${token} falhou; abriu /app/entrar?indicacao=${token}&x=1`
+    const limpo = scrubPii(texto)
+    expect(limpo).not.toContain(token)
+    expect(limpo).toContain("/api/app/indicacoes-profissionais/[redacted]")
+    expect(limpo).toContain("indicacao=[redacted]")
+    expect(limpo).toContain("x=1")
+    const evento = scrubEvent({
+      request: { url: `https://x.test/app/entrar?indicacao=${token}` },
+      breadcrumbs: [{ data: { url: `/api/app/indicacoes-profissionais/${token.toUpperCase()}` } }],
+    })
+    expect(JSON.stringify(evento)).not.toContain(token)
+    expect(JSON.stringify(evento).toLowerCase()).not.toContain(token)
+  })
+
+  it("não redige outros caminhos nem hexadecimais curtos", () => {
+    expect(scrubPii("/api/app/negocios/abc/notas")).toBe("/api/app/negocios/abc/notas")
+    expect(scrubPii("/api/app/indicacoes-profissionais/minhas")).toBe(
+      "/api/app/indicacoes-profissionais/minhas",
+    )
+  })
+
+  it("descarta o corpo das requisições da indicação e do pedido de assumir", () => {
+    for (const url of [
+      "https://x.test/api/app/indicacoes-profissionais",
+      `https://x.test/api/app/indicacoes-profissionais/${"ab".repeat(32)}`,
+      "https://x.test/api/app/negocios/30000000-0000-4000-8000-0000000000c1/assumir",
+    ]) {
+      const evento = scrubEvent({ request: { url, data: { telefone: "92999990001" }, body: "x" } })
+      const request = (evento as { request: Record<string, unknown> }).request
+      expect(request["data"]).toBeUndefined()
+      expect(request["body"]).toBeUndefined()
+    }
+  })
 })

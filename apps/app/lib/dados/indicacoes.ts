@@ -5,8 +5,9 @@ import { enviar, FalhaDaApi, ler } from "../api/cliente"
  *
  * Quem indica nunca lê o que indicou: a lista devolve só "aguardando confirmação" (id e
  * categoria). O link da confirmação volta uma única vez, na criação. O profissional abre o
- * link sem conta (prévia) e só o POST decide. O pedido de assumir ou remover uma ficha
- * responde igual com ou sem dono.
+ * link sem conta (prévia, com o telefone mascarado) e só o POST decide: recusar vale sem sessão;
+ * ACEITAR exige sessão de outra conta e o número inteiro confirmado. O pedido de assumir ou
+ * remover uma ficha responde igual com ou sem dono.
  */
 
 type Corpo = Record<string, unknown>
@@ -42,6 +43,8 @@ export type PreviaDaIndicacao = Readonly<{
   categoria: string
   categoriaNome: string
   cidade: string
+  /** Ex.: "(92) 9****-0001". O número inteiro nunca vem na prévia. */
+  telefoneMascarado: string
 }>
 export type DecisaoDaIndicacao = "aceita" | "recusada"
 export type TipoDoPedidoDeFicha = "assumir" | "remover"
@@ -108,24 +111,44 @@ export async function lerIndicacaoDoLink(
     categoria: texto(corpo, "categoria"),
     categoriaNome: texto(corpo, "categoriaNome"),
     cidade: texto(corpo, "cidade"),
+    telefoneMascarado: texto(corpo, "telefoneMascarado"),
   }
 }
 
-/** A decisão do profissional. Só este POST aceita ou recusa. */
+/**
+ * A decisão do profissional. Recusar vale sem sessão; aceitar exige sessão e manda o telefone
+ * confirmado (o que ele digitar vale mais que o indicado). Sem sessão, aceitar volta 401
+ * (`FalhaDaApi` com `codigo: "sem-sessao"`): a tela leva a pessoa a entrar com o e-mail.
+ */
 export async function decidirIndicacao(
   token: string,
   decisao: "aceitar" | "recusar",
+  telefone: string | null = null,
   opcoes: { signal?: AbortSignal } = {},
 ): Promise<DecisaoDaIndicacao> {
   const corpo = await enviar(
     "POST",
     `/api/app/indicacoes-profissionais/${encodeURIComponent(token)}`,
-    { decisao },
+    decisao === "aceitar" ? { decisao, telefone: telefone ?? "" } : { decisao },
     opcoes,
   )
   const resultado = corpo["decisao"]
   if (resultado !== "aceita" && resultado !== "recusada") foraDoContrato()
   return resultado
+}
+
+/** "Retirar minha ficha": só a conta que aceitou. 404 igual para qualquer outra pessoa. */
+export async function retirarMinhaFicha(
+  negocioId: string,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<void> {
+  const corpo = await enviar(
+    "POST",
+    `/api/app/negocios/${encodeURIComponent(negocioId)}/retirar`,
+    undefined,
+    opcoes,
+  )
+  if (corpo["retirada"] !== negocioId) foraDoContrato()
 }
 
 /** "É seu negócio? Assumir ou remover": a resposta é a mesma com ou sem dono. */

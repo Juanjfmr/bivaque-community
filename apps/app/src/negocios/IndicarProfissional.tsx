@@ -132,8 +132,9 @@ export function IndicarProfissional({ aoFechar }: { readonly aoFechar: () => voi
           >
             <b className="text-base">Indicação pronta</b>
             <p className="text-sm">
-              Envie este link para {criada.nome}. Quando ele aceitar, o nome e o telefone aparecem
-              para os membros da cidade. Se ele recusar, nada fica guardado.
+              Envie este link para {criada.nome}. Para aceitar, ele entra com o e-mail dele numa
+              conta que não seja a sua. Só depois disso o nome e o telefone aparecem para os membros
+              da cidade. Se ele recusar, nada fica guardado.
             </p>
             <p className="text-[13px] text-(--on-surface-variant)">
               O link aparece só agora e vale por 14 dias. Copie antes de fechar.
@@ -188,7 +189,10 @@ export function IndicarProfissional({ aoFechar }: { readonly aoFechar: () => voi
                 maxLength={24}
                 placeholder="(92) 99999-0000"
                 aria-invalid={erros.telefone !== undefined}
-                nota={erros.telefone ?? "Só o profissional vê este telefone antes de aceitar."}
+                nota={
+                  erros.telefone ??
+                  "O profissional vê o telefone mascarado no link, e confirma o número inteiro ao aceitar."
+                }
               />
               <div className="grid gap-1.5">
                 <label htmlFor="indicacao-categoria" className="text-sm font-medium">

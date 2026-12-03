@@ -1146,6 +1146,8 @@ export type Database = {
       }
       indicated_businesses: {
         Row: {
+          accepted_by_user_id: string | null
+          accepted_via: string
           category: Database["public"]["Enums"]["provider_category"]
           consented_at: string
           contact_phone: string
@@ -1156,6 +1158,8 @@ export type Database = {
           locality_id: string
         }
         Insert: {
+          accepted_by_user_id?: string | null
+          accepted_via?: string
           category: Database["public"]["Enums"]["provider_category"]
           consented_at?: string
           contact_phone: string
@@ -1166,6 +1170,8 @@ export type Database = {
           locality_id: string
         }
         Update: {
+          accepted_by_user_id?: string | null
+          accepted_via?: string
           category?: Database["public"]["Enums"]["provider_category"]
           consented_at?: string
           contact_phone?: string
@@ -2927,6 +2933,10 @@ export type Database = {
         Args: { p_accepted_by_user_id: string; p_token_digest: string }
         Returns: string
       }
+      accept_professional_indication: {
+        Args: { p_phone_confirmed: string; p_token: string }
+        Returns: string
+      }
       accept_provider_invitation: {
         Args: { p_email: string; p_token: string }
         Returns: string
@@ -3134,10 +3144,6 @@ export type Database = {
         }
         Returns: string
       }
-      decide_professional_indication: {
-        Args: { p_accept: boolean; p_token: string }
-        Returns: string
-      }
       decide_verification_document: {
         Args: {
           p_decision: string
@@ -3314,9 +3320,12 @@ export type Database = {
         Args: { p_error?: string; p_user_id: string }
         Returns: string
       }
-      get_indicated_business_phone: {
+      get_indicated_business_contact: {
         Args: { p_business_id: string }
-        Returns: string
+        Returns: {
+          contact_phone: string
+          is_mine: boolean
+        }[]
       }
       get_listing_location: {
         Args: { p_listing_id?: string }
@@ -3807,6 +3816,7 @@ export type Database = {
           category: Database["public"]["Enums"]["provider_category"]
           city_name: string
           display_name: string
+          phone_masked: string
         }[]
       }
       read_provider_invitation: {
@@ -3850,6 +3860,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: undefined
+      }
+      refuse_professional_indication: {
+        Args: { p_token: string }
+        Returns: string
       }
       register_push_subscription: {
         Args: {
@@ -4145,6 +4159,10 @@ export type Database = {
       verification_reconcile_step: {
         Args: { p_user_id: string }
         Returns: string
+      }
+      withdraw_my_indicated_business: {
+        Args: { p_business_id: string }
+        Returns: boolean
       }
       withdraw_professional_indication: {
         Args: { p_id: string }

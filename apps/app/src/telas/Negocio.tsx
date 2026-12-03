@@ -15,7 +15,9 @@ import { validarParametros } from "@/lib/navegacao/rotas"
 import { AssumirOuRemover } from "@/src/negocios/AssumirOuRemover"
 import { FalhaDaLeitura } from "@/src/negocios/FalhaDaLeitura"
 import { precoEmReais } from "@/src/negocios/formulario"
+import { telefoneParaTela } from "@/src/negocios/formularioDeIndicacao"
 import { NotasDaVizinhanca } from "@/src/negocios/NotasDaVizinhanca"
+import { RetirarMinhaFicha } from "@/src/negocios/RetirarMinhaFicha"
 import { TelaIndisponivel } from "@/src/telas/TelaIndisponivel"
 
 export function Negocio() {
@@ -82,7 +84,7 @@ export function Negocio() {
             <p className="text-[15px] leading-6">
               {negocio.descricao ??
                 (negocio.indicado
-                  ? "Indicado por um vizinho e confirmado pelo próprio profissional. Ele ainda não completou a ficha."
+                  ? "Indicado por um vizinho e aceito pelo profissional, com conta no Bivaque. Ele ainda não completou a ficha."
                   : "O responsável ainda não completou a descrição.")}
             </p>
           </Secao>
@@ -161,8 +163,8 @@ export function Negocio() {
                   data-acao="ligar-indicado"
                   className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground)"
                 >
-                  <Icone nome="chat_bubble" className="size-5" />
-                  <span data-campo="telefone-indicado">{negocio.telefone}</span>
+                  Ligar:{" "}
+                  <span data-campo="telefone-indicado">{telefoneParaTela(negocio.telefone)}</span>
                 </a>
               )}
               <p className="text-sm text-(--on-surface-variant)">
@@ -210,21 +212,32 @@ export function Negocio() {
               </Secao>
             </>
           )}
-          <Secao titulo="É seu negócio?">
-            <p className="text-sm text-(--on-surface-variant)">
-              Se esta ficha é sua, assuma o cuidado dela. Se ela não deve aparecer, peça a remoção.
-            </p>
-            <div>
-              <Botao
-                tom="contornado"
-                icone="storefront"
-                data-acao="assumir-ou-remover"
-                onClick={() => setAssumindo(true)}
-              >
-                É seu negócio? Assumir ou remover
-              </Botao>
-            </div>
-          </Secao>
+          {negocio.indicado && negocio.minha ? (
+            <Secao titulo="Sua ficha">
+              <RetirarMinhaFicha
+                negocioId={negocio.id}
+                aoRetirar={() => void navegacao.irPara("negocios", { replace: true })}
+              />
+            </Secao>
+          ) : null}
+          {negocio.minha ? null : (
+            <Secao titulo="É seu negócio?">
+              <p className="text-sm text-(--on-surface-variant)">
+                Se esta ficha é sua, assuma o cuidado dela. Se ela não deve aparecer, peça a
+                remoção.
+              </p>
+              <div>
+                <Botao
+                  tom="contornado"
+                  icone="storefront"
+                  data-acao="assumir-ou-remover"
+                  onClick={() => setAssumindo(true)}
+                >
+                  É seu negócio? Assumir ou remover
+                </Botao>
+              </div>
+            </Secao>
+          )}
           {assumindo ? (
             <AssumirOuRemover
               negocioId={negocio.id}

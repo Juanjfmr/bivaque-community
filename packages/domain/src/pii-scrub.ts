@@ -31,8 +31,15 @@ const REDACTED_KEYS = new Set([
 ])
 
 const SESSION_PATH = /\/api\/app\/sessao\//i
+// V1-004: o corpo da indicação tem nome e telefone de terceiro; o do pedido de assumir ou remover
+// tem contato e mensagem. Nenhum dos dois sai para o Sentry.
 const PRIVATE_BODY_PATH =
-  /\/api\/app\/(?:sessao\/[^?#\s]*|entry\/otp\/verify|voce\/sair)(?:[?#\s]|$)/i
+  /\/api\/app\/(?:sessao\/[^?#\s]*|entry\/otp\/verify|voce\/sair|indicacoes-profissionais(?:\/[^?#\s]*)?|negocios\/[^/?#\s]+\/(?:assumir|retirar))(?:[?#\s]|$)/i
+// V1-004: o token do link de indicação é credencial (32 bytes em hexadecimal): no caminho da API
+// e no `?indicacao=` do link do app.
+const INDICACAO_TOKEN_NO_CAMINHO =
+  /(\/api\/app\/indicacoes-profissionais\/)[0-9a-f]{64}(?![0-9a-f])/gi
+const QUERY_TOKEN_KEYS = ["indicacao"] as const
 const URL_IN_TEXT = /(?:[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+|\/[a-z0-9_./-]+\?[^\s"'<>]*)/gi
 
 export function scrubCredentialUrls(value: string): string {
@@ -49,6 +56,7 @@ export function scrubCredentialUrls(value: string): string {
         return param
       }
       return CREDENTIAL_KEYS.some((credential) => credential === name) ||
+        QUERY_TOKEN_KEYS.some((chave) => chave === name) ||
         (hideCode && name === "code")
         ? `${separator}${key}=[redacted]`
         : param
@@ -58,6 +66,7 @@ export function scrubCredentialUrls(value: string): string {
 
 export function scrubPii(value: string): string {
   return scrubCredentialUrls(value)
+    .replace(INDICACAO_TOKEN_NO_CAMINHO, "$1[redacted]")
     .replace(AUTH_HEADER, "$1[redacted]")
     .replace(JWT, "[redacted]")
     .replace(EMAIL, "[redacted]")
