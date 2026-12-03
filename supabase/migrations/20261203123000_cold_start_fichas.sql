@@ -139,38 +139,48 @@ alter table private.cold_start_suppressed_phones enable row level security;
 alter table private.cold_start_suppressed_phones force row level security;
 revoke all on private.cold_start_suppressed_phones from public, anon, authenticated, service_role;
 
+-- Telefones brasileiros de legado podem ter +55; o valor nacional é canônico.
+create function private.cold_start_canonical_phone(p_phone text)
+returns text language sql immutable set search_path = '' as $$
+  select case when p_phone ~ '^\+55[0-9]{10,11}$' then substr(p_phone, 4) else p_phone end;
+$$;
+revoke all on function private.cold_start_canonical_phone(text) from public, anon, authenticated, service_role;
+
 create function public.import_cold_start_provider(
   p_phone text, p_secondary_phone text, p_display_name text, p_category public.provider_category,
   p_bio text, p_instagram_handle text, p_external_url text, p_seed_referrals_count integer,
   p_neighborhoods_served text[], p_locality_id uuid
 ) returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_id uuid;
+declare
+  v_id uuid;
+  v_phone text := private.cold_start_canonical_phone(p_phone);
+  v_secondary_phone text := private.cold_start_canonical_phone(p_secondary_phone);
 begin
-  if p_phone is null or p_phone !~ '^(\+55[0-9]{10,11}|0800[0-9]{7})$'
-     or (p_secondary_phone is not null and p_secondary_phone !~ '^(\+55[0-9]{10,11}|0800[0-9]{7})$') then
+  if v_phone is null or v_phone !~ '^([0-9]{10,11}|0800[0-9]{7})$'
+     or (v_secondary_phone is not null and v_secondary_phone !~ '^([0-9]{10,11}|0800[0-9]{7})$') then
     raise exception 'invalid phone' using errcode = '22023';
   end if;
   -- Lock global da carga: a remoção e a foto usam a mesma chave, inclusive
   -- quando os dois números aparecem invertidos em cargas distintas.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cold-start-provider-import', 0));
-  if exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest(p_phone, 'sha256'))
-     or (p_secondary_phone is not null and exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest(p_secondary_phone, 'sha256'))) then
+  if exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest(v_phone, 'sha256'))
+     or (v_secondary_phone is not null and exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest(v_secondary_phone, 'sha256'))) then
     return null;
   end if;
   select id into v_id from public.provider_profiles
-   where not is_deleted and contact_phone = p_phone
+   where not is_deleted and private.cold_start_canonical_phone(contact_phone) = v_phone
      and owner_user_id is null and listing_source in ('seed_whatsapp', 'seed_directory')
      and exists (select 1 from public.provider_reach r where r.provider_id = provider_profiles.id
        and r.scope_type = 'locality' and r.scope_id = p_locality_id and r.source = 'free' and r.active)
    for update;
   if v_id is not null then return v_id; end if;
   if exists (select 1 from public.provider_profiles where not is_deleted and
-     (contact_phone = p_phone or secondary_phone = p_phone or
-       (p_secondary_phone is not null and (contact_phone = p_secondary_phone or secondary_phone = p_secondary_phone)))) then
+     (private.cold_start_canonical_phone(contact_phone) = v_phone or private.cold_start_canonical_phone(secondary_phone) = v_phone or
+       (v_secondary_phone is not null and (private.cold_start_canonical_phone(contact_phone) = v_secondary_phone or private.cold_start_canonical_phone(secondary_phone) = v_secondary_phone)))) then
     return null;
   end if;
   insert into public.provider_profiles (owner_user_id, contact_phone, secondary_phone, display_name, category, bio, instagram_handle, external_url, seed_referrals_count, neighborhoods_served, listing_source, contact_is_public)
-  values (null, p_phone, p_secondary_phone, p_display_name, p_category, p_bio, p_instagram_handle, p_external_url, p_seed_referrals_count, coalesce(p_neighborhoods_served, '{}'), 'seed_whatsapp', true)
+  values (null, v_phone, v_secondary_phone, p_display_name, p_category, p_bio, p_instagram_handle, p_external_url, p_seed_referrals_count, coalesce(p_neighborhoods_served, '{}'), 'seed_whatsapp', true)
   on conflict (contact_phone) where contact_phone is not null and is_deleted = false do nothing
   returning id into v_id;
   if v_id is not null then
@@ -346,7 +356,7 @@ begin
     and owner_user_id is null and listing_source in ('seed_whatsapp', 'seed_directory') for update;
   if not found then return false; end if;
   insert into private.cold_start_suppressed_phones (phone_hash)
-    select extensions.digest(phone, 'sha256') from unnest(array[v_provider.contact_phone, v_provider.secondary_phone]) as phone
+    select extensions.digest(private.cold_start_canonical_phone(phone), 'sha256') from unnest(array[v_provider.contact_phone, v_provider.secondary_phone]) as phone
     where phone is not null on conflict do nothing;
   update private.cold_start_photo_reservations set state = 'abandoned'
     where provider_id = p_provider_id and state = 'pending';

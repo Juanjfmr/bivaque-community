@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(48);
 \ir fixtures/foundation.inc
 insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, secondary_phone, contact_is_public, listing_source)
 values ('90000000-0000-4000-8000-000000000001', null, 'Teste comunitario', 'alimentacao', '+5592999999999', '+5592888888888', true, 'seed_whatsapp');
@@ -43,6 +43,8 @@ select throws_ok($$insert into public.provider_favorites(provider_id) values ('9
 reset role;
 select set_config('test.import_id', public.import_cold_start_provider('+5592977777777', '+5592966666666', 'Loja Teste', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001')::text, true);
 select ok(current_setting('test.import_id') <> '', 'importacao cria ficha');
+select is((select contact_phone from public.provider_profiles where id=current_setting('test.import_id')::uuid), '92977777777', 'telefone importado e armazenado em formato nacional');
+select ok(public.import_cold_start_provider('92999999999', null, 'Duplicado', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000002') is null, 'telefone legado com DDI coincide com nacional');
 select is(public.import_cold_start_provider('+5592977777777', '+5592966666666', 'Mudanca ignorada', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001'), current_setting('test.import_id')::uuid, 'importacao repetida retorna a mesma ficha');
 select ok(public.attach_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/foto.jpg', 0), 'foto vinculada');
 select ok(public.attach_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/foto.jpg', 0), 'foto repetida aceita');
