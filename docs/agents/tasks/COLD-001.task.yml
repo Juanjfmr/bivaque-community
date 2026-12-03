@@ -1,0 +1,98 @@
+# COLD-001 Fichas comunitárias de cold-start (388 negócios de Manaus). Substitui o fluxo de token da V1-004.
+# Decisão: emenda de 03/12 do ADR-20261130 (opção B: provider_profiles com owner_user_id nulo).
+# Os dados reais (JSON e imagens) ficam fora do git: o script os lê por caminho passado em argumento.
+task_id: COLD-001
+
+objective: >
+  Negócios com divulgação comercial pública entram como ficha comunitária em provider_profiles com
+  owner_user_id nulo, publicada de imediato para membros da cidade (active e read_only), com telefone
+  canônico em E.164 lido só por RPC, botão Chamar no WhatsApp, "É seu negócio? Assumir ou remover" com
+  resposta 202 uniforme e limite por IP, retenção mínima depois da remoção e script de seed idempotente
+  com --dry-run.
+
+authority:
+  - docs/decisions/ADR-20261130-v1-lentes-ficha-indicacao-relatos.md (emenda de 03/12/2026)
+  - docs/decisions/RATIFICACAO.md (linha COLD-001)
+  - pedido do dono na thread do projeto em 03/12/2026 (plano das 5 frentes)
+
+baseline:
+  status: FAIL-EVIDENCED
+  evidence: >
+    em 7e03b6ea6 provider_profiles.owner_user_id é not null; não existem instagram_handle,
+    external_url, secondary_phone, seed_referrals_count, listing_source, claimed_at, a RPC
+    get_provider_contact_phones, a tabela provider_claim_or_removal_requests, a rota
+    /api/app/negocios/[id]/assumir nem scripts/seed-negocios-manaus.mjs; a grade EXPLORAR de
+    apps/app/src/inicio/categorias.ts não tem beleza, automotivo, imoveis e documentacao_e_financas.
+
+allowed_paths:
+  - supabase/migrations
+  - supabase/tests
+  - supabase/database.generated.ts
+  - apps/web/lib/providers
+  - apps/web/lib/security/api-surface.ts
+  - apps/web/lib/rate-limit
+  - apps/web/app/api/app/negocios
+  - apps/web/sentry.server.config.ts
+  - packages/domain/src
+  - apps/app/lib/dados
+  - apps/app/lib/negocios
+  - apps/app/src/negocios
+  - apps/app/src/telas/Negocio.tsx
+  - apps/app/src/inicio/categorias.ts
+  - apps/app/tests
+  - tests/unit/app-api
+  - tests/unit/security
+  - tests/unit/scripts
+  - scripts/seed-negocios-manaus.mjs
+  - scripts/lib
+  - docs/agents/tasks/COLD-001.task.yml
+
+forbidden:
+  - editar migration já aplicada; usar supabase --linked ou banco remoto
+  - copiar o JSON real, as imagens ou qualquer telefone ou nome real para o repositório, testes ou fixtures (fixtures usam telefones fictícios e example.invalid)
+  - dar SELECT direto de contact_phone ou secondary_phone a anon ou authenticated
+  - redefinir ou filtrar por private.provider_hidden_by_report (é da V1-005, em paralelo)
+  - service_role fora da rota de assumir/remover e do script de seed
+  - logar telefone, nome do solicitante, nota do pedido ou chave
+  - GET que mude estado; resposta da rota de assumir que revele se a ficha tem dono ou existe
+  - criar a tabela indicated_businesses ou o fluxo de indicação com token do PR 361
+  - push, merge ou abrir PR
+
+acceptance:
+  - "migration nova: owner_user_id aceita nulo com unicidade só para não nulos; colunas instagram_handle (null ou ^@[a-zA-Z0-9._]+$, 2..60), external_url (null ou ^https?://, 10..300), secondary_phone, seed_referrals_count (>= 0, default 0), listing_source (owner, seed_whatsapp, seed_directory; default owner) e claimed_at (backfill = created_at onde há dono)"
+  - "contact_phone e secondary_phone só aceitam E.164 (^\\+[1-9][0-9]{9,14}$); dados existentes no seed local que não estiverem em E.164 são convertidos na migration; índice único parcial em contact_phone ativo (is_deleted = false) e o mesmo para secondary_phone"
+  - "grant select só das colunas novas não sensíveis (instagram_handle, external_url, seed_referrals_count, listing_source, claimed_at) a authenticated; RPC public.get_provider_contact_phones(uuid) security definer, search_path vazio, mesmo predicado de get_provider_contact_phone, devolve contact_phone e secondary_phone"
+  - "private.can_see_provider ganha o ramo da ficha sem dono com alcance free: private.is_locality_member(scope_id) para locality e membership approved para community; os ramos existentes não mudam"
+  - "service_requests recusa ficha sem dono (trigger ou policy) e a rota de pedido responde erro amigável; podePedir = owner_user_id não nulo e diferente do usuário"
+  - "public.provider_claim_or_removal_requests (id, provider_id, action claim|remove, requester_contact, note, status open|done|rejected, created_at) com RLS habilitada e forçada, revoke all de anon e authenticated; escrita só pela rota do servidor com service_role"
+  - "função private.complete_provider_removal(request_id) só para service_role: marca a ficha is_deleted, apaga nome, telefones, instagram, link, descrição e fotos (linhas e objetos do bucket listados para remoção), limpa requester_contact e note do pedido e guarda só sha256 do telefone E.164 em private.provider_removed_phone_hashes (sem grant a cliente); pgTAP prova os campos apagados e o hash guardado"
+  - "POST /api/app/negocios/[id]/assumir: sessão do app obrigatória, CSRF/Origin como as demais rotas, limite por IP com chave HMAC (reaproveitar o padrão de apps/web/app/api/app/indicacoes-profissionais/_comum.ts do commit 2c65622f9 da branch claude/project-thread-s1xpdt), corpo validado (action, contato até 120, nota até 500), sempre 202 com o mesmo corpo para ficha com dono, sem dono, inexistente ou apagada; entra em api-surface.ts com teste; Sentry e logs passam pelo scrub de PII (reaproveitar packages/domain/src/pii-scrub.ts do commit 479fd9787, com teste)"
+  - "listagem GET /api/app/negocios ordena por seed_referrals_count desc, id asc com cursor composto opaco (base64 de indicações e id); teste prova que páginas consecutivas não pulam nem duplicam com empate de contagem; a consulta fica num construtor único onde um filtro extra (.not/.filter) pode ser acrescentado sem reescrever o cursor"
+  - "consultaNegocios e resumoDoNegocio devolvem reivindicado (owner_user_id != null) e indicacoes; o detalhe devolve instagram, linkExterno, telefone e telefoneSecundario vindos da RPC"
+  - "app: tipos e parsers novos em apps/app/lib/dados/negocios.ts; Negocio.tsx mostra o selo Aguardando o responsável quando não reivindicado e N indicações na comunidade quando > 0; Instagram e link quando existirem; reivindicado mantém Pedir orçamento; não reivindicado mostra Chamar no WhatsApp (https://wa.me/ + número E.164 sem o +) quando o número é celular (9 dígitos após o DDD começando por 9) e Ligar (tel:) quando é fixo, Salvar negócio e o link discreto É seu negócio? Assumir ou remover abrindo o formulário (adaptar AssumirOuRemover.tsx do commit 47af2d1d9 à rota nova); toda ficha pública tem o link"
+  - "a correção do Ver mais negócios que apagava a lista (apps/app/src/negocios/Negocios.tsx no commit 479fd9787) entra, com teste"
+  - "categorias.ts: EXPLORAR inclui beleza, automotivo, imoveis e documentacao_e_financas; as 12 categorias do enum ficam navegáveis; teste confere a lista contra o enum de database.generated.ts"
+  - "scripts/seed-negocios-manaus.mjs --json <caminho> --midias <pasta> [--dry-run]: lê SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY do ambiente (nunca imprime); acha Manaus em public.localities; mapeia as 17 categorias como no plano do dono (auto_mecanica_transporte vira automotivo se a subcategoria tem mecânica ou estética automotiva, senão mudanca_e_transporte; saude_beleza vira saude_e_bem_estar se tem saúde, senão beleza; outros_revisar: Dio Telecom para assistencia_tecnica e Authêntica Móveis para casa_e_reformas); falha alto em categoria desconhecida"
+  - "mapeamento de campos do JSON: nome_exibicao vira business_name (limpo de caracteres invisíveis e emoji; Claudeilson Souza … Professor Do vira Claudeilson Souza — Professor de Hidroginástica); telefone_normalizado vira contact_phone em E.164 (+55...); telefones_secundarios[0] (presente em 6 registros) vira secondary_phone em E.164, ausente vira null; instagram vira instagram_handle com @ e validado, vazio vira null; link_cardapio_site vira external_url se válido, vazio vira null; descricao_servico vira a descrição; qtd_indicadores_unicos vira seed_referrals_count; caminhos_fotos vira as fotos do portfólio; tipo_contato 0800 é pulado e listado no resumo"
+  - "bairros: neighborhoods_served só com São Lázaro, Betânia, Flores, Petrópolis, Educandos, Crespo, Distrito Industrial, Cidade Nova; Vila Ajuricaba vira [São Lázaro]; Atende Vila Ajuricaba / Zona Sul vira []"
+  - "cada ficha: owner_user_id null, contact_is_public true, listing_source seed_whatsapp; provider_reach locality de Manaus, source free, active; upsert idempotente pelo telefone E.164 ativo; telefone com hash em provider_removed_phone_hashes é pulado; 26 .webp vão para o bucket provider-photos e provider_portfolio_photos sem duplicar em reexecução (caminho determinístico e verificação de existência)"
+  - "--dry-run não escreve nada e imprime: total lido, por categoria do JSON, por categoria do enum, pulados com motivo, bairros resultantes, fichas com Instagram, link e telefone secundário, e as 26 imagens encontradas (contagem e tamanho total), sem imprimir telefones nem nomes; a lógica de mapeamento fica em módulo puro testado por unidade com dados fictícios"
+  - "pgTAP: membro active e read_only de Manaus veem a ficha sem dono e leem os telefones pela RPC; outra cidade e anon não veem nem leem; select direto de contact_phone e secondary_phone continua negado; service_requests recusa ficha sem dono; provider_claim_or_removal_requests e provider_removed_phone_hashes negam leitura e escrita de anon e authenticated; complete_provider_removal apaga os dados e guarda o hash"
+
+proof:
+  - npx pnpm@11.18.0 test:db
+  - npx pnpm@11.18.0 db:lint
+  - npx pnpm@11.18.0 test
+  - npx pnpm@11.18.0 gate
+  - "node scripts/seed-negocios-manaus.mjs --json <JSON real fora do repo> --midias <pasta real fora do repo> --dry-run"
+
+risk: dado pessoal de terceiro, RLS, grants e migration
+risk_level: R3
+adr: docs/decisions/ADR-20261130-v1-lentes-ficha-indicacao-relatos.md
+
+reviewer_must_differ_from_executor: true
+retry_budget: 2
+on_budget_exhausted: HUMAN_DECISION
+
+closure:
+  requires_runtime_evidence: true
