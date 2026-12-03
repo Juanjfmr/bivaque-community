@@ -108,6 +108,59 @@ decisões de dados, tomadas por delegação:
 Fica igual: navegação (Início · Comunidade · [Criar] · Mercado · Você, Conversas no topo), abertura na
 cidade do perfil, BLOCK-AFFILIATION.
 
+## Emenda — Mudança e relatos (V1-005, 03/12/2026, por delegação)
+
+Decisões do lote V1-005, tomadas dentro do que o ADR já autorizava. Migration
+`20261203225854_v1_005_mudanca_e_relatos`; prova em `supabase/tests/v1-005-mudanca-e-relatos.sql`.
+
+- **Mudança é um desapego com mês.** `listings.moving_month` (`MM/AAAA`, só `kind = 'item'`) é validado
+  no banco: formato por CHECK e janela por gatilho (do mês corrente de Brasília a 24 meses; só
+  revalida quando o mês muda, para uma linha antiga que já passou do mês continuar editável). Não há
+  coluna de dia: nenhum dia exato existe no banco, na API, na tela ou no HTML. A coleção filtra pela
+  janela (`colecao=mudanca`, `mes=MM/AAAA`); o anúncio cujo mês passou sai da coleção sem sair do banco.
+- **O endereço da Mudança segue a escolha do ADR de CEP no anúncio.** A Mudança é o único desapego com
+  "endereço exato": exige CEP e, na escolha exata, um endereço de 3 a 200 caracteres. Na aproximada o
+  endereço escrito é descartado pela rota e o CHECK `listings_moving_address_by_choice` recusa uma
+  escrita direta que o guarde; a leitura (`endereco`) só devolve `address` quando a escolha é exata.
+  Sem coordenada o servidor força a aproximada e o endereço não é guardado. Sem a escolha no corpo, o
+  padrão é a aproximada.
+- **Relato é um `INSERT` em `reports` (alvo `provider_profile`), sem tabela paralela.** A rota própria
+  `POST /api/app/negocios/[id]/relatos` grava com o cliente da sessão (RLS) e devolve só o id; a rota
+  de denúncia (`/api/app/denuncias`) não aceita esse alvo. O gatilho `BEFORE INSERT` decide, nesta
+  ordem: veto de conta (antes de qualquer limite), lock da pessoa, visibilidade (inexistente e não
+  visível dão o mesmo `P0002`), dono não relata a própria ficha (negócio sem dono, da partida a frio,
+  é relatável), categoria (`seguranca`, `conduta`, `assedio`, `cobranca`, `outro`), teto de 5 por dia e
+  a duplicata da **família**. O autor é sempre `auth.uid()`: um `reporter_user_id` forjado é reescrito.
+- **A família é só um predicado privado.** `private.family_key(uuid)` (definer, sem grant) lê
+  `private.family_account_links`; titular e familiar contam como um relato aberto por negócio. A
+  recusa é a mesma `23505` para a duplicata da própria pessoa e para a de outro membro da família
+  (rota: 409 `ja-relatado`, mesma frase), sem dizer quem relatou. Nenhuma função pública devolve
+  titular, familiar ou chave.
+- **Duas famílias abrem revisão de 24 h.** O gatilho `AFTER INSERT` conta famílias distintas com
+  relato aberto no negócio; ao chegar a duas grava o prazo (`now() + 24 h`, herdando o mais antigo) na
+  tabela privada `private.report_review_deadlines` (RLS forçada, sem grant para ninguém). Quem relata
+  não lê o prazo nem a contagem; `list_open_reports()` (só operador) passa a mostrar categoria,
+  prazo e quantas famílias há no alvo, e ordena pelo prazo. O prazo é um sinal de fila, não uma
+  garantia de decisão em 24 h: a tela do membro não promete prazo.
+- **`seguranca` oculta, o resto não.** O predicado próprio `private.provider_hidden_by_report` (relato
+  aberto de segurança) tira o negócio da busca (`search_providers`) e da listagem
+  (`public.hidden_provider_ids()`, só os ids que a pessoa já veria, para não virar oráculo de
+  existência). `private.can_see_provider` não foi alterado. A ficha aberta por link continua legível:
+  é por ela que a segunda família relata. Conduta, assédio, cobrança e outro não ocultam. O operador
+  decide por `resolve_report` (ocultar, dispensar, remover), que agora também decide negócio sem dono.
+- **Sem conversa prévia.** Qualquer membro com a cidade atual que enxerga o negócio pode relatar
+  conduta ou assédio sem pedido ou conversa anterior; quem relata só lê o próprio relato.
+- **Texto da tela.** O app diz apenas "Relato enviado. A equipe do Bivaque vai analisar." Não promete
+  prazo, retirada do ar nem contagem. O texto livre passa por `scrubReportReason` e o corpo das rotas
+  de relato e de Mudança fica fora do Sentry.
+- **Riscos residuais aceitos, para a ratificação.** (1) Um relato aberto de `seguranca` basta para
+  ocultar; o freio é o teto de 5 por dia por pessoa, uma família por negócio e a decisão do operador, mas
+  uma conta de má-fé ainda oculta até 5 negócios por dia até o operador agir. (2) A resposta 409 e
+  a 201 podem diferir em milissegundos (o gatilho decide antes do índice único); não se mediu nem
+  se trata o canal de tempo. (3) A fila do operador e o painel de denúncias ainda não têm um texto
+  próprio para o relato de negócio além do nome e da categoria; a evolução da tela do operador fica
+  em card.
+
 ## Alternatives considered
 
 1. Aplicar o pacote e corrigir na PR: recusado, as migrations nem aplicam e o relato vazaria família.
