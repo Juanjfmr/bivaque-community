@@ -371,9 +371,12 @@ export const NEGOCIO_DA_PROVA = {
       id: "servico-fisioterapia",
       titulo: "Fisioterapia ortopédica",
       descricao: "Sessões de 50 minutos com avaliação inicial.",
+      precoCentavos: 18000,
     },
-    { id: "servico-pilates", titulo: "Pilates em grupo", descricao: null },
+    { id: "servico-pilates", titulo: "Pilates em grupo", descricao: null, precoCentavos: null },
   ],
+  horario: "Seg a sex, 8h às 18h\nSáb, 8h às 12h",
+  bairros: ["Centro", "Adrianópolis"],
   foto: null,
   fotoDescricao: null,
 }

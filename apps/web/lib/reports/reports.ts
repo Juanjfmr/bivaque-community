@@ -30,6 +30,7 @@ export const REPORT_TARGET_TYPES = [
   "message",
   "recommendation_request",
   "recommendation_reply",
+  "provider_neighbor_note",
 ] as const satisfies readonly Database["public"]["Enums"]["report_target_type"][]
 
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number]
@@ -41,6 +42,7 @@ export const TARGET_PRESENTATION: Record<ReportTargetType, { title: string; ques
   message: { title: "Denunciar mensagem", question: "esta mensagem" },
   recommendation_request: { title: "Denunciar pedido", question: "este pedido" },
   recommendation_reply: { title: "Denunciar resposta", question: "esta resposta" },
+  provider_neighbor_note: { title: "Denunciar nota", question: "esta nota" },
 }
 
 const TARGET_LABELS: Record<ReportTargetType, string> = {
@@ -50,6 +52,7 @@ const TARGET_LABELS: Record<ReportTargetType, string> = {
   message: "Mensagem",
   recommendation_request: "Pedido",
   recommendation_reply: "Resposta",
+  provider_neighbor_note: "Nota da vizinhança",
 }
 
 // Leitura em LOTE dos alvos, por tipo: uma consulta por tipo presente na página,
@@ -112,6 +115,19 @@ async function readTargets(
       // existe. Corrigido junto com a leitura em lote (M2).
       const { data, error } = await supabase
         .from("recommendation_replies")
+        .select("id, body")
+        .in("id", ids)
+      if (error) throw error
+      for (const linha of (data ?? []) as Array<{ id: string; body: string }>) {
+        previas.set(linha.id, linha.body)
+      }
+      return previas
+    }
+    case "provider_neighbor_note": {
+      // Só id e texto: o autor não tem grant de leitura e nunca chega a quem denuncia. A RLS
+      // da nota (mesma cidade, negócio visível, não ocultada) decide se ela é denunciável.
+      const { data, error } = await supabase
+        .from("provider_neighbor_notes")
         .select("id, body")
         .in("id", ids)
       if (error) throw error
@@ -272,6 +288,7 @@ const TARGET_HREF: Record<ReportTargetType, (id: string) => string | null> = {
   message: () => null,
   recommendation_request: (id) => `/app/pergunta/${id}`,
   recommendation_reply: () => null,
+  provider_neighbor_note: () => null,
 }
 
 type ReportRow = {

@@ -28,6 +28,7 @@ export const TARGET_LABELS: Record<string, string> = {
   message: "Mensagem privada",
   recommendation_request: "Pedido de indicação",
   recommendation_reply: "Resposta de indicação",
+  provider_neighbor_note: "Nota da vizinhança",
 }
 
 export const SEM_COMUNIDADE = "__sem-comunidade__"
@@ -194,6 +195,8 @@ export interface TargetRef {
 }
 
 export interface TargetInfo {
+  /** Linhas de contexto do alvo (ex.: o negócio da nota; se o autor a removeu). */
+  detalhes?: string[]
   authorId?: string | null
   content: string | null
   authorName: string | null
@@ -247,6 +250,7 @@ export async function resolveTargets(
   const messageIds = idsByType.get("message") ?? []
   const requestIds = idsByType.get("recommendation_request") ?? []
   const replyIds = idsByType.get("recommendation_reply") ?? []
+  const noteIds = idsByType.get("provider_neighbor_note") ?? []
 
   const [posts, comments, groups, messages, requests, replies] = await Promise.all([
     (async (): Promise<
@@ -346,6 +350,35 @@ export async function resolveTargets(
     })(),
   ])
 
+  // Nota da vizinhança: lida com o cliente do painel (privilegiado), inclusive a que o autor
+  // removeu ou o operador já ocultou — a denúncia aberta precisa do texto para ser decidida.
+  const notes: QueryResult<
+    {
+      id: string
+      body: string
+      author_user_id: string
+      provider_id: string
+      created_at: string
+      is_deleted: boolean
+      author_deleted_at: string | null
+    }[]
+  > =
+    noteIds.length === 0
+      ? { data: null, error: null }
+      : await client
+          .from("provider_neighbor_notes")
+          .select(
+            "id, body, author_user_id, provider_id, created_at, is_deleted, author_deleted_at",
+          )
+          .in("id", noteIds)
+  noteFailure("notas-da-vizinhanca", notes.error)
+  const noteBusinessIds = distinct(notes.data?.map((n) => n.provider_id) ?? [])
+  const noteBusinesses: QueryResult<{ id: string; display_name: string }[]> =
+    noteBusinessIds.length === 0
+      ? { data: null, error: null }
+      : await client.from("provider_profiles").select("id, display_name").in("id", noteBusinessIds)
+  noteFailure("negocios-das-notas", noteBusinesses.error)
+
   // Segunda perna: escopo transitivo (comentário → post; resposta → pedido).
   const commentPostIds = distinct(comments.data?.map((c) => c.post_id) ?? [])
   const replyRequestIds = distinct(replies.data?.map((r) => r.request_id) ?? [])
@@ -434,6 +467,7 @@ export async function resolveTargets(
     ...(messages.data?.map((m) => m.sender_id) ?? []),
     ...(requests.data?.map((r) => r.author_id) ?? []),
     ...(replies.data?.map((r) => r.author_id) ?? []),
+    ...(notes.data?.map((n) => n.author_user_id) ?? []),
   ])
   let authorNames = new Map<string, string>()
   if (authorIds.length > 0) {
@@ -546,6 +580,25 @@ export async function resolveTargets(
             ? communityNameFor(groupScope.get(request.group_id) ?? null)
             : null,
           contentCreatedAt: row.created_at,
+        })
+        break
+      }
+      case "provider_neighbor_note": {
+        const row = notes.data?.find((n) => n.id === ref.target_id)
+        if (!row) break
+        const negocio = noteBusinesses.data?.find((b) => b.id === row.provider_id)
+        const detalhes = [
+          negocio ? `Negócio: ${negocio.display_name}` : null,
+          row.author_deleted_at ? "Nota removida pelo autor" : null,
+          row.is_deleted ? "Nota já ocultada pela moderação" : null,
+        ].filter((linha): linha is string => linha !== null)
+        out.set(ref.target_id, {
+          content: row.body,
+          authorId: row.author_user_id,
+          authorName: authorNames.get(row.author_user_id) ?? null,
+          communityName: null,
+          contentCreatedAt: row.created_at,
+          detalhes,
         })
         break
       }

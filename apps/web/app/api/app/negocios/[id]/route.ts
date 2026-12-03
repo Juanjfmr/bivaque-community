@@ -7,6 +7,7 @@ import {
   resumoDoNegocio,
 } from "../../../../../lib/providers/app-negocios"
 import { ehUuid } from "../../eventos/_comum"
+import { detalhesDaFicha, servicosComPreco } from "../../negocio/_ficha"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -26,12 +27,9 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
     if (perfil.error) throw perfil.error
     if (perfil.data === null) return responder(request, { erro: "negocio-nao-encontrado" }, 404)
 
-    const [catalogo, fotos] = await Promise.all([
-      client
-        .from("provider_catalog_items")
-        .select("id,title,description")
-        .eq("provider_id", id)
-        .order("position"),
+    const [servicos, detalhes, fotos] = await Promise.all([
+      servicosComPreco(client, id),
+      detalhesDaFicha(client, id),
       client
         .from("provider_portfolio_photos")
         .select("photo_path,caption")
@@ -39,7 +37,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
         .order("position")
         .limit(1),
     ])
-    if (catalogo.error || fotos.error) throw catalogo.error ?? fotos.error
+    if (fotos.error) throw fotos.error
     const primeiraFoto = fotos.data?.[0]
     let foto: string | null = null
     if (primeiraFoto !== undefined) {
@@ -56,11 +54,9 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
           ...resumoDoNegocio(perfil.data),
           cidade: cidade.nome,
           podePedir: perfil.data.owner_user_id !== auth.sessao.usuario.id,
-          servicos: (catalogo.data ?? []).map((linha) => ({
-            id: linha.id,
-            titulo: linha.title,
-            descricao: linha.description,
-          })),
+          servicos,
+          horario: detalhes.horario,
+          bairros: detalhes.bairros,
           foto,
           fotoDescricao: primeiraFoto?.caption ?? null,
         },

@@ -80,7 +80,9 @@ describe("porta de negócios e pedidos", () => {
         ...negocio,
         cidade: "Manaus",
         podePedir: true,
-        servicos: [{ id: "s1", titulo: "Limpeza", descricao: null }],
+        servicos: [{ id: "s1", titulo: "Limpeza", descricao: null, precoCentavos: null }],
+        horario: null,
+        bairros: [],
         foto: null,
         fotoDescricao: null,
       },
@@ -198,8 +200,10 @@ const ficha = {
   categoria: "assistencia_tecnica",
   categoriaNome: "Assistência técnica",
   descricao: "Instalação",
-  servicos: [{ id: "s1", titulo: "Limpeza", descricao: null }],
+  servicos: [{ id: "s1", titulo: "Limpeza", descricao: null, precoCentavos: null }],
   fotos: [{ id: "f1", url: "https://midia.example.invalid/assinada", legenda: "Trabalho" }],
+  horario: null,
+  bairros: [],
 }
 
 describe("porta do negócio próprio (F07 RUN-177)", () => {

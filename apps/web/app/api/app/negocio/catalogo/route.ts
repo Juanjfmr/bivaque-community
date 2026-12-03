@@ -6,12 +6,13 @@ import {
   opcoesDoApp,
   responder,
 } from "../../../../../lib/app-api/rota-do-app"
-import { fichaDoDono, servicosDaFicha } from "../../../../../lib/providers/app-negocio"
+import { fichaDoDono } from "../../../../../lib/providers/app-negocio"
 import {
   firstFailure,
   validateDescription,
   validateTitle,
 } from "../../../../../lib/providers/showcase"
+import { precoDoCorpo, servicosComPreco } from "../_ficha"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -42,6 +43,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const falha = firstFailure(validateTitle(titulo), validateDescription(descricao))
   if (!falha.ok)
     return responder(request, { erro: "dados-invalidos", mensagem: falha.message }, 400)
+  const preco = precoDoCorpo(corpo?.["precoCentavos"])
+  if (!preco.ok)
+    return responder(
+      request,
+      { erro: "dados-invalidos", mensagem: "Informe um preço entre R$ 0,00 e R$ 1.000.000,00." },
+      400,
+    )
 
   const client = auth.sessao.cliente
   try {
@@ -56,10 +64,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       provider_id: ficha.id,
       title: titulo,
       description: descricao,
+      price_cents: preco.valor ?? null,
       position: count ?? 0,
     })
     if (error) throw error
-    return responder(request, { servicos: await servicosDaFicha(client, ficha.id) }, 201)
+    return responder(request, { servicos: await servicosComPreco(client, ficha.id) }, 201)
   } catch {
     return responder(request, { erro: "escrita-indisponivel" }, 503)
   }

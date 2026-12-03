@@ -2233,6 +2233,54 @@ export type Database = {
           },
         ]
       }
+      provider_neighbor_notes: {
+        Row: {
+          author_deleted_at: string | null
+          author_user_id: string
+          body: string
+          created_at: string
+          id: string
+          is_deleted: boolean
+          locality_id: string
+          provider_id: string
+        }
+        Insert: {
+          author_deleted_at?: string | null
+          author_user_id?: string
+          body: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          locality_id: string
+          provider_id: string
+        }
+        Update: {
+          author_deleted_at?: string | null
+          author_user_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          locality_id?: string
+          provider_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_neighbor_notes_locality_id_fkey"
+            columns: ["locality_id"]
+            isOneToOne: false
+            referencedRelation: "localities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_neighbor_notes_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "provider_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       provider_portfolio_photos: {
         Row: {
           caption: string | null
@@ -2278,6 +2326,8 @@ export type Database = {
           display_name: string
           id: string
           is_deleted: boolean
+          neighborhoods_served: string[]
+          opening_hours: string | null
           owner_user_id: string
           updated_at: string
         }
@@ -2290,6 +2340,8 @@ export type Database = {
           display_name: string
           id?: string
           is_deleted?: boolean
+          neighborhoods_served?: string[]
+          opening_hours?: string | null
           owner_user_id: string
           updated_at?: string
         }
@@ -2302,6 +2354,8 @@ export type Database = {
           display_name?: string
           id?: string
           is_deleted?: boolean
+          neighborhoods_served?: string[]
+          opening_hours?: string | null
           owner_user_id?: string
           updated_at?: string
         }
@@ -2848,6 +2902,14 @@ export type Database = {
         Args: { p_group_id: string; p_user_id: string }
         Returns: undefined
       }
+      add_provider_neighbor_note: {
+        Args: { p_body: string; p_provider_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+        }[]
+      }
       add_to_waitlist: {
         Args: { p_city_name: string; p_email: string; p_state_code: string }
         Returns: undefined
@@ -3039,6 +3101,10 @@ export type Database = {
       }
       degrade_locality_origins: { Args: never; Returns: number }
       delete_group: { Args: { p_group_id: string }; Returns: undefined }
+      delete_my_provider_neighbor_note: {
+        Args: { p_id: string; p_provider_id: string }
+        Returns: boolean
+      }
       distance_to_neighborhood: {
         Args: { p_neighborhood_id: string }
         Returns: number
@@ -3391,6 +3457,15 @@ export type Database = {
           reply_id: string
           request_category: Database["public"]["Enums"]["recommendation_category"]
           request_title: string
+        }[]
+      }
+      list_provider_neighbor_notes: {
+        Args: { p_after?: string; p_limit?: number; p_provider_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          is_mine: boolean
         }[]
       }
       list_question_replies: {
@@ -3844,6 +3919,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      set_business_page_details: {
+        Args: {
+          p_neighborhoods: string[]
+          p_opening_hours: string
+          p_provider_id: string
+        }
+        Returns: undefined
+      }
       set_community_image: {
         Args: {
           p_caller_user_id: string
@@ -4064,6 +4147,7 @@ export type Database = {
         | "recommendation_request"
         | "recommendation_reply"
         | "provider_profile"
+        | "provider_neighbor_note"
       service_request_status:
         | "open"
         | "in_conversation"
@@ -4317,6 +4401,7 @@ export const Constants = {
         "recommendation_request",
         "recommendation_reply",
         "provider_profile",
+        "provider_neighbor_note",
       ],
       service_request_status: [
         "open",

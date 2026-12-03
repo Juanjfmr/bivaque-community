@@ -16,7 +16,9 @@ const ficha = {
   ...resumo,
   cidade: "Manaus",
   podePedir: true,
-  servicos: [{ id: "s1", titulo: "Limpeza completa", descricao: null }],
+  servicos: [{ id: "s1", titulo: "Limpeza completa", descricao: null, precoCentavos: null }],
+  horario: null,
+  bairros: [],
   foto: null,
   fotoDescricao: null,
 }

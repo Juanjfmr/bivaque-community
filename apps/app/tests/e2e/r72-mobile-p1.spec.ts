@@ -70,6 +70,8 @@ const FICHA_DE_TESTE = {
   cidade: "Manaus",
   podePedir: false,
   servicos: [],
+  horario: null,
+  bairros: [],
   foto: FOTO_DA_FICHA,
   fotoDescricao: "Fachada da oficina",
 }

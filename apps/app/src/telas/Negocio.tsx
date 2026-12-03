@@ -13,6 +13,8 @@ import { useNavegacao, useRolagemEFoco } from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
 import { validarParametros } from "@/lib/navegacao/rotas"
 import { FalhaDaLeitura } from "@/src/negocios/FalhaDaLeitura"
+import { precoEmReais } from "@/src/negocios/formulario"
+import { NotasDaVizinhanca } from "@/src/negocios/NotasDaVizinhanca"
 import { TelaIndisponivel } from "@/src/telas/TelaIndisponivel"
 
 export function Negocio() {
@@ -78,29 +80,70 @@ export function Negocio() {
               {negocio.descricao ?? "O responsável ainda não completou a descrição."}
             </p>
           </Secao>
+          {negocio.horario === null ? null : (
+            <Secao titulo="Horário de atendimento">
+              <p
+                data-campo="horario"
+                className="flex items-start gap-2 text-[15px] leading-6 whitespace-pre-line"
+              >
+                <Icone nome="schedule" className="mt-0.5 size-5 shrink-0 text-(--primary)" />
+                <span className="min-w-0 break-words">{negocio.horario}</span>
+              </p>
+            </Secao>
+          )}
           {negocio.servicos.length === 0 ? null : (
             <Secao titulo="Serviços">
-              <ul className="flex flex-wrap gap-2">
+              <ul data-lista="servicos" className="grid gap-2">
                 {negocio.servicos.map((item) => (
                   <li
                     key={item.id}
-                    className="flex min-h-9 items-center gap-1.5 rounded-full bg-(--surface-lowest) px-3 text-sm ring-1 ring-(--outline-variant)"
+                    data-servico={item.id}
+                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-2xl bg-(--surface-lowest) px-4 py-3 ring-1 ring-(--outline-variant)"
                   >
-                    <Icone nome="check" className="size-4 text-(--primary)" />
-                    {item.titulo}
+                    <div className="grid min-w-0 gap-0.5">
+                      <b className="break-words text-[15px] font-semibold">{item.titulo}</b>
+                      {item.descricao === null ? null : (
+                        <small className="break-words text-[13px] text-(--on-surface-variant)">
+                          {item.descricao}
+                        </small>
+                      )}
+                    </div>
+                    {item.precoCentavos === null ? null : (
+                      <span
+                        data-preco={item.precoCentavos}
+                        className="shrink-0 text-[15px] font-semibold"
+                      >
+                        {precoEmReais(item.precoCentavos)}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
+              {negocio.servicos.some((item) => item.precoCentavos !== null) ? (
+                <p className="text-[13px] text-(--on-surface-variant)">
+                  Preços de referência. O valor final é combinado entre vocês.
+                </p>
+              ) : null}
             </Secao>
           )}
           <Secao titulo="Onde atende">
-            <ul className="flex flex-wrap gap-2">
+            <ul data-lista="onde-atende" className="flex flex-wrap gap-2">
               <li className="flex min-h-9 items-center gap-1.5 rounded-full bg-(--surface-lowest) px-3 text-sm ring-1 ring-(--outline-variant)">
                 <Icone nome="location_on" className="size-4 text-(--primary)" />
                 {negocio.cidade}
               </li>
+              {negocio.bairros.map((bairro) => (
+                <li
+                  key={bairro}
+                  data-bairro={bairro}
+                  className="flex min-h-9 items-center gap-1.5 rounded-full bg-(--surface-lowest) px-3 text-sm ring-1 ring-(--outline-variant)"
+                >
+                  {bairro}
+                </li>
+              ))}
             </ul>
           </Secao>
+          <NotasDaVizinhanca negocioId={negocio.id} podeEscrever={negocio.podePedir} />
           <Secao titulo="Pedir um serviço">
             <p className="text-sm text-(--on-surface-variant)">
               Descreva o que precisa. Valores e pagamento são combinados entre vocês.

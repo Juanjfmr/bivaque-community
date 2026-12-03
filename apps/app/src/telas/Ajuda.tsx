@@ -93,6 +93,7 @@ const ROTULO_DO_TIPO: Readonly<Record<TipoDoAlvoDenuncia, string>> = {
   message: "Mensagem",
   recommendation_request: "Pedido",
   recommendation_reply: "Resposta",
+  provider_neighbor_note: "Nota da vizinhança",
 }
 
 export function Ajuda() {

@@ -196,6 +196,8 @@ async function simularMeuNegocio(page: Page): Promise<void> {
           descricao: "Apoio prático para quem está chegando à cidade.",
           servicos: [],
           fotos: [],
+          horario: null,
+          bairros: [],
         },
         categorias: [{ id: "assistencia_tecnica", nome: "Assistência técnica" }],
         tipoDaConta: "prestador",
