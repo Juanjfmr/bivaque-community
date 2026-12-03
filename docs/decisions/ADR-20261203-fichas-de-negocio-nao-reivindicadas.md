@@ -1,6 +1,6 @@
 ---
 id: ADR-20261203-fichas-de-negocio-nao-reivindicadas
-status: Aceito por delegação — aguarda ratificação
+status: Substituído — pelo plano do dono de 03/12/2026 (fichas comunitárias em provider_profiles, emenda do ADR-20261130)
 risk: R3
 owner: Juan
 approved_at: 2026-12-03
@@ -12,6 +12,8 @@ supersedes_in_part: ADR-20260925-pagina-do-negocio (D3 — quem pode ter página
 ---
 
 # Fichas de negócio não reivindicadas, povoadas por dados abertos
+
+> **Substituído em 03/12/2026.** O dono decidiu outro modelo: as fichas de cold-start entram em `provider_profiles` com `owner_user_id` nulo, publicadas de imediato com "É seu negócio? Assumir ou remover" (emenda do ADR-20261130). Este registro fica como histórico do raciocínio sobre fontes abertas, MEI e ilustração por categoria; não é instrução.
 
 ## Problem
 
