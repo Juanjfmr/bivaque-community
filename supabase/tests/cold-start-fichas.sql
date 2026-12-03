@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(28);
 \ir fixtures/foundation.inc
 insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, secondary_phone, contact_is_public, listing_source)
 values ('90000000-0000-4000-8000-000000000001', null, 'Teste comunitario', 'alimentacao', '+5592999999999', '+5592888888888', true, 'seed_whatsapp');
@@ -25,5 +25,32 @@ select is((select count(*)::int from public.provider_profiles where id='90000000
 select is((select count(*)::int from public.get_provider_contact_phones('90000000-0000-4000-8000-000000000001')),0,'outra cidade nao ve contatos');
 reset role;
 select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.provider_claim_or_removal_requests'::regclass),'pedidos com RLS forcada');
+
+select ok(not has_column_privilege('authenticated','public.provider_profiles','listing_source','insert')
+  and not has_column_privilege('authenticated','public.provider_profiles','claimed_at','update')
+  and not has_column_privilege('authenticated','public.provider_profiles','secondary_phone','update'), 'colunas novas nao sao gravaveis por cliente');
+select ok(not has_function_privilege('authenticated','public.remove_cold_start_provider(uuid)','execute')
+  and not has_function_privilege('authenticated','public.attach_cold_start_provider_photo(uuid,text,integer)','execute'), 'operacoes de carga sao exclusivas do servidor');
+select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.provider_favorites'::regclass), 'favoritos com RLS forcada');
+select ok(not has_table_privilege('anon','public.provider_favorites','select') and not has_table_privilege('authenticated','public.provider_favorites','update'), 'favoritos sem acesso anonimo ou update');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+set local role authenticated;
+select lives_ok($$insert into public.provider_favorites(provider_id) values ('90000000-0000-4000-8000-000000000001')$$,'membro salva negocio visivel');
+select is((select count(*)::int from public.provider_favorites),1,'favorito proprio visivel');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+select is((select count(*)::int from public.provider_favorites),0,'favorito alheio oculto');
+select throws_ok($$insert into public.provider_favorites(provider_id) values ('90000000-0000-4000-8000-000000000001')$$,'42501',null,'outra cidade nao salva');
+reset role;
+select set_config('test.import_id', public.import_cold_start_provider('+5592977777777', '+5592966666666', 'Loja Teste', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001')::text, true);
+select ok(current_setting('test.import_id') <> '', 'importacao cria ficha');
+select is(public.import_cold_start_provider('+5592977777777', '+5592966666666', 'Mudanca ignorada', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001'), current_setting('test.import_id')::uuid, 'importacao repetida retorna a mesma ficha');
+select ok(public.attach_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/foto.jpg', 0), 'foto vinculada');
+select ok(public.attach_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/foto.jpg', 0), 'foto repetida aceita');
+select is((select count(*)::int from public.provider_portfolio_photos where provider_id=current_setting('test.import_id')::uuid),1,'foto nao duplicada');
+select ok(public.remove_cold_start_provider(current_setting('test.import_id')::uuid), 'remocao de ficha comunitaria');
+select ok(public.import_cold_start_provider('+5592966666666', null, 'Loja Teste', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001') is null and
+  not public.attach_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/foto.jpg', 0), 'supressao impede reimportar telefone secundario ou anexar foto');
+
+select is((select count(*)::int from private.cold_start_photo_deletions where photo_path = 'teste/foto.jpg'),1,'remocao preserva caminho em fila privada para exclusao no Storage');
 select * from finish();
 rollback;

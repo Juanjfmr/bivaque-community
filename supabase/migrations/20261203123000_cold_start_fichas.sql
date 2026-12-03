@@ -11,6 +11,11 @@ update public.provider_profiles set claimed_at = created_at where owner_user_id 
 create unique index provider_profiles_active_contact_phone_idx on public.provider_profiles (contact_phone) where contact_phone is not null and is_deleted = false;
 grant select (instagram_handle, external_url, seed_referrals_count, listing_source, claimed_at) on public.provider_profiles to authenticated;
 revoke select (secondary_phone) on public.provider_profiles from public, anon, authenticated;
+-- Não deixar o GRANT de tabela antigo permitir forjar procedência ou reivindicação.
+revoke insert, update on public.provider_profiles from authenticated;
+grant insert (id, owner_user_id, display_name, category, bio, contact_phone, contact_is_public, is_deleted, created_at, updated_at, opening_hours, neighborhoods_served) on public.provider_profiles to authenticated;
+grant update (id, owner_user_id, display_name, category, bio, contact_phone, contact_is_public, is_deleted, created_at, updated_at, opening_hours, neighborhoods_served) on public.provider_profiles to authenticated;
+
 
 create or replace function private.can_see_provider(p_provider_id uuid)
 returns boolean
@@ -145,13 +150,23 @@ begin
      or (p_secondary_phone is not null and p_secondary_phone !~ '^\+55[0-9]{10,11}$') then
     raise exception 'invalid phone' using errcode = '22023';
   end if;
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(least(p_phone, coalesce(p_secondary_phone, p_phone)), 0));
-  if p_secondary_phone is not null and p_secondary_phone <> p_phone then
-    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(greatest(p_phone, p_secondary_phone), 0));
-  end if;
+  -- Lock global da carga: a remoção e a foto usam a mesma chave, inclusive
+  -- quando os dois números aparecem invertidos em cargas distintas.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cold-start-provider-import', 0));
   if exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest(p_phone, 'sha256'))
-     or (p_secondary_phone is not null and exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest(p_secondary_phone, 'sha256')))
-     or exists (select 1 from public.provider_profiles where not is_deleted and (contact_phone = p_phone or secondary_phone = p_phone or (p_secondary_phone is not null and (contact_phone = p_secondary_phone or secondary_phone = p_secondary_phone)))) then
+     or (p_secondary_phone is not null and exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest(p_secondary_phone, 'sha256'))) then
+    return null;
+  end if;
+  select id into v_id from public.provider_profiles
+   where not is_deleted and contact_phone = p_phone
+     and owner_user_id is null and listing_source in ('seed_whatsapp', 'seed_directory')
+     and exists (select 1 from public.provider_reach r where r.provider_id = provider_profiles.id
+       and r.scope_type = 'locality' and r.scope_id = p_locality_id and r.source = 'free' and r.active)
+   for update;
+  if v_id is not null then return v_id; end if;
+  if exists (select 1 from public.provider_profiles where not is_deleted and
+     (contact_phone = p_phone or secondary_phone = p_phone or
+       (p_secondary_phone is not null and (contact_phone = p_secondary_phone or secondary_phone = p_secondary_phone)))) then
     return null;
   end if;
   insert into public.provider_profiles (owner_user_id, contact_phone, secondary_phone, display_name, category, bio, instagram_handle, external_url, seed_referrals_count, neighborhoods_served, listing_source, contact_is_public)
@@ -191,3 +206,92 @@ begin
 end $$;
 revoke all on function public.cold_start_claim_attempt(text) from public, anon, authenticated;
 grant execute on function public.cold_start_claim_attempt(text) to service_role;
+
+-- Anexar é idempotente e revalida a ficha após a carga; nunca altera ficha reivindicada.
+create function public.attach_cold_start_provider_photo(p_provider_id uuid, p_photo_path text, p_position integer)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  if p_photo_path is null or length(p_photo_path) not between 1 and 500 or p_position is null or p_position < 0 then
+    raise exception 'invalid photo' using errcode = '22023';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cold-start-provider-import', 0));
+  perform 1 from public.provider_profiles p where p.id = p_provider_id and not p.is_deleted
+    and p.owner_user_id is null and p.listing_source in ('seed_whatsapp', 'seed_directory') for update;
+  if not found then return false; end if;
+  if not exists (select 1 from public.provider_portfolio_photos where provider_id = p_provider_id and photo_path = p_photo_path) then
+    insert into public.provider_portfolio_photos (provider_id, photo_path, position) values (p_provider_id, p_photo_path, p_position);
+  end if;
+  return true;
+end $$;
+revoke all on function public.attach_cold_start_provider_photo(uuid,text,integer) from public, anon, authenticated;
+grant execute on function public.attach_cold_start_provider_photo(uuid,text,integer) to service_role;
+
+-- Caminhos ficam na fila privada até confirmação da exclusão no Storage.
+create table private.cold_start_photo_deletions (
+  id uuid primary key default gen_random_uuid(),
+  photo_path text not null unique,
+  created_at timestamptz not null default now()
+);
+alter table private.cold_start_photo_deletions enable row level security;
+alter table private.cold_start_photo_deletions force row level security;
+revoke all on private.cold_start_photo_deletions from public, anon, authenticated, service_role;
+
+create function public.list_cold_start_photo_deletions()
+returns table(id uuid, photo_path text) language sql security definer set search_path = '' as $$
+  select d.id, d.photo_path from private.cold_start_photo_deletions d order by d.created_at, d.id limit 100;
+$$;
+create function public.ack_cold_start_photo_deletion(p_id uuid)
+returns void language sql security definer set search_path = '' as $$
+  delete from private.cold_start_photo_deletions where id = p_id;
+$$;
+revoke all on function public.list_cold_start_photo_deletions() from public, anon, authenticated;
+revoke all on function public.ack_cold_start_photo_deletion(uuid) from public, anon, authenticated;
+grant execute on function public.list_cold_start_photo_deletions() to service_role;
+grant execute on function public.ack_cold_start_photo_deletion(uuid) to service_role;
+
+-- A remoção resolve pedidos, destrói os dados e conserva somente hashes dos telefones.
+create function public.remove_cold_start_provider(p_provider_id uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare v_provider public.provider_profiles%rowtype;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cold-start-provider-import', 0));
+  select * into v_provider from public.provider_profiles where id = p_provider_id and not is_deleted
+    and owner_user_id is null and listing_source in ('seed_whatsapp', 'seed_directory') for update;
+  if not found then return false; end if;
+  insert into private.cold_start_suppressed_phones (phone_hash)
+    select extensions.digest(phone, 'sha256') from unnest(array[v_provider.contact_phone, v_provider.secondary_phone]) as phone
+    where phone is not null on conflict do nothing;
+  insert into private.cold_start_photo_deletions (photo_path)
+    select photo_path from public.provider_portfolio_photos where provider_id = p_provider_id
+    on conflict (photo_path) do nothing;
+  delete from public.provider_portfolio_photos where provider_id = p_provider_id;
+  update public.provider_profiles set is_deleted = true, display_name = 'Removido', bio = null,
+    contact_phone = null, secondary_phone = null, instagram_handle = null, external_url = null,
+    opening_hours = null, neighborhoods_served = '{}', contact_is_public = false
+    where id = p_provider_id;
+  update public.provider_claim_or_removal_requests set requester_contact = null, note = null, status = 'resolved'
+    where provider_id = p_provider_id;
+  return true;
+end $$;
+revoke all on function public.remove_cold_start_provider(uuid) from public, anon, authenticated;
+grant execute on function public.remove_cold_start_provider(uuid) to service_role;
+create table public.provider_favorites (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  provider_id uuid not null references public.provider_profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, provider_id)
+);
+alter table public.provider_favorites enable row level security;
+alter table public.provider_favorites force row level security;
+revoke all on public.provider_favorites from public, anon, authenticated;
+grant select, insert, delete on public.provider_favorites to authenticated;
+grant all on public.provider_favorites to service_role;
+create policy provider_favorites_read on public.provider_favorites for select to authenticated
+  using (user_id = (select auth.uid()) and private.can_see_provider(provider_id)
+    and exists (select 1 from public.provider_profiles p where p.id = provider_id and not p.is_deleted));
+create policy provider_favorites_insert on public.provider_favorites for insert to authenticated
+  with check (user_id = (select auth.uid()) and (select private.can_write_own_content()) and private.can_see_provider(provider_id)
+    and exists (select 1 from public.provider_profiles p where p.id = provider_id and not p.is_deleted));
+create policy provider_favorites_delete on public.provider_favorites for delete to authenticated
+  using (user_id = (select auth.uid()) and (select private.can_write_own_content()) and private.can_see_provider(provider_id)
+    and exists (select 1 from public.provider_profiles p where p.id = provider_id and not p.is_deleted));

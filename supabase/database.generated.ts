@@ -2316,47 +2316,77 @@ export type Database = {
           },
         ]
       }
+      provider_claim_or_removal_requests: {
+        Row: { action: string; created_at: string; id: string; note: string | null; provider_id: string; requester_contact: string | null; status: string }
+        Insert: { action: string; created_at?: string; id?: string; note?: string | null; provider_id: string; requester_contact?: string | null; status?: string }
+        Update: { action?: string; created_at?: string; id?: string; note?: string | null; provider_id?: string; requester_contact?: string | null; status?: string }
+        Relationships: [{ foreignKeyName: "provider_claim_or_removal_requests_provider_id_fkey"; columns: ["provider_id"]; isOneToOne: false; referencedRelation: "provider_profiles"; referencedColumns: ["id"] }]
+      }
+      provider_favorites: {
+        Row: { created_at: string; provider_id: string; user_id: string }
+        Insert: { created_at?: string; provider_id: string; user_id?: string }
+        Update: { created_at?: string; provider_id?: string; user_id?: string }
+        Relationships: [{ foreignKeyName: "provider_favorites_provider_id_fkey"; columns: ["provider_id"]; isOneToOne: false; referencedRelation: "provider_profiles"; referencedColumns: ["id"] }]
+      }
       provider_profiles: {
         Row: {
           bio: string | null
+          claimed_at: string | null
           category: Database["public"]["Enums"]["provider_category"]
           contact_is_public: boolean
           contact_phone: string | null
           created_at: string
           display_name: string
+          external_url: string | null
+          instagram_handle: string | null
           id: string
           is_deleted: boolean
+          listing_source: string
           neighborhoods_served: string[]
           opening_hours: string | null
-          owner_user_id: string
+          owner_user_id: string | null
+          secondary_phone: string | null
+          seed_referrals_count: number
           updated_at: string
         }
         Insert: {
           bio?: string | null
+          claimed_at?: string | null
           category: Database["public"]["Enums"]["provider_category"]
           contact_is_public?: boolean
           contact_phone?: string | null
           created_at?: string
+          external_url?: string | null
+          instagram_handle?: string | null
+          listing_source?: string
           display_name: string
           id?: string
           is_deleted?: boolean
           neighborhoods_served?: string[]
           opening_hours?: string | null
-          owner_user_id: string
+          owner_user_id?: string | null
+          secondary_phone?: string | null
+          seed_referrals_count?: number
           updated_at?: string
         }
         Update: {
           bio?: string | null
+          claimed_at?: string | null
           category?: Database["public"]["Enums"]["provider_category"]
           contact_is_public?: boolean
           contact_phone?: string | null
           created_at?: string
+          external_url?: string | null
+          instagram_handle?: string | null
+          listing_source?: string
           display_name?: string
           id?: string
           is_deleted?: boolean
           neighborhoods_served?: string[]
           opening_hours?: string | null
-          owner_user_id?: string
+          owner_user_id?: string | null
+          secondary_phone?: string | null
+          seed_referrals_count?: number
           updated_at?: string
         }
         Relationships: []
@@ -2878,6 +2908,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ack_cold_start_photo_deletion: { Args: { p_id: string }; Returns: undefined }
+      attach_cold_start_provider_photo: { Args: { p_provider_id: string; p_photo_path: string; p_position: number }; Returns: boolean }
+      cold_start_claim_attempt: { Args: { p_key_hash: string }; Returns: boolean }
+      get_provider_contact_phones: { Args: { p_provider_id: string }; Returns: { contact_phone: string; secondary_phone: string }[] }
+      import_cold_start_provider: { Args: { p_phone: string; p_secondary_phone: string; p_display_name: string; p_category: Database["public"]["Enums"]["provider_category"]; p_bio: string; p_instagram_handle: string; p_external_url: string; p_seed_referrals_count: number; p_neighborhoods_served: string[]; p_locality_id: string }; Returns: string }
+      list_cold_start_photo_deletions: { Args: never; Returns: { id: string; photo_path: string }[] }
+      remove_cold_start_provider: { Args: { p_provider_id: string }; Returns: boolean }
+
       accept_community_invitation: {
         Args: { p_token_digest: string; p_user_id: string }
         Returns: string
