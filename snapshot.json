@@ -3,7 +3,7 @@
   "title": "Prontidão do Bivaque",
   "scopeVersion": "2026-11-05",
   "source": "docs/LANCAMENTO.md",
-  "generatedAt": "2026-12-03T14:51:03.202Z",
+  "generatedAt": "2026-12-03T14:59:39.544Z",
   "revision": "94867bb4f65bd342c4462bbc2c746e1453312943",
   "boardUpdatedAt": "2026-11-07",
   "stage": "Em construção",
@@ -487,14 +487,14 @@
       ]
     },
     "backend": {
-      "status": "pending",
+      "status": "success",
       "revision": "94867bb4f65bd342c4462bbc2c746e1453312943",
       "urls": [
         "https://github.com/Juanjfmr/bivaque-community/actions/runs/47131413145"
       ]
     },
     "integration": {
-      "status": "pending",
+      "status": "inconclusive",
       "revision": "94867bb4f65bd342c4462bbc2c746e1453312943",
       "urls": [
         "https://github.com/Juanjfmr/bivaque-community/actions/runs/47131413145"
