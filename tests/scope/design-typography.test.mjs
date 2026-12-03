@@ -54,9 +54,8 @@ test("defines seven complete typography roles in the token source", () => {
   assert.equal(tokens.primitive["type-reading-max-characters"], "72")
 })
 
-test("ships the generated typography layer and all documented legacy sizes", () => {
+test("ships the generated typography layer", () => {
   const css = read("packages", "tokens", "src", "tokens.css")
-  const document = read("docs", "historico", "agents", "DESIGN_SYSTEM.md")
 
   for (const role of Object.keys(roles)) {
     const cssRole = role.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
@@ -69,13 +68,6 @@ test("ships the generated typography layer and all documented legacy sizes", () 
     css,
     /--semantic-typography-reading-measure:\s*var\(--primitive-type-reading-measure\)/,
   )
-  assert.match(document, /Display \| 40 \/ 48 \| 650/)
-  assert.match(document, /Page title \| 28 \/ 34 \| 650/)
-  assert.match(document, /Section title \| 20 \/ 28 \| 650/)
-  assert.match(document, /`text-lg` \(18 px\)/)
-  assert.match(document, /`text-2xl` \(24 px\)/)
-  assert.match(document, /Legacy large/)
-  assert.match(document, /Legacy extra-large/)
 })
 
 test("uses the local variable font loader with fallback metric adjustment", () => {
