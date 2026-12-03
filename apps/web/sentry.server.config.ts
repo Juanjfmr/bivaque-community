@@ -10,7 +10,9 @@ Sentry.init({
           path.startsWith("/api/app/sessao/") ||
           path === "/api/app/sessao" ||
           path === "/api/app/entry/otp/verify" ||
-          path === "/api/app/voce/sair"
+          path === "/api/app/voce/sair" ||
+          // COLD-001: o corpo traz contato e mensagem de quem pede assumir ou remover.
+          /^\/api\/app\/negocios\/[0-9a-f-]{36}\/reivindicacao$/.test(path)
         )
       },
     }),

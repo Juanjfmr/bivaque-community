@@ -37,6 +37,21 @@ describe("PII scrubbing (D1 Task 6)", () => {
     const event = scrubEvent({ tags: ["a@b.com", 42, true] }) as { tags: unknown[] }
     expect(event.tags).toEqual(["[redacted]", 42, true])
   })
+
+  it("apaga o contato e a mensagem do pedido de assumir ou remover", () => {
+    const event = scrubEvent({
+      contato: "pessoa@example.invalid",
+      mensagem: "sou o responsável, meu telefone é 92 99999-9999",
+      note: "nota do pedido",
+      requester_contact: "+5592999999999",
+    }) as Record<string, string>
+    expect(event).toEqual({
+      contato: "[redacted]",
+      mensagem: "[redacted]",
+      note: "[redacted]",
+      requester_contact: "[redacted]",
+    })
+  })
   it("protege credenciais e limita a redação de code às rotas previstas", () => {
     const input = {
       nested: [

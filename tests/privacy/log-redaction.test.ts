@@ -139,4 +139,28 @@ describe("log redaction", () => {
       expect(output).not.toContain(secret)
     expect(output).toContain("erro-comum")
   })
+
+  it("redige contato e mensagem do pedido de assumir ou remover", () => {
+    const calls: string[] = []
+    const original = console.info
+    console.info = (line: string) => calls.push(line)
+    try {
+      log.info("pedido de reivindicação", {
+        contato: "pessoa@example.invalid",
+        mensagem: "meu telefone é 92 99999-9999",
+        note: "nota do pedido",
+        requester_contact: "+5592999999999",
+      })
+    } finally {
+      console.info = original
+    }
+    const output = calls[0] ?? ""
+    for (const leaked of [
+      "pessoa@example.invalid",
+      "92 99999-9999",
+      "nota do pedido",
+      "+5592999999999",
+    ])
+      expect(output).not.toContain(leaked)
+  })
 })
