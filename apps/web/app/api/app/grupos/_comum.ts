@@ -17,13 +17,14 @@ export const CAMPOS_DO_GRUPO =
 /**
  * A causa de um 503 fica no log do servidor: código e mensagem do Postgres, que
  * dizem qual policy/gatilho recusou. Nunca o corpo do pedido, o texto publicado
- * ou o id de quem pediu.
+ * ou o id de quem pediu. O campo se chama `erroPostgres` porque `mensagem` é
+ * reservado ao texto que a pessoa escreve (redigido pelo logger desde o COLD-001).
  */
 export function registrarFalha(etapa: string, erro: unknown) {
   const postgres = (erro ?? {}) as { code?: unknown; message?: unknown }
   log.error(`app grupos: ${etapa} failed`, {
     codigo: typeof postgres.code === "string" ? postgres.code : "sem-codigo",
-    mensagem: typeof postgres.message === "string" ? postgres.message : String(erro),
+    erroPostgres: typeof postgres.message === "string" ? postgres.message : String(erro),
   })
 }
 
