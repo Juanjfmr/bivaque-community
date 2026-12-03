@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(53);
 \ir fixtures/foundation.inc
 insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, secondary_phone, contact_is_public, listing_source)
 values ('90000000-0000-4000-8000-000000000001', null, 'Teste comunitario', 'alimentacao', '+5592999999999', '+5592888888888', true, 'seed_whatsapp');
@@ -85,5 +85,12 @@ select set_config('test.import_0800', public.import_cold_start_provider('0800123
 select ok(current_setting('test.import_0800') <> '' and (select contact_phone from public.provider_profiles where id=current_setting('test.import_0800')::uuid) = '08001234567', '0800 preservado exatamente');
 select public.remove_cold_start_provider(current_setting('test.import_0800')::uuid);
 select ok(public.import_cold_start_provider('08001234567', null, 'Servico de teste', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001') is null, 'hash do 0800 impede reimportacao');
+
+select ok(to_regclass('public.provider_profiles_active_contact_phone_idx') is null, 'nao existe indice de telefone global que revele contatos');
+select lives_ok($$insert into public.provider_profiles (owner_user_id, display_name, category, contact_phone) values ('10000000-0000-4000-8000-000000000004', 'Negocio de teste', 'alimentacao', '+5592999999999')$$, 'titular pode gravar telefone ja usado sem erro revelador');
+select lives_ok($$insert into public.provider_profiles (owner_user_id, display_name, category, contact_phone) values ('10000000-0000-4000-8000-000000000005', 'Outro negocio', 'alimentacao', '+5592999999999')$$, 'dois titulares podem usar o mesmo contato');
+select ok(public.import_cold_start_provider('92888888888', null, 'Duplicado secundario', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001') is null, 'seed detecta contato secundario em formato canonico');
+select ok((select position('cold-start-provider-import' in prosrc) > 0 from pg_proc where oid='private.lock_cold_start_phone_write()'::regprocedure), 'escritas de telefone compartilham lock do seed');
+
 select * from finish();
 rollback;

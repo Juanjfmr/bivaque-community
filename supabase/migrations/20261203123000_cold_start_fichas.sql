@@ -8,7 +8,6 @@ alter table public.provider_profiles
   add column listing_source text not null default 'owner' check (listing_source in ('owner', 'seed_whatsapp', 'seed_directory')),
   add column claimed_at timestamptz;
 update public.provider_profiles set claimed_at = created_at where owner_user_id is not null;
-create unique index provider_profiles_active_contact_phone_idx on public.provider_profiles (contact_phone) where contact_phone is not null and is_deleted = false;
 grant select (instagram_handle, external_url, seed_referrals_count, listing_source, claimed_at) on public.provider_profiles to authenticated;
 revoke select (secondary_phone) on public.provider_profiles from public, anon, authenticated;
 -- Não deixar o GRANT de tabela antigo permitir forjar procedência ou reivindicação.
@@ -146,6 +145,19 @@ returns text language sql immutable set search_path = '' as $$
 $$;
 revoke all on function private.cold_start_canonical_phone(text) from public, anon, authenticated, service_role;
 
+-- Serializa escritas de telefones com a checagem de duplicidade do seed.
+-- Escritas de titulares continuam aceitando duplicatas sem revelar terceiros.
+create function private.lock_cold_start_phone_write()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cold-start-provider-import', 0));
+  return new;
+end $$;
+revoke all on function private.lock_cold_start_phone_write() from public, anon, authenticated, service_role;
+create trigger provider_profiles_phone_write_lock
+  before insert or update of contact_phone, secondary_phone on public.provider_profiles
+  for each row execute function private.lock_cold_start_phone_write();
+
 create function public.import_cold_start_provider(
   p_phone text, p_secondary_phone text, p_display_name text, p_category public.provider_category,
   p_bio text, p_instagram_handle text, p_external_url text, p_seed_referrals_count integer,
@@ -181,7 +193,6 @@ begin
   end if;
   insert into public.provider_profiles (owner_user_id, contact_phone, secondary_phone, display_name, category, bio, instagram_handle, external_url, seed_referrals_count, neighborhoods_served, listing_source, contact_is_public)
   values (null, v_phone, v_secondary_phone, p_display_name, p_category, p_bio, p_instagram_handle, p_external_url, p_seed_referrals_count, coalesce(p_neighborhoods_served, '{}'), 'seed_whatsapp', true)
-  on conflict (contact_phone) where contact_phone is not null and is_deleted = false do nothing
   returning id into v_id;
   if v_id is not null then
     insert into public.provider_reach (provider_id, scope_type, scope_id, source, active) values (v_id, 'locality', p_locality_id, 'free', true);
