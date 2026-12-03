@@ -151,7 +151,9 @@ test("cada passo de E2E é seguido da anotação de flake, que nunca muda o exit
   for (const nome of ["pull-request-ci.yml", "bivaque-app-visual-smoke.yml"]) {
     // Given a workflow with E2E steps
     const workflow = ler(nome)
-    const passos = workflow.match(/run: (?:pnpm [^\n]*test:e2e|node scripts\/ci\/visual-enxuto\.mjs)[^\n]*/g) ?? []
+    const passos =
+      workflow.match(/run: (?:pnpm [^\n]*test:e2e|node scripts\/ci\/visual-enxuto\.mjs)[^\n]*/g) ??
+      []
 
     // Then every one of them produces the JSON report the annotation reads
     assert.ok(passos.length > 0, nome)
@@ -239,10 +241,7 @@ test("Visual de PR roda o lote enxuto; o completo fica para main, dispatch e lab
     /if: github\.event_name == 'pull_request' && !contains\(github\.event\.pull_request\.labels\.\*\.name, 'ci:full'\)/,
   )
   assert.match(workflow, /shard: \[1, 2, 3\]/)
-  assert.match(
-    workflow,
-    /run: node scripts\/ci\/visual-enxuto\.mjs \$\{\{ matrix\.shard \}\}/,
-  )
+  assert.match(workflow, /run: node scripts\/ci\/visual-enxuto\.mjs \$\{\{ matrix\.shard \}\}/)
 
   // And the full batch keeps all seven shards with every project, gated to
   // push on main, dispatch or the label
