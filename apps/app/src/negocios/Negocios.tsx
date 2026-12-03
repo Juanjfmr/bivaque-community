@@ -27,6 +27,10 @@ import { FalhaDaLeitura } from "./FalhaDaLeitura"
  * zero inventado.
  */
 
+export function anexarPagina(atual: ListaDeNegocios, nova: ListaDeNegocios): ListaDeNegocios {
+  return { ...nova, negocios: [...atual.negocios, ...nova.negocios] }
+}
+
 export function Negocios() {
   const navegacao = useNavegacao()
   const entrada = useEntradaDaTela()
@@ -69,7 +73,7 @@ export function Negocios() {
     try {
       const lidos = await lerNegocios({ categoria, depois: dados.proximo, signal: leitura.signal })
       if (!leitura.signal.aborted)
-        setDados({ ...lidos, negocios: [...dados.negocios, ...lidos.negocios] })
+        setDados((atual) => (atual === null ? lidos : anexarPagina(atual, lidos)))
     } catch {
       if (!leitura.signal.aborted) setErroMais(true)
     } finally {
