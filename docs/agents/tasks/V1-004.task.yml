@@ -35,6 +35,10 @@ allowed_paths:
   - apps/app/tests
   - tests/unit/app-api
   - docs/decisions/ADR-20261130-v1-lentes-ficha-indicacao-relatos.md
+  # Ampliado pelo implementador em 03/12/2026 (arquivos que o lote tocou fora da lista original):
+  - apps/web/lib/security/api-surface.ts   # manifesto de rotas e TOTAL_DE_ROTAS (rota nova exige)
+  - docs/decisions/RATIFICACAO.md          # linha da emenda R3, no mesmo commit do ADR
+  - apps/app/src/entrada/TelaDeEntrada.tsx # o link do profissional abre em /app/entrar?indicacao=
   - docs/agents/tasks/V1-004.task.yml
 
 forbidden:

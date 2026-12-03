@@ -125,3 +125,68 @@ a base escolhida aqui.
 
 Cinco lotes, um por PR. V1-003 a V1-005 passam por `security-auditor` e revisão independente; o
 resultado entra em `RATIFICACAO.md`.
+
+## Emenda — Indicação com consentimento (V1-004, 03/12/2026)
+
+Decidido por delegação na execução do V1-004. Status da emenda: `Aceito por delegação — aguarda
+ratificação`, com `security-auditor` e revisão independente pendentes (não feitos pelo executor).
+
+- **A indicação pendente mora em `private`.** `private.professional_indications` não tem privilégio
+  nem policy para ninguém, nem `service_role`; só as funções `security definer` com `search_path = ''`
+  a tocam. Guarda `display_name`, `contact_phone`, categoria, o digest `sha256` do token (`bytea`
+  de 32 bytes, único) e `created_at`. Nenhuma coluna sensível é legível pelo cliente: nome, telefone
+  e hora da indicação não saem pela API de dados em nenhum estado pendente.
+- **Quem indicou vê só "aguardando confirmação".** `list_my_professional_indications()` devolve
+  id, área e estado, apenas de pendências com menos de 14 dias. O nome e o telefone digitados não
+  voltam. O link aparece uma única vez, na resposta da criação (token de `gen_random_bytes(32)`,
+  hexadecimal de 64 caracteres, nunca gravado em claro). Quem indicou pode retirar a própria
+  pendência (apaga a linha).
+- **GET lê, POST decide.** `read_professional_indication(text)` é `STABLE`: não escreve. Devolve
+  nome, área e cidade só se o token existe, está pendente, tem menos de 14 dias e o indicador não
+  está suspenso nem pediu exclusão de conta; qualquer outro caso (malformado, desconhecido,
+  vencido, já decidido) é a mesma resposta vazia e a rota responde 404 igual. Só
+  `decide_professional_indication(text, boolean)` muda estado. O pgTAP lê o link três vezes e
+  compara `ctid` e hash da linha.
+- **Aceitar cria ou liga a ficha, sem dono.** A ficha sem responsável é a tabela
+  `public.indicated_businesses` (por cidade; única por `(cidade, telefone)`): o módulo de prestador
+  exige dono, e inventar um dono seria identidade falsa. Aceitar insere ou liga a ficha existente
+  (`on conflict do nothing`) e **zera nome, telefone e digest da pendência**, que fica só com
+  `business_id` e `accepted_at`. Recusar apaga a linha. Uma ficha que o operador removeu
+  (`is_deleted`) continua removida: aceitar de novo não a ressuscita. A ficha entra na lista e no
+  detalhe do Mercado como "Indicados pela vizinhança", sem pedido de serviço nem notas, e o
+  telefone só sai por `get_indicated_business_phone` a membro da cidade (leitura direta da tabela
+  não expõe `contact_phone` nem `created_at`).
+- **O consentimento é do indicado, não de quem indicou.** Quem tem sessão e é o indicador não pode
+  decidir a própria indicação (`42501`, `propria-indicacao`). **Risco residual aceito:** quem
+  indica pode abrir o link em outra navegação sem sessão e aceitar por conta própria, porque o link
+  é a única prova de posse do canal do indicado. Mitigação decidida para depois: confirmação do
+  telefone por código (OTP) antes do aceite, no lote de verificação de contato. Até lá a ficha
+  aceita é anônima de autoria e removível por "Assumir ou remover".
+- **Sem supressão após a recusa.** Recusar apaga e não guarda nada, nem um "não me indique mais":
+  guardar o telefone recusado seria reter o dado que o indicado acabou de recusar. O freio é de
+  volume: no máximo 5 pendências por pessoa ao mesmo tempo (`54000`), serializadas por
+  `pg_advisory_xact_lock`, e o veto de conta (`private.can_write_own_content`) vale para quem está
+  suspenso ou em exclusão.
+- **Purga de 14 dias.** `private.purge_stale_professional_indications()` apaga pendências com
+  `created_at <= now() - 14 dias` e roda por `pg_cron` todo dia às 04:23 UTC
+  (`bivaque-professional-indications-purge`, agendamento idempotente). A leitura já trata o vencido
+  como inexistente, então o job só limpa o que ninguém mais alcança. Só `service_role` executa.
+- **"Assumir ou remover" não revela dono.** `POST /api/app/negocios/[id]/assumir` exige sessão e
+  Origin, vale para qualquer ficha visível e responde sempre `202 {recebido:true}`, com ou sem dono,
+  visível ou não (ficha invisível é descartada em silêncio). O pedido vai para
+  `private.business_claim_requests` (tipo `assumir`/`remover`, contato 3 a 120, mensagem até 500,
+  um aberto por pessoa e ficha, no máximo 5 abertos por pessoa) com limite por IP (10 por hora). A
+  fila só é lida por `service_role` (`list_business_claim_requests`). **Fica fora do lote:** a tela
+  do operador que resolve a fila; o pedido fica registrado e a tela do operador é seguimento a abrir no quadro.
+- **Limite por IP no link.** A prévia e a decisão do link têm limite de 30 por 10 minutos por IP,
+  com chave HMAC do IP (nunca o IP cru) em `private.indicacao_limits`, usado só pela função que o
+  `service_role` executa. Sem a chave de pepper em produção, sem cliente de serviço ou com erro do
+  banco a rota **falha fechada** (503), nunca sem limite.
+- **Superfície pública.** `GET/POST /api/app/indicacoes-profissionais/[token]` entra na superfície
+  pública do proxy junto com `/app/entrar`; o POST ainda passa por `conferirPorta` (Origin e
+  cabeçalho do app). As demais rotas (`indicacoes-profissionais`, `…/minhas/[id]`,
+  `negocios/[id]/assumir`) exigem sessão e `conferirEscrita`. Limitação conhecida: o cliente
+  nativo (Capacitor) ainda não distingue rota pública, então o link de indicação abre no navegador;
+  o app de loja tratará isso quando o lote nativo chegar.
+- **Dado de terceiro e logs.** Nenhuma rota nova escreve em `console`; o teste do lote falha se uma
+  aparecer. Telefone e token não entram em log, em resposta de erro nem em evento de produto.
