@@ -1144,6 +1144,47 @@ export type Database = {
           },
         ]
       }
+      indicated_businesses: {
+        Row: {
+          category: Database["public"]["Enums"]["provider_category"]
+          consented_at: string
+          contact_phone: string
+          created_at: string
+          display_name: string
+          id: string
+          is_deleted: boolean
+          locality_id: string
+        }
+        Insert: {
+          category: Database["public"]["Enums"]["provider_category"]
+          consented_at?: string
+          contact_phone: string
+          created_at?: string
+          display_name: string
+          id?: string
+          is_deleted?: boolean
+          locality_id: string
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["provider_category"]
+          consented_at?: string
+          contact_phone?: string
+          created_at?: string
+          display_name?: string
+          id?: string
+          is_deleted?: boolean
+          locality_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "indicated_businesses_locality_id_fkey"
+            columns: ["locality_id"]
+            isOneToOne: false
+            referencedRelation: "localities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       indication_alert_deliveries: {
         Row: {
           created_at: string
@@ -3057,6 +3098,17 @@ export type Database = {
         }
         Returns: string
       }
+      create_professional_indication: {
+        Args: {
+          p_category: Database["public"]["Enums"]["provider_category"]
+          p_name: string
+          p_phone: string
+        }
+        Returns: {
+          id: string
+          token: string
+        }[]
+      }
       create_property_listing: {
         Args: { p_details: Json; p_listing: Json }
         Returns: string
@@ -3080,6 +3132,10 @@ export type Database = {
           p_region?: string
           p_when_text?: string
         }
+        Returns: string
+      }
+      decide_professional_indication: {
+        Args: { p_accept: boolean; p_token: string }
         Returns: string
       }
       decide_verification_document: {
@@ -3258,6 +3314,10 @@ export type Database = {
         Args: { p_error?: string; p_user_id: string }
         Returns: string
       }
+      get_indicated_business_phone: {
+        Args: { p_business_id: string }
+        Returns: string
+      }
       get_listing_location: {
         Args: { p_listing_id?: string }
         Returns: {
@@ -3292,6 +3352,15 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: boolean
       }
+      indicacao_limite_ip: {
+        Args: {
+          p_key_hash: string
+          p_max: number
+          p_scope: string
+          p_window_seconds: number
+        }
+        Returns: boolean
+      }
       is_account_deletion_pending: { Args: never; Returns: boolean }
       is_account_suspended: { Args: { p_user_id: string }; Returns: boolean }
       is_community_member: {
@@ -3322,6 +3391,19 @@ export type Database = {
           id: string
           name: string
           visibility: Database["public"]["Enums"]["group_visibility"]
+        }[]
+      }
+      list_business_claim_requests: {
+        Args: never
+        Returns: {
+          business_id: string
+          business_name: string
+          contact: string
+          created_at: string
+          id: string
+          kind: string
+          message: string
+          requester_user_id: string
         }[]
       }
       list_community_pending_arrivals: {
@@ -3405,6 +3487,14 @@ export type Database = {
         Args: never
         Returns: {
           state_code: string
+        }[]
+      }
+      list_my_professional_indications: {
+        Args: never
+        Returns: {
+          category: Database["public"]["Enums"]["provider_category"]
+          id: string
+          status: string
         }[]
       }
       list_open_reports: {
@@ -3711,6 +3801,14 @@ export type Database = {
           storage_object_path: string
         }[]
       }
+      read_professional_indication: {
+        Args: { p_token: string }
+        Returns: {
+          category: Database["public"]["Enums"]["provider_category"]
+          city_name: string
+          display_name: string
+        }[]
+      }
       read_provider_invitation: {
         Args: { p_token: string }
         Returns: {
@@ -3822,6 +3920,15 @@ export type Database = {
         }[]
       }
       request_account_deletion: { Args: never; Returns: Json }
+      request_business_claim: {
+        Args: {
+          p_business_id: string
+          p_contact?: string
+          p_kind: string
+          p_message?: string
+        }
+        Returns: undefined
+      }
       request_community_membership: {
         Args: { p_community_id: string; p_reason?: string }
         Returns: undefined
@@ -4038,6 +4145,10 @@ export type Database = {
       verification_reconcile_step: {
         Args: { p_user_id: string }
         Returns: string
+      }
+      withdraw_professional_indication: {
+        Args: { p_id: string }
+        Returns: boolean
       }
     }
     Enums: {
