@@ -52,7 +52,10 @@ membro (ADR-20260820-conta-de-prestador). Uma ficha sem dono não tem onde exist
   com a origem gravada). Razão social, CPF, logradouro e CEP do MEI nunca são gravados, nem em
   `private`: CEP com bairro aproxima a casa dele. O telefone da Receita do MEI, que costuma ser o
   celular do titular, nunca é exibido: fica só em `private` para o código de D6. Contato adicional
-  aparece ao vivo pelo Google, quando houver `place_id`. MEI sem nome fantasia fica fora. Antes da
+  aparece ao vivo pelo Google, quando houver `place_id`. A base aberta da Receita traz o nome fantasia do MEI em branco. Por
+  isso, por decisão do dono em 03/12/2026, o MEI entra com o nome que o próprio negócio publicou no
+  OpenStreetMap ou no Overture, quando o telefone dele casa com esse ponto no mesmo bairro (origem do
+  nome gravada). Nome do Google nunca é usado. MEI sem esse casamento fica fora até reivindicar. Antes da
   primeira carga ficam prontos a avaliação de legítimo interesse (LGPD, art. 10), o relatório de
   impacto (art. 38) e o aviso com canal de oposição na Política de Privacidade. A base pública da
   Receita não foi tornada pública pelo titular, então vale o art. 7º, § 3º (finalidade, boa-fé e
