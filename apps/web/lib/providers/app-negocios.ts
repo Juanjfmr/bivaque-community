@@ -5,7 +5,7 @@ import type { Database } from "supabase/database.generated"
 type Cliente = SupabaseClient<Database>
 type Perfil = Pick<
   Database["public"]["Tables"]["provider_profiles"]["Row"],
-  "id" | "display_name" | "category" | "bio"
+  "id" | "display_name" | "category" | "bio" | "owner_user_id" | "seed_referrals_count"
 >
 
 // Compatibilidade com o alcance antigo: comunidades só restringem a consulta
@@ -33,7 +33,7 @@ export function consultaNegocios(client: Cliente, alcance: string) {
   return client
     .from("provider_profiles")
     .select(
-      "id,display_name,category,bio,owner_user_id,provider_reach!inner(scope_type,scope_id,active)",
+      "id,display_name,category,bio,owner_user_id,seed_referrals_count,instagram_handle,external_url,provider_reach!inner(scope_type,scope_id,active)",
     )
     .eq("is_deleted", false)
     .eq("provider_reach.active", true)
@@ -47,5 +47,7 @@ export function resumoDoNegocio(perfil: Perfil) {
     categoria: perfil.category,
     categoriaNome: PROVIDER_CATEGORY_LABELS[perfil.category],
     descricao: perfil.bio,
+    reivindicado: perfil.owner_user_id !== null,
+    indicacoes: perfil.seed_referrals_count,
   }
 }

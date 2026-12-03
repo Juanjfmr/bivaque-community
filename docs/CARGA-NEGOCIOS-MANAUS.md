@@ -16,7 +16,7 @@ node scripts/seed-negocios-manaus.mjs --import [arquivo.json]
 
 A RPC decide conflitos, supressões e fichas já reivindicadas. Os contadores de fotos pendentes ou ignoradas não comprovam que todas foram anexadas: podem representar ficha removida, posição já preenchida ou reserva anterior ainda ativa. Uma nova tentativa após expirar a reserva permite retomar; não sobrescreve anexos. O script não imprime dados das fichas nem a resposta de erro do servidor.
 
-A limpeza deve ser executada repetidamente por um processo operacional independente, inclusive após o fim da carga e por toda a vida das reservas, pois um upload pode terminar depois de uma remoção ou varredura. A fila de reservas abandonadas guarda marcadores permanentes e é percorrida novamente desde o início; a fila de exclusões de fotos anexadas só é confirmada após exclusão bem-sucedida do Storage. Uma execução pontual não substitui esse processo. Não iniciar a carga até que essa manutenção recorrente esteja ativa e monitorada.
+A limpeza recorrente está integrada ao trabalhador agendado `api/admin/document-removals`, que precisa estar ativo e monitorado inclusive após o fim da carga e por toda a vida das reservas, pois um upload pode terminar depois de uma remoção ou varredura. O comando abaixo também permite executá-la manualmente. A fila de reservas abandonadas guarda marcadores permanentes e é percorrida novamente desde o início; a fila de exclusões de fotos anexadas só é confirmada após exclusão bem-sucedida do Storage. Uma execução pontual não substitui esse processo. Não iniciar a carga até que essa manutenção recorrente esteja ativa e monitorada.
 
 ```powershell
 node scripts/seed-negocios-manaus.mjs --cleanup

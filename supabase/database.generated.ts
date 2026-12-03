@@ -2912,7 +2912,7 @@ export type Database = {
       finalize_cold_start_provider_photo: { Args: { p_reservation_id: string }; Returns: boolean }
       list_abandoned_cold_start_photos: { Args: { p_after?: string }; Returns: { id: string; photo_path: string }[] }
 
-      submit_provider_claim_or_removal: { Args: { p_user_id: string; p_provider_id: string; p_action: string; p_requester_contact: string; p_note: string }; Returns: undefined }
+      submit_provider_claim_or_removal: { Args: { p_user_id: string; p_provider_id: string; p_action: string; p_requester_contact: string; p_note: string | null }; Returns: undefined }
 
       ack_cold_start_photo_deletion: { Args: { p_id: string }; Returns: undefined }
       attach_cold_start_provider_photo: { Args: { p_provider_id: string; p_photo_path: string; p_position: number }; Returns: boolean }

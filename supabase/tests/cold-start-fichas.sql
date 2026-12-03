@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(53);
+select plan(60);
 \ir fixtures/foundation.inc
 insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, secondary_phone, contact_is_public, listing_source)
 values ('90000000-0000-4000-8000-000000000001', null, 'Teste comunitario', 'alimentacao', '+5592999999999', '+5592888888888', true, 'seed_whatsapp');
@@ -12,9 +12,18 @@ select ok(not has_function_privilege('anon','public.get_provider_contact_phones(
 select ok(not has_function_privilege('authenticated','public.cold_start_claim_attempt(text)','execute') and has_function_privilege('service_role','public.cold_start_claim_attempt(text)','execute'), 'limite apenas servidor');
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 set local role authenticated;
+select throws_ok($$select contact_phone from public.provider_profiles$$,'42501',null,'contato principal nao pode ser lido diretamente');
+select throws_ok($$select secondary_phone from public.provider_profiles$$,'42501',null,'contato secundario nao pode ser lido diretamente');
+select throws_ok($$select id from public.provider_claim_or_removal_requests$$,'42501',null,'autenticado nao le pedidos de reivindicacao');
+select throws_ok($$insert into public.provider_claim_or_removal_requests (provider_id,action) values ('90000000-0000-4000-8000-000000000001','claim')$$,'42501',null,'autenticado nao escreve pedidos de reivindicacao');
 select is((select count(*)::int from public.provider_profiles where id='90000000-0000-4000-8000-000000000001'),1,'membro ativo ve ficha');
 select is((select contact_phone from public.get_provider_contact_phones('90000000-0000-4000-8000-000000000001')),'+5592999999999','membro ativo ve contato via RPC');
 select throws_ok($$select public.create_service_request('90000000-0000-4000-8000-000000000001','Descricao do pedido')$$,'P0002','provider not found','pedido sem dono recusado');
+reset role;
+set local role anon;
+select throws_ok($$select id from public.provider_profiles$$,'42501',null,'anon nao ve fichas');
+select throws_ok($$select id from public.provider_claim_or_removal_requests$$,'42501',null,'anon nao le pedidos de reivindicacao');
+select throws_ok($$insert into public.provider_claim_or_removal_requests (provider_id,action) values ('90000000-0000-4000-8000-000000000001','claim')$$,'42501',null,'anon nao escreve pedidos de reivindicacao');
 reset role;
 update public.locality_memberships set access = 'read_only' where user_id='10000000-0000-4000-8000-000000000001';
 set local role authenticated;
