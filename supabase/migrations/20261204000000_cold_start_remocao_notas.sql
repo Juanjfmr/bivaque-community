@@ -29,5 +29,5 @@ begin
     where provider_id = p_provider_id;
   return true;
 end $$;
-revoke all on function public.remove_cold_start_provider(uuid) from public, anon, authenticated;
-grant execute on function public.remove_cold_start_provider(uuid) to service_role;
+-- Só decide_provider_business_request chama esta função (20261203214231): nem cliente nem o servidor.
+revoke all on function public.remove_cold_start_provider(uuid) from public, anon, authenticated, service_role;
