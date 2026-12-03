@@ -6,8 +6,8 @@ owner: Juan
 approved_at: 2026-12-03
 expires_at:
 linked_plan: Cold start do Bivaque em Manaus — plano revisado (Claude Doc de 03/12/2026)
-critic_verdict: pending
-critic_review: security-auditor 03/12 BLOQUEIA (3 HIGH, 4 MEDIUM, 1 LOW), achados incorporados nesta versão; nova passada e revisão independente pendentes
+critic_verdict: pass-with-notes
+critic_review: security-auditor 03/12 BLOQUEIA (3 HIGH, 4 MEDIUM, 1 LOW), achados incorporados; 2ª passada LIBERA COM RESSALVAS (3 MEDIUM, 1 LOW), incorporadas; revisão independente pendente
 supersedes_in_part: ADR-20260925-pagina-do-negocio (D3 — quem pode ter página); ADR-20260820-conta-de-prestador (entrada só por convite)
 ---
 
@@ -27,11 +27,12 @@ membro (ADR-20260820-conta-de-prestador). Uma ficha sem dono não tem onde exist
   `public.business_listings`, separada de `provider_profiles`. Nenhuma policy de ficha com dono
   muda. A busca do app (`search_providers` e a lista por categoria) passa a unir as duas, com a
   marca "Ainda não reivindicado".
-  Campos expostos: localidade, categoria, nome fantasia, bairro, CEP, logradouro (vazio para
-  MEI), telefone, horário, latitude e longitude (só quando vierem do OpenStreetMap; nunca
-  inventadas) e estado (`nao_reivindicada`, `reivindicada`, `removida`).
+  Campos expostos: localidade, categoria, nome fantasia, bairro, CEP, logradouro, telefone,
+  horário, latitude e longitude (só quando vierem do OpenStreetMap; nunca inventadas) e estado
+  (`nao_reivindicada`, `reivindicada`, `removida`). Para MEI valem só os campos de D4.
 - **D2 — CNPJ e origem ficam no esquema `private`.** `private.business_listing_sources` guarda
-  CNPJ, `osm_id`, mês da base da Receita e data da importação. Não é lido pelo app nem exposto
+  o HMAC do CNPJ (não o CNPJ cru), o telefone da Receita com origem `receita` (só de não MEI),
+  `osm_id`, mês da base da Receita e data da importação. Não é lido pelo app nem exposto
   pela Data API. Serve para deduplicar, reimportar e conferir a reivindicação.
 - **D3 — Fontes gravadas e conferência pelo Google.** O que se grava vem da base aberta de CNPJ
   da Receita Federal, do OpenStreetMap (ODbL, com a atribuição "© colaboradores do
@@ -58,11 +59,16 @@ membro (ADR-20260820-conta-de-prestador). Uma ficha sem dono não tem onde exist
   `reports`; o operador decide, e a decisão é reversível. O titular, que não é membro e não vê a
   ficha (D9), pede a remoção por uma rota pública declarada em `api-surface.ts`, com a mesma
   resposta exista ou não o CNPJ, limite por IP e por CNPJ e ocultação imediata até a decisão do
-  operador, em até 24 horas. A remoção confirmada grava o HMAC do CNPJ (não o CNPJ cru) em
+  operador, em até 24 horas. O operador confirma a remoção quando o pedido vem do telefone ou
+  e-mail da ficha, ou quando a ficha está errada (fechada, outro negócio, endereço residencial);
+  na dúvida, remove. A remoção confirmada grava o HMAC do CNPJ (não o CNPJ cru) em
   `private.business_listing_blocklist`, que a reimportação respeita; uma reivindicação aprovada
-  desfaz o bloqueio.
+  desfaz o bloqueio. O HMAC usa chave própria (`BIVAQUE_LISTINGS_HMAC_KEY`), sem reaproveitar a do
+  limitador; trocar a chave exige recalcular os hashes, e o importador recusa rodar sem ela.
 - **D6 — Reivindicação sem convite, com prova não pública.** O código de 6 dígitos vai só para o
-  telefone da base da Receita, nunca para telefone vindo do OSM ou do Google, com teto de envios
+  telefone da base da Receita (guardado em `private` com origem `receita`, D2), nunca para
+  telefone vindo do OSM ou do Google. MEI, cujo telefone não é gravado, vai direto para o caminho
+  manual, com teto de envios
   por ficha e por dia e o mesmo limite de tentativas do código de entrada. Telefone que aparece em
   mais de 3 CNPJs (provável contador) não recebe código: a reivindicação fica só manual. O caminho
   manual exige prova que não seja pública: o operador liga para um número que ele mesmo achou em
@@ -126,7 +132,7 @@ O motivo é privacidade (LGPD) e os termos do Google.
   cruzar com o Google Maps.
 - Termos do Google Maps Platform: https://cloud.google.com/maps-platform/terms/maps-service-terms
 - Licença ODbL do OpenStreetMap: https://www.openstreetmap.org/copyright
-- LGPD, Lei nº 13.709/2018, art. 7º, IX e §§ 3º e 4º (legítimo interesse e dado tornado público).
+- LGPD, Lei nº 13.709/2018, art. 7º, IX e § 3º, e art. 10 (legítimo interesse e dado de acesso público).
 
 ## Benefits
 
@@ -141,8 +147,8 @@ do negócio controla a ficha (assume ou remove) sem depender de convite.
 - **Telefone do contador.** Flag na importação (telefone repetido em mais de 3 CNPJs) e
   reivindicação manual pelo operador.
 - **Ficha desatualizada.** Reimportação mensal; ficha cujo CNPJ deixou de estar ativo sai.
-- **Reivindicação indevida.** Código só para o telefone da ficha; caso manual exige comprovante;
-  teto de tentativas pelo mesmo limitador do código de entrada.
+- **Reivindicação indevida.** Mitigada por D6: código só ao telefone da Receita, teto de envios e
+  tentativas, e caso manual com prova não pública; comprovante de CNPJ nunca basta.
 - **Abuso da rota de cliques.** Limite por sessão; o número é indicativo, não faturável.
 
 ## Validation
@@ -153,8 +159,9 @@ localidade; membro de outra localidade, membro `leaving`, prestador e anônimo l
 tabela e em `search_providers`; fichas `removida` e `reivindicada` fora da busca; reimportação
 respeita a blocklist; reivindicação recusa código errado, vencido, reusado, a 7ª tentativa e
 telefone sinalizado; duas reivindicações simultâneas terminam com um vencedor só; o operador
-revoga conta reivindicada; as colunas `razao_social`, `cpf` e `email` não existem. E2E da ficha não reivindicada em 375, 768 e 1440. Nenhum CPF, razão social de MEI ou
-logradouro de MEI na carga (teste de varredura do lote importado).
+revoga conta reivindicada; as colunas `razao_social`, `cpf` e `email` não existem; a ficha ocultada some da busca na hora;
+uma reivindicação aprovada desfaz o bloqueio. E2E da ficha não reivindicada em 375, 768 e 1440. Nenhum CPF, razão social de MEI, nem
+telefone, logradouro ou CEP de MEI na carga (teste de varredura do lote importado).
 
 ## Reopen conditions
 
