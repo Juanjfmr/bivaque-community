@@ -8,9 +8,8 @@
 task_id: V1-004
 
 objective: >
-  Um membro indica um profissional da cidade; o contato só aparece depois que o próprio profissional
-  aceita por POST num link; abrir o link não decide nada; recusa e pendência com mais de 14 dias apagam
-  o registro; toda ficha pública oferece "É seu negócio? Assumir ou remover".
+  Escopo substituído pela emenda COLD-001. Toda ficha pública oferece "É seu negócio? Assumir ou
+  remover", com limite por IP e resposta uniforme que não revela se o negócio tem dono.
 
 authority:
   - docs/decisions/ADR-20261130-v1-lentes-ficha-indicacao-relatos.md
@@ -41,19 +40,14 @@ allowed_paths:
   - docs/agents/tasks/V1-004.task.yml
 
 forbidden:
-  - guardar o token em claro ou em text; logar telefone ou token
+  - logar telefone, contato ou texto do pedido
   - GET que mude estado
-  - mostrar indicação pendente a qualquer pessoa, inclusive quem indicou (só "aguardando confirmação")
   - service_role fora de função com autorização explícita no código
   - editar migration já aplicada; push, merge ou abrir PR
 
 acceptance:
-  - "indicação nasce pending_consent; pgTAP prova que membro, quem indicou, outra cidade e anônimo não leem nome nem telefone pendentes"
-  - "token de 32 bytes aleatórios, só o digest bytea guardado; GET 3 vezes seguidas não altera a linha (pgTAP e E2E)"
-  - "POST aceitar cria ou liga a ficha de negócio visível na cidade; POST recusar apaga a linha; token expirado responde como inexistente"
-  - "job pg_cron diário apaga pendência com mais de 14 dias; pgTAP prova a função de purga"
   - "pedido de assumir ou remover passa pela rota do servidor com limite por IP e não revela se o negócio tem dono"
-  - "rota pública do link entra na superfície pública do proxy com teste; demais rotas exigem sessão e passam no teste de CSRF/Origin"
+  - "a rota exige sessão e passa nos testes de CSRF/Origin e de indisponibilidade"
   - "o relatório traz a linha da RATIFICACAO.md e os pareceres do security-auditor e da revisão independente"
 
 proof:
@@ -62,7 +56,7 @@ proof:
   - npx pnpm@11.18.0 test
   - npx pnpm@11.18.0 --filter @bivaque/app test:e2e
   - npx pnpm@11.18.0 gate
-  - "capturas 375/768/1440 em claro e escuro do fluxo Indicar e do link de confirmação em .visual/v1-004/"
+  - "capturas 375/768/1440 em claro e escuro do pedido de assumir ou remover"
 
 risk: dado pessoal de terceiro e consentimento LGPD
 risk_level: R3
