@@ -47,11 +47,6 @@ const excecoes = new Map([
   ["tests/scope/f02-inicio-real.test.mjs", bomDeEditor],
   ["tests/e2e/f09-conversas-real.spec.ts", bomDeEditor],
   ["scripts/bivaque-html/round70-proof.mjs", bomDeEditor],
-  ["docs/historico/superpowers/plans/2026-08-20-onda-g-vitrine.md", bomDeEditor],
-  [
-    "docs/historico/superpowers/plans/2026-08-05-auditoria-telas.md",
-    `histórico: ${mojibakeDeTexto}`,
-  ],
   ["docs/agents/tasks/RUN-029.task.yml", `contrato já fechado; ${mojibakeDeTexto}`],
   [
     "docs/agents/prototipo-shadcn/inventario.md",
