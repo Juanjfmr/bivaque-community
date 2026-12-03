@@ -1,18 +1,25 @@
 # Carga inicial de negócios
 
-Os arquivos de entrada e imagens ficam fora do repositório. A prévia não acessa o banco:
+Os arquivos de entrada e imagens ficam fora do repositório. A prévia não acessa o banco e exige o
+caminho do JSON — não existe caminho padrão:
 
 ```powershell
-node scripts/seed-negocios-manaus.mjs --dry-run [arquivo.json]
+node scripts/seed-negocios-manaus.mjs --dry-run C:\caminho\negocios_bivaque_manaus.json
 ```
 
-Sem caminho informado, o script usa `Downloads/Conversa do WhatsApp com Classificados ACVMAF/negocios_bivaque_manaus_v2.json` no diretório do usuário. A localidade Manaus é consultada em `public.localities`.
+A prévia imprime o resumo antes de recusar categoria pendente de revisão, então o que foi pulado e o
+motivo aparecem mesmo quando o comando termina em erro. A localidade Manaus é consultada em
+`public.localities`.
 
-A importação requer as migrações de cold-start e de reserva de fotos aplicadas, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` no ambiente. Com a manutenção abaixo em operação, execute:
+A importação requer as migrações de cold-start e de reserva de fotos aplicadas, `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY` no ambiente. Com a manutenção abaixo em operação, execute:
 
 ```powershell
-node scripts/seed-negocios-manaus.mjs --import [arquivo.json]
+node scripts/seed-negocios-manaus.mjs --import C:\caminho\negocios_bivaque_manaus.json
 ```
+
+Usar `--dry-run`, `--import` ou `--cleanup` sem o arquivo (ou com argumento sobrando) para na hora com
+a mensagem de uso.
 
 A RPC decide conflitos, supressões e fichas já reivindicadas. Os contadores de fotos pendentes ou ignoradas não comprovam que todas foram anexadas: podem representar ficha removida, posição já preenchida ou reserva anterior ainda ativa. Uma nova tentativa após expirar a reserva permite retomar; não sobrescreve anexos. O script não imprime dados das fichas nem a resposta de erro do servidor.
 

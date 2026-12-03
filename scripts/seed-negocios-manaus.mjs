@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Prévia local da carga. Não escreva o JSON ou as fotos no repositório.
+// Carga local: o JSON e as fotos entram por caminho em argumento, nunca pelo
+// repositório. Nada de telefone ou nome real é impresso.
 import { randomUUID } from "node:crypto"
 import { readFile, realpath, stat } from "node:fs/promises"
-import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -352,27 +352,17 @@ async function main() {
     console.log(JSON.stringify(await cleanupPhotos(configuration()), null, 2))
     return
   }
-  if (![1, 2].includes(args.length) || !["--dry-run", "--import"].includes(args[0])) {
+  if (args.length !== 2 || !["--dry-run", "--import"].includes(args[0]) || !args[1].trim()) {
     throw new Error(
-      "Uso: node scripts/seed-negocios-manaus.mjs --dry-run|--import <arquivo.json> ou --cleanup",
+      "Uso: node scripts/seed-negocios-manaus.mjs --dry-run <arquivo.json> | --import <arquivo.json> | --cleanup",
     )
   }
-  const { summary, records } = await prepare(
-    path.resolve(
-      args[1] ??
-        path.join(
-          os.homedir(),
-          "Downloads",
-          "Conversa do WhatsApp com Classificados ACVMAF",
-          "negocios_bivaque_manaus_v2.json",
-        ),
-    ),
-  )
+  const { summary, records } = await prepare(path.resolve(args[1]))
+  // A prévia imprime o resumo ANTES de recusar categoria pendente: quem opera vê
+  // o que foi pulado e por quê, e só então recebe o erro.
+  if (args[0] === "--dry-run") console.log(JSON.stringify(summary, null, 2))
   if (summary.categoria_revisao) throw new Error("Categoria pendente de revisão")
-  if (args[0] === "--dry-run") {
-    console.log(JSON.stringify(summary, null, 2))
-    return
-  }
+  if (args[0] === "--dry-run") return
   const config = configuration()
   config.locality = await resolveLocality(config)
   // Verifica a presença das duas RPCs antes de criar qualquer ficha.
