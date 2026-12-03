@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(46);
 \ir fixtures/foundation.inc
 insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, secondary_phone, contact_is_public, listing_source)
 values ('90000000-0000-4000-8000-000000000001', null, 'Teste comunitario', 'alimentacao', '+5592999999999', '+5592888888888', true, 'seed_whatsapp');
@@ -79,5 +79,9 @@ select public.submit_provider_claim_or_removal('10000000-0000-4000-8000-00000000
 select is((select count(*)::int from public.provider_claim_or_removal_requests where provider_id=current_setting('test.import_id')::uuid),0,'ficha removida nao recebe pedido');
 select is(current_setting('request.jwt.claim.sub',true),'10000000-0000-4000-8000-000000000003','identidade original restaurada');
 
+select set_config('test.import_0800', public.import_cold_start_provider('08001234567', null, 'Servico de teste', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001')::text, true);
+select ok(current_setting('test.import_0800') <> '' and (select contact_phone from public.provider_profiles where id=current_setting('test.import_0800')::uuid) = '08001234567', '0800 preservado exatamente');
+select public.remove_cold_start_provider(current_setting('test.import_0800')::uuid);
+select ok(public.import_cold_start_provider('08001234567', null, 'Servico de teste', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001') is null, 'hash do 0800 impede reimportacao');
 select * from finish();
 rollback;

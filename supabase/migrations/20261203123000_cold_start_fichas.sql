@@ -146,8 +146,8 @@ create function public.import_cold_start_provider(
 ) returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_id uuid;
 begin
-  if p_phone is null or p_phone !~ '^\+55[0-9]{10,11}$'
-     or (p_secondary_phone is not null and p_secondary_phone !~ '^\+55[0-9]{10,11}$') then
+  if p_phone is null or p_phone !~ '^(\+55[0-9]{10,11}|0800[0-9]{7})$'
+     or (p_secondary_phone is not null and p_secondary_phone !~ '^(\+55[0-9]{10,11}|0800[0-9]{7})$') then
     raise exception 'invalid phone' using errcode = '22023';
   end if;
   -- Lock global da carga: a remoção e a foto usam a mesma chave, inclusive
