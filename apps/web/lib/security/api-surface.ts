@@ -86,7 +86,7 @@ export type RotaClassificada = Readonly<{
 }>
 
 /** Quantas rotas o manifesto cobre. Um rota nova exige classificação explícita. */
-export const TOTAL_DE_ROTAS = 131
+export const TOTAL_DE_ROTAS = 132
 
 function teste(arquivo: string, caso: string): ProvaDaRota {
   return { tipo: "teste", arquivo, caso }
@@ -237,6 +237,16 @@ const SESSAO: readonly Linha[] = [
     teste(
       "tests/unit/app-api/negocios/notas.test.ts",
       "nota de outra pessoa ou inexistente é 404, nunca 200",
+    ),
+  ],
+  // V1-005: o relato privado sobre um negócio. Grava com o cliente da sessão (RLS) e o gatilho do
+  // banco decide a família, o teto e o prazo; a rota só traduz o erro, sem oráculo.
+  [
+    "/api/app/negocios/[id]/relatos",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocios/relatos.test.ts",
+      "a duplicata da própria pessoa e a da família são a MESMA resposta",
     ),
   ],
   // F07 (RUN-177): a ficha do próprio negócio. A gravação de foto reconfere a

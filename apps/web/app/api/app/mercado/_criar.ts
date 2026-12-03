@@ -26,6 +26,7 @@ import {
   lerFotoDoCorpo,
   respostaDaLocalizacao,
 } from "./_comum"
+import { lerMudanca } from "./_mudanca"
 
 /** Chave de envio estável no rascunho: repetir após falha não cria outro anúncio. */
 export async function criarDesapego(request: NextRequest): Promise<NextResponse> {
@@ -58,9 +59,21 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
     const dados = lerNovoDesapego(corpo, cidade.id)
     if (!dados) return responder(request, { erro: "dados-invalidos" }, 400)
 
+    // Desapego de Mudança (V1-005): mês previsto MM/AAAA e o endereço pela escolha exato/aproximado.
+    // É o único desapego que oferece local exato; o CEP passa a ser obrigatório.
+    const mudanca = lerMudanca(corpo)
+    if (mudanca.tipo === "invalida") {
+      return responder(
+        request,
+        { erro: "dados-invalidos", campo: mudanca.campo, mensagem: mudanca.mensagem },
+        400,
+      )
+    }
+    const emMudanca = mudanca.tipo === "mudanca"
+
     // Desapego com CEP (ADR-20261022 §2): opcional, e a coordenada é SEMPRE
-    // aproximada — não há oferta de local exato do item.
-    const cepDoDesapego = cepDoCorpo(corpo["cep"])
+    // aproximada — não há oferta de local exato do item (exceto na Mudança).
+    const cepDoDesapego = mudanca.tipo === "mudanca" ? mudanca.cep : cepDoCorpo(corpo["cep"])
     let localizacao: Readonly<{
       cep: string
       latitude: number | null
@@ -77,8 +90,8 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
         cliente: servico,
         pessoa: userId,
         cepBruto: cepDoDesapego,
-        escolha: "aproximada",
-        forcarAproximada: true,
+        escolha: mudanca.tipo === "mudanca" ? mudanca.escolha : "aproximada",
+        forcarAproximada: !emMudanca,
         cidadeId: cidade.id,
       })
       if (!localizado.ok) return respostaDaLocalizacao(request, localizado)
@@ -119,6 +132,14 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
             longitude: localizacao.longitude,
             localizacao_publica: localizacao.localizacaoPublica,
           }),
+      ...(mudanca.tipo === "mudanca" && localizacao !== null
+        ? {
+            moving_month: mudanca.mes,
+            // O endereço só é guardado na escolha exata. Sem coordenada o servidor força a
+            // aproximada, e aí o endereço escrito também não é guardado.
+            address: localizacao.localizacaoPublica === "exata" ? mudanca.endereco : null,
+          }
+        : {}),
     }
     const escrita = existente.data
       ? await client

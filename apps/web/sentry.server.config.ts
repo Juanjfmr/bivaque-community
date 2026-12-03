@@ -10,7 +10,10 @@ Sentry.init({
           path.startsWith("/api/app/sessao/") ||
           path === "/api/app/sessao" ||
           path === "/api/app/entry/otp/verify" ||
-          path === "/api/app/voce/sair"
+          path === "/api/app/voce/sair" ||
+          // V1-005: texto livre sobre outra pessoa (relato) e endereço de retirada (Mudança).
+          /^\/api\/app\/negocios\/[0-9a-f-]{36}\/relatos$/i.test(path) ||
+          /^\/api\/app\/mercado(?:\/[0-9a-f-]{36})?$/i.test(path)
         )
       },
     }),

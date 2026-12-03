@@ -35,6 +35,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     if (cidade === null) return responder(request, { erro: "sem-cidade" }, 403)
     const alcance = await alcanceDaCidade(client, cidade.id)
     let query = consultaNegocios(client, alcance)
+    // V1-005: o negócio com relato aberto de `seguranca` fica fora da listagem até a decisão do
+    // operador. A leitura falha fechada: um erro aqui é 503, nunca a lista sem o filtro.
+    const ocultos = await client.rpc("hidden_provider_ids")
+    if (ocultos.error) throw ocultos.error
+    const idsOcultos = (ocultos.data ?? []).filter(ehUuid)
+    if (idsOcultos.length > 0) query = query.not("id", "in", `(${idsOcultos.join(",")})`)
     if (categoria !== null) query = query.eq("category", categoria as ProviderCategory)
     if (depois !== null) query = query.gt("id", depois)
     const { data, error } = await query.order("id", { ascending: true }).limit(20)
