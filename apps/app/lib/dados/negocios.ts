@@ -500,3 +500,47 @@ export async function apagarNota(
     opcoes,
   )
 }
+
+/**
+ * As categorias do relato privado sobre um negócio (V1-005). A lista é a do banco
+ * (`reports_category_valor`) e a da rota; um teste confere as três. Só `seguranca` oculta o negócio
+ * da listagem e da busca até a decisão da equipe: a tela não promete mais do que isso.
+ */
+export const CATEGORIAS_DO_RELATO = [
+  { valor: "seguranca", rotulo: "Segurança", ajuda: "Risco para quem contrata ou para a casa." },
+  { valor: "conduta", rotulo: "Conduta", ajuda: "Tratamento desrespeitoso ou antiético." },
+  { valor: "assedio", rotulo: "Assédio", ajuda: "Abordagem insistente ou constrangedora." },
+  { valor: "cobranca", rotulo: "Cobrança", ajuda: "Cobrança abusiva ou golpe." },
+  { valor: "outro", rotulo: "Outro", ajuda: "Algo que não cabe nas outras." },
+] as const
+
+export type CategoriaDoRelato = (typeof CATEGORIAS_DO_RELATO)[number]["valor"]
+
+export const EXPLICACAO_DO_RELATO_MAX = 500
+
+/**
+ * Envia o relato privado sobre o negócio. Não exige conversa nem pedido anterior. A resposta é só
+ * o id do relato: nada de contagem, prazo ou estado do negócio, porque o servidor não os manda.
+ */
+export async function enviarRelato(
+  negocioId: string,
+  dados: Readonly<{ categoria: CategoriaDoRelato; explicacao: string }>,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<string> {
+  const corpo = await enviar(
+    "POST",
+    `/api/app/negocios/${encodeURIComponent(negocioId)}/relatos`,
+    { categoria: dados.categoria, explicacao: dados.explicacao.trim() },
+    opcoes,
+  )
+  const relato = corpo["relato"]
+  if (
+    typeof relato === "object" &&
+    relato !== null &&
+    "id" in relato &&
+    typeof relato.id === "string" &&
+    relato.id !== ""
+  )
+    return relato.id
+  throw new FalhaDaApi("indisponivel", 0, null, "Resposta do servidor fora do contrato.")
+}

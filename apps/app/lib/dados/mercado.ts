@@ -23,6 +23,8 @@ export type AnuncioDaLista = Readonly<{
   bairro: string | null
   cidade: string | null
   status: string
+  /** Mês previsto da mudança, `MM/AAAA`; `null` fora da coleção Mudança. Nunca há dia. */
+  mesDaMudanca: string | null
   condicao: string | null
   categoria: string | null
   quartos: number | null
@@ -71,6 +73,10 @@ export type FiltrosDoMercado = Readonly<{
   /** Faixa do desapego, em centavos: é o preço de `price_cents`. */
   precoMinCents?: number
   precoMaxCents?: number
+  /** Coleção Mudança (V1-005): só desapegos com mês previsto, do mês corrente em diante. */
+  colecao?: "mudanca"
+  /** Mês da coleção, `MM/AAAA`; só vale com `colecao: "mudanca"`. */
+  mes?: string
   tipoImovel?: string
   depois?: string
   /** Página (1-based) que a URL pediu: a porta persegue o cursor até ela. */
@@ -117,6 +123,11 @@ function exigirTipo(valor: unknown): AnuncioTipo {
   throw foraDoContrato()
 }
 
+/** `MM/AAAA` e nada além: qualquer outra forma (dia, ISO) vira "sem mês", nunca é repassada. */
+export function lerMesDaMudanca(valor: unknown): string | null {
+  return typeof valor === "string" && /^(0[1-9]|1[0-2])\/[0-9]{4}$/.test(valor) ? valor : null
+}
+
 /** A escolha publicada: só os dois valores do contrato; o resto é "sem escolha". */
 function lerLocalizacaoPublica(valor: unknown): "exata" | "aproximada" | null {
   return valor === "exata" || valor === "aproximada" ? valor : null
@@ -133,6 +144,7 @@ function lerAnuncio(corpo: Corpo): AnuncioDaLista {
     bairro: texto(corpo["bairro"]),
     cidade: texto(corpo["cidade"]),
     status: exigirTexto(corpo, "status"),
+    mesDaMudanca: lerMesDaMudanca(corpo["mesDaMudanca"]),
     condicao: texto(corpo["condicao"]),
     categoria: texto(corpo["categoria"]),
     quartos: numeroOuNulo(corpo["quartos"]),
@@ -198,6 +210,10 @@ async function lerPaginaMercado(
       busca.set("tipo_imovel", filtros.tipoImovel)
     }
   } else {
+    if (filtros.colecao === "mudanca") {
+      busca.set("colecao", "mudanca")
+      if (filtros.mes !== undefined && filtros.mes !== "") busca.set("mes", filtros.mes)
+    }
     // A faixa do desapego é `price_cents` em centavos; com imóvel a rota
     // recusaria a chave, então ela só vai na aba certa.
     if (filtros.precoMinCents !== undefined && filtros.precoMinCents > 0) {

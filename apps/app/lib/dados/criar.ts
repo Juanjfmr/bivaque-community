@@ -18,6 +18,15 @@ export type DadosDoDesapego = Readonly<{
   condicao: string
   /** RUN-175: opcional; com CEP a coordenada é sempre aproximada. */
   cep?: string
+  /**
+   * Desapego de Mudança (V1-005): o mês previsto, `MM/AAAA`. Presente, o CEP vira obrigatório e a
+   * escolha exato/aproximado vale. Nunca há dia.
+   */
+  mesDaMudanca?: string
+  /** Só na Mudança: o anunciante publica o endereço (exata) ou só a região (aproximada). */
+  localizacaoPublica?: "exata" | "aproximada"
+  /** Só na Mudança e só na escolha exata; na aproximada o servidor o descarta. */
+  endereco?: string
   /** Data URL local; nunca é exibida como mídia de um anúncio já publicado. */
   foto: string
 }>

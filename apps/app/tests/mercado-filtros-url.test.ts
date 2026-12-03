@@ -36,6 +36,8 @@ describe("lerFiltrosDaUrl", () => {
       valorMaxReais: 4000,
       precoMinCents: null,
       precoMaxCents: null,
+      colecao: null,
+      mes: "",
       pagina: 3,
     })
   })
@@ -154,5 +156,54 @@ describe("mudarFiltroNaUrl", () => {
 
   it("voltar ao padrão remove a chave em vez de deixar null literal", () => {
     expect(mudarFiltroNaUrl({ q: "mesa", pagina: 2 }, { q: "" })).toEqual({})
+  })
+})
+
+describe("coleção Mudança na URL (V1-005)", () => {
+  it("lê a coleção e o mês MM/AAAA", () => {
+    expect(lerFiltrosDaUrl({ colecao: "mudanca", mes: "05/2027" })).toMatchObject({
+      colecao: "mudanca",
+      mes: "05/2027",
+    })
+    expect(lerFiltrosDaUrl({ colecao: " MUDANCA " }).colecao).toBe("mudanca")
+  })
+
+  it("mês com dia, ISO, fora do calendário ou sem a coleção é ignorado", () => {
+    for (const mes of [
+      "15/05/2027",
+      "2027-05-15",
+      "2027-05",
+      "13/2027",
+      "00/2027",
+      "5/2027",
+      "x",
+    ]) {
+      expect(lerFiltrosDaUrl({ colecao: "mudanca", mes }).mes).toBe("")
+    }
+    expect(lerFiltrosDaUrl({ mes: "05/2027" }).mes).toBe("")
+  })
+
+  it("coleção desconhecida volta a todos os desapegos", () => {
+    expect(lerFiltrosDaUrl({ colecao: "outra", mes: "05/2027" })).toMatchObject({
+      colecao: null,
+      mes: "",
+    })
+  })
+
+  it("escreve na URL e some quando volta ao padrão", () => {
+    expect(filtrosParaUrl({ colecao: "mudanca", mes: "05/2027" })).toMatchObject({
+      colecao: "mudanca",
+      mes: "05/2027",
+    })
+    const limpo = filtrosParaUrl({ colecao: null, mes: "" })
+    expect(limpo["colecao"]).toBeNull()
+    expect(limpo["mes"]).toBeNull()
+  })
+
+  it("trocar de coleção zera a página", () => {
+    const busca = mudarFiltroNaUrl({ colecao: "mudanca", pagina: "4" }, { mes: "05/2027" })
+    expect(busca["pagina"]).toBeUndefined()
+    expect(busca["colecao"]).toBe("mudanca")
+    expect(busca["mes"]).toBe("05/2027")
   })
 })

@@ -15,6 +15,7 @@ import { validarParametros } from "@/lib/navegacao/rotas"
 import { FalhaDaLeitura } from "@/src/negocios/FalhaDaLeitura"
 import { precoEmReais } from "@/src/negocios/formulario"
 import { NotasDaVizinhanca } from "@/src/negocios/NotasDaVizinhanca"
+import { RelatarNegocio } from "@/src/negocios/RelatarNegocio"
 import { TelaIndisponivel } from "@/src/telas/TelaIndisponivel"
 
 export function Negocio() {
@@ -179,6 +180,8 @@ export function Negocio() {
               </p>
             )}
           </Secao>
+          {/* A ficha do próprio negócio não se relata: o banco recusa e a tela nem oferece. */}
+          {negocio.podePedir ? <RelatarNegocio negocioId={negocio.id} /> : null}
         </>
       )}
     </section>

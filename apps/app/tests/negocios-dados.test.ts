@@ -3,8 +3,10 @@ import { FalhaDaApi } from "@/lib/api/cliente"
 import {
   buscarNegocio,
   buscarPedido,
+  CATEGORIAS_DO_RELATO,
   criarMinhaFicha,
   criarPedido,
+  enviarRelato,
   lerMinhaFicha,
   lerNegocios,
   lerPedidos,
@@ -292,5 +294,50 @@ describe("porta do negócio próprio (F07 RUN-177)", () => {
   it("ficha fora do contrato falha alto em vez de inventar página", async () => {
     responder({ negocio: { id: "n1" }, categorias: [] })
     await expect(lerMinhaFicha()).rejects.toBeInstanceOf(FalhaDaApi)
+  })
+})
+
+describe("relato privado sobre um negócio (V1-005)", () => {
+  it("envia só categoria e explicação, sem autor, e devolve apenas o id", async () => {
+    const fetch = responder({ relato: { id: "r1" } }, 201)
+    await expect(
+      enviarRelato("n 1", { categoria: "conduta", explicacao: "  tratou mal  " }),
+    ).resolves.toBe("r1")
+    expect(fetch).toHaveBeenCalledTimes(1)
+    const [caminho, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(caminho).toBe("/api/app/negocios/n%201/relatos")
+    expect(init.method).toBe("POST")
+    expect(JSON.parse(String(init.body))).toEqual({
+      categoria: "conduta",
+      explicacao: "tratou mal",
+    })
+  })
+
+  it("resposta sem id é falha de contrato, nunca relato fingido", async () => {
+    responder({ relato: {} }, 201)
+    await expect(
+      enviarRelato("n1", { categoria: "seguranca", explicacao: "" }),
+    ).rejects.toMatchObject({ codigo: "indisponivel" })
+  })
+
+  it("a duplicata chega como conflito e não repete o envio", async () => {
+    const fetch = responder({ erro: "ja-relatado" }, 409)
+    await expect(enviarRelato("n1", { categoria: "outro", explicacao: "" })).rejects.toBeInstanceOf(
+      FalhaDaApi,
+    )
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("as categorias são as cinco do banco e só a segurança é descrita como a que oculta", () => {
+    expect(CATEGORIAS_DO_RELATO.map((categoria) => categoria.valor)).toEqual([
+      "seguranca",
+      "conduta",
+      "assedio",
+      "cobranca",
+      "outro",
+    ])
+    for (const categoria of CATEGORIAS_DO_RELATO) {
+      expect(categoria.ajuda).not.toMatch(/ocult|remov|banid|suspens/i)
+    }
   })
 })

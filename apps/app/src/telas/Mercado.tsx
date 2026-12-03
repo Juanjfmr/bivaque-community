@@ -41,8 +41,10 @@ import {
   precoEmReais,
   rotuloDaCapa,
 } from "@/src/mercado/cartao"
+import { FormularioMudanca } from "@/src/mercado/FormularioMudanca"
 import { mensagemDaFalha } from "@/src/mercado/falha"
 import { type FiltrosDaUrl, lerFiltrosDaUrl, mudarFiltroNaUrl } from "@/src/mercado/filtros-url"
+import { mesesDaMudanca, rotuloDoMes } from "@/src/mercado/mudanca"
 import { Negocios } from "@/src/negocios/Negocios"
 import { Segmentos } from "@/src/pecas/segmentos"
 
@@ -64,6 +66,11 @@ import { Segmentos } from "@/src/pecas/segmentos"
  */
 
 export type AbaDoMercado = "desapegos" | "imoveis"
+
+const COLECOES = [
+  { id: "todos", rotulo: "Todos" },
+  { id: "mudanca", rotulo: "Mudança" },
+] as const
 
 const SUBABAS: readonly ItemDeFiltro[] = [
   { id: "desapegos", rotulo: "Desapegos" },
@@ -102,6 +109,11 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
   const [modoLista, setModoLista] = useState(false)
   const { aberto: criandoImovel, aoMudarAberto: setCriandoImovel } =
     useSobreposicaoDaEntrada("rascunho-imovel")
+  // A coleção Mudança é uma visão do Desapego: a folha de anunciar abre pela sobreposição que a
+  // entrada já conhece (o Voltar a fecha antes de sair da tela). Imóveis e Mudança não dividem a
+  // tela, então a mesma sobreposição serve às duas folhas sem colidir.
+  const emMudanca = inicial === "desapegos" && filtros.colecao === "mudanca"
+  const mesesDisponiveis = useMemo(() => mesesDaMudanca(), [])
 
   // A lista só devolve a rolagem quando o dado chegou (NAV-001).
   const carga = useCargaDaLista(dados !== null || erro !== null)
@@ -134,6 +146,9 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
         tipoImovel: filtros.tipoImovel,
         ...(filtros.precoMinCents === null ? {} : { precoMinCents: filtros.precoMinCents }),
         ...(filtros.precoMaxCents === null ? {} : { precoMaxCents: filtros.precoMaxCents }),
+        ...(emMudanca
+          ? { colecao: "mudanca" as const, ...(filtros.mes === "" ? {} : { mes: filtros.mes }) }
+          : {}),
       },
       { signal: controle.signal },
     )
@@ -160,6 +175,7 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
       valorMaxReais: null,
       precoMinCents: null,
       precoMaxCents: null,
+      mes: "",
     })
   }
 
@@ -181,6 +197,13 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
       chave: "bairro",
       rotulo: `Bairro: ${filtros.bairro}`,
       remover: () => gravarFiltros({ bairro: "" }),
+    })
+  }
+  if (emMudanca && filtros.mes !== "") {
+    chips.push({
+      chave: "mes",
+      rotulo: `Mês: ${rotuloDoMes(filtros.mes)}`,
+      remover: () => gravarFiltros({ mes: "" }),
     })
   }
   if (filtros.tipoNegocio !== null) {
@@ -267,7 +290,9 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
         subtitulo={
           inicial === "imoveis"
             ? "Aluguel e venda"
-            : `O que a comunidade de ${cidade} está anunciando.`
+            : emMudanca
+              ? `Quem vai se mudar de ${cidade} passa adiante o que não leva.`
+              : `O que a comunidade de ${cidade} está anunciando.`
         }
         acao={
           inicial === "imoveis" ? (
@@ -279,9 +304,27 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
             >
               Anunciar imóvel
             </Botao>
+          ) : emMudanca ? (
+            <Botao
+              data-acao="anunciar-mudanca"
+              icone="add"
+              tom="tonal"
+              onClick={() => setCriandoImovel(true)}
+            >
+              Anunciar mudança
+            </Botao>
           ) : undefined
         }
       />
+
+      {emMudanca ? (
+        <FormularioMudanca
+          aberto={criandoImovel}
+          cidade={casca.cidade}
+          aoFechar={() => setCriandoImovel(false)}
+          aoSalvar={(id) => void navegacao.irPara("anuncio", { parametros: { id }, replace: true })}
+        />
+      ) : null}
 
       {inicial === "imoveis" ? (
         <FormularioImovel
@@ -310,6 +353,35 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
         rotulo="Seções do Mercado"
         grupo="mercado"
       />
+
+      {inicial === "desapegos" ? (
+        <div data-colecoes="desapegos" className="grid gap-2">
+          <Segmentos
+            itens={COLECOES}
+            valor={emMudanca ? "mudanca" : "todos"}
+            // Trocar de coleção é filtro da mesma tela: reescreve a URL em replace, sem empilhar.
+            aoEscolher={(destino) =>
+              gravarFiltros({ colecao: destino === "mudanca" ? "mudanca" : null, mes: "" })
+            }
+            rotulo="Coleções de desapego"
+            grupo="colecao-desapegos"
+          />
+          {emMudanca ? (
+            <div data-filtro-mudanca="mes" className="max-w-xs">
+              <Selecao
+                id="mes-da-mudanca"
+                rotulo="Mês da mudança"
+                valor={filtros.mes === "" ? "todos" : filtros.mes}
+                aoMudar={(mes) => gravarFiltros({ mes: mes === "todos" ? "" : mes })}
+                opcoes={[
+                  { valor: "todos", titulo: "Qualquer mês" },
+                  ...mesesDisponiveis.map((mes) => ({ valor: mes.valor, titulo: mes.rotulo })),
+                ]}
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {chips.length === 0 ? null : (
         <div data-chips="filtros-mercado" className="flex flex-wrap gap-1">
@@ -452,12 +524,16 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
               ? inicial === "imoveis"
                 ? "Nenhum imóvel corresponde aos filtros"
                 : "Nenhum anúncio corresponde aos filtros"
-              : "Nada anunciado nesta seção"
+              : emMudanca
+                ? "Nenhuma mudança anunciada"
+                : "Nada anunciado nesta seção"
           }
           texto={
             temFiltros
               ? "Tire um filtro para ver mais anúncios desta cidade."
-              : "Quando alguém publicar, o anúncio aparece aqui para toda a cidade."
+              : emMudanca
+                ? "Quando alguém anunciar o que vai passar adiante na mudança, o anúncio aparece aqui para a cidade."
+                : "Quando alguém publicar, o anúncio aparece aqui para toda a cidade."
           }
           icone="sell"
           {...(temFiltros ? { acao: { rotulo: "Limpar filtros", aoAcionar: limparFiltros } } : {})}
@@ -485,7 +561,11 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
                   titulo: anuncio.titulo,
                   preco: precoEmReais(anuncio),
                   icone: ehImovel(anuncio) ? "apartment" : iconeDeDado(anuncio.categoria),
-                  meta: anuncio.bairro ?? anuncio.cidade ?? cidade,
+                  // Só `MM/AAAA`: o mês da mudança nunca vem com dia.
+                  meta:
+                    anuncio.mesDaMudanca === null
+                      ? (anuncio.bairro ?? anuncio.cidade ?? cidade)
+                      : `Mudança ${anuncio.mesDaMudanca} · ${anuncio.bairro ?? anuncio.cidade ?? cidade}`,
                   salvo: anuncio.salvo,
                   ...(inicial === "imoveis"
                     ? {
