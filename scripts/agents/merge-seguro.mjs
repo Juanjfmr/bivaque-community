@@ -74,6 +74,8 @@ export const GLOBS_DO_VISUAL = [
   "apps/app/tests/e2e/**",
   "packages/tokens/**",
   ".github/workflows/bivaque-app-visual-smoke.yml",
+  "scripts/ci/visual-enxuto.mjs",
+  "scripts/ci/visual-tempos.json",
   "pnpm-lock.yaml",
 ]
 

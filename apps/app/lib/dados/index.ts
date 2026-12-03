@@ -1,6 +1,6 @@
 import auxiliares from "../demo/auxiliares.json"
 import { CENARIOS, LOCALIDADES } from "../demo/cenarios"
-import { IMAGENS } from "../demo/imagens"
+import { imagemDeDemonstracao } from "../demo/imagens"
 import type { DadosDaCidade, DadosDoApp } from "./contrato"
 
 export type { DadosDaCidade, DadosDoApp } from "./contrato"
@@ -49,10 +49,7 @@ export function criarDadosDemo(cenario: "live" | "seed" = "live"): DadosDoApp {
         nomeDaPessoa: "Rafael Souza",
       }
     },
-    imagem(referencia) {
-      if (referencia.startsWith("data:image/")) return referencia
-      return IMAGENS[referencia] ?? ""
-    },
+    imagem: imagemDeDemonstracao,
     auxiliares() {
       return structuredClone(auxiliares)
     },

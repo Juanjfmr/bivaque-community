@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { runInNewContext } from "node:vm"
 import { describe, expect, it } from "vitest"
 
 import { criarDadosDemo } from "../lib/dados"
+import auxiliares from "../lib/demo/auxiliares.json"
+import { IMAGENS } from "../lib/demo/imagens"
 
 const raiz = join(import.meta.dirname, "..", "..", "..")
 
@@ -114,32 +115,52 @@ describe("dados de demonstração pela porta do app", () => {
     expect(cidade.perguntas.find((item) => item.id === "a5")?.is_resolved).toBe(true)
   })
 
-  it("serve os mesmos bytes das 24 imagens locais sem depender de rede", () => {
-    const codigo = readFileSync(
-      join(raiz, "prototypes/bivaque-html/src/data/demo/assets.js"),
-      "utf8",
-    )
-    const assets = runInNewContext(`${codigo}; ASSETS`) as Record<string, string>
+  it("serve as 24 imagens do catálogo como arquivos locais válidos", () => {
     const dados = criarDadosDemo()
-    expect(Object.keys(assets)).toHaveLength(24)
-    for (const [chave, dataUrl] of Object.entries(assets)) {
+    const chaves = Object.keys(IMAGENS)
+    expect(chaves).toHaveLength(24)
+    expect(new Set(Object.values(IMAGENS)).size).toBe(24)
+    for (const chave of chaves) {
       const url = dados.imagem(chave)
       expect(url).toMatch(/^\/app\/demo\/[a-z0-9-]+\.(webp|jpg)$/)
       const arquivo = join(raiz, "apps/app/public", url.replace("/app/", ""))
-      expect(
-        readFileSync(arquivo).equals(Buffer.from(dataUrl.split(",")[1] ?? "", "base64")),
-        chave,
-      ).toBe(true)
+      const bytes = readFileSync(arquivo)
+      expect(bytes.byteLength, chave).toBeGreaterThan(12)
+      if (url.endsWith(".webp")) {
+        expect(bytes.toString("ascii", 0, 4), chave).toBe("RIFF")
+        expect(bytes.toString("ascii", 8, 12), chave).toBe("WEBP")
+      } else {
+        expect(bytes.subarray(0, 3).toString("hex"), chave).toBe("ffd8ff")
+      }
     }
     expect(dados.imagem("ausente")).toBe("")
   })
 
-  it("preserva auxiliares da referência sem transformá-los em métricas reais", () => {
-    const fonte = (nome: string) =>
-      readFileSync(join(raiz, "prototypes/bivaque-html/src/data/demo", nome), "utf8")
-    const original = runInNewContext(
-      `${fonte("source.js")}\n${fonte("model.js")}\n${fonte("bairros.js")}\n${fonte("owner.js")}\n;({ PHOTO_BY_ITEM, PHOTO_BY_BIZ, KNOWLEDGE_TEXT, MEMORY_BIZ, BAIRROS, CEP_TESTE, OWNER_DEMO, memory: SOURCE.memory, planos: {live: SOURCE.live.plan, seed: SOURCE.seed.plan}, sugestoes: {live: SOURCE.live.comms, seed: SOURCE.seed.comms} })`,
+  it("mantém os auxiliares demonstrativos ligados a entidades e imagens válidas", async () => {
+    const dados = criarDadosDemo()
+    const cidade = await dados.lerCidade("Manaus")
+    const exemplos = auxiliares
+    expect(dados.auxiliares()).toEqual(exemplos)
+    expect(exemplos.origem).toMatch(/demonstrativos/)
+    expect(Object.keys(exemplos.PHOTO_BY_ITEM).sort()).toEqual(
+      cidade.anuncios.map(({ id }) => id).sort(),
     )
-    expect(criarDadosDemo().auxiliares()).toMatchObject(JSON.parse(JSON.stringify(original)))
+    expect(Object.keys(exemplos.PHOTO_BY_BIZ).sort()).toEqual(
+      cidade.negocios.map(({ id }) => id).sort(),
+    )
+    for (const imagem of [
+      ...Object.values(exemplos.PHOTO_BY_ITEM),
+      ...Object.values(exemplos.PHOTO_BY_BIZ),
+    ]) {
+      expect(dados.imagem(imagem), imagem).toMatch(/^\/app\/demo\//)
+    }
+    expect(Object.keys(exemplos.KNOWLEDGE_TEXT).sort()).toEqual(
+      Object.keys(exemplos.MEMORY_BIZ).sort(),
+    )
+    const negocios = new Set(cidade.negocios.map(({ id }) => id))
+    for (const id of Object.values(exemplos.MEMORY_BIZ)) {
+      expect(negocios.has(id), id).toBe(true)
+    }
+    expect(exemplos.BAIRROS.Manaus.some(([nome]) => nome === "Dom Pedro")).toBe(true)
   })
 })

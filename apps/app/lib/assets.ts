@@ -1,4 +1,4 @@
-import { dadosDoApp } from "./dados"
+import { imagemDeDemonstracao } from "./demo/imagens"
 
 const URL_ABSOLUTA = /^https?:\/\//
 
@@ -9,5 +9,5 @@ const URL_ABSOLUTA = /^https?:\/\//
 export function assetUrl(ref: string | null | undefined): string {
   if (typeof ref !== "string" || ref === "") return ""
   if (URL_ABSOLUTA.test(ref)) return ref
-  return dadosDoApp.imagem(ref)
+  return imagemDeDemonstracao(ref)
 }

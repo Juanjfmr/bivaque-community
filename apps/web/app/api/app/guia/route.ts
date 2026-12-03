@@ -1,3 +1,4 @@
+import type { EntradaDoGuia } from "@bivaque/contracts/guia"
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
 import {
@@ -10,8 +11,8 @@ import {
   termoDeBusca,
   valorEntreAspas,
 } from "../../../../lib/guide/app-guia"
+import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
-import { cidadeDaSessao } from "../eventos/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -88,15 +89,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       for (const linha of saves.data ?? []) salvas.add(linha.entry_id)
     }
 
-    const entradas = linhas.map((linha) => ({
-      id: linha.id,
-      categoria: linha.category,
-      nome: linha.name,
-      descricao: linha.description,
-      site: linha.website_url,
-      telefone: linha.phone,
-      salvo: salvas.has(linha.id),
-    }))
+    const entradas = linhas.map(
+      (linha): EntradaDoGuia => ({
+        id: linha.id,
+        categoria: linha.category,
+        nome: linha.name,
+        descricao: linha.description,
+        site: linha.website_url,
+        telefone: linha.phone,
+        salvo: salvas.has(linha.id),
+      }),
+    )
     const ultima = entradas.at(-1)
     const proximo =
       entradas.length === limite && ultima !== undefined

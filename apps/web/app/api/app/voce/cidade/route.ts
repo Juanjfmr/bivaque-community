@@ -6,8 +6,8 @@ import {
   opcoesDoApp,
   responder,
 } from "../../../../../lib/app-api/rota-do-app"
+import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
 import { moveErrorMessage, validateMove } from "../../../../../lib/locality/move-city"
-import { cidadeDaSessao } from "../../eventos/_comum"
 import { perfilDaSessao } from "../_comum"
 
 export const runtime = "nodejs"

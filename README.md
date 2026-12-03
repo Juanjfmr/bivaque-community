@@ -34,6 +34,7 @@ Node 22 ou superior. **`pnpm` e `corepack` não estão no PATH** — sempre via 
 npx pnpm@11.18.0 install
 npx pnpm@11.18.0 gate          # porta única: lint, typecheck, testes e varredura de segredo
 npx pnpm@11.18.0 gate --fast   # só lint e typecheck, para o loop de edição
+npx pnpm@11.18.0 gate --release # exige o mesmo build integrado da publicação
 ```
 
 O `gate` é o que autoriza dizer que algo está pronto. Nenhum comando isolado substitui ele.

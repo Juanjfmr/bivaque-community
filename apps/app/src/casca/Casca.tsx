@@ -245,7 +245,7 @@ export function Casca() {
 
       <Sobreposicoes />
       {comCascaDoApp && !prova ? <Paleta /> : null}
-      {prova ? <ControlesDeProva /> : null}
+      {import.meta.env.DEV && prova ? <ControlesDeProva /> : null}
     </div>
   )
 }
