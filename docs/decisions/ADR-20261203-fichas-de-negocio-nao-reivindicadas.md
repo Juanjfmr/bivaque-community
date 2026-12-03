@@ -31,7 +31,7 @@ membro (ADR-20260820-conta-de-prestador). Uma ficha sem dono não tem onde exist
   horário, latitude e longitude (só quando vierem do OpenStreetMap; nunca inventadas) e estado
   (`nao_reivindicada`, `reivindicada`, `removida`). Para MEI valem só os campos de D4.
 - **D2 — CNPJ e origem ficam no esquema `private`.** `private.business_listing_sources` guarda
-  o HMAC do CNPJ (não o CNPJ cru), o telefone da Receita com origem `receita` (só de não MEI),
+  o HMAC do CNPJ (não o CNPJ cru), o telefone da Receita com origem `receita` (de MEI também, só para o código de D6),
   `osm_id`, mês da base da Receita e data da importação. Não é lido pelo app nem exposto
   pela Data API. Serve para deduplicar, reimportar e conferir a reivindicação.
 - **D3 — Fontes gravadas e conferência pelo Google.** O que se grava vem da base aberta de CNPJ
@@ -47,14 +47,16 @@ membro (ADR-20260820-conta-de-prestador). Uma ficha sem dono não tem onde exist
   antes se o membro pode ver a ficha e nunca aceita `place_id` vindo do cliente.
 - **D4 — MEI entra, com o mínimo.** Tudo o que este item diz do MEI vale também para o empresário
   individual (natureza jurídica 213-5, lida do arquivo Empresas), que também é pessoa física. Por decisão do dono em 03/12/2026, o MEI entra na base, só
-  com nome fantasia. Do MEI se grava apenas nome fantasia, categoria e bairro. Razão social, CPF,
-  telefone, logradouro e CEP do MEI nunca são gravados, nem em `private`: o telefone da Receita
-  costuma ser o celular do titular e CEP com bairro aproxima a casa dele. O contato do MEI aparece
-  só ao vivo pelo Google, quando houver `place_id`. MEI sem nome fantasia fica fora. Antes da
+  com nome fantasia. Do MEI se exibe apenas nome fantasia, categoria, bairro e, por decisão do
+  dono em 03/12/2026, o telefone que o próprio negócio publicou (origem OpenStreetMap ou Overture,
+  com a origem gravada). Razão social, CPF, logradouro e CEP do MEI nunca são gravados, nem em
+  `private`: CEP com bairro aproxima a casa dele. O telefone da Receita do MEI, que costuma ser o
+  celular do titular, nunca é exibido: fica só em `private` para o código de D6. Contato adicional
+  aparece ao vivo pelo Google, quando houver `place_id`. MEI sem nome fantasia fica fora. Antes da
   primeira carga ficam prontos a avaliação de legítimo interesse (LGPD, art. 10), o relatório de
   impacto (art. 38) e o aviso com canal de oposição na Política de Privacidade. A base pública da
   Receita não foi tornada pública pelo titular, então vale o art. 7º, § 3º (finalidade, boa-fé e
-  interesse público), e não o § 4º. O importador lê só uma lista fechada de colunas e descarta o
+  interesse público), e não o § 4º. Já o telefone que o próprio negócio divulgou se apoia no § 4º. O importador lê só uma lista fechada de colunas e descarta o
   arquivo bruto.
 - **D5 — Remoção sem dano a terceiros.** O membro que vê ficha errada denuncia pela fila de
   `reports`; o operador decide, e a decisão é reversível. O titular, que não é membro e não vê a
@@ -68,8 +70,7 @@ membro (ADR-20260820-conta-de-prestador). Uma ficha sem dono não tem onde exist
   limitador; trocar a chave exige recalcular os hashes, e o importador recusa rodar sem ela.
 - **D6 — Reivindicação sem convite, com prova não pública.** O código de 6 dígitos vai só para o
   telefone da base da Receita (guardado em `private` com origem `receita`, D2), nunca para
-  telefone vindo do OSM ou do Google. MEI, cujo telefone não é gravado, vai direto para o caminho
-  manual, com teto de envios
+  telefone vindo do OSM, do Overture ou do Google. Vale também para MEI, com teto de envios
   por ficha e por dia e o mesmo limite de tentativas do código de entrada. Telefone que aparece em
   mais de 3 CNPJs (provável contador) não recebe código: a reivindicação fica só manual. O caminho
   manual exige prova que não seja pública: o operador liga para um número que ele mesmo achou em
@@ -166,7 +167,8 @@ respeita a blocklist; reivindicação recusa código errado, vencido, reusado, a
 telefone sinalizado; duas reivindicações simultâneas terminam com um vencedor só; o operador
 revoga conta reivindicada; as colunas `razao_social`, `cpf` e `email` não existem; a ficha ocultada some da busca na hora;
 uma reivindicação aprovada desfaz o bloqueio. E2E da ficha não reivindicada em 375, 768 e 1440. Nenhum CPF, razão social de MEI, nem
-telefone, logradouro ou CEP de MEI na carga (teste de varredura do lote importado).
+logradouro ou CEP de MEI na carga, e nenhum telefone de MEI exibido com origem `receita` (teste
+de varredura do lote importado).
 
 ## Reopen conditions
 
