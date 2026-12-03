@@ -3,7 +3,7 @@
 // (ADR-20261114, emenda de 16/11): cancelamento por PR, Claude só sob demanda,
 // label ci:full removida no merge e caches com fallback. E as do HRN-008 (emenda
 // de 29/11): CI completo em todo PR não leve sem depender de label, Visual de PR
-// enxuto (2 shards, 2 projetos) com o completo guardado para main/dispatch/label
+// enxuto (3 shards, 2 projetos) com o completo guardado para main/dispatch/label
 // e Provas do app de loja fora do pull_request. E a do HRN-009 (emenda de
 // 29/11): o Visual de PR só dispara nos paths visuais, a mesma lista que a
 // trava de merge usa para legitimar a ausência do check. Sem eles, apagar um
@@ -151,7 +151,7 @@ test("cada passo de E2E é seguido da anotação de flake, que nunca muda o exit
   for (const nome of ["pull-request-ci.yml", "bivaque-app-visual-smoke.yml"]) {
     // Given a workflow with E2E steps
     const workflow = ler(nome)
-    const passos = workflow.match(/run: pnpm [^\n]*test:e2e[^\n]*/g) ?? []
+    const passos = workflow.match(/run: (?:pnpm [^\n]*test:e2e|node scripts\/ci\/visual-enxuto\.mjs)[^\n]*/g) ?? []
 
     // Then every one of them produces the JSON report the annotation reads
     assert.ok(passos.length > 0, nome)
@@ -229,7 +229,7 @@ test("Visual de PR roda o lote enxuto; o completo fica para main, dispatch e lab
   const workflow = ler("bivaque-app-visual-smoke.yml")
 
   // Then a PR without the label runs the lean batch: the whole suite restricted
-  // to the two guard projects, in two shards
+  // to the two guard projects, in three shards
   assert.match(
     workflow,
     /visual-enxuto:\n {4}name: Visual enxuto \/ shard \$\{\{ matrix\.shard \}\}/,
@@ -238,10 +238,10 @@ test("Visual de PR roda o lote enxuto; o completo fica para main, dispatch e lab
     workflow,
     /if: github\.event_name == 'pull_request' && !contains\(github\.event\.pull_request\.labels\.\*\.name, 'ci:full'\)/,
   )
-  assert.match(workflow, /shard: \[1, 2\]/)
+  assert.match(workflow, /shard: \[1, 2, 3\]/)
   assert.match(
     workflow,
-    /run: pnpm --filter @bivaque\/app test:e2e --project=mobile-375 --project=desktop-1440 --shard=\$\{\{ matrix\.shard \}\}\/2 /,
+    /run: node scripts\/ci\/visual-enxuto\.mjs \$\{\{ matrix\.shard \}\}/,
   )
 
   // And the full batch keeps all seven shards with every project, gated to
