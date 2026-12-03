@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Prévia local da carga. Não escreva o JSON ou as fotos no repositório.
+import { randomUUID } from "node:crypto"
 import { readFile, realpath, stat } from "node:fs/promises"
 import path from "node:path"
+import os from "node:os"
 import { fileURLToPath } from "node:url"
 
 const categories = {
@@ -9,11 +11,11 @@ const categories = {
   artigos_militares_costura: "casa_e_reformas",
   assistencia_tecnica_ti: "assistencia_tecnica",
   auto_mecanica_transporte: "automotivo",
-  climatizacao_refrigeracao: "casa_e_reformas",
+  climatizacao_refrigeracao: "assistencia_tecnica",
   diaristas_faxina: "casa_e_reformas",
   educacao_esporte: "educacao_e_aulas",
   farmacias: "saude_e_bem_estar",
-  gas_e_agua: "casa_e_reformas",
+  gas_e_agua: "alimentacao",
   grafica_papelaria_festas: "eventos_e_festas",
   imobiliarias_corretores: "imoveis",
   lavanderia: "casa_e_reformas",
@@ -28,13 +30,26 @@ const neighborhoods = new Set([
   "Petrópolis", "São Lázaro",
 ])
 
+function category(row) {
+  if (row.categoria === "auto_mecanica_transporte") return ({ "Mecânica e estética automotiva": "automotivo", "Fretes e mudanças": "mudanca_e_transporte", "Transporte e locação": "mudanca_e_transporte" })[row.subcategoria]
+  if (row.categoria === "saude_beleza") return ({ "Saúde e bem-estar": "saude_e_bem_estar", "Beleza e estética": "beleza" })[row.subcategoria]
+  if (row.categoria === "outros_revisar") return ({ "Dio Telecom": "assistencia_tecnica", "Authêntica Móveis": "casa_e_reformas" })[row.nome_exibicao]
+  return categories[row.categoria]
+}
+
+function canonicalPhone(phone) {
+  if (typeof phone !== "string") throw new Error("Telefone comercial inválido")
+  const canonical = phone.replace(/^\+55(?=\d{10,11}$)/, "")
+  if (!/^(?:\d{10,11}|0800\d{7})$/.test(canonical)) throw new Error("Telefone comercial inválido")
+  return canonical
+}
+
 export async function prepare(datasetPath) {
   let dataset
   try { dataset = JSON.parse(await readFile(datasetPath, "utf8")) } catch { throw new Error("Falha ao ler JSON da carga") }
   if (!Array.isArray(dataset)) throw new Error("O arquivo deve conter uma lista de negócios")
   const base = await realpath(path.dirname(datasetPath))
   const summary = { total: dataset.length, divulgacao_direta: 0, indicacao_terceiro: 0, categoria_revisao: 0, elegiveis: 0, fotos: 0, bairros_civis: 0, categorias_origem: {}, categorias_destino: {} }
-  const seen = new Set()
   const records = []
   for (const row of dataset) {
     if (!Object.hasOwn(categories, row.categoria)) throw new Error("Categoria de origem desconhecida")
@@ -42,14 +57,9 @@ export async function prepare(datasetPath) {
     if (!["divulgacao_direta", "ambos", "indicacao_morador"].includes(row.origem)) throw new Error("Origem desconhecida")
     if (row.origem === "indicacao_morador") summary.indicacao_terceiro++
     else summary.divulgacao_direta++
-    const mapped = row.categoria === "outros_revisar"
-      ? ({ "Dio Telecom": "assistencia_tecnica", "Authêntica Móveis": "casa_e_reformas" })[row.nome_exibicao]
-      : categories[row.categoria]
+    const mapped = category(row)
     if (!mapped) { summary.categoria_revisao++; continue }
-    const phone = String(row.telefone_normalizado ?? "").replace(/\D/g, "")
-    if (!/^\d{10,11}$/.test(phone)) throw new Error("Telefone comercial inválido")
-    if (seen.has(phone)) throw new Error("Telefone comercial duplicado na carga")
-    seen.add(phone)
+    const phone = canonicalPhone(row.telefone_normalizado)
     if (typeof row.nome_exibicao !== "string" || row.nome_exibicao.trim().length < 2 || row.nome_exibicao.trim().length > 80) throw new Error("Nome de negócio inválido")
     if (!Array.isArray(row.fotos_locais) || row.fotos_locais.length !== row.qtd_fotos_aprovadas) throw new Error("Lista de fotos inconsistente")
     const photos = []
@@ -62,23 +72,143 @@ export async function prepare(datasetPath) {
       photos.push(resolved)
       summary.fotos++
     }
-    records.push({ row, phone: `+55${phone}`, mapped, photos, neighborhoods: neighborhoods.has(row.bairro_referencia) ? [row.bairro_referencia] : [] })
+    if (row.instagram && !/^@[a-zA-Z0-9._]{1,59}$/.test(row.instagram)) throw new Error("Instagram inválido")
+    if (row.link_cardapio_site && (!/^https?:\/\//.test(row.link_cardapio_site) || row.link_cardapio_site.length > 300)) throw new Error("Link inválido")
+    if (typeof row.descricao_servico !== "string" || row.descricao_servico.length > 800) throw new Error("Descrição inválida")
+    if (!Number.isSafeInteger(row.qtd_indicadores_unicos) || row.qtd_indicadores_unicos < 0) throw new Error("Contagem de indicações inválida")
+    const secondaryRaw = row.telefones_secundarios?.[0] ?? null
+    if (row.telefones_secundarios != null && !Array.isArray(row.telefones_secundarios)) throw new Error("Telefones secundários inválidos")
+    const secondary = secondaryRaw === null ? null : canonicalPhone(secondaryRaw)
+    const neighborhood = row.bairro_referencia === "Vila Ajuricaba" ? "São Lázaro" : row.bairro_referencia
+    records.push({ row, phone, secondary, mapped, photos, neighborhoods: neighborhoods.has(neighborhood) ? [neighborhood] : [] })
     summary.elegiveis++
     summary.categorias_destino[mapped] = (summary.categorias_destino[mapped] ?? 0) + 1
-    if (neighborhoods.has(row.bairro_referencia)) summary.bairros_civis++
+    if (neighborhoods.has(neighborhood)) summary.bairros_civis++
   }
   return { summary, records }
 }
 
+function configuration() {
+  const url = process.env.SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) {
+    throw new Error("Defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY")
+  }
+  const parsed = new URL(url)
+  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname))) throw new Error("URL do Supabase inválida")
+  if (parsed.username || parsed.password || parsed.search || parsed.hash || (parsed.pathname !== "/" && parsed.pathname !== "")) throw new Error("URL do Supabase inválida")
+  return { url: parsed.origin, key }
+}
+
+export async function resolveLocality(config) {
+  const response = await fetch(`${config.url}/rest/v1/localities?select=id&slug=eq.manaus-am&city_name=eq.Manaus&state_code=eq.AM&country_code=eq.BR`, {
+    headers: { apikey: config.key, Authorization: `Bearer ${config.key}` },
+  })
+  if (!response.ok) throw new Error(`Consulta de localidade falhou (HTTP ${response.status})`)
+  const rows = await response.json()
+  if (!Array.isArray(rows) || rows.length !== 1 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rows[0].id ?? "")) throw new Error("Localidade Manaus não encontrada ou ambígua")
+  return rows[0].id
+}
+
+async function rpc(config, name, payload) {
+  const response = await fetch(`${config.url}/rest/v1/rpc/${name}`, {
+    method: "POST", headers: { apikey: config.key, Authorization: `Bearer ${config.key}`, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+  if (!response.ok) throw new Error(`RPC ${name} falhou (HTTP ${response.status})`)
+  const body = await response.text()
+  return body ? JSON.parse(body) : null
+}
+
+export async function importProfiles(config, records) {
+  const totals = { processados: 0, ignorados: 0, fotos_anexadas: 0, fotos_pendentes_ou_ignoradas: 0 }
+  for (const { row, phone, secondary, mapped, photos, neighborhoods } of records) {
+    const id = await rpc(config, "import_cold_start_provider", {
+      p_phone: phone, p_secondary_phone: secondary ?? null, p_display_name: row.nome_exibicao.trim(),
+      p_category: mapped, p_bio: row.descricao_servico.trim() || null,
+      p_instagram_handle: row.instagram || null, p_external_url: row.link_cardapio_site || null,
+      p_seed_referrals_count: row.qtd_indicadores_unicos, p_neighborhoods_served: neighborhoods,
+      p_locality_id: config.locality,
+    })
+    if (id === null) { totals.ignorados++; continue }
+    if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Resposta inválida da importação")
+    totals.processados++
+    for (const [position, photo] of photos.entries()) {
+      const photoPath = `cold-start/${id}/${randomUUID()}.webp`
+      const reservation = await rpc(config, "reserve_cold_start_provider_photo", {
+        p_provider_id: id, p_photo_path: photoPath, p_position: position,
+      })
+      if (reservation === null) { totals.fotos_pendentes_ou_ignoradas++; continue }
+      if (typeof reservation !== "string" || !/^[0-9a-f-]{36}$/i.test(reservation)) throw new Error("Resposta inválida da reserva")
+      const response = await fetch(`${config.url}/storage/v1/object/provider-photos/${photoPath}`, {
+        method: "POST", headers: { apikey: config.key, Authorization: `Bearer ${config.key}`, "Content-Type": "image/webp", "x-upsert": "false" },
+        body: await readFile(photo),
+      })
+      if (!response.ok) throw new Error(`Upload falhou (HTTP ${response.status}); reserva será limpa pelo processo de manutenção`)
+      const attached = await rpc(config, "finalize_cold_start_provider_photo", { p_reservation_id: reservation })
+      if (attached === true) totals.fotos_anexadas++
+      else if (attached === false) totals.fotos_pendentes_ou_ignoradas++
+      else throw new Error("Resposta inválida da finalização")
+    }
+  }
+  return totals
+}
+
+async function deleteStoredPhoto(config, photoPath) {
+  if (typeof photoPath !== "string" || !photoPath || photoPath.length > 500) throw new Error("Caminho de exclusão inválido")
+  const response = await fetch(`${config.url}/storage/v1/object/provider-photos`, {
+    method: "DELETE", headers: { apikey: config.key, Authorization: `Bearer ${config.key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ prefixes: [photoPath] }),
+  })
+  if (!response.ok) throw new Error(`Exclusão de foto falhou (HTTP ${response.status})`)
+}
+
+export async function cleanupPhotos(config) {
+  let after = null
+  let abandoned = 0
+  while (true) {
+    const rows = await rpc(config, "list_abandoned_cold_start_photos", { p_after: after })
+    if (!Array.isArray(rows) || rows.length > 100) throw new Error("Lista de reservas inválida")
+    for (const row of rows) {
+      if (typeof row.id !== "string" || (after !== null && row.id <= after)) throw new Error("Paginação de reservas inválida")
+      await deleteStoredPhoto(config, row.photo_path)
+      after = row.id
+      abandoned++
+    }
+    if (rows.length < 100) break
+  }
+  let removed = 0
+  while (true) {
+    const rows = await rpc(config, "list_cold_start_photo_deletions", {})
+    if (!Array.isArray(rows) || rows.length > 100) throw new Error("Fila de exclusão inválida")
+    for (const row of rows) {
+      await deleteStoredPhoto(config, row.photo_path)
+      await rpc(config, "ack_cold_start_photo_deletion", { p_id: row.id })
+      removed++
+    }
+    if (rows.length < 100) break
+  }
+  return { reservas_verificadas: abandoned, exclusoes_confirmadas: removed }
+}
+
 async function main() {
   const args = process.argv.slice(2)
-  if (args.length !== 2 || !["--dry-run", "--import"].includes(args[0])) {
-    throw new Error("Uso: node scripts/seed-negocios-manaus.mjs --dry-run|--import <arquivo.json>")
+  if (args.length === 1 && args[0] === "--cleanup") { console.log(JSON.stringify(await cleanupPhotos(configuration()), null, 2)); return }
+  if (![1, 2].includes(args.length) || !["--dry-run", "--import"].includes(args[0])) {
+    throw new Error("Uso: node scripts/seed-negocios-manaus.mjs --dry-run|--import <arquivo.json> ou --cleanup")
   }
-  const { summary } = await prepare(path.resolve(args[1]))
+  const { summary, records } = await prepare(path.resolve(args[1] ?? path.join(os.homedir(), "Downloads", "Conversa do WhatsApp com Classificados ACVMAF", "negocios_bivaque_manaus_v2.json")))
   if (summary.categoria_revisao) throw new Error("Categoria pendente de revisão")
   if (args[0] === "--dry-run") { console.log(JSON.stringify(summary, null, 2)); return }
-  throw new Error("Importação bloqueada até estar disponível a RPC segura de anexos e retomada")
+  const config = configuration()
+  config.locality = await resolveLocality(config)
+  // Verifica a presença das duas RPCs antes de criar qualquer ficha.
+  const probeId = "00000000-0000-4000-8000-000000000000"
+  const probe = await rpc(config, "reserve_cold_start_provider_photo", { p_provider_id: probeId, p_photo_path: `cold-start/${probeId}/${randomUUID()}.webp`, p_position: 0 })
+  if (probe !== null) throw new Error("Verificação da reserva retornou resultado inesperado")
+  const finalized = await rpc(config, "finalize_cold_start_provider_photo", { p_reservation_id: probeId })
+  if (finalized !== false) throw new Error("Verificação da finalização retornou resultado inesperado")
+  console.log(JSON.stringify(await importProfiles(config, records), null, 2))
 
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
