@@ -8,6 +8,7 @@ import {
 } from "../../../../../lib/providers/app-negocios"
 import { ehUuid } from "../../eventos/_comum"
 import { detalhesDaFicha, servicosComPreco } from "../../negocio/_ficha"
+import { indicadoDaCidade } from "../_indicados"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -25,7 +26,12 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
     const alcance = await alcanceDaCidade(client, cidade.id)
     const perfil = await consultaNegocios(client, alcance).eq("id", id).maybeSingle()
     if (perfil.error) throw perfil.error
-    if (perfil.data === null) return responder(request, { erro: "negocio-nao-encontrado" }, 404)
+    if (perfil.data === null) {
+      // V1-004: a ficha indicada (aceita pelo profissional) não tem dono, serviço, horário nem nota.
+      const indicado = await indicadoDaCidade(client, cidade, id)
+      if (indicado === null) return responder(request, { erro: "negocio-nao-encontrado" }, 404)
+      return responder(request, { negocio: indicado }, 200)
+    }
 
     const [servicos, detalhes, fotos] = await Promise.all([
       servicosComPreco(client, id),
@@ -53,6 +59,8 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
         negocio: {
           ...resumoDoNegocio(perfil.data),
           cidade: cidade.nome,
+          indicado: false,
+          telefone: null,
           podePedir: perfil.data.owner_user_id !== auth.sessao.usuario.id,
           servicos,
           horario: detalhes.horario,

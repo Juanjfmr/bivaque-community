@@ -1,5 +1,5 @@
 /**
- * A postura de cada rota de `apps/web/app/api/**` — as 102 rotas, uma por linha,
+ * A postura de cada rota de `apps/web/app/api/**` — as 135 rotas, uma por linha,
  * com a guarda que a rota de fato usa e a prova negativa (ou o motivo explícito
  * de ser pública).
  *
@@ -86,7 +86,7 @@ export type RotaClassificada = Readonly<{
 }>
 
 /** Quantas rotas o manifesto cobre. Um rota nova exige classificação explícita. */
-export const TOTAL_DE_ROTAS = 131
+export const TOTAL_DE_ROTAS = 135
 
 function teste(arquivo: string, caso: string): ProvaDaRota {
   return { tipo: "teste", arquivo, caso }
@@ -223,6 +223,30 @@ const SESSAO: readonly Linha[] = [
   ["/api/app/negocios", "exigirSessao(", PORTA],
   ["/api/app/negocios/[id]", "exigirSessao(", PORTA],
   ["/api/app/negocios/[id]/pedidos", "exigirSessao(", PORTA],
+  [
+    "/api/app/negocios/[id]/assumir",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/indicacoes-profissionais/assumir.test.ts",
+      "a resposta é idêntica com e sem dono: o pedido não revela quem é dono",
+    ),
+  ],
+  [
+    "/api/app/indicacoes-profissionais",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/indicacoes-profissionais/sessao.test.ts",
+      "manda só nome, telefone e categoria: cidade, quem indica e estado vêm do banco",
+    ),
+  ],
+  [
+    "/api/app/indicacoes-profissionais/minhas/[id]",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/indicacoes-profissionais/sessao.test.ts",
+      "indicação de outra pessoa, inexistente, aceita ou expirada é 404, igual",
+    ),
+  ],
   [
     "/api/app/negocios/[id]/notas",
     "exigirSessao(",
@@ -443,6 +467,13 @@ const PORTA_SEM_SESSAO: readonly Linha[] = [
     "sessaoOpcional(",
     publica(
       "A prévia do convite de prestador existe antes da conta: o token é a credencial; aceitar (POST) exige sessão.",
+    ),
+  ],
+  [
+    "/api/app/indicacoes-profissionais/[token]",
+    "sessaoOpcional(",
+    publica(
+      "O link da indicação é aberto pelo profissional, que ainda não tem conta: o token de 32 bytes é a credencial (só o digest é gravado); o GET só lê, o POST decide, e token inválido, expirado ou já usado respondem o mesmo 404.",
     ),
   ],
   [

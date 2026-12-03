@@ -68,6 +68,9 @@ type Opcoes = {
   rpcSemId?: boolean
   erroFoto?: boolean
   comFoto?: boolean
+  // V1-004: a ficha indicada (aceita pelo próprio profissional), lida da tabela da cidade.
+  indicado?: { id: string; display_name: string; category: string } | null
+  indicados?: { id: string; display_name: string; category: string }[]
 }
 
 function cliente(opcoes: Opcoes = {}) {
@@ -82,6 +85,7 @@ function cliente(opcoes: Opcoes = {}) {
     // RUN-179: a distância é calculada por linha pelo banco, do ponto de vista
     // de quem lê. Sem origem no perfil, o banco responde null.
     if (nome === "service_request_distance") return { data: null, error: null }
+    if (nome === "get_indicated_business_phone") return { data: "92955550001", error: null }
     if (nome === "cancel_service_request" && !opcoes.erroRpc) situacaoAposAcao = "cancelled"
     if (nome === "close_service_request" && !opcoes.erroRpc) situacaoAposAcao = "closed"
     return {
@@ -105,6 +109,11 @@ function cliente(opcoes: Opcoes = {}) {
           error: null,
         }
       if (tabela === "communities") return { data: [{ id: COMUNIDADE }], error: null }
+      if (tabela === "indicated_businesses")
+        return {
+          data: unico ? (opcoes.indicado ?? null) : (opcoes.indicados ?? []),
+          error: null,
+        }
       if (tabela === "provider_profiles")
         return {
           data: unico
@@ -765,5 +774,102 @@ describe("F07 — cursores e identificadores", () => {
     const resposta = await pedidos(req("pedidos"))
     expect(resposta.status).toBe(200)
     expect(await resposta.json()).toEqual({ pedidos: [], proximo: null })
+  })
+})
+
+describe("V1-004 — fichas indicadas na lista e na ficha", () => {
+  const INDICADO = "10000000-0000-4000-8000-000000000070"
+  const indicado = { id: INDICADO, display_name: "Davi Marceneiro", category: "casa_e_reformas" }
+
+  it("a primeira página traz as fichas indicadas da cidade, sem telefone nem dono", async () => {
+    const mock = cliente({ indicados: [indicado] })
+    autenticar(mock)
+    const corpo = await (await listar(req("negocios"))).json()
+    expect(corpo.indicados).toEqual([
+      {
+        id: INDICADO,
+        nome: "Davi Marceneiro",
+        categoria: "casa_e_reformas",
+        categoriaNome: "Casa e reformas",
+        descricao: null,
+      },
+    ])
+    expect(JSON.stringify(corpo)).not.toContain("92955550001")
+    // Só id, nome e categoria são pedidos ao banco: o telefone não tem grant de coluna.
+    const pedidas = mock.selecoes.filter((linha) => linha.tabela === "indicated_businesses")
+    expect(pedidas).toEqual([
+      { tabela: "indicated_businesses", campos: "id,display_name,category" },
+    ])
+    expect(mock.filtros).toContainEqual({
+      tabela: "indicated_businesses",
+      coluna: "locality_id",
+      valor: CIDADE,
+    })
+  })
+
+  it("as páginas seguintes não repetem as indicadas", async () => {
+    const mock = cliente({ indicados: [indicado] })
+    autenticar(mock)
+    const corpo = await (await listar(req(`negocios?depois=${ID}`))).json()
+    expect(corpo.indicados).toEqual([])
+    expect(mock.from).not.toHaveBeenCalledWith("indicated_businesses")
+  })
+
+  it("o filtro de categoria vale também para as indicadas", async () => {
+    const mock = cliente({ indicados: [] })
+    autenticar(mock)
+    await listar(req("negocios?categoria=pets"))
+    expect(mock.filtros).toContainEqual({
+      tabela: "indicated_businesses",
+      coluna: "category",
+      valor: "pets",
+    })
+  })
+
+  it("falha ao ler as indicadas é 503, nunca lista vazia", async () => {
+    autenticar(cliente({ erroTabela: "indicated_businesses" }))
+    expect((await listar(req("negocios"))).status).toBe(503)
+  })
+
+  it("a ficha indicada sai sem pedido, serviço, nota nem dono, e com o telefone pela RPC", async () => {
+    const mock = cliente({ negocio: null, indicado })
+    autenticar(mock)
+    const resposta = await detalhe(req(`negocios/${INDICADO}`), {
+      params: Promise.resolve({ id: INDICADO }),
+    })
+    expect(resposta.status).toBe(200)
+    const { negocio: ficha } = await resposta.json()
+    expect(ficha).toMatchObject({
+      id: INDICADO,
+      nome: "Davi Marceneiro",
+      cidade: "Manaus",
+      indicado: true,
+      telefone: "92955550001",
+      podePedir: false,
+      servicos: [],
+      horario: null,
+      bairros: [],
+    })
+    expect(JSON.stringify(ficha)).not.toContain("owner")
+    expect(mock.rpc).toHaveBeenCalledWith("get_indicated_business_phone", {
+      p_business_id: INDICADO,
+    })
+  })
+
+  it("id que não é de negócio nem de ficha indicada é 404, sem telefone consultado", async () => {
+    const mock = cliente({ negocio: null, indicado: null })
+    autenticar(mock)
+    const resposta = await detalhe(req(`negocios/${INDICADO}`), {
+      params: Promise.resolve({ id: INDICADO }),
+    })
+    expect(resposta.status).toBe(404)
+    expect(mock.rpc).not.toHaveBeenCalledWith("get_indicated_business_phone", expect.anything())
+  })
+
+  it("o negócio com dono continua sem telefone e marcado como não indicado", async () => {
+    autenticar(cliente())
+    const { negocio: ficha } = await (await detalhe(req(`negocios/${ID}`), contexto)).json()
+    expect(ficha.indicado).toBe(false)
+    expect(ficha.telefone).toBeNull()
   })
 })

@@ -13,6 +13,7 @@ import {
 } from "../../../../lib/providers/app-negocios"
 import { validateCategory } from "../../../../lib/providers/showcase"
 import { ehUuid } from "../eventos/_comum"
+import { indicadosDaCidade } from "./_indicados"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -40,10 +41,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const { data, error } = await query.order("id", { ascending: true }).limit(20)
     if (error) throw error
     const negocios = (data ?? []).map(resumoDoNegocio)
+    // V1-004: as fichas indicadas e aceitas pelo próprio profissional vêm na primeira página,
+    // separadas dos negócios com dono (não recebem pedido nem nota).
+    const indicados =
+      depois === null
+        ? await indicadosDaCidade(client, cidade.id, categoria as ProviderCategory | null)
+        : []
     return responder(
       request,
       {
         negocios,
+        indicados,
         categorias: PROVIDER_CATEGORIES.map((id) => ({ id, nome: PROVIDER_CATEGORY_LABELS[id] })),
         cidade: cidade.nome,
         proximo: negocios.length === 20 ? (negocios.at(-1)?.id ?? null) : null,
