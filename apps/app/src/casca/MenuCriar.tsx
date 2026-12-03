@@ -12,6 +12,7 @@ import { useStateComMidia } from "@/src/casca/midia"
 import { useCasca } from "@/src/contexto/casca"
 import { Desapego } from "@/src/criar/Desapego"
 import { FormularioDeEncontro } from "@/src/eventos/FormularioDeEncontro"
+import { IndicarProfissional } from "@/src/negocios/IndicarProfissional"
 import { Folha } from "@/src/pecas/pecas"
 
 /**
@@ -73,6 +74,7 @@ export function MenuCriar({ aoFechar }: { readonly aoFechar: () => void }) {
   const casca = useCasca()
   const [tipo, setTipo] = useState<TipoRascunho | null>(null)
   const [encontro, setEncontro] = useState(false)
+  const [indicacao, setIndicacao] = useState(false)
   const [concluido, setConcluido] = useState(false)
   const lista = useRef<HTMLDivElement | null>(null)
   // A escolha que abriu um fluxo dentro do menu recebe o foco de volta quando o
@@ -111,6 +113,12 @@ export function MenuCriar({ aoFechar }: { readonly aoFechar: () => void }) {
         if (escolha.id === "create-event") {
           setOrigemDoFluxo(escolha.id)
           setEncontro(true)
+          return
+        }
+        if (escolha.id === "indicate") {
+          // V1-004: indicar um profissional da cidade com o consentimento dele.
+          setOrigemDoFluxo(escolha.id)
+          setIndicacao(true)
           return
         }
         if (escolha.id === "create-request") {
@@ -185,8 +193,9 @@ export function MenuCriar({ aoFechar }: { readonly aoFechar: () => void }) {
           aoSalvar={(id) => void navegacao.irPara("evento", { parametros: { id }, replace: true })}
         />
       ) : null}
+      {indicacao ? <IndicarProfissional aoFechar={() => setIndicacao(false)} /> : null}
       <Folha
-        aberta={!encontro}
+        aberta={!encontro && !indicacao}
         aoFechar={fechar}
         titulo="Criar no Bivaque"
         descricao={painel ? "O que você quer publicar ou pedir?" : "Escolha o que publicar"}

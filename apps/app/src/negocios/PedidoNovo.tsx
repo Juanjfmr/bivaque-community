@@ -60,6 +60,16 @@ export function PedidoNovo() {
         <FalhaDaLeitura falha={erro} aoTentar={() => setRodada((atual) => atual + 1)} />
       ) : negocio === null ? (
         <EsqueletoDeLista linhas={3} />
+      ) : negocio.indicado ? (
+        <EstadoVazio
+          titulo="Este profissional não recebe pedidos aqui"
+          texto="Ele foi indicado por um vizinho e ainda não tem conta. Use o telefone da ficha para combinar direto."
+          icone="storefront"
+          acao={{
+            rotulo: "Ver a ficha",
+            aoAcionar: () => void navegacao.irPara("negocio", { parametros: { id: negocio.id } }),
+          }}
+        />
       ) : negocio.podePedir ? (
         <FormularioDePedido
           key={negocio.id}

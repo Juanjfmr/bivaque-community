@@ -145,7 +145,7 @@ export function Negocios() {
               })
             }
           />
-          {dados.negocios.length === 0 ? (
+          {dados.negocios.length === 0 && dados.indicados.length === 0 ? (
             <EstadoVazio
               titulo="Ainda sem negócios cadastrados"
               texto="Quando um negócio desta categoria estiver disponível na sua cidade, ele aparece aqui."
@@ -154,35 +154,70 @@ export function Negocios() {
             />
           ) : (
             <>
-              <p className="text-sm text-(--on-surface-variant)">
-                {dados.negocios.length} {dados.negocios.length === 1 ? "negócio" : "negócios"} em{" "}
-                {dados.cidade}
-              </p>
-              <Grade formato="cartoes">
-                {dados.negocios.map((negocio) => (
-                  <CartaoDeNegocio
-                    key={negocio.id}
-                    negocio={{
-                      id: negocio.id,
-                      nome: negocio.nome,
-                      categoria: negocio.categoriaNome,
-                      cidade: dados.cidade,
-                      salvo: salvos.has(negocio.id),
-                    }}
-                    aoAbrir={() =>
-                      void navegacao.irPara("negocio", { parametros: { id: negocio.id } })
-                    }
-                    aoSalvar={() =>
-                      setSalvos((atual) => {
-                        const proximos = new Set(atual)
-                        if (proximos.has(negocio.id)) proximos.delete(negocio.id)
-                        else proximos.add(negocio.id)
-                        return proximos
-                      })
-                    }
-                  />
-                ))}
-              </Grade>
+              {dados.negocios.length === 0 ? null : (
+                <>
+                  <p className="text-sm text-(--on-surface-variant)">
+                    {dados.negocios.length} {dados.negocios.length === 1 ? "negócio" : "negócios"}{" "}
+                    em {dados.cidade}
+                  </p>
+                  <Grade formato="cartoes">
+                    {dados.negocios.map((negocio) => (
+                      <CartaoDeNegocio
+                        key={negocio.id}
+                        negocio={{
+                          id: negocio.id,
+                          nome: negocio.nome,
+                          categoria: negocio.categoriaNome,
+                          cidade: dados.cidade,
+                          salvo: salvos.has(negocio.id),
+                        }}
+                        aoAbrir={() =>
+                          void navegacao.irPara("negocio", { parametros: { id: negocio.id } })
+                        }
+                        aoSalvar={() =>
+                          setSalvos((atual) => {
+                            const proximos = new Set(atual)
+                            if (proximos.has(negocio.id)) proximos.delete(negocio.id)
+                            else proximos.add(negocio.id)
+                            return proximos
+                          })
+                        }
+                      />
+                    ))}
+                  </Grade>
+                </>
+              )}
+              {dados.indicados.length === 0 ? null : (
+                <section
+                  data-secao="indicados"
+                  aria-labelledby="titulo-indicados"
+                  className="grid gap-2"
+                >
+                  <h2 id="titulo-indicados" className="text-base font-semibold">
+                    Indicados pela vizinhança
+                  </h2>
+                  <p className="text-sm text-(--on-surface-variant)">
+                    Profissionais que um vizinho indicou e que aceitaram aparecer.
+                  </p>
+                  <Grade formato="cartoes">
+                    {dados.indicados.map((negocio) => (
+                      <CartaoDeNegocio
+                        key={negocio.id}
+                        negocio={{
+                          id: negocio.id,
+                          nome: negocio.nome,
+                          categoria: negocio.categoriaNome,
+                          cidade: dados.cidade,
+                          aguardando: true,
+                        }}
+                        aoAbrir={() =>
+                          void navegacao.irPara("negocio", { parametros: { id: negocio.id } })
+                        }
+                      />
+                    ))}
+                  </Grade>
+                </section>
+              )}
             </>
           )}
           {erroMais ? (

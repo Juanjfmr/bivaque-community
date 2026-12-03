@@ -12,6 +12,7 @@ import { buscarNegocio, type Negocio as FichaDoNegocio } from "@/lib/dados/negoc
 import { useNavegacao, useRolagemEFoco } from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
 import { validarParametros } from "@/lib/navegacao/rotas"
+import { AssumirOuRemover } from "@/src/negocios/AssumirOuRemover"
 import { FalhaDaLeitura } from "@/src/negocios/FalhaDaLeitura"
 import { precoEmReais } from "@/src/negocios/formulario"
 import { NotasDaVizinhanca } from "@/src/negocios/NotasDaVizinhanca"
@@ -25,6 +26,7 @@ export function Negocio() {
   const [erro, setErro] = useState<unknown>(null)
   const [rodada, setRodada] = useState(0)
   const [salvo, setSalvo] = useState(false)
+  const [assumindo, setAssumindo] = useState(false)
 
   useRolagemEFoco(CARGA_CONCLUIDA)
   // biome-ignore lint/correctness/useExhaustiveDependencies: rodada é o pedido de tentar de novo
@@ -33,6 +35,7 @@ export function Negocio() {
     setNegocio(null)
     setErro(null)
     setSalvo(false)
+    setAssumindo(false)
     void buscarNegocio(id, { signal: controle.signal })
       .then((lido) => {
         if (!controle.signal.aborted) setNegocio(lido)
@@ -77,7 +80,10 @@ export function Negocio() {
           </div>
           <Secao titulo="Como pode ajudar">
             <p className="text-[15px] leading-6">
-              {negocio.descricao ?? "O responsável ainda não completou a descrição."}
+              {negocio.descricao ??
+                (negocio.indicado
+                  ? "Indicado por um vizinho e confirmado pelo próprio profissional. Ele ainda não completou a ficha."
+                  : "O responsável ainda não completou a descrição.")}
             </p>
           </Secao>
           {negocio.horario === null ? null : (
@@ -143,42 +149,89 @@ export function Negocio() {
               ))}
             </ul>
           </Secao>
-          <NotasDaVizinhanca negocioId={negocio.id} podeEscrever={negocio.podePedir} />
-          <Secao titulo="Pedir um serviço">
+          {negocio.indicado ? (
+            <Secao titulo="Contato">
+              {negocio.telefone === null ? (
+                <p className="text-sm text-(--on-surface-variant)">
+                  O contato não está disponível agora.
+                </p>
+              ) : (
+                <a
+                  href={`tel:${negocio.telefone}`}
+                  data-acao="ligar-indicado"
+                  className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground)"
+                >
+                  <Icone nome="chat_bubble" className="size-5" />
+                  <span data-campo="telefone-indicado">{negocio.telefone}</span>
+                </a>
+              )}
+              <p className="text-sm text-(--on-surface-variant)">
+                Este profissional aceitou aparecer para a cidade. Valores e combinados são entre
+                vocês.
+              </p>
+            </Secao>
+          ) : (
+            <>
+              <NotasDaVizinhanca negocioId={negocio.id} podeEscrever={negocio.podePedir} />
+              <Secao titulo="Pedir um serviço">
+                <p className="text-sm text-(--on-surface-variant)">
+                  Descreva o que precisa. Valores e pagamento são combinados entre vocês.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {/* A folha do pedido tem endereço próprio (`/app/pedidos/novo`) e o
+                    negócio vai no `?destino=`. O link carrega a busca nativa, como o
+                    "Vou me mudar para cá" do Você — sem cópia da folha nesta tela. */}
+                  <a
+                    href={`/app/pedidos/novo?destino=${encodeURIComponent(negocio.id)}`}
+                    data-acao="pedir-orcamento"
+                    aria-disabled={!negocio.podePedir}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground) aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                  >
+                    <Icone nome="request_quote" className="size-5" />
+                    Pedir orçamento
+                  </a>
+                  <Botao
+                    tom="contornado"
+                    icone={salvo ? "bookmark" : "bookmark_border"}
+                    aria-pressed={salvo}
+                    onClick={() => setSalvo((atual) => !atual)}
+                  >
+                    {salvo ? "Salvo nesta visita" : "Salvar negócio"}
+                  </Botao>
+                  <Botao tom="texto" onClick={() => void navegacao.irPara("pedidos")}>
+                    Meus pedidos
+                  </Botao>
+                </div>
+                {negocio.podePedir ? null : (
+                  <p className="text-sm text-(--on-surface-variant)">
+                    Esta é a sua ficha. Os pedidos de serviço são enviados a outros negócios.
+                  </p>
+                )}
+              </Secao>
+            </>
+          )}
+          <Secao titulo="É seu negócio?">
             <p className="text-sm text-(--on-surface-variant)">
-              Descreva o que precisa. Valores e pagamento são combinados entre vocês.
+              Se esta ficha é sua, assuma o cuidado dela. Se ela não deve aparecer, peça a remoção.
             </p>
-            <div className="flex flex-wrap gap-2">
-              {/* A folha do pedido tem endereço próprio (`/app/pedidos/novo`) e o
-                  negócio vai no `?destino=`. O link carrega a busca nativa, como o
-                  "Vou me mudar para cá" do Você — sem cópia da folha nesta tela. */}
-              <a
-                href={`/app/pedidos/novo?destino=${encodeURIComponent(negocio.id)}`}
-                data-acao="pedir-orcamento"
-                aria-disabled={!negocio.podePedir}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground) aria-disabled:pointer-events-none aria-disabled:opacity-50"
-              >
-                <Icone nome="request_quote" className="size-5" />
-                Pedir orçamento
-              </a>
+            <div>
               <Botao
                 tom="contornado"
-                icone={salvo ? "bookmark" : "bookmark_border"}
-                aria-pressed={salvo}
-                onClick={() => setSalvo((atual) => !atual)}
+                icone="storefront"
+                data-acao="assumir-ou-remover"
+                onClick={() => setAssumindo(true)}
               >
-                {salvo ? "Salvo nesta visita" : "Salvar negócio"}
-              </Botao>
-              <Botao tom="texto" onClick={() => void navegacao.irPara("pedidos")}>
-                Meus pedidos
+                É seu negócio? Assumir ou remover
               </Botao>
             </div>
-            {negocio.podePedir ? null : (
-              <p className="text-sm text-(--on-surface-variant)">
-                Esta é a sua ficha. Os pedidos de serviço são enviados a outros negócios.
-              </p>
-            )}
           </Secao>
+          {assumindo ? (
+            <AssumirOuRemover
+              negocioId={negocio.id}
+              nome={negocio.nome}
+              aoFechar={() => setAssumindo(false)}
+            />
+          ) : null}
         </>
       )}
     </section>

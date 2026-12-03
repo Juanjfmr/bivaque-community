@@ -18,9 +18,15 @@ export type Negocio = ResumoDoNegocio &
     bairros: readonly string[]
     foto: string | null
     fotoDescricao: string | null
+    /** Ficha indicada e aceita pelo próprio profissional: sem dono, pedido, serviço ou nota. */
+    indicado: boolean
+    /** Telefone consentido da ficha indicada; `null` nas fichas com dono. */
+    telefone: string | null
   }>
 export type ListaDeNegocios = Readonly<{
   negocios: readonly ResumoDoNegocio[]
+  /** Fichas indicadas e aceitas pelo profissional (só na primeira página). */
+  indicados: readonly ResumoDoNegocio[]
   categorias: readonly Readonly<{ id: string; nome: string }>[]
   cidade: string
   proximo: string | null
@@ -228,6 +234,7 @@ export async function lerNegocios(
   const corpo = await ler(`/api/app/negocios${busca.size === 0 ? "" : `?${busca}`}`, opcoes)
   return {
     negocios: lista(corpo, "negocios").map(resumo),
+    indicados: Array.isArray(corpo["indicados"]) ? corpo["indicados"].map(resumo) : [],
     categorias: lista(corpo, "categorias").map((valor) => {
       const categoria = registro(valor)
       return { id: texto(categoria, "id"), nome: texto(categoria, "nome") }
@@ -249,6 +256,8 @@ export async function buscarNegocio(
     ...resumo(corpo),
     cidade: texto(corpo, "cidade"),
     podePedir: corpo["podePedir"],
+    indicado: corpo["indicado"] === true,
+    telefone: typeof corpo["telefone"] === "string" ? corpo["telefone"] : null,
     foto: opcional(corpo, "foto"),
     fotoDescricao: opcional(corpo, "fotoDescricao"),
     servicos: lista(corpo, "servicos").map(servicoDe),

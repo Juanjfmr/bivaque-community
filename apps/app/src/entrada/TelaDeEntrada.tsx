@@ -14,6 +14,7 @@ import {
 import { MolduraContexto } from "@/src/previa-f01/moldura"
 import { TELAS_DA_ENTRADA } from "@/src/previa-f01/telas"
 import "@/src/previa-f01/previa-f01.css"
+import { ConfirmarIndicacao } from "@/src/negocios/ConfirmarIndicacao"
 import { AceiteDeConviteDePrestador } from "./AceiteDeConviteDePrestador"
 import { verificarCodigoEVinculo } from "./codigo-e-vinculo"
 import { ProvedorDoServidorDaEntrada, type ServidorDaEntrada } from "./contexto"
@@ -101,7 +102,7 @@ const conviteDePrestador = tokenDoConviteDePrestador()
 const retornoDoConvite =
   conviteDePrestador === null ? null : `/app/entrar?prestador=${conviteDePrestador}`
 
-export function TelaDeEntrada() {
+function EntradaDoApp() {
   const navegacao = useNavegacao()
   const roteador = useRouter()
   const retorno = retornoInicial
@@ -606,4 +607,20 @@ export function TelaDeEntrada() {
       </MolduraContexto.Provider>
     </ProvedorDoServidorDaEntrada>
   )
+}
+
+/** V1-004: token da indicação de profissional, 32 bytes em hexadecimal. */
+function tokenDaIndicacao(): string | null {
+  const bruto = new URLSearchParams(window.location.search).get("indicacao") ?? ""
+  return /^[0-9a-fA-F]{64}$/.test(bruto) ? bruto : null
+}
+
+/**
+ * A entrada em `/app/entrar`. O link de indicação (`?indicacao=<token>`) é de quem foi indicado,
+ * não de quem entra: abre a confirmação, sem conta e sem decidir nada ao abrir. Qualquer outro
+ * endereço segue a entrada do app.
+ */
+export function TelaDeEntrada() {
+  const indicacao = tokenDaIndicacao()
+  return indicacao === null ? <EntradaDoApp /> : <ConfirmarIndicacao token={indicacao} />
 }

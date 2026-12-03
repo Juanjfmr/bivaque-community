@@ -3,62 +3,6 @@ import { simularCriar } from "./criar-ajuda"
 
 test.beforeEach(async ({ page }) => simularCriar(page))
 
-const CASOS = [
-  {
-    id: "indicate",
-    nome: "Indicação de negócio",
-    titulo: "Oficina automotiva de confiança",
-    extra: "Manutenção automotiva",
-  },
-] as const
-
-for (const caso of CASOS) {
-  test(`Criar: ${caso.id} gera rascunho consultável sem publicação`, async ({ page }) => {
-    await page.goto("/app/inicio")
-    await page.locator('[data-acao="criar"]').click()
-    await page.locator(`[data-escolha="${caso.id}"]`).click()
-    const form = page.locator(`[data-formulario-criacao="${caso.id}"]`)
-    await expect(form).toBeVisible()
-    await form.locator("#criacao-titulo").fill(caso.titulo)
-    await form.locator("#criacao-complemento").fill(caso.extra)
-    await form
-      .locator("#criacao-descricao")
-      .fill("Atendimento a combinar com a comunidade, somente uma prévia demonstrativa.")
-
-    const limites = await form.boundingBox()
-    const largura = page.viewportSize()?.width ?? 375
-    expect(limites).not.toBeNull()
-    if (limites) {
-      expect(limites.x).toBeGreaterThanOrEqual(-1)
-      expect(limites.x + limites.width).toBeLessThanOrEqual(largura + 1)
-    }
-
-    await form.locator('[data-acao="salvar-rascunho-criacao"]').click()
-    await expect(page.locator('[data-criar-etapa="concluido"]')).toBeVisible()
-    await page.getByRole("button", { name: "Ver meus rascunhos" }).click()
-    await expect(page).toHaveURL(/\/app\/meus-anuncios$/)
-    const item = page.locator(`[data-rascunho-criacao="${caso.id}"]`)
-    await expect(item).toContainText(caso.titulo)
-    await expect(item).toContainText(caso.extra)
-    await expect(page.locator('[data-rascunhos-criacao="sim"]')).toContainText("não publicados")
-
-    await item.locator('[data-acao="detalhes-rascunho"]').click()
-    await expect(item).toContainText("Atendimento a combinar")
-    await page.reload()
-    await expect(page.locator(`[data-rascunho-criacao="${caso.id}"]`)).toBeVisible()
-    await page
-      .locator(`[data-rascunho-criacao="${caso.id}"] [data-acao="detalhes-rascunho"]`)
-      .click()
-    await page
-      .locator(`[data-rascunho-criacao="${caso.id}"] [data-acao="excluir-rascunho-criacao"]`)
-      .click()
-    await page
-      .locator(`[data-rascunho-criacao="${caso.id}"] [data-acao="confirmar-exclusao-rascunho"]`)
-      .click()
-    await expect(page.locator(`[data-rascunho-criacao="${caso.id}"]`)).toHaveCount(0)
-  })
-}
-
 test("Criar > Pedir indicação navega e abre formulário de perguntas existente", async ({
   page,
 }) => {
@@ -81,11 +25,17 @@ test("As sete escolhas do Criar têm destinos ou formulário, sem ação silenci
   await page.goto("/app/inicio")
   await page.locator('[data-acao="criar"]').click()
   await expect(page.locator("[data-escolha]")).toHaveCount(7)
-  for (const id of ["create-item", "indicate"]) {
-    await page.locator(`[data-escolha="${id}"]`).click()
-    await expect(page.locator(`[data-formulario-criacao="${id}"]`)).toBeVisible()
-    await page.getByRole("button", { name: "Voltar" }).click()
-  }
+  await page.locator('[data-escolha="create-item"]').click()
+  await expect(page.locator('[data-formulario-criacao="create-item"]')).toBeVisible()
+  await page.getByRole("button", { name: "Voltar" }).click()
+  // V1-004: indicar um negócio é a folha real de indicação com consentimento.
+  await page.route(/\/api\/app\/indicacoes-profissionais(?:\?|$)/, (rota) =>
+    rota.fulfill({ json: { pendentes: [], categorias: [{ id: "reparos", nome: "Reparos" }] } }),
+  )
+  await page.locator('[data-escolha="indicate"]').click()
+  await expect(page.locator('[data-fluxo="indicar-profissional"]')).toBeVisible()
+  await page.getByRole("button", { name: "Cancelar" }).click()
+  await expect(page.locator('[data-escolha="create-event"]')).toBeVisible()
   await page.locator('[data-escolha="create-event"]').click()
   await expect(page.getByRole("heading", { name: "Novo encontro" })).toBeVisible()
   await page.getByRole("button", { name: "Fechar", exact: true }).click()
