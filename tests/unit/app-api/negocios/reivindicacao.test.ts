@@ -26,6 +26,18 @@ function pedido(tipo = "assumir", origin = "http://localhost:3000") {
   })
 }
 
+function corpoCru(body: string) {
+  return new NextRequest(`http://localhost:3000/api/app/negocios/${ID}/reivindicacao`, {
+    method: "POST",
+    headers: {
+      origin: "http://localhost:3000",
+      "content-type": "application/json",
+      "x-bivaque-app": "bivaque-spa",
+    },
+    body,
+  })
+}
+
 function clientes(visivel: boolean, permitido = true) {
   const usuario = {
     rpc: vi.fn().mockResolvedValue({ data: permitido, error: null }),
@@ -69,6 +81,24 @@ describe("pedido de reivindicação ou remoção", () => {
     expect((await POST(pedido("assumir", "https://outro.example.invalid"), context)).status).toBe(
       403,
     )
+    expect(service).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["ação desconhecida", JSON.stringify({ tipo: "apagar", contato: "pessoa@example.invalid" })],
+    ["contato vazio", JSON.stringify({ tipo: "assumir", contato: "   " })],
+    ["contato acima do limite", JSON.stringify({ tipo: "assumir", contato: "a".repeat(201) })],
+    [
+      "mensagem acima do limite",
+      JSON.stringify({
+        tipo: "assumir",
+        contato: "pessoa@example.invalid",
+        mensagem: "a".repeat(1001),
+      }),
+    ],
+  ])("recusa corpo inválido antes do banco (%s)", async (_nome, body) => {
+    clientes(true)
+    expect((await POST(corpoCru(body), context)).status).toBe(400)
     expect(service).not.toHaveBeenCalled()
   })
 
