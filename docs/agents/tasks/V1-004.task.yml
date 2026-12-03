@@ -1,3 +1,6 @@
+# SUBSTITUÍDA em 03/12/2026 pela emenda do ADR-20261130 (cold-start, lote COLD-001): o dono revogou a
+# trava de pré-consentimento. Daqui só vale o pedido de assumir ou remover com limite por IP e sem
+# revelar se o negócio tem dono; o fluxo de indicação com token não será construído.
 # V1-004 Indicar profissional com consentimento (pacote V1.4 corrigido). Depende de V1-003.
 # Correções sobre o pacote: aceite cria ou liga a ficha (antes não publicava nada); token bytea de 32
 # bytes como os convites; purga de 14 dias por pg_cron; predicado de cidade existente; RLS forçada;
