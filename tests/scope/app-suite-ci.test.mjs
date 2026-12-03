@@ -52,9 +52,6 @@ test("a suíte inteira dos seis tamanhos é o lote do push na main, não o lote 
     ),
   )
   const trechoEnxuto = workflow.slice(indiceEnxuto)
-  assert.match(
-    trechoEnxuto,
-    /--project=mobile-375 --project=desktop-1440 --shard=\$\{\{ matrix\.shard \}\}\/2/,
-  )
+  assert.match(trechoEnxuto, /run: node scripts\/ci\/visual-enxuto\.mjs \$\{\{ matrix\.shard \}\}/)
   assert.doesNotMatch(trechoEnxuto, /--shard=\$\{\{ matrix\.shard \}\}\/7/)
 })
