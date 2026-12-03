@@ -3889,6 +3889,10 @@ export type Database = {
           kind: string
         }[]
       }
+      decide_provider_business_request: {
+        Args: { p_decision: string; p_operator_user_id: string; p_request_id: string }
+        Returns: boolean
+      }
       resolve_report: {
         Args: {
           p_action: string

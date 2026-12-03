@@ -23,3 +23,11 @@ node scripts/seed-negocios-manaus.mjs --cleanup
 ```
 
 A limpeza usa `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`. Essas credenciais são secretas; não as inclua em comandos, arquivos versionados ou logs. O uso de uma chave privilegiada e do banco pretendido é responsabilidade do operador; a prévia não valida acesso, migrações nem disponibilidade do processo de limpeza.
+
+## Pedidos de assumir ou remover
+
+Abra **Pedidos sobre negócios** no painel do operador e revise primeiro a aba **Abertos**. Confirme uma remoção direta somente depois de validar o pedido de oposição sobre uma ficha comunitária sem titular. A confirmação retira a ficha de circulação, descarta contato e nota dos pedidos associados e agenda a exclusão das fotos.
+
+Encaminhe reivindicações e pedidos de remoção sobre fichas com titular para o atendimento de privacidade e titularidade. A aba **Em verificação** mantém o pedido acompanhado até a equipe responsável conferir a identidade e decidir o encaminhamento adequado. Consulte o contato apenas na fila restrita. Use o identificador do pedido como referência no acompanhamento e evite copiar o contato e a mensagem para anotações ou logs.
+
+Encerre o pedido na fila depois de concluir o atendimento e dar retorno à pessoa pelo canal autorizado da equipe. O encerramento descarta o contato e a nota e preserva o registro operacional. Consulte **Registro das ações** para auditar quem encaminhou, encerrou ou removeu a ficha. A remoção registra também a referência de cada pedido associado que encerrou na mesma operação.
