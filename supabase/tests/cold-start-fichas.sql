@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(64);
+select plan(67);
 \ir fixtures/foundation.inc
 insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, secondary_phone, contact_is_public, listing_source)
 values ('90000000-0000-4000-8000-000000000001', null, 'Teste comunitario', 'alimentacao', '+5592999999999', '+5592888888888', true, 'seed_whatsapp');
@@ -8,6 +8,7 @@ insert into public.provider_reach (provider_id, scope_type, scope_id, source, ac
 values ('90000000-0000-4000-8000-000000000001', 'locality', '00000000-0000-4000-8000-000000000001', 'free', true);
 select ok(not has_column_privilege('authenticated','public.provider_profiles','contact_phone','select') and not has_column_privilege('authenticated','public.provider_profiles','secondary_phone','select'), 'telefones indisponiveis por select direto');
 select ok(not has_table_privilege('authenticated','public.provider_claim_or_removal_requests','select') and not has_table_privilege('authenticated','public.provider_claim_or_removal_requests','insert') and not has_table_privilege('anon','public.provider_claim_or_removal_requests','select'), 'pedidos indisponiveis a clientes');
+select ok(not has_table_privilege('anon','private.cold_start_suppressed_phones','select,insert,update,delete') and not has_table_privilege('authenticated','private.cold_start_suppressed_phones','select,insert,update,delete'), 'hash do telefone suprimido fora do alcance de clientes');
 select ok(not has_function_privilege('anon','public.get_provider_contact_phones(uuid)','execute'), 'anon nao executa contatos');
 select ok(not has_function_privilege('authenticated','public.cold_start_claim_attempt(text)','execute') and has_function_privilege('service_role','public.cold_start_claim_attempt(text)','execute'), 'limite apenas servidor');
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
@@ -107,6 +108,13 @@ insert into public.provider_profiles (id, owner_user_id, display_name, category,
 values ('90000000-0000-4000-8000-000000000002', null, 'Ficha removível', 'alimentacao', '92955554444', '92955553333', 'Descrição', '@ficticio', 'https://example.invalid/site', true, 'seed_whatsapp');
 insert into public.provider_claim_or_removal_requests (provider_id, action, requester_contact, note)
 values ('90000000-0000-4000-8000-000000000002', 'remove', 'contato@example.invalid', 'nota do pedido');
+-- A nota é fixture: o gatilho de inserção exige sessão e alcance, que não são o
+-- caminho sob teste aqui (o alvo é o que a remoção apaga).
+alter table public.provider_neighbor_notes disable trigger provider_neighbor_notes_before_insert;
+insert into public.provider_neighbor_notes (provider_id, locality_id, author_user_id, body)
+values ('90000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'nota ficticia da vizinhanca');
+alter table public.provider_neighbor_notes enable trigger provider_neighbor_notes_before_insert;
+select is((select count(*)::int from public.provider_neighbor_notes where provider_id = '90000000-0000-4000-8000-000000000002'), 1, 'nota da vizinhanca existe antes da remocao');
 select ok(public.remove_cold_start_provider('90000000-0000-4000-8000-000000000002'), 'remoção concluída para retenção');
 select ok((select is_deleted and display_name = 'Removido' and bio is null and contact_phone is null
     and secondary_phone is null and instagram_handle is null and external_url is null and contact_is_public = false
@@ -119,6 +127,7 @@ select ok(exists (select 1 from private.cold_start_suppressed_phones where phone
 select ok((select status = 'resolved' and requester_contact is null and note is null
   from public.provider_claim_or_removal_requests where provider_id = '90000000-0000-4000-8000-000000000002'),
   'pedido perde contato e nota depois da remoção');
+select is((select count(*)::int from public.provider_neighbor_notes where provider_id = '90000000-0000-4000-8000-000000000002'), 0, 'remoção apaga as notas da vizinhança');
 
 select * from finish();
 rollback;
