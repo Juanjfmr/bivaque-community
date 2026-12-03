@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(60);
+select plan(64);
 \ir fixtures/foundation.inc
 insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, secondary_phone, contact_is_public, listing_source)
 values ('90000000-0000-4000-8000-000000000001', null, 'Teste comunitario', 'alimentacao', '+5592999999999', '+5592888888888', true, 'seed_whatsapp');
@@ -100,6 +100,25 @@ select lives_ok($$insert into public.provider_profiles (owner_user_id, display_n
 select lives_ok($$insert into public.provider_profiles (owner_user_id, display_name, category, contact_phone) values ('10000000-0000-4000-8000-000000000005', 'Outro negocio', 'alimentacao', '+5592999999999')$$, 'dois titulares podem usar o mesmo contato');
 select ok(public.import_cold_start_provider('92888888888', null, 'Duplicado secundario', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001') is null, 'seed detecta contato secundario em formato canonico');
 select ok((select position('cold-start-provider-import' in prosrc) > 0 from pg_proc where oid='private.lock_cold_start_phone_write()'::regprocedure), 'escritas de telefone compartilham lock do seed');
+
+-- Retenção depois da remoção: a ficha perde os dados pessoais, o pedido perde
+-- contato e nota, e só o SHA-256 do telefone continua no schema private.
+insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, secondary_phone, bio, instagram_handle, external_url, contact_is_public, listing_source)
+values ('90000000-0000-4000-8000-000000000002', null, 'Ficha removível', 'alimentacao', '92955554444', '92955553333', 'Descrição', '@ficticio', 'https://example.invalid/site', true, 'seed_whatsapp');
+insert into public.provider_claim_or_removal_requests (provider_id, action, requester_contact, note)
+values ('90000000-0000-4000-8000-000000000002', 'remove', 'contato@example.invalid', 'nota do pedido');
+select ok(public.remove_cold_start_provider('90000000-0000-4000-8000-000000000002'), 'remoção concluída para retenção');
+select ok((select is_deleted and display_name = 'Removido' and bio is null and contact_phone is null
+    and secondary_phone is null and instagram_handle is null and external_url is null and contact_is_public = false
+  from public.provider_profiles where id = '90000000-0000-4000-8000-000000000002'),
+  'remoção apaga nome, telefones, instagram, link e descrição');
+select ok(exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest('92955554444', 'sha256'))
+  and exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest('92955553333', 'sha256'))
+  and not exists (select 1 from public.provider_profiles where contact_phone = '92955554444' or secondary_phone = '92955553333'),
+  'só o hash sha256 dos telefones permanece');
+select ok((select status = 'resolved' and requester_contact is null and note is null
+  from public.provider_claim_or_removal_requests where provider_id = '90000000-0000-4000-8000-000000000002'),
+  'pedido perde contato e nota depois da remoção');
 
 select * from finish();
 rollback;

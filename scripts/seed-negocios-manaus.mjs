@@ -77,7 +77,14 @@ export async function prepare(datasetPath) {
     categoria_revisao: 0,
     elegiveis: 0,
     fotos: 0,
+    fotos_bytes: 0,
+    com_instagram: 0,
+    com_link: 0,
+    com_telefone_secundario: 0,
     bairros_civis: 0,
+    sem_bairro: 0,
+    pulados: { categoria_sem_destino: 0 },
+    bairros: {},
     categorias_origem: {},
     categorias_destino: {},
   }
@@ -93,6 +100,7 @@ export async function prepare(datasetPath) {
     const mapped = category(row)
     if (!mapped) {
       summary.categoria_revisao++
+      summary.pulados.categoria_sem_destino++
       continue
     }
     const phone = canonicalPhone(row.telefone_normalizado)
@@ -120,6 +128,7 @@ export async function prepare(datasetPath) {
         throw new Error("Foto não é WebP")
       photos.push(resolved)
       summary.fotos++
+      summary.fotos_bytes += bytes.length
     }
     if (row.instagram && !/^@[a-zA-Z0-9._]{1,59}$/.test(row.instagram))
       throw new Error("Instagram inválido")
@@ -159,7 +168,15 @@ export async function prepare(datasetPath) {
     })
     summary.elegiveis++
     summary.categorias_destino[mapped] = (summary.categorias_destino[mapped] ?? 0) + 1
-    if (neighborhoods.has(neighborhood)) summary.bairros_civis++
+    if (row.instagram) summary.com_instagram++
+    if (row.link_cardapio_site) summary.com_link++
+    if (secondary !== null) summary.com_telefone_secundario++
+    if (neighborhoods.has(neighborhood)) {
+      summary.bairros_civis++
+      summary.bairros[neighborhood] = (summary.bairros[neighborhood] ?? 0) + 1
+    } else {
+      summary.sem_bairro++
+    }
   }
   return { summary, records }
 }
