@@ -95,6 +95,10 @@ membro (ADR-20260820-conta-de-prestador). Uma ficha sem dono não tem onde exist
   DEFINER, o filtro de localidade e de estado vai dentro do UNION. Páginas públicas de SEO são outra decisão, no ADR do proxy.
 - **D10 — Categorias novas.** Entram `lavanderia`, `gas_e_agua` e `artigos_militares` no enum
   `provider_category`. Mercadinho e conveniência ficam em `alimentacao`.
+- **D11 — Foto.** A ficha não reivindicada mostra a ilustração da categoria. Nenhuma foto de
+  terceiros é baixada ou exibida (Google, Mapillary e similares ficam fora). Depois de reivindicar,
+  o dono envia as próprias fotos pelo fluxo de upload, que passa pelo `sanitize-image`. Escolha do
+  dono em 03/12/2026.
 
 Fica igual: as fichas com dono, o convite de prestador, os pedidos de orçamento (desligados em
 ficha não reivindicada) e a cobrança, que continua fora do lançamento.
