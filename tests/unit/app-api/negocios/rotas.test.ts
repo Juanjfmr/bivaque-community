@@ -375,6 +375,25 @@ describe("F07 — rotas sob a sessão", () => {
     expect((await criar(req(`negocios/${ID}/pedidos`, "POST", corpo), contexto)).status).toBe(403)
   })
 
+  it("recusa pedido em ficha sem responsável antes de geocodificar o CEP", async () => {
+    const mock = cliente({ negocio: { ...negocio, owner_user_id: null } })
+    autenticar(mock)
+    const resposta = await criar(
+      req(
+        `negocios/${ID}/pedidos`,
+        "POST",
+        JSON.stringify({ descricao: "Limpar o ar-condicionado", cep: "69000000" }),
+      ),
+      contexto,
+    )
+    expect(resposta.status).toBe(409)
+    expect(await resposta.json()).toEqual({
+      erro: "ficha-sem-responsavel",
+      mensagem: "Esta ficha ainda não tem responsável. Fale pelo WhatsApp da ficha.",
+    })
+    expect(mock.rpc).not.toHaveBeenCalled()
+  })
+
   it("ficha comunitária devolve contatos da RPC e não oferece pedir orçamento", async () => {
     const mock = cliente({ negocio: { ...negocio, owner_user_id: null } })
     autenticar(mock)
