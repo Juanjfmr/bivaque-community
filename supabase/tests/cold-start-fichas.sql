@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(44);
 \ir fixtures/foundation.inc
 insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, secondary_phone, contact_is_public, listing_source)
 values ('90000000-0000-4000-8000-000000000001', null, 'Teste comunitario', 'alimentacao', '+5592999999999', '+5592888888888', true, 'seed_whatsapp');
@@ -47,7 +47,19 @@ select is(public.import_cold_start_provider('+5592977777777', '+5592966666666', 
 select ok(public.attach_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/foto.jpg', 0), 'foto vinculada');
 select ok(public.attach_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/foto.jpg', 0), 'foto repetida aceita');
 select is((select count(*)::int from public.provider_portfolio_photos where provider_id=current_setting('test.import_id')::uuid),1,'foto nao duplicada');
+select set_config('test.photo_reservation', public.reserve_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/reserva-finalizada.jpg', 1)::text, true);
+select ok(current_setting('test.photo_reservation') <> '', 'reserva duravel criada antes do upload');
+select ok(not public.finalize_cold_start_provider_photo(current_setting('test.photo_reservation')::uuid), 'nao finaliza upload ausente');
+insert into storage.objects(bucket_id, name) values ('provider-photos', 'teste/reserva-finalizada.jpg');
+select ok(public.finalize_cold_start_provider_photo(current_setting('test.photo_reservation')::uuid), 'finaliza foto existente');
+select ok(public.finalize_cold_start_provider_photo(current_setting('test.photo_reservation')::uuid), 'finalizacao repetida idempotente');
+select ok(public.reserve_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/outro-caminho.jpg', 1) is null, 'posicao anexada nao e duplicada');
+select set_config('test.pending_reservation', public.reserve_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/upload-tardio.jpg', 2)::text, true);
+select ok(current_setting('test.pending_reservation') <> '', 'reserva pendente criada');
 select ok(public.remove_cold_start_provider(current_setting('test.import_id')::uuid), 'remocao de ficha comunitaria');
+select ok(not public.finalize_cold_start_provider_photo(current_setting('test.pending_reservation')::uuid), 'remocao impede anexar upload tardio');
+select is((select count(*)::int from public.list_abandoned_cold_start_photos(null) where photo_path = 'teste/upload-tardio.jpg'),1,'varredura encontra reserva abandonada');
+select is((select count(*)::int from public.list_abandoned_cold_start_photos(null) where photo_path = 'teste/upload-tardio.jpg'),1,'varredura repetida mantem tombstone para upload tardio');
 select ok(public.import_cold_start_provider('+5592966666666', null, 'Loja Teste', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001') is null and
   not public.attach_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/foto.jpg', 0), 'supressao impede reimportar telefone secundario ou anexar foto');
 

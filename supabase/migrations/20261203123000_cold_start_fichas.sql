@@ -224,7 +224,8 @@ begin
   return true;
 end $$;
 revoke all on function public.attach_cold_start_provider_photo(uuid,text,integer) from public, anon, authenticated;
-grant execute on function public.attach_cold_start_provider_photo(uuid,text,integer) to service_role;
+-- O servidor usa apenas a finalização de reserva; sem caminho alternativo de upload.
+revoke all on function public.attach_cold_start_provider_photo(uuid,text,integer) from service_role;
 
 -- Caminhos ficam na fila privada até confirmação da exclusão no Storage.
 create table private.cold_start_photo_deletions (
@@ -249,6 +250,92 @@ revoke all on function public.ack_cold_start_photo_deletion(uuid) from public, a
 grant execute on function public.list_cold_start_photo_deletions() to service_role;
 grant execute on function public.ack_cold_start_photo_deletion(uuid) to service_role;
 
+
+-- Cada tentativa usa um caminho novo. Reservas abandonadas ficam como tombstones
+-- permanentes para que a varredura repetida alcance upload tardio após uma falha.
+create table private.cold_start_photo_reservations (
+  id uuid primary key default gen_random_uuid(),
+  provider_id uuid not null references public.provider_profiles(id),
+  photo_path text not null unique,
+  position integer not null check (position >= 0),
+  state text not null default 'pending' check (state in ('pending', 'attached', 'abandoned')),
+  expires_at timestamptz not null default now() + interval '1 hour',
+  created_at timestamptz not null default now()
+);
+alter table private.cold_start_photo_reservations enable row level security;
+alter table private.cold_start_photo_reservations force row level security;
+revoke all on private.cold_start_photo_reservations from public, anon, authenticated, service_role;
+
+create function public.reserve_cold_start_provider_photo(p_provider_id uuid, p_photo_path text, p_position integer)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  if p_photo_path is null or length(p_photo_path) not between 1 and 500 or p_position is null or p_position < 0 then
+    raise exception 'invalid photo reservation' using errcode = '22023';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cold-start-provider-import', 0));
+  perform 1 from public.provider_profiles p where p.id = p_provider_id and not p.is_deleted
+    and p.owner_user_id is null and p.listing_source in ('seed_whatsapp','seed_directory') for update;
+  if not found then return null; end if;
+  update private.cold_start_photo_reservations set state = 'abandoned'
+    where provider_id = p_provider_id and position = p_position and state = 'pending' and expires_at <= now();
+  if exists (select 1 from public.provider_portfolio_photos where provider_id = p_provider_id and position = p_position)
+     or exists (select 1 from private.cold_start_photo_reservations where provider_id = p_provider_id and position = p_position and state = 'pending')
+     or exists (select 1 from public.provider_portfolio_photos where photo_path = p_photo_path)
+     or exists (select 1 from private.cold_start_photo_deletions where photo_path = p_photo_path)
+     or exists (select 1 from storage.objects where bucket_id = 'provider-photos' and name = p_photo_path) then
+    return null;
+  end if;
+  insert into private.cold_start_photo_reservations(provider_id, photo_path, position)
+    values (p_provider_id, p_photo_path, p_position) on conflict (photo_path) do nothing returning id into v_id;
+  return v_id;
+end $$;
+
+create function public.finalize_cold_start_provider_photo(p_reservation_id uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare v_reservation private.cold_start_photo_reservations%rowtype;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cold-start-provider-import', 0));
+  select * into v_reservation from private.cold_start_photo_reservations where id = p_reservation_id for update;
+  if not found then return false; end if;
+  if v_reservation.state = 'attached' then return true; end if;
+  if v_reservation.state <> 'pending' then return false; end if;
+  if v_reservation.expires_at <= now() or not exists (
+    select 1 from public.provider_profiles where id = v_reservation.provider_id and not is_deleted
+      and owner_user_id is null and listing_source in ('seed_whatsapp','seed_directory')
+  ) then
+    update private.cold_start_photo_reservations set state = 'abandoned' where id = p_reservation_id;
+    return false;
+  end if;
+  if not exists (select 1 from storage.objects where bucket_id = 'provider-photos' and name = v_reservation.photo_path) then
+    return false;
+  end if;
+  if not public.attach_cold_start_provider_photo(v_reservation.provider_id, v_reservation.photo_path, v_reservation.position) then
+    update private.cold_start_photo_reservations set state = 'abandoned' where id = p_reservation_id;
+    return false;
+  end if;
+  update private.cold_start_photo_reservations set state = 'attached' where id = p_reservation_id;
+  return true;
+end $$;
+
+-- Paginar até vazio em cada varredura; repetir periodicamente, inclusive para
+-- caminhos já apagados. Não confirmar/remover tombstone: upload pode chegar tarde.
+create function public.list_abandoned_cold_start_photos(p_after uuid default null)
+returns table(id uuid, photo_path text) language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cold-start-provider-import', 0));
+  update private.cold_start_photo_reservations set state = 'abandoned'
+    where state = 'pending' and expires_at <= now();
+  return query select r.id, r.photo_path from private.cold_start_photo_reservations r
+    where r.state = 'abandoned' and (p_after is null or r.id > p_after) order by r.id limit 100;
+end $$;
+revoke all on function public.reserve_cold_start_provider_photo(uuid,text,integer) from public, anon, authenticated;
+revoke all on function public.finalize_cold_start_provider_photo(uuid) from public, anon, authenticated;
+revoke all on function public.list_abandoned_cold_start_photos(uuid) from public, anon, authenticated;
+grant execute on function public.reserve_cold_start_provider_photo(uuid,text,integer) to service_role;
+grant execute on function public.finalize_cold_start_provider_photo(uuid) to service_role;
+grant execute on function public.list_abandoned_cold_start_photos(uuid) to service_role;
+
 -- A remoção resolve pedidos, destrói os dados e conserva somente hashes dos telefones.
 create function public.remove_cold_start_provider(p_provider_id uuid)
 returns boolean language plpgsql security definer set search_path = '' as $$
@@ -261,6 +348,8 @@ begin
   insert into private.cold_start_suppressed_phones (phone_hash)
     select extensions.digest(phone, 'sha256') from unnest(array[v_provider.contact_phone, v_provider.secondary_phone]) as phone
     where phone is not null on conflict do nothing;
+  update private.cold_start_photo_reservations set state = 'abandoned'
+    where provider_id = p_provider_id and state = 'pending';
   insert into private.cold_start_photo_deletions (photo_path)
     select photo_path from public.provider_portfolio_photos where provider_id = p_provider_id
     on conflict (photo_path) do nothing;
