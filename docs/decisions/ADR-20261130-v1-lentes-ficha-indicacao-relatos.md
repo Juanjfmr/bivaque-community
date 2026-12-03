@@ -131,18 +131,19 @@ resultado entra em `RATIFICACAO.md`.
 Status da emenda: **Aceito por delegação — aguarda ratificação** (lote COLD-001).
 
 **Decisão do dono (03/12).** A trava `pending_consent` da V1-004 sai. No lugar dela, entra o diretório
-de cold-start: negócios que **divulgam publicamente** a própria atividade comercial (o anúncio com
-telefone de contato, feito pelo próprio negócio em grupo de classificados da comunidade) viram ficha
+de cold-start: negócios identificados na base de classificados da comunidade viram ficha
 comunitária **publicada de imediato**, aguardando o responsável assumir ou pedir a remoção. A carga
 inicial são 388 negócios de Manaus. A indicação de terceiro com token e aceite (V1-004 original) não é
 construída; o PR #361 fica fechado e é substituído por este lote.
 
-- **Base legal.** Dado de contato comercial tornado público pelo próprio titular para divulgar o
-  negócio (LGPD art. 7º, §§ 3º e 4º), tratado só para a mesma finalidade (achar e chamar o negócio),
-  com legítimo interesse da comunidade (art. 7º, IX) e oposição a qualquer momento pelo "Assumir ou
-  remover". A alternativa 4 acima ("publicada sem consentimento com remoção a pedido") passa a valer
-  só para esse recorte: negócio com divulgação comercial pública, nunca pessoa física indicada por
-  terceiro nem dado tirado de conversa privada.
+- **Finalidade e oposição.** Os contatos são tratados para encontrar e chamar negócios, com
+  possibilidade de oposição pelo fluxo "Assumir ou remover". A indicação por terceiro não comprova
+  divulgação pelo próprio titular; a avaliação da base legal deve considerar a origem de cada registro. A alternativa 4 acima ("publicada sem consentimento com remoção a pedido") passa a valer
+  preservando o pedido de oposição e a finalidade de contato comercial.
+- **Esclarecimento do dono (03/12).** A carga autorizada compreende os 388 registros da base local,
+  inclusive os classificados como indicação de morador. A origem registrada na base não comprova,
+  por si, divulgação pelo próprio responsável. O diretório deve permitir ao responsável pedir
+  remoção e o seed deve respeitar supressões anteriores.
 - **Modelo.** A ficha comunitária é uma linha de `provider_profiles` com `owner_user_id` nulo,
   `listing_source = 'seed_whatsapp'` ou `'seed_directory'` e `claimed_at` nulo. A unicidade de
   `owner_user_id` vale para valores não nulos. `seed_referrals_count` é o número de indicadores únicos
@@ -151,20 +152,21 @@ construída; o PR #361 fica fechado e é substituído por este lote.
   (`private.is_locality_member`, `active` e `read_only`) ou da comunidade aprovada; anônimo e outra
   cidade não veem. O telefone continua fora do `SELECT` direto (SEC-002) e sai só pela RPC
   `get_provider_contact_phones`, com o mesmo predicado de `get_provider_contact_phone`.
-- **Telefone canônico.** `contact_phone` e `secondary_phone` são gravados em E.164 (`+55DDNNNNNNNNN`)
-  no seed e nas rotas, antes do índice único parcial de telefone ativo; outro formato do mesmo número
-  não cria ficha nova.
+- **Telefone e privacidade.** A carga usa os números normalizados da base, inclusive 0800. A
+  importação compara formatos nacionais e com prefixo 55 em operação transacional para evitar
+  duplicatas. Não há unicidade global em edições de donos: uma rejeição poderia revelar a existência
+  de um telefone privado (SEC-002).
 - **Sem dono, sem pedido.** `service_requests` recusa ficha sem dono; a ficha comunitária oferece
   "Chamar no WhatsApp" e "Salvar negócio". Toda ficha pública, com ou sem dono, mostra "É seu negócio?
   Assumir ou remover".
 - **Assumir ou remover.** O pedido vai para `public.provider_claim_or_removal_requests` (RLS forçada,
   sem grant a `anon` e `authenticated`), escrito só pela rota do servidor `POST
-  /api/app/negocios/[id]/assumir`, que responde sempre 202 com o mesmo corpo, tem limite por IP com
+  /api/app/negocios/[id]/reivindicacao`, que responde sempre 202 com o mesmo corpo, tem limite por IP com
   chave HMAC e não revela se o negócio tem dono. Telefone e texto do pedido não vão para logs nem
   Sentry.
 - **Retenção depois da remoção.** Concluída uma remoção, a ficha é apagada logicamente e nome,
   telefones, Instagram, link, descrição e fotos são apagados; o pedido perde contato e nota. Fica só o
-  SHA-256 do telefone em E.164 em tabela do schema `private` sem grant a cliente, consultado pelo seed
+  SHA-256 do telefone normalizado em tabela do schema `private` sem grant a cliente, consultado pelo seed
   para não reimportar o negócio. O hash não volta para a tela nem para a API.
 - **Bairros.** `neighborhoods_served` da carga só leva bairros reais de Manaus; referência a vila
   militar vira bairro civil ou fica vazia (alcance da cidade), sem expor vila (BLOCK-AFFILIATION).

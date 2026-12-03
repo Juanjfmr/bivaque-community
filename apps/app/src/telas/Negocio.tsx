@@ -114,6 +114,9 @@ export function Negocio() {
           )}
           <div className="grid gap-2 px-1">
             <Etiqueta tom="neutro">{negocio.categoriaNome}</Etiqueta>
+            {!negocio.reivindicado ? (
+              <Etiqueta tom="neutro">Aguardando o responsável</Etiqueta>
+            ) : null}
             <h1
               id="titulo-da-tela"
               data-titulo-da-tela
@@ -125,12 +128,37 @@ export function Negocio() {
             <p className="text-sm text-(--on-surface-variant)">
               {negocio.categoriaNome} · {negocio.cidade}
             </p>
+            {negocio.indicacoes > 0 ? (
+              <p className="text-sm text-(--on-surface-variant)">
+                {negocio.indicacoes} indicações na comunidade
+              </p>
+            ) : null}
           </div>
           <Secao titulo="Como pode ajudar">
             <p className="text-[15px] leading-6">
               {negocio.descricao ?? "O responsável ainda não completou a descrição."}
             </p>
           </Secao>
+          {negocio.instagram || negocio.linkExterno ? (
+            <Secao titulo="Outros contatos">
+              <div className="flex flex-wrap gap-4">
+                {negocio.instagram && /^@[a-zA-Z0-9._]+$/.test(negocio.instagram) ? (
+                  <a
+                    href={`https://www.instagram.com/${negocio.instagram.slice(1)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {negocio.instagram}
+                  </a>
+                ) : null}
+                {negocio.linkExterno && /^https?:\/\//i.test(negocio.linkExterno) ? (
+                  <a href={negocio.linkExterno} target="_blank" rel="noopener noreferrer">
+                    Site
+                  </a>
+                ) : null}
+              </div>
+            </Secao>
+          ) : null}
           {negocio.horario === null ? null : (
             <Secao titulo="Horário de atendimento">
               <p
@@ -215,14 +243,21 @@ export function Negocio() {
                   <Icone nome="request_quote" className="size-5" />
                   Pedir orçamento
                 </a>
-              ) : negocio.telefone && /^\+55\d{10,11}$/.test(negocio.telefone) ? (
+              ) : negocio.telefone && /^(?:\+55)?\d{2}9\d{8}$/.test(negocio.telefone) ? (
                 <a
-                  href={`https://wa.me/${negocio.telefone.slice(1)}`}
+                  href={`https://wa.me/55${negocio.telefone.replace(/^\+55/, "")}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground)"
                 >
                   Chamar no WhatsApp
+                </a>
+              ) : negocio.telefone && /^\+?[0-9]{10,15}$/.test(negocio.telefone) ? (
+                <a
+                  href={`tel:${negocio.telefone}`}
+                  className="inline-flex min-h-11 items-center rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground)"
+                >
+                  Ligar para o negócio
                 </a>
               ) : (
                 <p>Telefone de contato não informado.</p>
