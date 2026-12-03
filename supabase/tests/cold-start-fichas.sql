@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(35);
 \ir fixtures/foundation.inc
 insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, secondary_phone, contact_is_public, listing_source)
 values ('90000000-0000-4000-8000-000000000001', null, 'Teste comunitario', 'alimentacao', '+5592999999999', '+5592888888888', true, 'seed_whatsapp');
@@ -52,5 +52,20 @@ select ok(public.import_cold_start_provider('+5592966666666', null, 'Loja Teste'
   not public.attach_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/foto.jpg', 0), 'supressao impede reimportar telefone secundario ou anexar foto');
 
 select is((select count(*)::int from private.cold_start_photo_deletions where photo_path = 'teste/foto.jpg'),1,'remocao preserva caminho em fila privada para exclusao no Storage');
+
+select ok(not has_table_privilege('service_role','public.provider_claim_or_removal_requests','insert')
+  and has_function_privilege('service_role','public.submit_provider_claim_or_removal(uuid,uuid,text,text,text)','execute')
+  and not has_function_privilege('authenticated','public.submit_provider_claim_or_removal(uuid,uuid,text,text,text)','execute'), 'pedido so entra pela RPC de servidor');
+select lives_ok($$select public.submit_provider_claim_or_removal('10000000-0000-4000-8000-000000000002','90000000-0000-4000-8000-000000000001','claim','contato@example.invalid',null)$$, 'membro autorizado solicita');
+select is((select count(*)::int from public.provider_claim_or_removal_requests where provider_id='90000000-0000-4000-8000-000000000001'),1,'pedido autorizado gravado');
+select public.submit_provider_claim_or_removal('10000000-0000-4000-8000-000000000003','90000000-0000-4000-8000-000000000001','remove','contato@example.invalid',null);
+select is((select count(*)::int from public.provider_claim_or_removal_requests where provider_id='90000000-0000-4000-8000-000000000001'),1,'outra cidade nao gera pedido');
+insert into public.profile_suspensions(user_id) values ('10000000-0000-4000-8000-000000000002');
+select public.submit_provider_claim_or_removal('10000000-0000-4000-8000-000000000002','90000000-0000-4000-8000-000000000001','remove','contato@example.invalid',null);
+select is((select count(*)::int from public.provider_claim_or_removal_requests where provider_id='90000000-0000-4000-8000-000000000001'),1,'conta suspensa nao gera pedido');
+select public.submit_provider_claim_or_removal('10000000-0000-4000-8000-000000000002',current_setting('test.import_id')::uuid,'remove','contato@example.invalid',null);
+select is((select count(*)::int from public.provider_claim_or_removal_requests where provider_id=current_setting('test.import_id')::uuid),0,'ficha removida nao recebe pedido');
+select is(current_setting('request.jwt.claim.sub',true),'10000000-0000-4000-8000-000000000003','identidade original restaurada');
+
 select * from finish();
 rollback;

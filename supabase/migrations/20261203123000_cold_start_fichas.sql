@@ -127,8 +127,8 @@ create table public.provider_claim_or_removal_requests (
 );
 alter table public.provider_claim_or_removal_requests enable row level security;
 alter table public.provider_claim_or_removal_requests force row level security;
-revoke all on public.provider_claim_or_removal_requests from public, anon, authenticated;
-grant select, insert, update on public.provider_claim_or_removal_requests to service_role;
+revoke all on public.provider_claim_or_removal_requests from public, anon, authenticated, service_role;
+grant select, update on public.provider_claim_or_removal_requests to service_role;
 
 -- Supressão privada: o importador e o procedimento de remoção compartilham o lock.
 create table private.cold_start_suppressed_phones (
@@ -295,3 +295,43 @@ create policy provider_favorites_insert on public.provider_favorites for insert 
 create policy provider_favorites_delete on public.provider_favorites for delete to authenticated
   using (user_id = (select auth.uid()) and (select private.can_write_own_content()) and private.can_see_provider(provider_id)
     and exists (select 1 from public.provider_profiles p where p.id = provider_id and not p.is_deleted));
+
+-- O servidor resolve a sessão e envia apenas seu user id confiável. O lock é o
+-- mesmo da remoção; nenhuma decisão de autorização vem do corpo do pedido.
+create function public.submit_provider_claim_or_removal(
+  p_user_id uuid, p_provider_id uuid, p_action text, p_requester_contact text, p_note text
+) returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_old_sub text := current_setting('request.jwt.claim.sub', true);
+  v_old_claims text := current_setting('request.jwt.claims', true);
+begin
+  if p_user_id is null or p_provider_id is null or p_action is null or p_action not in ('claim', 'remove')
+    or p_requester_contact is null or length(p_requester_contact) not between 1 and 300
+    or (p_note is not null and length(p_note) > 2000) then
+    return;
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cold-start-provider-import', 0));
+  -- Bloqueia inserções concorrentes de suspensão/exclusão que referenciam auth.users.
+  perform 1 from auth.users where id = p_user_id for update;
+  if not found then return; end if;
+  -- Garante que alcance e filiação não mudem entre a checagem e a gravação.
+  lock table public.provider_reach, public.locality_memberships, public.community_memberships,
+    public.provider_accounts in share mode;
+  perform 1 from public.provider_profiles where id = p_provider_id and not is_deleted for update;
+  if not found then return; end if;
+  -- Helpers legados dependem de auth.uid(); restaura ambos os GUCs ao sair.
+  perform pg_catalog.set_config('request.jwt.claim.sub', p_user_id::text, true);
+  perform pg_catalog.set_config('request.jwt.claims', pg_catalog.json_build_object('sub', p_user_id)::text, true);
+  if private.can_write_own_content() and private.can_see_provider(p_provider_id) then
+    insert into public.provider_claim_or_removal_requests (provider_id, action, requester_contact, note)
+      values (p_provider_id, p_action, p_requester_contact, p_note);
+  end if;
+  perform pg_catalog.set_config('request.jwt.claim.sub', coalesce(v_old_sub, ''), true);
+  perform pg_catalog.set_config('request.jwt.claims', coalesce(v_old_claims, ''), true);
+exception when others then
+  perform pg_catalog.set_config('request.jwt.claim.sub', coalesce(v_old_sub, ''), true);
+  perform pg_catalog.set_config('request.jwt.claims', coalesce(v_old_claims, ''), true);
+  raise;
+end $$;
+revoke all on function public.submit_provider_claim_or_removal(uuid,uuid,text,text,text) from public, anon, authenticated;
+grant execute on function public.submit_provider_claim_or_removal(uuid,uuid,text,text,text) to service_role;
