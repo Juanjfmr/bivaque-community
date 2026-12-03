@@ -3,7 +3,7 @@
   "title": "Prontidão do Bivaque",
   "scopeVersion": "2026-11-05",
   "source": "docs/LANCAMENTO.md",
-  "generatedAt": "2026-12-03T18:32:39.908Z",
+  "generatedAt": "2026-12-03T18:33:24.272Z",
   "revision": "7e03b6ea6fe92549645c0b0ad707a9d734b5fb88",
   "boardUpdatedAt": "2026-11-07",
   "stage": "Em construção",
@@ -58,7 +58,7 @@
         ]
       },
       "integration": {
-        "status": "unverified",
+        "status": "failed",
         "declared": true,
         "verified": false,
         "evidenceCount": 0,
@@ -69,7 +69,7 @@
         ]
       },
       "blocked": false,
-      "status": "unverified"
+      "status": "failed"
     },
     {
       "id": "F02",
@@ -99,7 +99,7 @@
         ]
       },
       "integration": {
-        "status": "pending",
+        "status": "failed",
         "declared": false,
         "verified": false,
         "evidenceCount": 0,
@@ -110,7 +110,7 @@
         ]
       },
       "blocked": false,
-      "status": "pending"
+      "status": "failed"
     },
     {
       "id": "F03",
@@ -140,7 +140,7 @@
         ]
       },
       "integration": {
-        "status": "pending",
+        "status": "failed",
         "declared": false,
         "verified": false,
         "evidenceCount": 0,
@@ -151,7 +151,7 @@
         ]
       },
       "blocked": false,
-      "status": "pending"
+      "status": "failed"
     },
     {
       "id": "F04",
@@ -182,7 +182,7 @@
         ]
       },
       "integration": {
-        "status": "unverified",
+        "status": "failed",
         "declared": true,
         "verified": false,
         "evidenceCount": 0,
@@ -193,7 +193,7 @@
         ]
       },
       "blocked": false,
-      "status": "partial"
+      "status": "failed"
     },
     {
       "id": "F05",
@@ -223,7 +223,7 @@
         ]
       },
       "integration": {
-        "status": "unverified",
+        "status": "failed",
         "declared": true,
         "verified": false,
         "evidenceCount": 0,
@@ -234,7 +234,7 @@
         ]
       },
       "blocked": false,
-      "status": "unverified"
+      "status": "failed"
     },
     {
       "id": "F06",
@@ -264,7 +264,7 @@
         ]
       },
       "integration": {
-        "status": "pending",
+        "status": "failed",
         "declared": false,
         "verified": false,
         "evidenceCount": 0,
@@ -275,7 +275,7 @@
         ]
       },
       "blocked": false,
-      "status": "pending"
+      "status": "failed"
     },
     {
       "id": "F07",
@@ -306,7 +306,7 @@
         ]
       },
       "integration": {
-        "status": "pending",
+        "status": "failed",
         "declared": false,
         "verified": false,
         "evidenceCount": 0,
@@ -317,7 +317,7 @@
         ]
       },
       "blocked": false,
-      "status": "partial"
+      "status": "failed"
     },
     {
       "id": "F08",
@@ -347,7 +347,7 @@
         ]
       },
       "integration": {
-        "status": "pending",
+        "status": "failed",
         "declared": false,
         "verified": false,
         "evidenceCount": 0,
@@ -358,7 +358,7 @@
         ]
       },
       "blocked": false,
-      "status": "pending"
+      "status": "failed"
     },
     {
       "id": "F09",
@@ -388,7 +388,7 @@
         ]
       },
       "integration": {
-        "status": "pending",
+        "status": "failed",
         "declared": false,
         "verified": false,
         "evidenceCount": 0,
@@ -430,7 +430,7 @@
         ]
       },
       "integration": {
-        "status": "pending",
+        "status": "failed",
         "declared": false,
         "verified": false,
         "evidenceCount": 0,
@@ -441,7 +441,7 @@
         ]
       },
       "blocked": false,
-      "status": "partial"
+      "status": "failed"
     }
   ],
   "gates": [
@@ -479,7 +479,7 @@
   "changes": [],
   "checks": {
     "frontend": {
-      "status": "pending",
+      "status": "inconclusive",
       "revision": "7e03b6ea6fe92549645c0b0ad707a9d734b5fb88",
       "urls": [
         "https://github.com/Juanjfmr/bivaque-community/actions/runs/47171991832",
@@ -487,14 +487,14 @@
       ]
     },
     "backend": {
-      "status": "pending",
+      "status": "inconclusive",
       "revision": "7e03b6ea6fe92549645c0b0ad707a9d734b5fb88",
       "urls": [
         "https://github.com/Juanjfmr/bivaque-community/actions/runs/47171991832"
       ]
     },
     "integration": {
-      "status": "pending",
+      "status": "failure",
       "revision": "7e03b6ea6fe92549645c0b0ad707a9d734b5fb88",
       "urls": [
         "https://github.com/Juanjfmr/bivaque-community/actions/runs/47171991832"
