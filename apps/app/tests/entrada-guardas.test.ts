@@ -138,6 +138,11 @@ describe("N-2 — destinos compatíveis com os 307", () => {
     expect(estadoCanonicoDaEntrada("documento")).toBe("documento")
   })
 
+  it("não trata propriedades herdadas como aliases de navegação", () => {
+    expect(estadoCanonicoDaEntrada("constructor")).toBe("constructor")
+    expect(estadoCanonicoDaEntrada("toString")).toBe("toString")
+  })
+
   it("estados retirados apontam para os passos atuais ou para a Início", () => {
     expect(estadoCanonicoDaEntrada("negocio")).toBe("inicio")
     expect(estadoCanonicoDaEntrada("previa-cidade")).toBe("cidade")

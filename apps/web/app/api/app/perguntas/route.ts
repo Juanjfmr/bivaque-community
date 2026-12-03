@@ -10,9 +10,10 @@ import {
   INDICATION_CATEGORIES,
   type IndicationCategory,
 } from "../../../../lib/indications/indications"
+import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { lerNovaPergunta } from "../../../../lib/recommendations/create"
-import { cidadeDaSessao, interpretarErroDoBanco } from "../eventos/_comum"
+import { interpretarErroDoBanco } from "../eventos/_comum"
 import { apresentarPergunta, nomesDeAutores } from "./_comum"
 
 export const runtime = "nodejs"

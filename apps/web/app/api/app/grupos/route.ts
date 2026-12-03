@@ -7,8 +7,9 @@ import {
   responder,
 } from "../../../../lib/app-api/rota-do-app"
 import { lerNovoGrupo, nomeEmUso } from "../../../../lib/grupos/criacao"
+import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
-import { cidadeDaSessao, interpretarErroDoBanco } from "../eventos/_comum"
+import { interpretarErroDoBanco } from "../eventos/_comum"
 import {
   apresentarGrupo,
   CAMPOS_DO_GRUPO,

@@ -10,6 +10,11 @@ test("a SPA tem dependências fixas, sem cn externo, e preview na porta contrata
   const app = JSON.parse(read("apps/app/package.json"))
   const releases = JSON.parse(read("docs/agents/prototipo-shadcn/versoes-1a.json"))
   for (const [name, version] of Object.entries({ ...app.dependencies, ...app.devDependencies })) {
+    if (name === "@bivaque/contracts") {
+      assert.equal(version, "workspace:*")
+      assert.equal(JSON.parse(read("packages/contracts/package.json")).name, name)
+      continue
+    }
     assert.match(version, /^\d+\.\d+\.\d+$/)
     const release = releases.find((item) => item.package === name && item.version === version)
     assert.ok(release, `Publicação não documentada: ${name}@${version}`)

@@ -4,9 +4,9 @@ import {
   INDICATION_CATEGORIES,
   type IndicationCategory,
 } from "../../../../lib/indications/indications"
+import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
 import { padraoDoTermo, resolveTerm, termoBuscavel } from "../../../../lib/search/params"
-import { cidadeDaSessao } from "../eventos/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"

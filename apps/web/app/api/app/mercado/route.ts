@@ -1,11 +1,11 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
 import { signPhotoPaths } from "../../../../lib/listings/queries"
+import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import {
   type AnuncioBruto,
   baseDoAnuncio,
-  cidadeDaSessao,
   ehUuid,
   instanteDoCursor,
   inteiroNaFaixa,
