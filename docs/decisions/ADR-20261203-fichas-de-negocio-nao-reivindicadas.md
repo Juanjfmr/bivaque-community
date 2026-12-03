@@ -45,7 +45,8 @@ membro (ADR-20260820-conta-de-prestador). Uma ficha sem dono não tem onde exist
   `place_id`; nome, telefone, endereço e horário do Google aparecem ao vivo, com a marca do
   Google, nunca sobre mapa que não seja do Google. A rota que busca o Google ao vivo confere
   antes se o membro pode ver a ficha e nunca aceita `place_id` vindo do cliente.
-- **D4 — MEI entra, com o mínimo.** Por decisão do dono em 03/12/2026, o MEI entra na base, só
+- **D4 — MEI entra, com o mínimo.** Tudo o que este item diz do MEI vale também para o empresário
+  individual (natureza jurídica 213-5, lida do arquivo Empresas), que também é pessoa física. Por decisão do dono em 03/12/2026, o MEI entra na base, só
   com nome fantasia. Do MEI se grava apenas nome fantasia, categoria e bairro. Razão social, CPF,
   telefone, logradouro e CEP do MEI nunca são gravados, nem em `private`: o telefone da Receita
   costuma ser o celular do titular e CEP com bairro aproxima a casa dele. O contato do MEI aparece
