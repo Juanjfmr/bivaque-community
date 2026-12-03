@@ -1,6 +1,7 @@
 "use client"
 
 import { useParams } from "@tanstack/react-router"
+import type { FormEvent } from "react"
 import { useEffect, useState } from "react"
 import { Botao } from "@/components/bivaque/botao"
 import { Capa } from "@/components/bivaque/capa"
@@ -8,7 +9,12 @@ import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
 import { Etiqueta } from "@/components/bivaque/etiqueta"
 import { Icone } from "@/components/bivaque/icone"
 import { Secao } from "@/components/bivaque/secao"
-import { buscarNegocio, type Negocio as FichaDoNegocio } from "@/lib/dados/negocios"
+import {
+  buscarNegocio,
+  type Negocio as FichaDoNegocio,
+  mudarSalvo,
+  solicitarReivindicacao,
+} from "@/lib/dados/negocios"
 import { useNavegacao, useRolagemEFoco } from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
 import { validarParametros } from "@/lib/navegacao/rotas"
@@ -25,6 +31,44 @@ export function Negocio() {
   const [erro, setErro] = useState<unknown>(null)
   const [rodada, setRodada] = useState(0)
   const [salvo, setSalvo] = useState(false)
+  const [salvando, setSalvando] = useState(false)
+  const [erroSalvo, setErroSalvo] = useState(false)
+
+  async function alternarSalvo() {
+    if (salvando) return
+    setSalvando(true)
+    setErroSalvo(false)
+    try {
+      setSalvo(await mudarSalvo(id, !salvo))
+    } catch {
+      setErroSalvo(true)
+    } finally {
+      setSalvando(false)
+    }
+  }
+  const [formulario, setFormulario] = useState(false)
+  const [tipo, setTipo] = useState<"assumir" | "remover">("assumir")
+  const [contato, setContato] = useState("")
+  const [mensagem, setMensagem] = useState("")
+  const [envio, setEnvio] = useState<"ocioso" | "enviando" | "enviado" | "erro">("ocioso")
+
+  async function enviarSolicitacao(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (envio === "enviando") return
+    if (contato.trim().length < 3) {
+      setEnvio("erro")
+      return
+    }
+    setEnvio("enviando")
+    try {
+      await solicitarReivindicacao(id, { tipo, contato: contato.trim(), mensagem: mensagem.trim() })
+      setContato("")
+      setMensagem("")
+      setEnvio("enviado")
+    } catch {
+      setEnvio("erro")
+    }
+  }
 
   useRolagemEFoco(CARGA_CONCLUIDA)
   // biome-ignore lint/correctness/useExhaustiveDependencies: rodada é o pedido de tentar de novo
@@ -33,9 +77,16 @@ export function Negocio() {
     setNegocio(null)
     setErro(null)
     setSalvo(false)
+    setFormulario(false)
+    setContato("")
+    setMensagem("")
+    setEnvio("ocioso")
     void buscarNegocio(id, { signal: controle.signal })
       .then((lido) => {
-        if (!controle.signal.aborted) setNegocio(lido)
+        if (!controle.signal.aborted) {
+          setNegocio(lido)
+          setSalvo(lido.salvo)
+        }
       })
       .catch((falha: unknown) => {
         if (!controle.signal.aborted) setErro(falha)
@@ -144,39 +195,117 @@ export function Negocio() {
             </ul>
           </Secao>
           <NotasDaVizinhanca negocioId={negocio.id} podeEscrever={negocio.podePedir} />
-          <Secao titulo="Pedir um serviço">
+          <Secao titulo={negocio.reivindicado ? "Pedir um serviço" : "Fale com o negócio"}>
             <p className="text-sm text-(--on-surface-variant)">
-              Descreva o que precisa. Valores e pagamento são combinados entre vocês.
+              {negocio.reivindicado
+                ? "Descreva o que precisa. Valores e pagamento são combinados entre vocês."
+                : "Esta ficha foi criada pela comunidade e ainda aguarda o responsável."}
             </p>
             <div className="flex flex-wrap gap-2">
               {/* A folha do pedido tem endereço próprio (`/app/pedidos/novo`) e o
                   negócio vai no `?destino=`. O link carrega a busca nativa, como o
                   "Vou me mudar para cá" do Você — sem cópia da folha nesta tela. */}
-              <a
-                href={`/app/pedidos/novo?destino=${encodeURIComponent(negocio.id)}`}
-                data-acao="pedir-orcamento"
-                aria-disabled={!negocio.podePedir}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground) aria-disabled:pointer-events-none aria-disabled:opacity-50"
-              >
-                <Icone nome="request_quote" className="size-5" />
-                Pedir orçamento
-              </a>
+              {negocio.reivindicado ? (
+                <a
+                  href={`/app/pedidos/novo?destino=${encodeURIComponent(negocio.id)}`}
+                  data-acao="pedir-orcamento"
+                  aria-disabled={!negocio.podePedir}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground) aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                >
+                  <Icone nome="request_quote" className="size-5" />
+                  Pedir orçamento
+                </a>
+              ) : negocio.telefone && /^\+55\d{10,11}$/.test(negocio.telefone) ? (
+                <a
+                  href={`https://wa.me/${negocio.telefone.slice(1)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground)"
+                >
+                  Chamar no WhatsApp
+                </a>
+              ) : (
+                <p>Telefone de contato não informado.</p>
+              )}
               <Botao
                 tom="contornado"
                 icone={salvo ? "bookmark" : "bookmark_border"}
                 aria-pressed={salvo}
-                onClick={() => setSalvo((atual) => !atual)}
+                disabled={salvando}
+                onClick={() => void alternarSalvo()}
               >
-                {salvo ? "Salvo nesta visita" : "Salvar negócio"}
+                {salvo ? "Remover dos salvos" : "Salvar negócio"}
               </Botao>
-              <Botao tom="texto" onClick={() => void navegacao.irPara("pedidos")}>
-                Meus pedidos
-              </Botao>
+              {negocio.reivindicado ? (
+                <Botao tom="texto" onClick={() => void navegacao.irPara("pedidos")}>
+                  Meus pedidos
+                </Botao>
+              ) : null}
             </div>
-            {negocio.podePedir ? null : (
+            {erroSalvo ? (
+              <p role="alert">Não foi possível atualizar seus salvos. Tente novamente.</p>
+            ) : null}
+            {!negocio.reivindicado || negocio.podePedir ? null : (
               <p className="text-sm text-(--on-surface-variant)">
                 Esta é a sua ficha. Os pedidos de serviço são enviados a outros negócios.
               </p>
+            )}
+          </Secao>
+          <Secao titulo="É seu negócio?">
+            {envio === "enviado" ? (
+              <p role="status">Recebemos sua solicitação. Nossa equipe vai analisá-la.</p>
+            ) : formulario ? (
+              <form onSubmit={(evento) => void enviarSolicitacao(evento)} className="grid gap-3">
+                <label className="grid gap-1">
+                  O que deseja fazer?
+                  <select
+                    value={tipo}
+                    onChange={(evento) => setTipo(evento.target.value as "assumir" | "remover")}
+                    className="min-h-11 rounded-xl border border-(--outline-variant) bg-(--surface-lowest) px-3"
+                  >
+                    <option value="assumir">Assumir a ficha</option>
+                    <option value="remover">Pedir remoção</option>
+                  </select>
+                </label>
+                <label className="grid gap-1">
+                  Seu contato
+                  <input
+                    required
+                    minLength={3}
+                    maxLength={200}
+                    value={contato}
+                    onChange={(evento) => setContato(evento.target.value)}
+                    className="min-h-11 rounded-xl border border-(--outline-variant) bg-(--surface-lowest) px-3"
+                  />
+                </label>
+                <label className="grid gap-1">
+                  Mensagem (opcional)
+                  <textarea
+                    maxLength={1000}
+                    value={mensagem}
+                    onChange={(evento) => setMensagem(evento.target.value)}
+                    className="min-h-24 rounded-xl border border-(--outline-variant) bg-(--surface-lowest) p-3"
+                  />
+                </label>
+                {envio === "erro" ? (
+                  <p role="alert">
+                    Não foi possível enviar. Informe um contato com pelo menos 3 caracteres e tente
+                    novamente.
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <Botao type="submit" disabled={envio === "enviando"}>
+                    {envio === "enviando" ? "Enviando…" : "Enviar solicitação"}
+                  </Botao>
+                  <Botao type="button" tom="texto" onClick={() => setFormulario(false)}>
+                    Cancelar
+                  </Botao>
+                </div>
+              </form>
+            ) : (
+              <Botao tom="texto" onClick={() => setFormulario(true)}>
+                Assumir ou remover
+              </Botao>
             )}
           </Secao>
         </>
