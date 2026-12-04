@@ -11,7 +11,10 @@ import { Icone } from "@/components/bivaque/icone"
 import { Secao } from "@/components/bivaque/secao"
 import {
   buscarNegocio,
+  type ContatoDoNegocio,
+  contatoDoNegocio,
   type Negocio as FichaDoNegocio,
+  formatarTelefone,
   mudarSalvo,
   solicitarReivindicacao,
 } from "@/lib/dados/negocios"
@@ -244,22 +247,11 @@ export function Negocio() {
                   <Icone nome="request_quote" className="size-5" />
                   Pedir orçamento
                 </a>
-              ) : negocio.telefone && /^(?:\+55)?\d{2}9\d{8}$/.test(negocio.telefone) ? (
-                <a
-                  href={`https://wa.me/55${negocio.telefone.replace(/^\+55/, "")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground)"
-                >
-                  Chamar no WhatsApp
-                </a>
-              ) : negocio.telefone && /^\+?[0-9]{10,15}$/.test(negocio.telefone) ? (
-                <a
-                  href={`tel:${negocio.telefone}`}
-                  className="inline-flex min-h-11 items-center rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground)"
-                >
-                  Ligar para o negócio
-                </a>
+              ) : contatoDoNegocio(negocio.telefone) ? (
+                <ContatoAcao
+                  contato={contatoDoNegocio(negocio.telefone)}
+                  telefone={negocio.telefone}
+                />
               ) : (
                 <p>Telefone de contato não informado.</p>
               )}
@@ -352,5 +344,27 @@ export function Negocio() {
         </>
       )}
     </section>
+  )
+}
+
+/** O contato principal já normalizado: WhatsApp para celular, discagem para fixo/0800. */
+function ContatoAcao({
+  contato,
+  telefone,
+}: {
+  contato: ContatoDoNegocio | null
+  telefone: string | null
+}) {
+  if (contato === null) return null
+  const numero = formatarTelefone(telefone)
+  return (
+    <a
+      href={contato.href}
+      {...(contato.tipo === "whatsapp" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-(--primary) px-4 text-sm font-semibold text-(--primary-foreground)"
+    >
+      {contato.rotulo}
+      {numero === null ? null : <small data-telefone={numero}>{numero}</small>}
+    </a>
   )
 }

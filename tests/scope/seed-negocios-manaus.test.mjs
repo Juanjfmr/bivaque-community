@@ -10,8 +10,8 @@ const record = {
     link_cardapio_site: "",
     qtd_indicadores_unicos: 2,
   },
-  phone: "92999999999",
-  secondary: "92999999998",
+  phone: "+5592999999999",
+  secondary: "+5592999999998",
   mapped: "alimentacao",
   photos: [],
   neighborhoods: [],
@@ -124,8 +124,8 @@ test("classifica categorias e bairros e normaliza telefones", async () => {
       records.map((r) => r.mapped),
       mappings.map((r) => r[2]),
     )
-    assert.equal(records[0].phone, "08001234567")
-    assert.equal(records[0].secondary, "92999999999")
+    assert.equal(records[0].phone, "+558001234567")
+    assert.equal(records[0].secondary, "+5592999999999")
     assert.deepEqual(records[0].neighborhoods, ["São Lázaro"])
     assert.deepEqual(records[1].neighborhoods, [])
   } finally {

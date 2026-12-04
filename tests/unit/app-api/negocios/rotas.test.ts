@@ -88,7 +88,7 @@ function cliente(opcoes: Opcoes = {}) {
   let situacaoAposAcao: string | null = null
   const rpc = vi.fn(async (nome: string) => {
     if (nome === "get_provider_contact_phones") {
-      return { data: [{ contact_phone: "92999999999", secondary_phone: null }], error: null }
+      return { data: [{ contact_phone: "+5592999999999", secondary_phone: null }], error: null }
     }
     // RUN-179: a distância é calculada por linha pelo banco, do ponto de vista
     // de quem lê. Sem origem no perfil, o banco responde null.
@@ -418,7 +418,7 @@ describe("F07 — rotas sob a sessão", () => {
       reivindicado: false,
       indicacoes: 4,
       podePedir: false,
-      telefone: "92999999999",
+      telefone: "+5592999999999",
       telefoneSecundario: null,
     })
     expect(mock.rpc).toHaveBeenCalledWith("get_provider_contact_phones", { p_provider_id: ID })

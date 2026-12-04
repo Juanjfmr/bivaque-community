@@ -539,6 +539,51 @@ export async function apagarNota(
   )
 }
 
+export type ContatoDoNegocio = Readonly<{
+  tipo: "whatsapp" | "ligar"
+  href: string
+  rotulo: string
+}>
+
+/** Exibe o E.164 brasileiro como a pessoa lê: DDD e número, ou 0800. */
+export function formatarTelefone(e164: string | null): string | null {
+  if (e164 === null) return null
+  const digitos = e164.replace(/\D/g, "")
+  if (!digitos.startsWith("55")) return null
+  const nacional = digitos.slice(2)
+  if (/^800\d{7}$/.test(nacional)) {
+    return `0800 ${nacional.slice(3, 6)} ${nacional.slice(6)}`
+  }
+  if (nacional.length === 11) {
+    return `(${nacional.slice(0, 2)}) ${nacional.slice(2, 7)}-${nacional.slice(7)}`
+  }
+  if (nacional.length === 10) {
+    return `(${nacional.slice(0, 2)}) ${nacional.slice(2, 6)}-${nacional.slice(6)}`
+  }
+  return null
+}
+
+/**
+ * A ação de contato a partir do E.164: WhatsApp só para celular (9 dígitos após
+ * o DDD começando por 9); fixo e 0800 discam. O 0800 é discado sem o +55.
+ */
+export function contatoDoNegocio(e164: string | null): ContatoDoNegocio | null {
+  if (e164 === null) return null
+  const digitos = e164.replace(/\D/g, "")
+  if (!digitos.startsWith("55")) return null
+  const nacional = digitos.slice(2)
+  if (/^[1-9]{2}9\d{8}$/.test(nacional)) {
+    return { tipo: "whatsapp", href: `https://wa.me/${digitos}`, rotulo: "Chamar no WhatsApp" }
+  }
+  if (/^800\d{7}$/.test(nacional)) {
+    return { tipo: "ligar", href: `tel:0${nacional}`, rotulo: "Ligar para o negócio" }
+  }
+  if (/^[1-9]{2}\d{8}$/.test(nacional)) {
+    return { tipo: "ligar", href: `tel:+${digitos}`, rotulo: "Ligar para o negócio" }
+  }
+  return null
+}
+
 /**
  * As categorias do relato privado sobre um negócio (V1-005). A lista é a do banco
  * (`reports_category_valor`) e a da rota; um teste confere as três. Só `seguranca` oculta o negócio

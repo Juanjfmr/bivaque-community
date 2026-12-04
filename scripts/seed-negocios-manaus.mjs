@@ -56,9 +56,14 @@ function category(row) {
 
 function canonicalPhone(phone) {
   if (typeof phone !== "string") throw new Error("Telefone comercial inválido")
-  const canonical = phone.replace(/^\+55(?=\d{10,11}$)/, "")
-  if (!/^(?:\d{10,11}|0800\d{7})$/.test(canonical)) throw new Error("Telefone comercial inválido")
-  return canonical
+  const digits = phone.replace(/\D/g, "")
+  const withoutCountry =
+    digits.startsWith("55") && (digits.length === 12 || digits.length === 13)
+      ? digits.slice(2)
+      : digits
+  const national = withoutCountry.replace(/^0(?=\d{10,11}$)/, "")
+  if (!/^(?:\d{10,11}|800\d{7})$/.test(national)) throw new Error("Telefone comercial inválido")
+  return `+55${national}`
 }
 
 export async function prepare(datasetPath) {

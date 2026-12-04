@@ -64,6 +64,26 @@ async function esperarMaterializacao(roteador: Roteador): Promise<void> {
   await MATERIALIZACOES.get(roteador)?.catch(() => {})
 }
 
+/**
+ * Um clique pode chegar antes de o roteador resolver a rota inicial. Nesse
+ * instante `lerEstadoDaRota` devolve o fallback e a navegação é descartada — a
+ * folha não abre. Esperar a resolução (com a checagem depois do subscribe)
+ * fecha essa corrida sem atrasar o caso normal, que já está resolvido.
+ */
+async function esperarRota(roteador: Roteador): Promise<void> {
+  if (roteador.state.status === "idle") return
+  await new Promise<void>((resolver) => {
+    const cancelar = roteador.subscribe("onResolved", () => {
+      cancelar()
+      resolver()
+    })
+    if (roteador.state.status === "idle") {
+      cancelar()
+      resolver()
+    }
+  })
+}
+
 type EstadoDaRota = {
   readonly rota: Rota
   /** Caminho registrado no roteador (o `routeId`), com o parâmetro quando há. */
@@ -370,8 +390,12 @@ export function useNavegacao(): Navegacao {
     async (id: Sobreposicao): Promise<void> => {
       const foco = descritorDoFocoAtual()
       const rolagem = rolagemAtual()
+      await esperarRota(roteador)
       await esperarMaterializacao(roteador)
       const atual = lerEstadoDaRota(roteador)
+      // Sem rota resolvida não há endereço próprio para reescrever; o clique
+      // não pode virar navegação para o fallback.
+      if (atual.caminho === ROTA_INDISPONIVEL.caminho) return
       const comFoco: EstadoDaEntrada = {
         ...atual.entrada,
         foco,

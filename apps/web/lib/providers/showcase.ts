@@ -1,4 +1,4 @@
-import { PROVIDER_CATEGORIES } from "@bivaque/domain"
+import { PROVIDER_CATEGORIES, telefoneE164Valido } from "@bivaque/domain"
 
 // Onda G Task 4, Step 2 — validação na borda do sistema. As Server Actions
 // chamam estas funções antes de tocar o banco; os testes unitários as exercitam
@@ -43,12 +43,8 @@ export function validateContactPhone(value: string | null): FieldValidation {
   if (value === null) return ok
   const trimmed = value.trim()
   if (trimmed.length === 0) return ok
-  // Mesmo formato do check da migration da ficha (20260825185327).
-  if (!/^\+?[0-9]{10,15}$/.test(trimmed)) {
-    return fail(
-      "contactPhone",
-      "Use apenas números com DDD, opcionalmente com + no início (10 a 15 dígitos).",
-    )
+  if (!telefoneE164Valido(trimmed)) {
+    return fail("contactPhone", "Use o telefone com DDD, como (92) 98888-7777, ou o 0800.")
   }
   return ok
 }
