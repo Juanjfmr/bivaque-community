@@ -28,7 +28,6 @@ const consentLine = read(
   "entry-consent.tsx",
 )
 const consentForm = read("apps", "web", "app", "(preauth)", "consent", "consent-form.tsx")
-const mobileEntry = read("apps", "mobile", "app", "(auth)", "acesso.tsx")
 const consentRoute = read("apps", "web", "app", "api", "consent", "route.ts")
 const proxy = read("apps", "web", "proxy.ts")
 
@@ -41,18 +40,6 @@ describe("o aceite é uma linha do documento, fora do portão", () => {
     expect(consentLine).toContain('pathname: "/privacidade"')
     expect(consentLine).toContain('pathname: "/codigo-de-conduta"')
   })
-
-  it("o mobile pede o mesmo aceite, com a versão completa fora do app", () => {
-    expect(mobileEntry).toContain("name.trim().length > 0 && accepted")
-    expect(mobileEntry).toContain("Li e aceito a")
-    expect(mobileEntry).toContain('openDocument("privacidade")')
-    expect(mobileEntry).toContain('openDocument("codigo-de-conduta")')
-    // MOB-001 proíbe leitor embutido: documento longo abre no navegador do
-    // sistema. A trava é sobre o import, não sobre a palavra no comentário.
-    expect(mobileEntry).toContain("Linking.openURL")
-    expect(mobileEntry).not.toContain("react-native-webview")
-    expect(mobileEntry).not.toContain("expo-web-browser")
-  })
 })
 
 describe("o aceite é registrado no servidor, não só na tela", () => {
@@ -64,11 +51,6 @@ describe("o aceite é registrado no servidor, não só na tela", () => {
     expect(consentForm).toContain(
       "Para continuar, aceite a Política de Privacidade, o Termo de Uso e o Código de Conduta.",
     )
-  })
-
-  it("o mobile grava pelo contrato HTTP, porque Server Action não serve o app", () => {
-    expect(mobileEntry).toContain("/api/consent")
-    expect(mobileEntry).toContain("recordConsent()")
   })
 
   it("o endpoint resolve o autor pelo token, nunca pelo corpo", () => {

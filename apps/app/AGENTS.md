@@ -12,7 +12,7 @@ Served at `/app` beside the Next server. Root rules in [AGENTS.md](../../AGENTS.
   Screen pattern: [PADRAO-DE-TELA.md](../../docs/agents/regua-nextdoor/PADRAO-DE-TELA.md). Bar and
   method: [regua-nextdoor/HANDOFF.md](../../docs/agents/regua-nextdoor/HANDOFF.md).
 - Every rebuilt screen starts from Nextdoor (or another mature app) screens on Mobbin, cited by link
-  in the card. Illustrations come from the family in `public/ilustracoes/`; no AI photos of people.
+  with the work. Illustrations come from the family in `public/ilustracoes/`; no AI photos of people.
 - Both themes follow the system. Material Symbols are self-hosted, only the glyphs used, decorative
   with `aria-hidden`; the icon text never enters the accessible name.
 - No Material Web, no HeroUI here. What shadcn lacks is built with Radix and Tailwind.

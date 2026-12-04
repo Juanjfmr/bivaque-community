@@ -9,8 +9,7 @@ Respond in Brazilian Portuguese. Preserve other sessions' changes; inspect the w
 - `apps/web` — Next.js: server (auth, sessions, Portal, media, API routes, workers) and the public
   landing. Its old signed-in screens leave journey by journey: [apps/web/AGENTS.md](apps/web/AGENTS.md).
 - `supabase/` — database, RLS and pgTAP: [supabase/AGENTS.md](supabase/AGENTS.md).
-- Store app: Capacitor over the same `apps/app` build, after web. `apps/mobile` (React Native) and
-  `apps/prototipo` are frozen: do not extend them.
+- Store app: Capacitor over the same `apps/app` build, after web. `apps/prototipo` is frozen.
 
 ## Mandate (owner, 02/11/2026)
 
@@ -38,7 +37,7 @@ failure path work in the integrated app and are proven at 375/768/1440 in both t
 ## Sources of truth — in this order, read by task
 
 1. [docs/LANCAMENTO.md](docs/LANCAMENTO.md) — scope, definition of done, order, owner milestones.
-2. The board card (below).
+2. [docs/BACKLOG.md](docs/BACKLOG.md) — open work.
 3. Accepted ADRs in [docs/decisions/](docs/decisions/). The governing ones: the
    [React SPA](docs/decisions/ADR-20261024-front-react-spa.md) (app, navigation, API security
    contract, swap order), [Community redesign](docs/decisions/ADR-20261024-redesenho-da-comunidade.md),
@@ -92,35 +91,9 @@ other members stays out of scope (BLOCK-AFFILIATION).
   denial and visual proofs. Report what actually ran and against which revision. UI batches audit
   touched routes at 375/768/1440 in light and dark before closing.
 - Correct introduced regressions, broken primary flows, privacy/access defects and essential
-  accessibility failures before merging. Proven preexisting failures stay open on the board with a
+  accessibility failures before merging. Proven preexisting failures stay open in the backlog with a
   concrete next step; they do not make the gate green.
-- Evidence is recorded once in the card; logs and captures go to `.visual/<run>/` (ignored).
-
-## Board workflow
-
-Read [tools/backend-kanban/BOARD.md](tools/backend-kanban/BOARD.md) before planning or changing the
-repository; then consult `node tools/backend-kanban/src/board.mjs --card <ID>` or
-`--search <terms>`. Autonomous card work uses `node tools/backend-kanban/src/board.mjs --next`:
-implement, validate, update and commit one returned card. Priority never overrides the launch
-definition or observed runtime.
-
-- Keep material transitions with the work: proof, blocker, drift, priority/status or completion;
-  merely starting work is not a board transition. Routine read-only answers need no update.
-- Edit canonical `tools/backend-kanban/public/board.json` and BOARD.md only through
-  `node tools/backend-kanban/src/board.mjs --apply <patch.json>`; never by hand and never with a
-  throwaway script. CI rejects invalid data or a stale summary. Do not create a second task system
-  or mark done without applicable acceptance and evidence.
-- **Resolve cards; do not stop at drift.** Reconcile the stale source, implement the missing
-  behavior or record a real blocker and concrete resolution step. A `done`
-  card may not keep open drift.
-- **A `done` card may not depend on a card that still has work** (`now`, `next` or `repo`); the
-  validator refuses it. Depending on a `blocked` or `frozen` card is allowed.
-- **The discovering agent records a genuinely new task.** Search existing IDs, titles and
-  checklists first; extend the same closure contract where possible. Otherwise add a stable ID,
-  priority/category/status, source evidence, updatedAt, confronted Git `sourceRevision`, checklist
-  and explicit `dependencies`. New product/personal-data/payment/RLS/R3 work enters `blocked` or `repo`
-  until its required decision/ADR exists (under the mandate the agent may write that ADR);
-  discovery is not authority to invent scope.
+- Evidence is recorded once with the work; logs and captures go to `.visual/<run>/` (ignored).
 
 ## Commands and validation
 
@@ -150,7 +123,7 @@ npx pnpm@11.18.0 test:e2e    # apps/web: Playwright on 127.0.0.1:3000
 
 ## Technical and data boundaries
 
-- Workspace roots: `apps/{app,web,mobile,prototipo}` and `packages/{contracts,domain,tokens}`. Next
+- Workspace roots: `apps/{app,web,prototipo}` and `packages/{contracts,domain,tokens}`. Next
   stays on the server runtime; no `output: "export"`.
 - Every new API route follows SPA ADR §5 with positive and negative tests: one session resolver
   (web cookie or `Authorization` token; conflicts refused; an invalid token never falls back to the

@@ -736,7 +736,7 @@ test("paginação cheia continua na página seguinte até achar o fim", async ()
 
 // PR leve (scripts/ci/pr-leve.mjs): o workflow pula o ci-core e o agregador sai verde
 // com o fast. A trava aceita o mesmo, e só quando TODOS os arquivos são leves.
-const QUADRO = ["tools/backend-kanban/public/board.json", "tools/backend-kanban/BOARD.md"]
+const QUADRO = ["docs/BACKLOG.md"]
 
 test("PR leve: fast e agregador verdes mergeiam sem o ci-core", async () => {
   // Given a board-only PR whose run skipped ci-core

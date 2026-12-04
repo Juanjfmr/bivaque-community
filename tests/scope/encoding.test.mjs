@@ -46,15 +46,10 @@ const excecoes = new Map([
   ["tests/scope/f02-dados.test.mjs", bomDeEditor],
   ["tests/scope/f02-inicio-real.test.mjs", bomDeEditor],
   ["tests/e2e/f09-conversas-real.spec.ts", bomDeEditor],
-  ["scripts/bivaque-html/round70-proof.mjs", bomDeEditor],
   ["docs/agents/tasks/RUN-029.task.yml", `contrato já fechado; ${mojibakeDeTexto}`],
   [
     "docs/agents/prototipo-shadcn/inventario.md",
     "caractere de substituição U+FFFD no texto; corrigir ao reescrever",
-  ],
-  [
-    "tools/backend-kanban/public/board.json",
-    "texto de cartões com mojibake e U+FFFD; o quadro não se edita à mão — corrigir o cartão que reescrever a descrição",
   ],
 ])
 
