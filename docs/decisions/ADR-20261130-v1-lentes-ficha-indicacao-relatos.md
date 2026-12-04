@@ -171,3 +171,30 @@ Alternativas consideradas na emenda: (a) manter `pending_consent` e chamar cada 
 publicar, recusada pelo dono (diretório vazio no lançamento); (b) tabela própria
 `indicated_businesses` do PR #361, recusada (dois diretórios para a mesma coisa); (c) publicar sem o
 "Assumir ou remover", recusada (sem oposição prática, fere o art. 18).
+
+## Emenda de 04/12/2026 — telefone em E.164 com índice único
+
+Status da emenda: **Aceito por delegação — aguarda ratificação** (lote COLD-001).
+
+**Decisão do dono (04/12).** Todo telefone de `provider_profiles` é gravado em E.164 brasileiro:
+`+55` seguido do número nacional sem o zero de discagem. Celular e fixo: `+55` + DDD + número
+(`(92) 98888-7777` vira `+5592988887777`). 0800: `+55` + `800` + número (`0800 123 4567` vira
+`+558001234567`).
+
+- **Regra única de escrita.** `private.phone_e164(text)` é imutável, com `search_path` vazio, aceita
+  os formatos que já existem hoje (com/sem `+55`, com máscara, 0800) e devolve `null` para vazio;
+  valor não reconhecido levanta erro. Um trigger `before insert or update of contact_phone,
+  secondary_phone` normaliza toda escrita — dono, seed e rota de serviço — e o backfill da migration
+  converte as linhas existentes com a mesma função.
+- **Unicidade parcial.** `provider_profiles_contact_phone_active_uq` é único em `contact_phone` para
+  as fichas ativas (`is_deleted = false`). Antes de criá-lo, a migration levanta erro listando só a
+  contagem de duplicatas ativas, nunca o número.
+- **Tela.** O app exibe o telefone formatado a partir do E.164 e disca 0800 como `tel:08001234567`.
+  "Chamar no WhatsApp" (`https://wa.me/` + E.164 sem o `+`) só aparece para celular: 9 dígitos após
+  o DDD começando por 9. Fixo e 0800 usam "Ligar".
+- **Supressão.** O hash de `private.cold_start_suppressed_phones` passa a ser SHA-256 do E.164. Para
+  hashes gravados antes desta emenda (nacional), a importação compara os dois formatos — assim ficha
+  removida não volta com outro formato.
+- **Risco residual.** O índice único é um oráculo: uma tentativa de escrita com telefone de outra
+  ficha falha com `23505`. No caminho do dono a rota traduz o código para erro genérico e amigável,
+  sem dizer que o número já existe; a mensagem não confirma a existência de terceiro.
