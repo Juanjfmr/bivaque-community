@@ -38,7 +38,7 @@ const REDACTED_KEYS = new Set([
 
 const SESSION_PATH = /\/api\/app\/sessao\//i
 const PRIVATE_BODY_PATH =
-  /\/api\/app\/(?:sessao\/[^?#\s]*|entry\/otp\/verify|voce\/sair)(?:[?#\s]|$)/i
+  /\/api\/app\/(?:sessao\/[^?#\s]*|entry\/otp\/verify|voce\/sair|negocios\/[0-9a-f-]{36}\/relatos|mercado(?:\/[0-9a-f-]{36})?)(?:[?#\s]|$)/i
 const URL_IN_TEXT = /(?:[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+|\/[a-z0-9_./-]+\?[^\s"'<>]*)/gi
 
 export function scrubCredentialUrls(value: string): string {

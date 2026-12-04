@@ -9,6 +9,8 @@ import {
   ehUuid,
   instanteDoCursor,
   inteiroNaFaixa,
+  MES_DA_MUDANCA,
+  mesesDaMudanca,
   SELECT_ANUNCIO,
   SELECT_IMOVEL,
 } from "./_comum"
@@ -35,6 +37,9 @@ interface Filtros {
   precoMinCents: number | null
   precoMaxCents: number | null
   tipoImovel: "apartment" | "house" | null
+  /** Coleção Mudança (V1-005): só desapegos com mês previsto; `mes` restringe a um mês. */
+  mudanca: boolean
+  mes: string | null
   limite: number
   cursor: { campo: string; id: string } | null
 }
@@ -71,6 +76,15 @@ function lerFiltros(url: URL): Filtros | null {
   const params = url.searchParams
   const tipo = params.get("tipo")
   if (tipo !== "item" && tipo !== "property") return null
+
+  // A coleção Mudança é de desapego e o mês só existe nela: `mes` sem `colecao=mudanca`, ou a
+  // coleção num imóvel, é pedido contraditório (400). O mês é MM/AAAA e nada além (sem dia).
+  const colecao = params.get("colecao")
+  if (colecao !== null && colecao !== "mudanca") return null
+  const mudanca = colecao === "mudanca"
+  if (mudanca && tipo !== "item") return null
+  const mes = params.get("mes")
+  if (mes !== null && (!mudanca || !MES_DA_MUDANCA.test(mes))) return null
 
   const brutoOrdem = params.get("ordem")
   const ordem: Ordem = brutoOrdem === null ? "recent" : (brutoOrdem as Ordem)
@@ -170,6 +184,8 @@ function lerFiltros(url: URL): Filtros | null {
     precoMinCents,
     precoMaxCents,
     tipoImovel,
+    mudanca,
+    mes,
     limite,
     cursor,
   }
@@ -214,6 +230,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     if (filtros.valorMaxCents !== null) {
       const coluna = filtros.negocio === "sale" ? "sale_price_cents" : "rent_cents"
       query = query.lte(`property_details.${coluna}`, filtros.valorMaxCents)
+    }
+    // Coleção Mudança: só o mês corrente em diante (o anúncio cujo mês passou sai da coleção, sem
+    // sair do banco). Com `mes`, só aquele mês; um mês fora da janela volta vazio, nunca erro.
+    if (filtros.mudanca) {
+      const janela = mesesDaMudanca()
+      query =
+        filtros.mes === null
+          ? query.in("moving_month", [...janela])
+          : query.in("moving_month", janela.includes(filtros.mes) ? [filtros.mes] : [])
     }
     if (filtros.precoMinCents !== null) query = query.gte("price_cents", filtros.precoMinCents)
     if (filtros.precoMaxCents !== null) query = query.lte("price_cents", filtros.precoMaxCents)

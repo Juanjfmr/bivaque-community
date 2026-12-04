@@ -475,6 +475,8 @@ describe("rotas de mercado do app", () => {
           cidade: "Manaus",
           // RUN-175: campo aditivo — a tela mostra a escolha real do anunciante.
           localizacaoPublica: null,
+          // V1-005: mês previsto da Mudança (MM/AAAA); nulo fora da coleção.
+          mesDaMudanca: null,
           status: "active",
           condicao: "used",
           categoria: "casa_moveis",
