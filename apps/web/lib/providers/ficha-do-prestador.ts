@@ -1,4 +1,4 @@
-import type { ProviderCategory } from "@bivaque/domain"
+import { type ProviderCategory, telefoneE164 } from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
 import {
@@ -70,6 +70,15 @@ export function falhaDaFicha(codigo: string | undefined): FalhaDaFicha {
       status: 400,
     }
   }
+  // Índice único do telefone: recusa genérica, sem dizer que o número já existe
+  // em outra ficha (SEC-002).
+  if (codigo === "23505") {
+    return {
+      erro: "dados-invalidos",
+      mensagem: "Não foi possível salvar este contato agora. Revise o número e tente de novo.",
+      status: 400,
+    }
+  }
   return {
     erro: "indisponivel",
     mensagem: "Não foi possível salvar a página agora. Tente de novo em instantes.",
@@ -101,7 +110,10 @@ export async function salvarFichaDoPrestador(
     ...(entrada.telefone === undefined
       ? {}
       : {
-          contact_phone: entrada.telefone === null ? null : entrada.telefone.trim() || null,
+          contact_phone:
+            entrada.telefone === null || entrada.telefone.trim() === ""
+              ? null
+              : telefoneE164(entrada.telefone),
           contact_is_public: entrada.telefonePublico === true && entrada.telefone !== null,
         }),
   }

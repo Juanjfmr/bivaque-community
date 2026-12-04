@@ -1,3 +1,4 @@
+import { telefoneE164 } from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
 import { validateContactPhone } from "./showcase"
@@ -74,6 +75,7 @@ export async function salvarContaDoPrestador(
   if (!veredito.ok) {
     return { ok: false, motivo: "dados-invalidos", mensagem: veredito.message }
   }
+  const e164 = telefone === null ? null : telefoneE164(telefone)
   const ficha = await fichaDoDono(client, userId)
   if (ficha === null) {
     return {
@@ -88,11 +90,20 @@ export async function salvarContaDoPrestador(
   const { data: gravadas, error } = await client
     .from("provider_profiles")
     .update({
-      contact_phone: telefone,
-      contact_is_public: entrada.telefonePublico && telefone !== null,
+      contact_phone: e164,
+      contact_is_public: entrada.telefonePublico && e164 !== null,
     })
     .eq("id", ficha.id)
     .select("id")
+  // O índice único é interno: quem já usa o número não recebe a informação de
+  // que outra ficha o tem (SEC-002). A recusa é genérica.
+  if (error?.code === "23505") {
+    return {
+      ok: false,
+      motivo: "dados-invalidos",
+      mensagem: "Não foi possível salvar este contato agora. Revise o número e tente de novo.",
+    }
+  }
   if (error) throw error
   if ((gravadas ?? []).length === 0) {
     return {

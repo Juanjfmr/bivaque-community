@@ -35,12 +35,13 @@ describe("validação da borda da vitrine", () => {
     expect(validateBio("x".repeat(801))).not.toHaveProperty("ok", true)
   })
 
-  it("telefone aceita 10-15 dígitos com + opcional e recusa o resto", () => {
+  it("telefone aceita E.164, máscara e 0800 e recusa o resto", () => {
     expect(validateContactPhone(null)).toHaveProperty("ok", true)
     expect(validateContactPhone("")).toHaveProperty("ok", true)
     expect(validateContactPhone("9299999999")).toHaveProperty("ok", true)
     expect(validateContactPhone("+5592999999999")).toHaveProperty("ok", true)
-    expect(validateContactPhone("92 99999-9999")).not.toHaveProperty("ok", true)
+    expect(validateContactPhone("92 99999-9999")).toHaveProperty("ok", true)
+    expect(validateContactPhone("0800 123 4567")).toHaveProperty("ok", true)
     expect(validateContactPhone("999")).not.toHaveProperty("ok", true)
   })
 

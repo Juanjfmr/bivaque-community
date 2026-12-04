@@ -126,7 +126,7 @@ function cliente(opcoes: Opcoes = {}) {
     if (opcoes.erroRpc?.nome === nome) {
       return { data: null, error: { code: opcoes.erroRpc.code, message: "segredo do banco" } }
     }
-    if (nome === "get_provider_contact_phone") return { data: "92999990000", error: null }
+    if (nome === "get_provider_contact_phone") return { data: "+5592999990000", error: null }
     if (nome === "service_request_distance") return { data: null, error: null }
     if (nome === "send_conversation_message") {
       if (opcoes.recusaDaResposta) {
@@ -267,7 +267,7 @@ describe("TROCA-005 — conta do prestador", () => {
     expect((await resposta.json()).conta).toEqual({
       email: "prestador@example.invalid",
       temFicha: true,
-      telefone: "92999990000",
+      telefone: "+5592999990000",
       telefonePublico: true,
     })
     expect(mock.rpc).toHaveBeenCalledWith("get_provider_contact_phone", { p_provider_id: FICHA })
@@ -284,13 +284,13 @@ describe("TROCA-005 — conta do prestador", () => {
 
   it.each([
     '{"telefone":"123","telefonePublico":true}',
-    '{"telefone":"+55 92 99999-0000","telefonePublico":true}',
+    '{"telefone":"929999999999999","telefonePublico":true}',
   ])("telefone fora do formato é 400 com frase (%s)", async (body) => {
     const mock = cliente()
     autenticar(mock)
     const resposta = await salvarConta(req("prestador/conta", "PATCH", body))
     expect(resposta.status).toBe(400)
-    expect((await resposta.json()).mensagem).toContain("números")
+    expect((await resposta.json()).mensagem).toContain("DDD")
     expect(mock.gravacoes).toHaveLength(0)
   })
 
@@ -304,7 +304,7 @@ describe("TROCA-005 — conta do prestador", () => {
     expect(mock.gravacoes).toContainEqual({
       tabela: "provider_profiles",
       metodo: "update",
-      valores: { contact_phone: "92999990000", contact_is_public: true },
+      valores: { contact_phone: "+5592999990000", contact_is_public: true },
     })
     expect(mock.filtros).toContainEqual({
       tabela: "provider_profiles",
