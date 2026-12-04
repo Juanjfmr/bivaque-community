@@ -6,7 +6,7 @@
 
 > docs/LANCAMENTO.md define o lançamento e o que é pronto; os cards LAN-* acompanham cada fase e jornada. O ADR-20261024-front-react-spa governa o app (apps/app) e a troca das telas antigas do apps/web. Documentos de agosto a outubro estão em docs/historico e não orientam trabalho. Código e provas atuais determinam entrega, sem apagar evidências ou criar outra fila.
 
-**Mapa:** 329 frentes · 0 agora · 10 bloqueadas · 187 concluídas · 0 drifts
+**Mapa:** 333 frentes · 0 agora · 10 bloqueadas · 187 concluídas · 0 drifts
 
 Para trabalho autônomo, rode `node tools/backend-kanban/src/board.mjs --next` e resolva um card por commit. Drift é evidência temporária; não é fechamento.
 
@@ -42,6 +42,7 @@ Nenhum card.
 - **LOJA-DEF-ANDROID-POS-CODIGO** · P1 · Android: tela branca e 401 depois do código; navegador do sistema no login Google
 - **LOJA-DEF-ENTRADA-MEMBRO** · P1 · Membro que entra por código fica na entrada em vez de ir ao Início
 - **PROXY-SURFACE-RISK** · P1 · Superfície de escape do gate de rota documentada e reduzida
+- **V1-005** · P1 · Mudança e relatos de negócio (R3)
 
 ## Comandos
 

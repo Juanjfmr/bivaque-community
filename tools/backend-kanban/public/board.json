@@ -11105,6 +11105,102 @@
       "updatedAt": "2026-11-30",
       "sourceRevision": "8801ac8",
       "dependencies": []
+    },
+    {
+      "id": "V1-005",
+      "title": "Mudança e relatos de negócio (R3)",
+      "phase": "Lançamento",
+      "priority": "P1",
+      "category": "backend",
+      "status": "repo",
+      "description": "Mudança como desapego com mês MM/AAAA validado no banco e endereço só na escolha exata; relato privado de negócio como INSERT em reports, contado por família, com teto de 5 por dia por família imposto no banco, prazo de revisão de 24 h (todo relato de segurança desde o primeiro) e ocultação da busca e da listagem só para a categoria segurança. O painel do operador mostra categoria, prazo e famílias e ordena por prioridade. Decisões no ADR-20261130 (emenda Mudança e relatos e riscos residuais) e na linha do V1-005 em RATIFICACAO.md. Mergeado com a partida a frio (#362); a migration é 20261204120000.",
+      "checklist": [
+        "Banco: Mudança, relatos por família, prazos, gatilho de campos do servidor e INSERT por coluna, com pgTAP positivo e negativo",
+        "API: coleção Mudança no Mercado e rota de relato privado, com o contrato de superfície do ADR do app",
+        "App: coleção Mudança, formulário de anúncio e relato na ficha do negócio, provados em 375/768/1440 nos dois temas",
+        "Painel do operador: categoria, prazo, famílias e ordem por prioridade",
+        "Revisão independente e security-auditor: PASS em 04/12 (rodada 2, d561dfc)",
+        "CI verde da revisão entregue (test:db, db:lint, gate completo e build do web), depois merge",
+        "Prova pelo banco real: Docker local ou CI executam test:db e db:lint com a migration 20261204120000"
+      ],
+      "proof": [
+        "04/12: revisão independente e security-auditor aprovaram a rodada 2 em d561dfc; a rodada 1 tinha sido reprovada por H1 (created_at forjado), M1 a M3 e L1 a L5, todos corrigidos",
+        "04/12 após o merge com origin/main (26cbda6): pgTAP no shim local com 147 asserções do arquivo da V1-005 sem falha; suíte inteira (197 arquivos) idêntica à de origin/main com a partida a frio, exceto o arquivo novo (cold-start-fichas 67/67 e cold-start-operator-queue 21/21)",
+        "04/12: test:unit 3744, test:privacy 195, test:scope 340 e apps/app test 1093 passando; gate --fast ok; e2e da V1-005 60/60 em 375/768/1440, claro e escuro, incluindo a ficha comunitária sem dono",
+        "Mutações mortas: 44 no banco e 11 no web e no app",
+        "Não rodado localmente: supabase test db e db:lint oficiais (sem Docker) e next build (o Turbopack não segue o symlink de node_modules do worktree); ficam para a CI"
+      ],
+      "links": [
+        "Contrato | ../../docs/agents/tasks/V1-005.task.yml",
+        "ADR | ../../docs/decisions/ADR-20261130-v1-lentes-ficha-indicacao-relatos.md",
+        "Ratificação | ../../docs/decisions/RATIFICACAO.md"
+      ],
+      "updatedAt": "2026-12-04",
+      "sourceRevision": "a9f8c26",
+      "dependencies": []
+    },
+    {
+      "id": "V1-005-FILTRO-OCULTOS-NO-BANCO",
+      "title": "Negócios ocultos por relato: filtrar no banco, sem lista de ids na URL",
+      "phase": "Pós-lançamento",
+      "priority": "P2",
+      "category": "backend",
+      "status": "repo",
+      "description": "A listagem de negócios pede hidden_provider_ids() e tira os ocultos com not.in na URL, com teto defensivo de 200 ids (os mais recentes) e aviso de métrica. Acima do teto um negócio oculto reaparece na lista. O certo é a consulta de negócios já excluir os ocultos no banco (visão ou RPC com o predicado de private.provider_hidden_by_report), sem lista de ids na URL, e a paginação da partida a frio (ordem por indicações e cursor) continuar igual.",
+      "checklist": [
+        "Consulta de negócios exclui no banco o negócio com relato aberto de segurança, mantendo a ordem e o cursor da partida a frio",
+        "pgTAP: negócio oculto não aparece, mesmo com mais de 200 ocultos; visível volta a aparecer quando o operador decide",
+        "Rota sem not.in e sem hidden_provider_ids na listagem; teste de rota e e2e de paginação"
+      ],
+      "proof": [
+        "apps/web/app/api/app/negocios/route.ts: TETO_DE_IDS_OCULTOS = 200 e log.warn de hidden ids capped",
+        "ADR-20261130, emenda Mudança e relatos: acompanhamento (a)"
+      ],
+      "updatedAt": "2026-12-04",
+      "sourceRevision": "a9f8c26",
+      "dependencies": ["V1-005"]
+    },
+    {
+      "id": "V1-005-EDITAR-MUDANCA",
+      "title": "Editar mês, escolha de localização e endereço de um desapego de Mudança no app",
+      "phase": "Pós-lançamento",
+      "priority": "P3",
+      "category": "frontend",
+      "status": "repo",
+      "description": "O anúncio de Mudança nasce com mês MM/AAAA, escolha exata ou aproximada e endereço só na escolha exata, mas depois de publicado o app não deixa editar essas três coisas. O banco já valida o mês na escrita e o CHECK do endereço (is not distinct from exata); falta a tela e a rota de edição, com a interface em dados de demonstração antes (SPA ADR §8) e prova nos três tamanhos e nos dois temas. Relaciona-se a MERCADO-BAZAR-MUDANCA, que agrupa a coleção.",
+      "checklist": [
+        "Interface de edição do mês, da escolha e do endereço, com dados de demonstração e aceite visual",
+        "Rota de edição pela porta do app, com teste positivo e negativo (outro dono, mês passado, aproximada com endereço)",
+        "E2E em 375/768/1440, claro e escuro, com o detalhe da aproximada sem o número"
+      ],
+      "proof": [
+        "ADR-20261130, emenda Mudança e relatos: acompanhamento (b)",
+        "supabase/tests/v1-005-mudanca-e-relatos.sql cobre o mês e o CHECK do endereço no banco"
+      ],
+      "updatedAt": "2026-12-04",
+      "sourceRevision": "a9f8c26",
+      "dependencies": ["V1-005"]
+    },
+    {
+      "id": "V1-005-FAMILIA-PRECALCULADA",
+      "title": "Operador: pré-calcular a família para o teto e a duplicata de relatos",
+      "phase": "Pós-lançamento",
+      "priority": "P3",
+      "category": "backend",
+      "status": "repo",
+      "description": "O teto de 5 relatos por dia por família e a duplicata por negócio resolvem private.family_key (até 8 níveis de vínculo) para cada relato recente a cada INSERT. Se o volume crescer, materializar os membros da família em tabela privada mantida pelo aceite do convite (sem grant a cliente) e trocar a chave calculada por consulta direta. A cadeia com mais de 8 níveis hoje conta como mais de uma família: a tabela pré-calculada fecha isso também. Registrado como risco residual 5 e 6 do ADR.",
+      "checklist": [
+        "Tabela privada com a família de cada conta, mantida pelo aceite e pela revogação do convite, RLS forçada e sem grant a cliente",
+        "Teto e duplicata passam a ler a tabela; family_key vira consulta, com ciclo e cadeia longa cobertos",
+        "pgTAP: mesma cobertura do V1-005 (cadeia, ciclo, sem vínculo) sobre a tabela e prova de custo com volume sintético"
+      ],
+      "proof": [
+        "ADR-20261130, emenda Mudança e relatos: riscos residuais 5 e 6 e acompanhamento do custo",
+        "supabase/migrations/20261204120000_v1_005_mudanca_e_relatos.sql: private.family_key"
+      ],
+      "updatedAt": "2026-12-04",
+      "sourceRevision": "a9f8c26",
+      "dependencies": ["V1-005"]
     }
   ],
   "launch": {
