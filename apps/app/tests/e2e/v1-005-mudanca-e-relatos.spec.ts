@@ -56,6 +56,17 @@ function anuncio(id: string, titulo: string, mes: string, bairro: string) {
   }
 }
 
+const ANUNCIO_PASSADO = "b5000000-0000-4000-8000-0000000000a3"
+const MES_PASSADO = mesDaqui(-1)
+
+// Só aparece em "Todos": a coleção Mudança (servidor) já esconde o mês que passou.
+const ANUNCIO_DE_MES_PASSADO = anuncio(
+  ANUNCIO_PASSADO,
+  "Cadeira da mudança de antes",
+  MES_PASSADO,
+  "Adrianópolis",
+)
+
 const ANUNCIOS = [
   anuncio(ANUNCIO_APROXIMADO, "Sofá e mesa de jantar", MES_A, "Flores"),
   anuncio(ANUNCIO_EXATO, "Geladeira duplex", MES_B, "Centro"),
@@ -133,7 +144,7 @@ async function servirMercado(page: Page, pedidos: URL[], publicados: Record<stri
     const colecao = url.searchParams.get("colecao") === "mudanca"
     const lista = colecao
       ? ANUNCIOS.filter((item) => mes === null || item.mesDaMudanca === mes)
-      : ANUNCIOS.map((item) => ({ ...item, mesDaMudanca: null }))
+      : [...ANUNCIOS, ANUNCIO_DE_MES_PASSADO]
     return rota.fulfill({ json: { cidade: "Manaus", proximo: null, anuncios: lista } })
   })
   // O endereço só sai quando a escolha foi exata, como a rota de verdade faz.
@@ -204,6 +215,26 @@ for (const tema of ["light", "dark"] as const) {
       await page.locator('[data-filtro="mes"]').click()
       await expect(page.locator('[data-cartao="anuncio"]')).toHaveCount(2)
       expect(pedidos.at(-1)?.searchParams.get("mes")).toBeNull()
+    })
+
+    test("em Todos, o mês que já passou não aparece como se fosse futuro", async ({
+      page,
+    }, testInfo) => {
+      await servirMercado(page, [], [])
+      await page.goto("/app/mercado?aba=desapegos")
+      const antigo = page.locator('[data-cartao="anuncio"]', {
+        hasText: "Cadeira da mudança de antes",
+      })
+      await expect(antigo).toBeVisible()
+      // O cartão fica só com o local; nenhum mês passado é mostrado.
+      await expect(antigo).toContainText("Adrianópolis")
+      await expect(antigo).not.toContainText("Mudança")
+      await expect(antigo).not.toContainText(MES_PASSADO)
+      // O de mês futuro segue com o mês.
+      await expect(
+        page.locator('[data-cartao="anuncio"]', { hasText: "Sofá e mesa de jantar" }),
+      ).toContainText(`Mudança ${MES_A}`)
+      await capturar(page, `${tema}-10-todos-mes-passado`, testInfo)
     })
 
     test("um mês com dia na URL é ignorado, nunca repassado ao servidor", async ({ page }) => {

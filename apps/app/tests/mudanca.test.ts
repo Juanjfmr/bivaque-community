@@ -7,6 +7,7 @@ import {
   errosDaMudanca,
   LIMITES_DO_ENDERECO,
   MES_DA_MUDANCA,
+  mesDaMudancaPassou,
   mesesDaMudanca,
   rotuloDoMes,
 } from "@/src/mercado/mudanca"
@@ -53,6 +54,26 @@ describe("mesesDaMudanca", () => {
   it("o que não é MM/AAAA não vira rótulo", () => {
     for (const ruim of ["15/03/2027", "2027-03-15", "13/2027", "00/2027", "3/2027", "", "x"]) {
       expect(rotuloDoMes(ruim)).toBe("")
+    }
+  })
+})
+
+describe("mesDaMudancaPassou", () => {
+  it("o mês corrente e os futuros não passaram; os anteriores sim", () => {
+    expect(mesDaMudancaPassou("12/2026", AGORA)).toBe(false)
+    expect(mesDaMudancaPassou("01/2027", AGORA)).toBe(false)
+    expect(mesDaMudancaPassou("11/2026", AGORA)).toBe(true)
+    expect(mesDaMudancaPassou("12/2025", AGORA)).toBe(true)
+  })
+
+  it("segue o fuso de Brasília na virada do mês", () => {
+    expect(mesDaMudancaPassou("12/2026", new Date("2027-01-01T02:00:00Z"))).toBe(false)
+    expect(mesDaMudancaPassou("12/2026", new Date("2027-01-01T04:00:00Z"))).toBe(true)
+  })
+
+  it("o que não é MM/AAAA conta como passado: nunca vira mês exibido", () => {
+    for (const ruim of ["15/12/2026", "2026-12", "13/2026", "", "x"]) {
+      expect(mesDaMudancaPassou(ruim, AGORA)).toBe(true)
     }
   })
 })

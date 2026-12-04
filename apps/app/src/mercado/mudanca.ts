@@ -47,6 +47,18 @@ export function rotuloDoMes(valor: string): string {
   return `${NOMES_DOS_MESES[Number(mes) - 1]} de ${ano}`
 }
 
+/**
+ * O mês `MM/AAAA` já passou? Compara com o mês corrente de Brasília. O anúncio de Mudança cujo mês
+ * passou continua existindo (a coleção o esconde), mas a tela não mostra mais o mês dele como se
+ * fosse futuro. Valor que não é `MM/AAAA` conta como passado: nunca vira um mês exibido.
+ */
+export function mesDaMudancaPassou(valor: string, agora: Date = new Date()): boolean {
+  if (!MES_DA_MUDANCA.test(valor)) return true
+  const { ano, mes } = mesCorrente(agora)
+  const [mm = "", aaaa = ""] = valor.split("/")
+  return Number(aaaa) * 12 + Number(mm) < ano * 12 + mes
+}
+
 /** Os 25 meses que a Mudança aceita: do corrente a 24 meses à frente. */
 export function mesesDaMudanca(agora: Date = new Date()): readonly MesDaMudanca[] {
   const { ano, mes } = mesCorrente(agora)

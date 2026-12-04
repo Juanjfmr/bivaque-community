@@ -44,7 +44,7 @@ import {
 import { FormularioMudanca } from "@/src/mercado/FormularioMudanca"
 import { mensagemDaFalha } from "@/src/mercado/falha"
 import { type FiltrosDaUrl, lerFiltrosDaUrl, mudarFiltroNaUrl } from "@/src/mercado/filtros-url"
-import { mesesDaMudanca, rotuloDoMes } from "@/src/mercado/mudanca"
+import { mesDaMudancaPassou, mesesDaMudanca, rotuloDoMes } from "@/src/mercado/mudanca"
 import { Negocios } from "@/src/negocios/Negocios"
 import { Segmentos } from "@/src/pecas/segmentos"
 
@@ -561,9 +561,10 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
                   titulo: anuncio.titulo,
                   preco: precoEmReais(anuncio),
                   icone: ehImovel(anuncio) ? "apartment" : iconeDeDado(anuncio.categoria),
-                  // Só `MM/AAAA`: o mês da mudança nunca vem com dia.
+                  // Só `MM/AAAA`: o mês da mudança nunca vem com dia, e um mês que já passou não
+                  // aparece como se fosse futuro (o cartão fica só com o local).
                   meta:
-                    anuncio.mesDaMudanca === null
+                    anuncio.mesDaMudanca === null || mesDaMudancaPassou(anuncio.mesDaMudanca)
                       ? (anuncio.bairro ?? anuncio.cidade ?? cidade)
                       : `Mudança ${anuncio.mesDaMudanca} · ${anuncio.bairro ?? anuncio.cidade ?? cidade}`,
                   salvo: anuncio.salvo,
