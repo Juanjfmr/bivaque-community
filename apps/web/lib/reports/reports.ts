@@ -35,6 +35,17 @@ export const REPORT_TARGET_TYPES = [
 
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number]
 
+// O que "Minhas denúncias" sabe LER. É a lista de criação mais o relato sobre um negócio
+// (V1-005): o relato nasce pela rota própria /api/app/negocios/[id]/relatos (com categoria) e não
+// pela denúncia comum, por isso `provider_profile` não entra em REPORT_TARGET_TYPES (criação),
+// mas a pessoa vê o próprio relato com o nome certo, e não como "Conteúdo".
+export const OWN_REPORT_TARGET_TYPES = [
+  ...REPORT_TARGET_TYPES,
+  "provider_profile",
+] as const satisfies readonly Database["public"]["Enums"]["report_target_type"][]
+
+export type OwnReportTargetType = (typeof OWN_REPORT_TARGET_TYPES)[number]
+
 export const TARGET_PRESENTATION: Record<ReportTargetType, { title: string; question: string }> = {
   post: { title: "Denunciar publicação", question: "esta publicação" },
   comment: { title: "Denunciar comentário", question: "este comentário" },
@@ -45,7 +56,7 @@ export const TARGET_PRESENTATION: Record<ReportTargetType, { title: string; ques
   provider_neighbor_note: { title: "Denunciar nota", question: "esta nota" },
 }
 
-const TARGET_LABELS: Record<ReportTargetType, string> = {
+const TARGET_LABELS: Record<OwnReportTargetType, string> = {
   post: "Publicação",
   comment: "Comentário",
   group: "Comunidade",
@@ -53,6 +64,7 @@ const TARGET_LABELS: Record<ReportTargetType, string> = {
   recommendation_request: "Pedido",
   recommendation_reply: "Resposta",
   provider_neighbor_note: "Nota da vizinhança",
+  provider_profile: "Negócio",
 }
 
 // Leitura em LOTE dos alvos, por tipo: uma consulta por tipo presente na página,
@@ -60,7 +72,7 @@ const TARGET_LABELS: Record<ReportTargetType, string> = {
 // da RLS do próprio membro — alvo que ele não vê simplesmente não volta.
 async function readTargets(
   supabase: Client,
-  targetType: ReportTargetType,
+  targetType: OwnReportTargetType,
   ids: readonly string[],
 ): Promise<Map<string, string | null>> {
   const previas = new Map<string, string | null>()
@@ -123,6 +135,19 @@ async function readTargets(
       }
       return previas
     }
+    case "provider_profile": {
+      // O nome do negócio relatado, pela RLS da própria pessoa: negócio que ela já não enxerga
+      // (por exemplo, ocultado pela moderação) volta sem prévia.
+      const { data, error } = await supabase
+        .from("provider_profiles")
+        .select("id, display_name")
+        .in("id", ids)
+      if (error) throw error
+      for (const linha of (data ?? []) as Array<{ id: string; display_name: string }>) {
+        previas.set(linha.id, linha.display_name)
+      }
+      return previas
+    }
     case "provider_neighbor_note": {
       // Só id e texto: o autor não tem grant de leitura e nunca chega a quem denuncia. A RLS
       // da nota (mesma cidade, negócio visível, não ocultada) decide se ela é denunciável.
@@ -151,6 +176,10 @@ async function readTarget(
 
 export function isReportTargetType(value: string): value is ReportTargetType {
   return (REPORT_TARGET_TYPES as readonly string[]).includes(value)
+}
+
+export function isOwnReportTargetType(value: string): value is OwnReportTargetType {
+  return (OWN_REPORT_TARGET_TYPES as readonly string[]).includes(value)
 }
 
 export function reportReasonLabel(value: string): string | null {
@@ -281,7 +310,7 @@ export type OwnReport = {
   resolvedAt: string | null
 }
 
-const TARGET_HREF: Record<ReportTargetType, (id: string) => string | null> = {
+const TARGET_HREF: Record<OwnReportTargetType, (id: string) => string | null> = {
   post: (id) => `/app/publicacao/${id}`,
   comment: () => null,
   group: (id) => `/app/grupo/${id}`,
@@ -289,6 +318,7 @@ const TARGET_HREF: Record<ReportTargetType, (id: string) => string | null> = {
   recommendation_request: (id) => `/app/pergunta/${id}`,
   recommendation_reply: () => null,
   provider_neighbor_note: () => null,
+  provider_profile: (id) => `/app/negocio/${id}`,
 }
 
 type ReportRow = {
@@ -351,9 +381,9 @@ export async function getOwnReport(supabase: Client, reportId: string): Promise<
 async function hydrateOwnReports(supabase: Client, rows: ReportRow[]): Promise<OwnReport[]> {
   // Uma consulta por TIPO de alvo presente na página, com todos os ids de uma
   // vez — o custo não cresce com o número de linhas (M2).
-  const idsPorTipo = new Map<ReportTargetType, Set<string>>()
+  const idsPorTipo = new Map<OwnReportTargetType, Set<string>>()
   for (const row of rows) {
-    if (!isReportTargetType(row.target_type)) continue
+    if (!isOwnReportTargetType(row.target_type)) continue
     const ids = idsPorTipo.get(row.target_type) ?? new Set<string>()
     ids.add(row.target_id)
     idsPorTipo.set(row.target_type, ids)
@@ -368,7 +398,7 @@ async function hydrateOwnReports(supabase: Client, rows: ReportRow[]): Promise<O
   )
 
   return rows.map((row) => {
-    const knownType: ReportTargetType | null = isReportTargetType(row.target_type)
+    const knownType: OwnReportTargetType | null = isOwnReportTargetType(row.target_type)
       ? row.target_type
       : null
     const preview = knownType ? (previews.get(`${knownType}:${row.target_id}`) ?? null) : null

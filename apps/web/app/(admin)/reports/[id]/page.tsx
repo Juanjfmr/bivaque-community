@@ -9,7 +9,15 @@ import { MemberAvatar } from "../../../components/bivaque/avatar"
 import { EmptyState } from "../../../components/bivaque/empty-state"
 import { QueryError } from "../../admissions/query-error"
 import { resolveReport } from "../actions"
-import { formatDate, resolveTargets, shortLabel, TARGET_LABELS } from "../targets"
+import {
+  CATEGORY_LABELS,
+  deadlineLabel,
+  familiesLabel,
+  formatDate,
+  resolveTargets,
+  shortLabel,
+  TARGET_LABELS,
+} from "../targets"
 import { DecisionForm, type DecisionState } from "./decision-form"
 
 // A análise lê pelo service_role com conferência própria; sem dynamic o build
@@ -28,6 +36,9 @@ interface ReportView {
   resolvedAt: string | null
   operatorNote: string | null
   openReportsOnTarget: number
+  category: string | null
+  reviewDueAt: string | null
+  openFamilies: number | null
 }
 
 // Mapeia o resultado da action (que já confirmou operador antes da chamada
@@ -150,6 +161,9 @@ export default async function AdminReportDetailPage({
       resolvedAt: null,
       operatorNote: null,
       openReportsOnTarget: open.open_reports_on_target,
+      category: open.report_category,
+      reviewDueAt: open.review_due_at,
+      openFamilies: open.open_families_on_target,
     }
   } else {
     const { data, error } = await serviceClient
@@ -173,6 +187,9 @@ export default async function AdminReportDetailPage({
       resolvedAt: data.resolved_at,
       operatorNote: data.operator_note,
       openReportsOnTarget: 0,
+      category: null,
+      reviewDueAt: null,
+      openFamilies: null,
     }
   }
 
@@ -267,6 +284,33 @@ export default async function AdminReportDetailPage({
                   {view.openReportsOnTarget} denúncias abertas neste alvo
                 </p>
               )}
+              {!caseClosed && view.category !== null && (
+                <dl className="grid gap-1 text-sm" data-relato="resumo">
+                  <div className="flex gap-2">
+                    <dt className="text-muted">Categoria do relato</dt>
+                    <dd className="font-medium">
+                      {CATEGORY_LABELS[view.category] ?? view.category}
+                    </dd>
+                  </div>
+                  {view.category === "seguranca" && (
+                    <div className="text-xs font-medium text-danger">
+                      Este relato oculta o negócio da listagem e da busca até a decisão.
+                    </div>
+                  )}
+                  {view.reviewDueAt !== null && (
+                    <div className="flex gap-2">
+                      <dt className="text-muted">Prazo de revisão</dt>
+                      <dd className="font-medium">{deadlineLabel(view.reviewDueAt, Date.now())}</dd>
+                    </div>
+                  )}
+                  {view.openFamilies !== null && (
+                    <div className="flex gap-2">
+                      <dt className="text-muted">Famílias com relato aberto</dt>
+                      <dd className="font-medium">{familiesLabel(view.openFamilies)}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
             </div>
           </section>
 
@@ -357,7 +401,11 @@ export default async function AdminReportDetailPage({
                 />
                 <div className="flex flex-col">
                   <span className="text-sm">Aguardando decisão</span>
-                  <span className="text-xs text-muted">Um operador precisa decidir.</span>
+                  <span className="text-xs text-muted">
+                    {view.reviewDueAt !== null
+                      ? `Prazo de revisão: ${deadlineLabel(view.reviewDueAt, Date.now())}`
+                      : "Um operador precisa decidir."}
+                  </span>
                 </div>
               </li>
             )}

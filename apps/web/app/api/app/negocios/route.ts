@@ -6,6 +6,7 @@ import {
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
+import { log } from "../../../../lib/logger"
 import {
   alcanceDaCidade,
   consultaNegocios,
@@ -16,6 +17,9 @@ import { ehUuid } from "../eventos/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
+
+/** Máximo de negócios ocultos que a listagem tira pela URL (os mais recentes). */
+const TETO_DE_IDS_OCULTOS = 200
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const auth = await exigirSessao(request)
@@ -39,7 +43,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // operador. A leitura falha fechada: um erro aqui é 503, nunca a lista sem o filtro.
     const ocultos = await client.rpc("hidden_provider_ids")
     if (ocultos.error) throw ocultos.error
-    const idsOcultos = (ocultos.data ?? []).filter(ehUuid)
+    // O banco devolve do relato mais recente ao mais antigo. Os ids vão na URL, então há um teto
+    // defensivo: acima dele, só os mais recentes entram e a métrica (sem dado pessoal) avisa.
+    // Acompanhamento: o filtro deve ir para o banco (consulta sem lista de ids na URL).
+    const todosOcultos = (ocultos.data ?? []).filter(ehUuid)
+    if (todosOcultos.length > TETO_DE_IDS_OCULTOS) {
+      log.warn("app negocios: hidden ids capped", {
+        total: todosOcultos.length,
+        cap: TETO_DE_IDS_OCULTOS,
+      })
+    }
+    const idsOcultos = todosOcultos.slice(0, TETO_DE_IDS_OCULTOS)
     if (idsOcultos.length > 0) query = query.not("id", "in", `(${idsOcultos.join(",")})`)
     if (categoria !== null) query = query.eq("category", categoria as ProviderCategory)
     if (depois !== null) query = query.gt("id", depois)

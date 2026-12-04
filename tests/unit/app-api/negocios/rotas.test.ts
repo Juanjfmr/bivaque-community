@@ -14,6 +14,7 @@ import {
 } from "web/app/api/app/pedidos/[id]/route"
 import { OPTIONS as opcoesPedidos, GET as pedidos } from "web/app/api/app/pedidos/route"
 import { resolverSessaoDaRequisicao } from "web/lib/app-api/sessao-do-next"
+import { log } from "web/lib/logger"
 import { requestInputFromBody } from "web/lib/service-requests/request-form"
 
 const resolver = vi.mocked(resolverSessaoDaRequisicao)
@@ -815,6 +816,31 @@ describe("V1-005 — a listagem tira o negócio oculto por relato de segurança"
     expect(mock.exclusoes).toEqual([
       { tabela: "provider_profiles", coluna: "id", operador: "in", valor: `(${OCULTO})` },
     ])
+  })
+
+  it("acima de 200 ocultos só os 200 mais recentes vão na URL, e a métrica não leva dado pessoal", async () => {
+    const todos = Array.from(
+      { length: 205 },
+      (_, indice) => `10000000-0000-4000-8000-${String(indice).padStart(12, "0")}`,
+    )
+    const aviso = vi.spyOn(log, "warn").mockImplementation(() => undefined)
+    const mock = cliente({ ocultos: todos })
+    autenticar(mock)
+    expect((await listar(req("negocios"))).status).toBe(200)
+    const filtro = mock.exclusoes.find((item) => item.operador === "in")
+    expect(filtro?.valor).toBe(`(${todos.slice(0, 200).join(",")})`)
+    expect(filtro?.valor).not.toContain(todos[200] as string)
+    expect(aviso).toHaveBeenCalledWith("app negocios: hidden ids capped", { total: 205, cap: 200 })
+    aviso.mockRestore()
+  })
+
+  it("com 200 ou menos ocultos não há corte nem métrica", async () => {
+    const aviso = vi.spyOn(log, "warn").mockImplementation(() => undefined)
+    const mock = cliente({ ocultos: [OCULTO] })
+    autenticar(mock)
+    expect((await listar(req("negocios"))).status).toBe(200)
+    expect(aviso).not.toHaveBeenCalled()
+    aviso.mockRestore()
   })
 
   it("falha ao ler os ocultos é 503: nunca devolve a lista sem o filtro", async () => {
