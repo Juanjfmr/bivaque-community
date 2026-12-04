@@ -8,7 +8,6 @@ import { defineConfig } from "@playwright/test"
 //
 // Uso:
 //   JOURNEY_BASE_URL=http://127.0.0.1:3211 npx playwright test -c tests/e2e/journeys.playwright.config.ts
-//   node scripts/visual/journey-report.mjs
 
 const chromiumExecutablePath = process.env["PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"]
 

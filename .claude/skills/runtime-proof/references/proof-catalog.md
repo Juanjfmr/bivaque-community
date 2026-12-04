@@ -60,15 +60,12 @@ caminho a partir de `process.cwd()`, senão a suíte inteira aborta com `0 tests
 
 ## Visual
 
-```sh
-node scripts/visual/loop.mjs          # gates -> build -> serve -> screenshot -> auditoria
-node scripts/visual/loop.mjs --fast   # só captura, contra servidor já rodando
-```
+Use os testes visuais Playwright da jornada contra o checkout isolado.
 
 **Prova:** alvo de toque, contraste, overflow, presença de movimento, disciplina de token,
 em 375/768/1440. Artefatos em `.visual/<run>/`.
 **Não prova:** correção funcional.
-**Nunca** dirija o browser por fora deste loop: é o gatilho do perfil fantasma.
+**Nunca** execute capturas durante a janela de reset e testes de banco.
 
 ## Contrato de tarefa
 

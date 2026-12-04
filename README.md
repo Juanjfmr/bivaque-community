@@ -22,7 +22,7 @@ Este README é um roteador. Nada de produto vive aqui.
 | pendências | [`docs/BACKLOG.md`](docs/BACKLOG.md) |
 | o banco: ambientes, migrations, RLS | [`supabase/README.md`](supabase/README.md) |
 | textos que o membro aceita | [`docs/legal/`](docs/legal/) |
-| marca | [`docs/brand/`](docs/brand/) |
+| marca | [`docs/GUIA-VISUAL.md`](docs/GUIA-VISUAL.md) |
 | como relatar vulnerabilidade | [`SECURITY.md`](SECURITY.md) |
 | documentos que já foram autoridade | [`docs/historico/`](docs/historico/) — registro, não instrução |
 

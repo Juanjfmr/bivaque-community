@@ -69,7 +69,7 @@ comparação de captura em cada tela. **[crítica]** marca o que veio das revis�
   diz "não há inbox" fica desatualizado e é corrigido junto.
 - Cada entrada que sai da barra atual ganha destino antes da troca: Explorar, Comunidades (código das vilas), `/groups` (vira
   aba), Perfil (vira Você), `/mercado`, `/negocio`, Guia, Agenda e Salvos. A prova é o medidor de alcance que já
-  existe (`scripts/visual/flows/reachability.mjs`, card `NAV-BECOS-SEM-SAIDA`): nenhum destino fica sem porta.
+  existia (card `NAV-BECOS-SEM-SAIDA`; ferramenta posteriormente removida): nenhum destino fica sem porta.
   **[crítica]**
 - A Comunidade tem as abas do protótipo. A aba Negócios entra com o lote 6.
 - **O código das vilas sai da tela**, porque vila não existe nesta versão: as rotas antigas redirecionam para a

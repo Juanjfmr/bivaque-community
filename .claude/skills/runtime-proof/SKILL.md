@@ -26,7 +26,7 @@ Regra curta:
 | contrato do repositório (script, config, estrutura) | `test:scope` |
 | quem pode ver o quê no banco | `test:db` (pgTAP, com positivo **e** negativo) |
 | ciclo do usuário na tela | `test:e2e` |
-| aparência, alvo de toque, contraste | `node scripts/visual/loop.mjs` |
+| aparência, alvo de toque, contraste | testes visuais Playwright da jornada |
 | qualquer entrega | `gate` (necessário, nunca suficiente sozinho) |
 
 ## Antes de chamar vermelho de regressão

@@ -21,7 +21,7 @@ import "./landing.css"
 // versão retrato (art direction que o next/image não faz sem getImageProps) e
 // os arquivos já são WebP no tamanho final. A hero carrega junto com o primeiro
 // paint; as capturas abaixo da dobra são `loading="lazy"`, e a captura de
-// comparação rola a página antes do print (scripts/visual/capture.mjs).
+// comparação rola a página antes da captura.
 //
 // O que saiu do protótipo, e por quê: nada de conteúdo. "Ajuda" e "Fale com a
 // gente" voltaram na PORT-006, quando /ajuda passou a ser pública
