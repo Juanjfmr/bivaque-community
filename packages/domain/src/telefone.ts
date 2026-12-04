@@ -27,7 +27,8 @@ export function telefoneE164(valor: string | null | undefined): string | null {
   }
   const semZero = ZERO_DE_DISCAGEM.exec(digitos)
   if (semZero !== null) digitos = semZero[1] ?? digitos
-  if (!CELULAR.test(digitos) && !FIXO.test(digitos) && !ZERO_800.test(digitos)) throw new Error("Telefone inválido")
+  if (!CELULAR.test(digitos) && !FIXO.test(digitos) && !ZERO_800.test(digitos))
+    throw new Error("Telefone inválido")
   return `+55${digitos}`
 }
 
