@@ -1378,6 +1378,7 @@ export type Database = {
           locality_id: string | null
           localizacao_publica: string | null
           longitude: number | null
+          moving_month: string | null
           neighborhood: string | null
           owner_user_id: string
           pickup_note: string | null
@@ -1403,6 +1404,7 @@ export type Database = {
           locality_id?: string | null
           localizacao_publica?: string | null
           longitude?: number | null
+          moving_month?: string | null
           neighborhood?: string | null
           owner_user_id: string
           pickup_note?: string | null
@@ -1428,6 +1430,7 @@ export type Database = {
           locality_id?: string | null
           localizacao_publica?: string | null
           longitude?: number | null
+          moving_month?: string | null
           neighborhood?: string | null
           owner_user_id?: string
           pickup_note?: string | null
@@ -2699,6 +2702,7 @@ export type Database = {
       }
       reports: {
         Row: {
+          category: string | null
           created_at: string
           id: string
           operator_note: string | null
@@ -2711,6 +2715,7 @@ export type Database = {
           target_type: Database["public"]["Enums"]["report_target_type"]
         }
         Insert: {
+          category?: string | null
           created_at?: string
           id?: string
           operator_note?: string | null
@@ -2723,6 +2728,7 @@ export type Database = {
           target_type: Database["public"]["Enums"]["report_target_type"]
         }
         Update: {
+          category?: string | null
           created_at?: string
           id?: string
           operator_note?: string | null
@@ -3409,6 +3415,7 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: boolean
       }
+      hidden_provider_ids: { Args: never; Returns: string[] }
       import_cold_start_provider: {
         Args: {
           p_bio: string
@@ -3558,8 +3565,11 @@ export type Database = {
         Returns: {
           created_at: string
           id: string
+          open_families_on_target: number
           open_reports_on_target: number
           reason: string
+          report_category: string
+          review_due_at: string
           target_author_name: string
           target_excerpt: string
           target_id: string

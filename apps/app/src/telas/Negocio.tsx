@@ -24,6 +24,7 @@ import { validarParametros } from "@/lib/navegacao/rotas"
 import { FalhaDaLeitura } from "@/src/negocios/FalhaDaLeitura"
 import { precoEmReais } from "@/src/negocios/formulario"
 import { NotasDaVizinhanca } from "@/src/negocios/NotasDaVizinhanca"
+import { RelatarNegocio } from "@/src/negocios/RelatarNegocio"
 import { TelaIndisponivel } from "@/src/telas/TelaIndisponivel"
 
 export function Negocio() {
@@ -278,6 +279,11 @@ export function Negocio() {
               </p>
             )}
           </Secao>
+          {/* A ficha do próprio negócio não se relata: o banco recusa e a tela nem oferece. A ficha
+              comunitária (sem dono) não tem `podePedir`, mas se relata como qualquer outra. */}
+          {negocio.podePedir || !negocio.reivindicado ? (
+            <RelatarNegocio negocioId={negocio.id} />
+          ) : null}
           <Secao titulo="É seu negócio?">
             {envio === "enviado" ? (
               <p role="status">Recebemos sua solicitação. Nossa equipe vai analisá-la.</p>

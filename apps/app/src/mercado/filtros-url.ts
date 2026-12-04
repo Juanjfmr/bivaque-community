@@ -25,6 +25,10 @@ export type FiltrosDaUrl = Readonly<{
   /** Faixa de preço dos desapegos, em centavos (unidade do link antigo). */
   precoMinCents: number | null
   precoMaxCents: number | null
+  /** Coleção do desapego: "mudanca" (V1-005) ou null para todos os desapegos. */
+  colecao: "mudanca" | null
+  /** Mês da coleção Mudança, `MM/AAAA`; "" é "qualquer mês". Só vale com a coleção. */
+  mes: string
   /** Página pedida, 1-based. */
   pagina: number
 }>
@@ -38,8 +42,13 @@ export const FILTROS_DA_URL_PADRAO: FiltrosDaUrl = {
   valorMaxReais: null,
   precoMinCents: null,
   precoMaxCents: null,
+  colecao: null,
+  mes: "",
   pagina: 1,
 }
+
+/** `MM/AAAA`, mês de 01 a 12. */
+const MES = /^(0[1-9]|1[0-2])\/[0-9]{4}$/
 
 function texto(valor: unknown): string | null {
   if (typeof valor === "string" && valor.trim() !== "") return valor.trim()
@@ -67,6 +76,11 @@ export function lerFiltrosDaUrl(busca: Record<string, unknown>): FiltrosDaUrl {
         : "todos"
 
   const pagina = inteiro(busca["pagina"])
+  const colecao = texto(busca["colecao"])?.toLowerCase() === "mudanca" ? "mudanca" : null
+  // O mês é `MM/AAAA` e nada mais: um link com dia, ISO ou lixo é ignorado, nunca repassado ao
+  // servidor. Sem a coleção, o mês não significa nada.
+  const mesBruto = texto(busca["mes"])
+  const mes = colecao === "mudanca" && mesBruto !== null && MES.test(mesBruto) ? mesBruto : ""
   const negocio = texto(busca["tipo_negocio"])?.toLowerCase()
   return {
     q: texto(busca["q"]) ?? "",
@@ -77,6 +91,8 @@ export function lerFiltrosDaUrl(busca: Record<string, unknown>): FiltrosDaUrl {
     valorMaxReais: inteiro(busca["valor_max"]),
     precoMinCents: inteiro(busca["preco_min"]),
     precoMaxCents: inteiro(busca["preco_max"]),
+    colecao,
+    mes,
     pagina: pagina === null || pagina < 1 ? 1 : pagina,
   }
 }
@@ -101,6 +117,8 @@ export function filtrosParaUrl(
   if (filtros.valorMaxReais !== undefined) valores["valor_max"] = filtros.valorMaxReais ?? null
   if (filtros.precoMinCents !== undefined) valores["preco_min"] = filtros.precoMinCents
   if (filtros.precoMaxCents !== undefined) valores["preco_max"] = filtros.precoMaxCents
+  if (filtros.colecao !== undefined) valores["colecao"] = filtros.colecao ?? null
+  if (filtros.mes !== undefined) valores["mes"] = filtros.mes === "" ? null : filtros.mes
   if (filtros.pagina !== undefined) valores["pagina"] = filtros.pagina > 1 ? filtros.pagina : null
   return valores
 }

@@ -14,6 +14,7 @@ import {
 } from "web/app/api/app/pedidos/[id]/route"
 import { OPTIONS as opcoesPedidos, GET as pedidos } from "web/app/api/app/pedidos/route"
 import { resolverSessaoDaRequisicao } from "web/lib/app-api/sessao-do-next"
+import { log } from "web/lib/logger"
 import { requestInputFromBody } from "web/lib/service-requests/request-form"
 
 const resolver = vi.mocked(resolverSessaoDaRequisicao)
@@ -71,12 +72,16 @@ type Opcoes = {
   rpcSemId?: boolean
   erroFoto?: boolean
   comFoto?: boolean
+  /** V1-005: ids que o banco devolve como ocultos por relato de segurança. */
+  ocultos?: string[]
+  erroOcultos?: boolean
 }
 
 function cliente(opcoes: Opcoes = {}) {
   const filtros: { tabela: string; coluna: string; valor: unknown }[] = []
   const alcances: string[] = []
   const cursores: { tabela: string; coluna: string; valor: unknown }[] = []
+  const exclusoes: { tabela: string; coluna: string; operador: string; valor: unknown }[] = []
   const selecoes: { tabela: string; campos: string }[] = []
   // O banco muda de estado quando a RPC de cancelar/encerrar roda: a rota relê
   // o pedido depois da ação, e o mock precisa devolver a situação nova.
@@ -88,6 +93,11 @@ function cliente(opcoes: Opcoes = {}) {
     // RUN-179: a distância é calculada por linha pelo banco, do ponto de vista
     // de quem lê. Sem origem no perfil, o banco responde null.
     if (nome === "service_request_distance") return { data: null, error: null }
+    if (nome === "hidden_provider_ids") {
+      return opcoes.erroOcultos
+        ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
+        : { data: opcoes.ocultos ?? [], error: null }
+    }
     if (nome === "cancel_service_request" && !opcoes.erroRpc) situacaoAposAcao = "cancelled"
     if (nome === "close_service_request" && !opcoes.erroRpc) situacaoAposAcao = "closed"
     return {
@@ -158,6 +168,10 @@ function cliente(opcoes: Opcoes = {}) {
       alcances.push(filtro)
       return query
     }
+    query["not"] = (coluna: string, operador: string, valor: unknown) => {
+      exclusoes.push({ tabela, coluna, operador, valor })
+      return query
+    }
     query["gt"] = (coluna: string, valor: unknown) => {
       cursores.push({ tabela, coluna, valor })
       return query
@@ -176,6 +190,7 @@ function cliente(opcoes: Opcoes = {}) {
     filtros,
     alcances,
     cursores,
+    exclusoes,
     selecoes,
     rpc,
     assinar,
@@ -811,5 +826,82 @@ describe("F07 — cursores e identificadores", () => {
     const resposta = await pedidos(req("pedidos"))
     expect(resposta.status).toBe(200)
     expect(await resposta.json()).toEqual({ pedidos: [], proximo: null })
+  })
+})
+
+describe("V1-005 — a listagem tira o negócio oculto por relato de segurança", () => {
+  const OCULTO = "10000000-0000-4000-8000-0000000000aa"
+  const OUTRO_OCULTO = "10000000-0000-4000-8000-0000000000ab"
+  beforeEach(() => vi.clearAllMocks())
+
+  it("exclui da consulta os ids que o banco manda ocultar", async () => {
+    const mock = cliente({ ocultos: [OCULTO, OUTRO_OCULTO] })
+    autenticar(mock)
+    const resposta = await listar(req("negocios"))
+    expect(resposta.status).toBe(200)
+    expect(mock.rpc).toHaveBeenCalledWith("hidden_provider_ids")
+    expect(mock.exclusoes).toContainEqual({
+      tabela: "provider_profiles",
+      coluna: "id",
+      operador: "in",
+      valor: `(${OCULTO},${OUTRO_OCULTO})`,
+    })
+  })
+
+  it("sem negócio oculto a consulta não ganha filtro", async () => {
+    const mock = cliente({ ocultos: [] })
+    autenticar(mock)
+    expect((await listar(req("negocios"))).status).toBe(200)
+    expect(mock.exclusoes).toEqual([])
+  })
+
+  it("um valor que não é uuid vindo da leitura nunca entra no filtro", async () => {
+    const mock = cliente({ ocultos: [OCULTO, "x),id.neq.(y"] })
+    autenticar(mock)
+    expect((await listar(req("negocios"))).status).toBe(200)
+    expect(mock.exclusoes).toEqual([
+      { tabela: "provider_profiles", coluna: "id", operador: "in", valor: `(${OCULTO})` },
+    ])
+  })
+
+  it("acima de 200 ocultos só os 200 mais recentes vão na URL, e a métrica não leva dado pessoal", async () => {
+    const todos = Array.from(
+      { length: 205 },
+      (_, indice) => `10000000-0000-4000-8000-${String(indice).padStart(12, "0")}`,
+    )
+    const aviso = vi.spyOn(log, "warn").mockImplementation(() => undefined)
+    const mock = cliente({ ocultos: todos })
+    autenticar(mock)
+    expect((await listar(req("negocios"))).status).toBe(200)
+    const filtro = mock.exclusoes.find((item) => item.operador === "in")
+    expect(filtro?.valor).toBe(`(${todos.slice(0, 200).join(",")})`)
+    expect(filtro?.valor).not.toContain(todos[200] as string)
+    expect(aviso).toHaveBeenCalledWith("app negocios: hidden ids capped", { total: 205, cap: 200 })
+    aviso.mockRestore()
+  })
+
+  it("com 200 ou menos ocultos não há corte nem métrica", async () => {
+    const aviso = vi.spyOn(log, "warn").mockImplementation(() => undefined)
+    const mock = cliente({ ocultos: [OCULTO] })
+    autenticar(mock)
+    expect((await listar(req("negocios"))).status).toBe(200)
+    expect(aviso).not.toHaveBeenCalled()
+    aviso.mockRestore()
+  })
+
+  it("falha ao ler os ocultos é 503: nunca devolve a lista sem o filtro", async () => {
+    const mock = cliente({ erroOcultos: true })
+    autenticar(mock)
+    const resposta = await listar(req("negocios"))
+    expect(resposta.status).toBe(503)
+    expect(await resposta.json()).toEqual({ erro: "leitura-indisponivel" })
+  })
+
+  it("o relato de segurança não vira rastro na resposta: só a lista", async () => {
+    const mock = cliente({ ocultos: [OCULTO] })
+    autenticar(mock)
+    const corpo = await (await listar(req("negocios"))).json()
+    expect(Object.keys(corpo).sort()).toEqual(["categorias", "cidade", "negocios", "proximo"])
+    expect(JSON.stringify(corpo)).not.toContain(OCULTO)
   })
 })
