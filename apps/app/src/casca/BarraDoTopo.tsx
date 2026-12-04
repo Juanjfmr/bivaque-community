@@ -1,4 +1,3 @@
-import { useLocation } from "@tanstack/react-router"
 import { useEffect, useRef } from "react"
 
 import { BotaoDeIcone } from "@/components/bivaque/botao"
@@ -8,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import { acoesDaBarraDoTopo } from "@/lib/casca"
 import { useNavegacao, useRotaAtual } from "@/lib/navegacao/react"
 import { useCasca } from "@/src/contexto/casca"
-import { modoDeProvaAtivo } from "@/src/modo-de-prova"
 
 /**
  * A barra do topo (inventário §5.2, com a barra nova do ADR §3.1).
@@ -26,10 +24,6 @@ export function BarraDoTopo({
   readonly podeSubir: boolean
 }) {
   const rota = useRotaAtual()
-  const caminho = useLocation({ select: (localizacao) => localizacao.pathname })
-  const bancada =
-    (import.meta.env.DEV || modoDeProvaAtivo()) &&
-    (caminho === "/galeria/mercado" || caminho === "/app/galeria/mercado")
   const navegacao = useNavegacao()
   const casca = useCasca()
   const acoes = acoesDaBarraDoTopo(rota.nome)
@@ -62,17 +56,13 @@ export function BarraDoTopo({
             />
           )}
           <span data-titulo="topo">
-            {bancada
-              ? "Mercado · prévia"
-              : // Na conversa, a barra diz a seção ("Conversas"); o nome de quem
-                // conversa aparece uma vez só, no cabeçalho da conversa.
-                rota.nome === "conversa"
-                ? "Conversas"
-                : rota.nome === "guia"
-                  ? casca.cidade === ""
-                    ? "Guia da cidade"
-                    : `Guia de ${rotuloDaCidade}`
-                  : rota.titulo}
+            {rota.nome === "conversa"
+              ? "Conversas"
+              : rota.nome === "guia"
+                ? casca.cidade === ""
+                  ? "Guia da cidade"
+                  : `Guia de ${rotuloDaCidade}`
+                : rota.titulo}
           </span>
           <span className="grow" />
 

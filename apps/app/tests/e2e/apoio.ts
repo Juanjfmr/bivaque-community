@@ -43,7 +43,6 @@ export const SELETOR_AVISOS = '[data-acao="avisos"]'
 export const SELETOR_CONVERSAS = '[data-acao="conversas-topo"]'
 export const SELETOR_CRIAR = '[data-acao="criar"]'
 export const SELETOR_MENU_CRIAR = '[data-sobreposicao="menu-criar"]'
-export const SELETOR_GALERIA = "[data-galeria]"
 
 /** Parâmetro com Unicode, espaço, barra e interrogação. */
 export const PERGUNTA_DIFICIL = "mudança de cidade/2026 ?!"
@@ -60,15 +59,6 @@ export const ESCOLHAS_DO_CRIAR: ReadonlyArray<readonly [id: string, rotulo: stri
   ["create-event", "Criar encontro"],
   ["my-biz", "Divulgar meu negócio"],
 ]
-
-/**
- * A galeria de prova: só existe com o modo de prova ligado (o mesmo global da
- * navegação). Em uso normal, o endereço mostra a página indisponível.
- */
-export async function abrirGaleria(page: Page): Promise<void> {
-  await page.goto("/app/galeria")
-  await expect(page.locator('[data-tela="galeria"]')).toBeVisible()
-}
 
 /** Estado da casca dado pela prova (contadores e cidade): é entrada, não medida. */
 export async function definirCascaDaProva(

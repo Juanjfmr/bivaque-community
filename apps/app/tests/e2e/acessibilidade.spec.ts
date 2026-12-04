@@ -6,7 +6,6 @@ import { expect, test } from "@playwright/test"
 import type { AxeResults } from "axe-core"
 import {
   abrir,
-  abrirGaleria,
   EVENTO_DA_PROVA,
   NEGOCIO_DA_PROVA,
   PEDIDO_DA_PROVA,
@@ -1098,8 +1097,8 @@ testDaProva.describe("sem rolagem horizontal", () => {
     })
   }
 
-  testDaProva("a galeria, que é a tela mais cheia, também cabe", async ({ page }) => {
-    await abrirGaleria(page)
+  testDaProva("o catálogo de peças não transborda", async ({ page }) => {
+    await page.goto("/app/previa/pecas")
     const excesso = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     )

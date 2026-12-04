@@ -230,37 +230,7 @@ const mercado = createRoute({
   search: BUSCA_PERSISTENTE,
 })
 
-/**
- * A galeria de prova. **Não está no catálogo**: nenhum link do app leva até
- * ela, ela não acende aba e, sem o modo de prova ligado, o endereço é o mesmo
- * fallback de qualquer endereço fora do catálogo. É andaime de bateria, não
- * tela de produto.
- */
-const galeria = createRoute({
-  getParentRoute: () => raiz,
-  path: "/galeria",
-  component:
-    import.meta.env.DEV && modoDeProvaAtivo()
-      ? lazyRouteComponent(() => import("@/src/galeria/TelaGaleria"), "TelaGaleria")
-      : TelaIndisponivel,
-})
-
-const mercadoLab = createRoute({
-  getParentRoute: () => raiz,
-  path: "/galeria/mercado",
-  component: import.meta.env.DEV
-    ? lazyRouteComponent(() => import("@/src/galeria/mercado/MercadoLab"), "MercadoLab")
-    : TelaIndisponivel,
-})
-
-const arvore = raiz.addChildren([
-  indice,
-  ...paginas,
-  ...enderecosAntigos,
-  mercado,
-  galeria,
-  mercadoLab,
-])
+const arvore = raiz.addChildren([indice, ...paginas, ...enderecosAntigos, mercado])
 
 // Antes de o roteador ler a localização inicial: a entrada que veio de outro
 // documento só vale quando a pessoa recarregou ou voltou/avançou.

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import type { Momento, Progresso } from "@/src/entrada/estrutura/fluxo"
+import { Moldura } from "@/src/entrada/estrutura/moldura"
 import {
   Botao,
   Campo,
@@ -7,8 +9,6 @@ import {
   Nota,
   type OpcaoIlustrada,
 } from "@/src/pecas/pecas"
-import type { Momento, Progresso } from "@/src/previa-f01/fluxo"
-import { Moldura } from "@/src/previa-f01/moldura"
 import { type CampoDaCidade, montarEscolhaDaCidade } from "./cidade-canonica-regras"
 import { type ServidorDaEntrada, useServidorDaEntrada } from "./contexto"
 import type { CidadeDoCatalogo } from "./servidor"

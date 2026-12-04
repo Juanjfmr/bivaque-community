@@ -74,12 +74,6 @@ describe("base PWA: campos com fonte de 16 px", () => {
     )
   })
 
-  it("o campo de busca do laboratório do Mercado também fica em 16 px", () => {
-    expect(lerRaiz("src/galeria/mercado/mercado-lab.css")).toMatch(
-      /\.lab-busca input \{\s*font-size: 16px;\s*\}/,
-    )
-  })
-
   it("o campo base do shadcn não diminui a fonte no tablet (sem md:text-sm)", () => {
     expect(lerRaiz("components/ui/input.tsx")).not.toMatch(/md:text-sm/)
   })

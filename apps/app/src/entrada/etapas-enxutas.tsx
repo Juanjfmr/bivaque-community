@@ -4,16 +4,16 @@ import { useEffect, useRef, useState } from "react"
 import { Icone } from "@/components/bivaque/icone"
 import { IconeGoogle } from "@/components/bivaque/icone-google"
 import { criarAcaoOtimista } from "@/lib/acao-otimista"
-import { Botao, Campo, CampoDeArquivo, CampoDeCodigo, Nota } from "@/src/pecas/pecas"
-import type { PropsDaEtapa } from "@/src/previa-f01/etapas-conta"
+import type { PropsDaEtapa } from "@/src/entrada/estrutura/etapas-conta"
 import {
   cpfValido,
   mascararCpf,
   mascararEmail,
   type Verificacao,
   type Via,
-} from "@/src/previa-f01/fluxo"
-import { Moldura } from "@/src/previa-f01/moldura"
+} from "@/src/entrada/estrutura/fluxo"
+import { Moldura } from "@/src/entrada/estrutura/moldura"
+import { Botao, Campo, CampoDeArquivo, CampoDeCodigo, Nota } from "@/src/pecas/pecas"
 import { useServidorDaEntrada } from "./contexto"
 import {
   deveEnviarCodigo,
@@ -664,7 +664,7 @@ export function Vinculo({ progresso, concluir, atualizar, erro }: PropsDaEtapa) 
 }
 
 // ── 3. Cidade (com sugestão permitida e momento) ─────────────────────────────
-export { CidadeEMomento as Cidade } from "@/src/previa-f01/etapas-conta"
+export { CidadeEMomento as Cidade } from "@/src/entrada/estrutura/etapas-conta"
 
 // ── 4. Grupos opcional, carrossel com Entrar otimista ────────────────────────
 export function Grupos({ progresso, concluir, previa }: PropsDaEtapa) {

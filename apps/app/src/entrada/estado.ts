@@ -7,7 +7,7 @@ import {
   progressoInicial,
   VERSAO_DO_FLUXO,
   type Verificacao,
-} from "@/src/previa-f01/fluxo"
+} from "@/src/entrada/estrutura/fluxo"
 
 /**
  * Tradução entre o progresso do fluxo (`Progresso`) e o rascunho do servidor

@@ -27,6 +27,7 @@ const politica = `default-src 'self'; script-src 'self'; style-src 'self' 'unsaf
 await rm(destino, { recursive: true, force: true })
 await mkdir(destino, { recursive: true })
 await cp(new URL("../dist/", import.meta.url), new URL("app/", destino), { recursive: true })
+await rm(new URL("app/demo/", destino), { recursive: true, force: true })
 const pagina = await readFile(new URL("../dist/index.html", import.meta.url), "utf8")
 const meta = `<meta http-equiv="Content-Security-Policy" content="${politica}">`
 await writeFile(new URL("app/index.html", destino), pagina.replace("<head>", `<head>${meta}`))

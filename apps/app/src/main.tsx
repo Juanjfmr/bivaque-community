@@ -37,21 +37,11 @@ function Aplicacao() {
   )
 }
 
-// Prévias clicáveis da régua Nextdoor (01/11/2026): só no servidor de
-// desenvolvimento, fora do roteador e da casca. `import.meta.env.DEV` fica
-// direto no `if`, para o build de produção eliminar o ramo e não levar as prévias.
+// O catálogo de peças existe apenas no servidor de desenvolvimento.
 const caminho = window.location.pathname
 const prefixo = `${import.meta.env.BASE_URL}previa/`
 
-if (import.meta.env.DEV && caminho.startsWith(`${prefixo}f01`)) {
-  void import("@/src/previa-f01/PreviaF01").then(({ PreviaF01 }) =>
-    createRoot(elemento).render(<PreviaF01 />),
-  )
-} else if (import.meta.env.DEV && caminho.startsWith(`${prefixo}grupos`)) {
-  void import("@/src/previa-grupos/PreviaGrupos").then(({ PreviaGrupos }) =>
-    createRoot(elemento).render(<PreviaGrupos />),
-  )
-} else if (import.meta.env.DEV && caminho.startsWith(`${prefixo}pecas`)) {
+if (import.meta.env.DEV && caminho.startsWith(`${prefixo}pecas`)) {
   void import("@/src/pecas/GaleriaDePecas").then(({ GaleriaDePecas }) =>
     createRoot(elemento).render(<GaleriaDePecas />),
   )
