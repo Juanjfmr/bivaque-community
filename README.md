@@ -18,8 +18,8 @@ Este README é um roteador. Nada de produto vive aqui.
 | o que entra no lançamento, o que é pronto, a ordem | [`docs/LANCAMENTO.md`](docs/LANCAMENTO.md) |
 | regras para quem trabalha no repositório: comandos, fronteiras, evidência | [`AGENTS.md`](AGENTS.md) |
 | como cada coisa funciona e por quê; a régua de risco | [`docs/decisions/`](docs/decisions/) |
-| a régua visual e a identidade das peças | [`docs/agents/regua-nextdoor/`](docs/agents/regua-nextdoor/) |
-| o quadro de trabalho | [`tools/backend-kanban/BOARD.md`](tools/backend-kanban/BOARD.md) |
+| a régua visual e a identidade das peças | [`docs/GUIA-VISUAL.md`](docs/GUIA-VISUAL.md) |
+| pendências | [`docs/BACKLOG.md`](docs/BACKLOG.md) |
 | o banco: ambientes, migrations, RLS | [`supabase/README.md`](supabase/README.md) |
 | textos que o membro aceita | [`docs/legal/`](docs/legal/) |
 | marca | [`docs/brand/`](docs/brand/) |

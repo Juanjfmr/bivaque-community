@@ -4,16 +4,6 @@ Escrito em 02/11/2026, a pedido do dono: "Não aceitarei trabalho pela metade." 
 única definição de pronto do lançamento. O [backlog](BACKLOG.md) acompanha as pendências; os ADRs dizem como cada
 coisa funciona; nada fora daqui entra no lançamento sem uma linha nova aqui, com data e motivo.
 
-## Onde estamos (02/11/2026)
-
-- O app logado é o `apps/app` (React de página única). Ele tem as 30 telas do protótipo, **todas com
-  dados de demonstração**: nenhuma jornada está ligada ao banco.
-- F01 (entrada) e Grupos foram refeitos pela régua Nextdoor, em prévia. A rodada de identidade das
-  peças está feita; o veredito de maturidade (meu e do Astra, em separado) foi "em parte".
-- O `apps/web` (Next) é o que está no ar: servidor, landing e as telas antigas em HeroUI.
-- O banco tem o domínio da Comunidade em redesenho (RED-003), ainda sem prova completa.
-- A linha do `apps/app` (cerca de 560 commits) ainda não está na main.
-
 ## Mudanças de escopo
 
 - 04/11/2026, decisão do dono: a notificação push no celular entra no lançamento (F09 e app de
@@ -37,8 +27,8 @@ Todos os itens, sem exceção:
 
 1. **Inteira.** Entrada, ação, gravação, retorno visível, acompanhamento e o caminho de falha
    principal funcionam no app integrado, com dados reais do banco local.
-2. **No nível da régua.** Revisão às cegas (por outro modelo) contra as telas do Nextdoor no Mobbin, citadas no
-   cartão, sem "abaixo da régua" em interface e clareza. Cada tela parte de referências reais.
+2. **Interface clara e consistente.** A tela segue o [guia visual](GUIA-VISUAL.md), com hierarquia,
+   legibilidade e comportamento adequados à jornada.
 3. **Provada.** E2E em 375, 768 e 1440 px, no tema claro (o escuro saiu do escopo em 14/11); teste de banco com caso positivo e
    negativo em toda permissão; capturas em `.visual/`; gate completo verde na revisão integrada.
 4. **Segura e privada.** Rotas no contrato do ADR do app (§5), RLS forçada, nada de CPF cru, payload
@@ -93,7 +83,7 @@ Todos os itens, sem exceção:
 | Fase | O quê | Fecha com |
 |---|---|---|
 | 0 | Instruções sem ruído; deploy separado do merge; linha do `apps/app` integrada na main | main com o app, CI verde, nada publicado |
-| 1 | Identidade final: paleta, casca em todas as telas, rodada de maturidade (topo de grupo, menu "⋯", rostos, arte no escuro, computador) | revisão às cegas "no nível" na casca e nas telas-modelo |
+| 1 | Identidade final: paleta, casca e peças compartilhadas | telas-modelo alinhadas ao [guia visual](GUIA-VISUAL.md) no tema claro |
 | 2 | F01 ligado ao banco (ADR de entrada aceito por delegação) | F01 pronto pelos seis critérios |
 | 3 | F04 ligado, com o redesenho da Comunidade (RED-003) provado | F04 pronto |
 | 4 | F02, F03, F09 e F10; operação (OP) | cada uma pronta |

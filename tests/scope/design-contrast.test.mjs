@@ -114,3 +114,8 @@ test("every documented non-text pair meets the 3:1 boundary", () => {
     "resting control boundary must differ from focus ring",
   )
 })
+
+test("o guia visual atual define as regras do app", () => {
+  const guia = readFileSync(join(root, "docs", "GUIA-VISUAL.md"), "utf8")
+  assert.match(guia, /contraste WCAG AA/)
+})

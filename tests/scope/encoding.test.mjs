@@ -25,8 +25,6 @@ const espacoMojibake = String.fromCharCode(0xc2, 0xa0)
 const substituicao = String.fromCharCode(0xfffd)
 
 const bomDeEditor = "BOM (U+FEFF) no começo do arquivo, gravado no Windows; tirar o BOM ao editar"
-const mojibakeDeTexto =
-  "texto com mojibake (UTF-8 lido como Latin-1); corrigir ao reescrever o arquivo"
 
 // Cada exceção é um arquivo que já estava quebrado antes desta guarda existir.
 const excecoes = new Map([
@@ -46,11 +44,6 @@ const excecoes = new Map([
   ["tests/scope/f02-dados.test.mjs", bomDeEditor],
   ["tests/scope/f02-inicio-real.test.mjs", bomDeEditor],
   ["tests/e2e/f09-conversas-real.spec.ts", bomDeEditor],
-  ["docs/agents/tasks/RUN-029.task.yml", `contrato já fechado; ${mojibakeDeTexto}`],
-  [
-    "docs/agents/prototipo-shadcn/inventario.md",
-    "caractere de substituição U+FFFD no texto; corrigir ao reescrever",
-  ],
 ])
 
 function arquivosDeTexto() {

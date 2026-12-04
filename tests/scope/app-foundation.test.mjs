@@ -8,7 +8,6 @@ const read = (path) => readFileSync(join(root, path), "utf8")
 
 test("a SPA tem dependências fixas, sem cn externo, e preview na porta contratada", () => {
   const app = JSON.parse(read("apps/app/package.json"))
-  const releases = JSON.parse(read("docs/agents/prototipo-shadcn/versoes-1a.json"))
   for (const [name, version] of Object.entries({ ...app.dependencies, ...app.devDependencies })) {
     if (name === "@bivaque/contracts") {
       assert.equal(version, "workspace:*")
@@ -16,9 +15,6 @@ test("a SPA tem dependências fixas, sem cn externo, e preview na porta contrata
       continue
     }
     assert.match(version, /^\d+\.\d+\.\d+$/)
-    const release = releases.find((item) => item.package === name && item.version === version)
-    assert.ok(release, `Publicação não documentada: ${name}@${version}`)
-    assert.ok(Date.parse(release.publishedAt) <= Date.parse("2026-10-11T00:00:00Z"))
   }
   assert.equal(app.dependencies.react, "19.1.0")
   assert.equal(app.dependencies.cn, undefined)

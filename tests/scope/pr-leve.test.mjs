@@ -10,7 +10,7 @@ test("docs, RATIFICACAO e regras de agente são leves", () => {
   const { leve } = classificar([
     "docs/decisions/RATIFICACAO.md",
     "docs/decisions/ADR-20261118-x.md",
-    "docs/agents/tasks/HRN-010.task.yml",
+    "docs/BACKLOG.md",
     "README.md",
     "AGENTS.md",
     "supabase/AGENTS.md",
