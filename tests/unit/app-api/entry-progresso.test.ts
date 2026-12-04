@@ -29,7 +29,18 @@ describe("o fluxo v3 tem quatro passos e o fim", () => {
     // Guarda anti-drift re-especificada: a igualdade da lista v2 não vale mais,
     // mas nenhuma frente pode inventar um terceiro vocabulário de etapas.
     const fluxo = readFileSync(
-      join(import.meta.dirname, "..", "..", "..", "apps", "app", "src", "previa-f01", "fluxo.ts"),
+      join(
+        import.meta.dirname,
+        "..",
+        "..",
+        "..",
+        "apps",
+        "app",
+        "src",
+        "entrada",
+        "estrutura",
+        "fluxo.ts",
+      ),
       "utf8",
     )
     const doApp = [...fluxo.matchAll(/id: "([a-z-]+)",\s*noProgresso:/g)].map(

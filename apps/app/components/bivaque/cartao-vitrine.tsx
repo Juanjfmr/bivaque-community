@@ -13,7 +13,7 @@ import {
   ProductCardMetric,
   ProductCardSubtitle,
   ProductCardTitle,
-} from "@/components/ui/product-card"
+} from "@/components/bivaque/product-card"
 import { assetUrl } from "@/lib/assets"
 import { moeda } from "@/lib/formato"
 

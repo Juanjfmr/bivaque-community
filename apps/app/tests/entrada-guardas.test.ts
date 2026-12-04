@@ -7,6 +7,7 @@ import {
   estadoCanonicoDaEntrada,
 } from "@/lib/navegacao/rotas"
 import { progressoDoServidor } from "@/src/entrada/estado"
+import { caminho, concluir, progressoInicial } from "@/src/entrada/estrutura/fluxo"
 import {
   concluirEncerramento,
   deveEnviarCodigo,
@@ -17,7 +18,6 @@ import {
   registrarEnvioDeCodigo,
   registrarResultadoDoCodigo,
 } from "@/src/entrada/guardas-da-entrada"
-import { caminho, concluir, progressoInicial } from "@/src/previa-f01/fluxo"
 
 const raiz = join(import.meta.dirname, "..")
 const ler = (caminho: string) => readFileSync(join(raiz, caminho), "utf8")

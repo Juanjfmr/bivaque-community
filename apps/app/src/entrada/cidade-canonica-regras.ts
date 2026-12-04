@@ -1,4 +1,4 @@
-import type { Momento, Progresso } from "../previa-f01/fluxo"
+import type { Momento, Progresso } from "./estrutura/fluxo"
 
 /**
  * Regras da etapa canônica "Onde você está?" (lote B do F01).

@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest"
 // casca não desenha.
 
 const RAIZ = join(import.meta.dirname, "..")
-const PERMITIDOS = new Set(["src/telas/TelaDeProva.tsx", "src/galeria/TelaGaleria.tsx"])
+const PERMITIDOS = new Set(["src/telas/TelaDeProva.tsx"])
 
 function arquivos(pasta: string): string[] {
   return readdirSync(pasta).flatMap((nome) => {

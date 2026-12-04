@@ -1,3 +1,5 @@
+import { rmSync } from "node:fs"
+import { resolve } from "node:path"
 import { fileURLToPath, URL } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
@@ -33,8 +35,20 @@ const enderecoSemBarra: Plugin = {
   },
 }
 
+let pastaDemoDoBuild = ""
+const removerDemoDoBuild: Plugin = {
+  name: "bivaque-sem-demo-no-build",
+  apply: "build",
+  configResolved(config) {
+    pastaDemoDoBuild = resolve(config.root, config.build.outDir, "demo")
+  },
+  closeBundle() {
+    rmSync(pastaDemoDoBuild, { recursive: true, force: true })
+  },
+}
+
 export default defineConfig({
   base: "/app/",
-  plugins: [react(), tailwindcss(), enderecoSemBarra],
+  plugins: [react(), tailwindcss(), enderecoSemBarra, removerDemoDoBuild],
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
 })
