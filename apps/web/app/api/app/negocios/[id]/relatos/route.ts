@@ -88,7 +88,7 @@ export async function POST(request: NextRequest, { params }: Contexto): Promise<
           request,
           {
             erro: "limite",
-            mensagem: "Você já enviou muitos relatos hoje. Tente de novo amanhã.",
+            mensagem: "Sua conta ou sua família já enviou o máximo de relatos hoje.",
           },
           429,
         )

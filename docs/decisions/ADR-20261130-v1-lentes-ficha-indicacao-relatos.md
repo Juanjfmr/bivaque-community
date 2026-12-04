@@ -111,7 +111,7 @@ cidade do perfil, BLOCK-AFFILIATION.
 ## Emenda — Mudança e relatos (V1-005, 03/12/2026, por delegação)
 
 Decisões do lote V1-005, tomadas dentro do que o ADR já autorizava. Migration
-`20261203225854_v1_005_mudanca_e_relatos`; prova em `supabase/tests/v1-005-mudanca-e-relatos.sql`.
+`20261204120000_v1_005_mudanca_e_relatos`; prova em `supabase/tests/v1-005-mudanca-e-relatos.sql`.
 
 - **Mudança é um desapego com mês.** `listings.moving_month` (`MM/AAAA`, só `kind = 'item'`) é validado
   no banco: formato por CHECK e janela por gatilho (do mês corrente de Brasília a 24 meses; só
@@ -187,12 +187,30 @@ Decisões do lote V1-005, tomadas dentro do que o ADR já autorizava. Migration
   prazo de 24 h e na frente da fila, até o operador decidir. (2) A resposta 409 e a 201 podem
   diferir em milissegundos (o gatilho decide antes do índice único); não se mediu nem se trata o
   canal de tempo. (3) O painel do operador mostra categoria, prazo e famílias, mas o texto do relato
-  é o motivo livre ("Categoria: texto"), sem campo próprio para a explicação.
+  é o motivo livre ("Categoria: texto"), sem campo próprio para a explicação. (4) Dentro da família,
+  a resposta 429 ("Sua conta ou sua família já enviou o máximo de relatos hoje.") e a 409 revelam
+  que alguém da família já relatou, e um membro gasta a cota diária de todos; a frase não diz quem.
+  (5) A chave de família segue o vínculo por até 8 níveis: uma cadeia de titular e familiar mais
+  longa que isso conta como mais de uma família no teto (o convite exige titular verificado, então
+  montar 9 níveis exige 9 contas verificadas). (6) Custo: o teto e a duplicata calculam a chave de
+  família de cada relato recente do dia; se o volume crescer, pré-calcular os membros da família
+  (tabela privada materializada pelo aceite do convite) em vez de resolver a cadeia a cada
+  relato.
 - **Acompanhamentos (cards).** (a) Filtro dos negócios ocultos no banco: a listagem ainda manda a
   lista de ids na URL (teto de 200); o certo é a consulta de negócios já excluir os ocultos no
   banco, sem lista na URL (a linha da partida a frio reescreve essa rota). (b) Editar mês, escolha e
   endereço de um desapego de Mudança no app depois de publicado. (c) Link direto para a coleção
   Mudança fora do segmento do Mercado, e persona de seed com anúncio de Mudança.
+- **Compatibilidade com a partida a frio (merge de 04/12).** A migration foi renomeada para
+  `20261204120000_v1_005_mudanca_e_relatos` (depois de `20261204000000_cold_start_remocao_notas`).
+  Ficha comunitária (sem dono, `listing_source` seed) pode ser relatada: o dono nulo não é "o autor",
+  `private.can_see_provider` (com o ramo da partida a frio) não é redefinida aqui e o pgTAP cobre
+  relato de segurança, prazo, ocultação da listagem e da busca, recusa para quem é de outra cidade e
+  a remoção da ficha (`remove_cold_start_provider`) com o relato aberto ainda na fila do operador.
+  `search_providers`, `resolve_report` e `list_open_reports` não são redefinidas pela partida a
+  frio; as daqui partem das últimas definições. Na tela, a ficha comunitária não tem
+  `podePedir` (sem dono não há pedido), mas o bloco de relato aparece nela: só a ficha do próprio
+  dono (`reivindicado` e sem `podePedir`) não oferece relato.
 
 ## Alternatives considered
 
@@ -211,3 +229,49 @@ a base escolhida aqui.
 
 Cinco lotes, um por PR. V1-003 a V1-005 passam por `security-auditor` e revisão independente; o
 resultado entra em `RATIFICACAO.md`.
+
+## Emenda de 03/12/2026 — fichas comunitárias de cold-start (substitui a trava de pré-consentimento)
+
+Status da emenda: **Aceito por delegação — aguarda ratificação** (lote COLD-001).
+
+**Decisão do dono (03/12).** A trava `pending_consent` da V1-004 sai. No lugar dela, entra o diretório
+de cold-start: negócios identificados na base de classificados da comunidade viram ficha
+comunitária **publicada de imediato**, aguardando o responsável assumir ou pedir a remoção. A carga
+inicial são 388 negócios de Manaus. A indicação de terceiro com token e aceite (V1-004 original) não é
+construída; o PR #361 fica fechado e é substituído por este lote.
+
+- **Finalidade e oposição.** Os contatos são tratados para encontrar e chamar negócios, com
+  possibilidade de oposição pelo fluxo "Assumir ou remover". A indicação por terceiro não comprova
+  divulgação pelo próprio titular; a avaliação da base legal deve considerar a origem de cada registro. A alternativa 4 acima ("publicada sem consentimento com remoção a pedido") passa a valer
+  preservando o pedido de oposição e a finalidade de contato comercial.
+- **Modelo.** A ficha comunitária é uma linha de `provider_profiles` com `owner_user_id` nulo,
+  `listing_source = 'seed_whatsapp'` ou `'seed_directory'` e `claimed_at` nulo. A unicidade de
+  `owner_user_id` vale para valores não nulos. `seed_referrals_count` é o número de indicadores únicos
+  da carga, separado do contador vivo de conversas do ADR-20260925.
+- **Visibilidade.** A ficha sem dono com alcance `free` é vista por membro da cidade
+  (`private.is_locality_member`, `active` e `read_only`) ou da comunidade aprovada; anônimo e outra
+  cidade não veem. O telefone continua fora do `SELECT` direto (SEC-002) e sai só pela RPC
+  `get_provider_contact_phones`, com o mesmo predicado de `get_provider_contact_phone`.
+- **Telefone e privacidade.** A carga usa os números normalizados da base, inclusive 0800. A
+  importação compara formatos nacionais e com prefixo 55 em operação transacional para evitar
+  duplicatas. Não há unicidade global em edições de donos: uma rejeição poderia revelar a existência
+  de um telefone privado (SEC-002).
+- **Sem dono, sem pedido.** `service_requests` recusa ficha sem dono; a ficha comunitária oferece
+  "Chamar no WhatsApp" e "Salvar negócio". Toda ficha pública, com ou sem dono, mostra "É seu negócio?
+  Assumir ou remover".
+- **Assumir ou remover.** O pedido vai para `public.provider_claim_or_removal_requests` (RLS forçada,
+  sem grant a `anon` e `authenticated`), escrito só pela rota do servidor `POST
+  /api/app/negocios/[id]/reivindicacao`, que responde sempre 202 com o mesmo corpo, tem limite por IP com
+  chave HMAC e não revela se o negócio tem dono. Telefone e texto do pedido não vão para logs nem
+  Sentry.
+- **Retenção depois da remoção.** Concluída uma remoção, a ficha é apagada logicamente e nome,
+  telefones, Instagram, link, descrição e fotos são apagados; o pedido perde contato e nota. Fica só o
+  SHA-256 do telefone normalizado em tabela do schema `private` sem grant a cliente, consultado pelo seed
+  para não reimportar o negócio. O hash não volta para a tela nem para a API.
+- **Bairros.** `neighborhoods_served` da carga só leva bairros reais de Manaus; referência a vila
+  militar vira bairro civil ou fica vazia (alcance da cidade), sem expor vila (BLOCK-AFFILIATION).
+
+Alternativas consideradas na emenda: (a) manter `pending_consent` e chamar cada negócio antes de
+publicar, recusada pelo dono (diretório vazio no lançamento); (b) tabela própria
+`indicated_businesses` do PR #361, recusada (dois diretórios para a mesma coisa); (c) publicar sem o
+"Assumir ou remover", recusada (sem oposição prática, fere o art. 18).

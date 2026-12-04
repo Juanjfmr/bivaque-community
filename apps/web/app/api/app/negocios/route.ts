@@ -21,15 +21,30 @@ export const dynamic = "force-dynamic"
 /** Máximo de negócios ocultos que a listagem tira pela URL (os mais recentes). */
 const TETO_DE_IDS_OCULTOS = 200
 
+function lerCursor(valor: string): { indicacoes: number; id: string } | null {
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(valor)) return null
+  try {
+    const texto = Buffer.from(valor, "base64url").toString("utf8")
+    if (Buffer.from(texto, "utf8").toString("base64url") !== valor) return null
+    const match = /^(0|[1-9][0-9]{0,9})\.([0-9a-f-]+)$/i.exec(texto)
+    if (!match?.[1] || !match[2] || !ehUuid(match[2])) return null
+    const indicacoes = Number(match[1])
+    return indicacoes <= 2147483647 ? { indicacoes, id: match[2] } : null
+  } catch {
+    return null
+  }
+}
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const auth = await exigirSessao(request)
   if (!auth.ok) return auth.resposta
   const busca = new URL(request.url).searchParams
   const categoria = busca.get("categoria")
   const depois = busca.get("depois")
+  const cursor = depois === null ? null : lerCursor(depois)
   if (
     (categoria !== null && !validateCategory(categoria).ok) ||
-    (depois !== null && !ehUuid(depois))
+    (depois !== null && cursor === null)
   ) {
     return responder(request, { erro: "dados-invalidos" }, 400)
   }
@@ -56,17 +71,31 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const idsOcultos = todosOcultos.slice(0, TETO_DE_IDS_OCULTOS)
     if (idsOcultos.length > 0) query = query.not("id", "in", `(${idsOcultos.join(",")})`)
     if (categoria !== null) query = query.eq("category", categoria as ProviderCategory)
-    if (depois !== null) query = query.gt("id", depois)
-    const { data, error } = await query.order("id", { ascending: true }).limit(20)
+    if (cursor !== null) {
+      query = query.or(
+        `seed_referrals_count.lt.${cursor.indicacoes},and(seed_referrals_count.eq.${cursor.indicacoes},id.gt.${cursor.id})`,
+      )
+    }
+    const { data, error } = await query
+      .order("seed_referrals_count", { ascending: false })
+      .order("id", { ascending: true })
+      .limit(21)
     if (error) throw error
-    const negocios = (data ?? []).map(resumoDoNegocio)
+    const pagina = (data ?? []).slice(0, 20)
+    const negocios = pagina.map(resumoDoNegocio)
+    const ultimo = pagina.at(-1)
     return responder(
       request,
       {
         negocios,
         categorias: PROVIDER_CATEGORIES.map((id) => ({ id, nome: PROVIDER_CATEGORY_LABELS[id] })),
         cidade: cidade.nome,
-        proximo: negocios.length === 20 ? (negocios.at(-1)?.id ?? null) : null,
+        proximo:
+          (data?.length ?? 0) > 20 && ultimo
+            ? Buffer.from(`${ultimo.seed_referrals_count}.${ultimo.id}`, "utf8").toString(
+                "base64url",
+              )
+            : null,
       },
       200,
     )

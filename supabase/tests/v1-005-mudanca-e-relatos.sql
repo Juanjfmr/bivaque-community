@@ -17,7 +17,7 @@
 -- Execução somente em Supabase LOCAL: fixtures de exemplo e rollback.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(136);
+select plan(147);
 
 \ir fixtures/foundation.inc
 
@@ -78,10 +78,12 @@ values
   ('10000000-0000-4000-8000-000000000021', 'chain-leaf@example.invalid'),
   ('10000000-0000-4000-8000-000000000022', 'cycle-a@example.invalid'),
   ('10000000-0000-4000-8000-000000000023', 'cycle-b@example.invalid'),
+  ('10000000-0000-4000-8000-000000000024', 'cold-reporter@example.invalid'),
   ('10000000-0000-4000-8000-0000000000d1', 'operator@example.invalid');
 
 insert into public.locality_memberships (user_id, locality_id)
 values
+  ('10000000-0000-4000-8000-000000000024', '00000000-0000-4000-8000-000000000001'),
   ('10000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000001'),
   ('10000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000001'),
   ('10000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000001'),
@@ -1027,7 +1029,6 @@ select is(
 );
 
 -- Decisão sobre negócio sem dono (partida a frio): decidível, sem 'target missing'.
-alter table public.provider_profiles alter column owner_user_id drop not null;
 insert into public.provider_profiles (id, owner_user_id, display_name, category)
 values ('30000000-0000-4000-8000-0000000000c1', null, 'Negocio sem dono', 'alimentacao');
 insert into public.reports (id, reporter_user_id, target_type, target_id, category, reason)
@@ -1045,6 +1046,60 @@ select throws_ok(
   $$ select public.resolve_report('a7000000-0000-4000-8000-0000000000c1',
        '10000000-0000-4000-8000-0000000000d1', 'hide', 'de novo') $$,
   'P0002', 'already resolved', 'decidir de novo e recusado');
+
+-- ═══ Ficha comunitária da partida a frio (COLD-001): sem dono, importada, alcance da cidade 1 ═══
+-- O relato precisa funcionar nela: o dono nulo não é "o autor", a visibilidade vem do ramo da
+-- partida a frio de private.can_see_provider (que esta migration não redefine) e a remoção da
+-- ficha (fila do operador do cold start) convive com o relato aberto.
+select set_config('test.cold',
+  coalesce(public.import_cold_start_provider('+5592977000001', null, 'Ficha Comunitaria',
+    'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001')::text, ''), true);
+select ok(current_setting('test.cold') <> '', 'a ficha comunitaria foi importada');
+select is((
+  select owner_user_id is null and listing_source = 'seed_whatsapp'
+    from public.provider_profiles where id = nullif(current_setting('test.cold'), '')::uuid
+), true, 'a ficha comunitaria nao tem dono');
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000024');
+select lives_ok(
+  $$ insert into public.reports (target_type, target_id, category, reason)
+     values ('provider_profile', current_setting('test.cold')::uuid, 'seguranca',
+             'Seguranca: perigo na ficha comunitaria') $$,
+  'um membro da cidade relata a ficha comunitaria sem dono');
+select pg_temp.agir_como('super');
+select is((
+  select count(*)::integer from private.report_review_deadlines d
+    join public.reports r on r.id = d.report_id
+   where r.target_id = current_setting('test.cold')::uuid
+     and d.due_at = r.created_at + interval '24 hours'
+), 1, 'o relato de seguranca da ficha comunitaria tem prazo de 24 h desde o primeiro');
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000012');
+select ok(
+  current_setting('test.cold')::uuid = any (select public.hidden_provider_ids()),
+  'a ficha comunitaria com relato de seguranca sai da listagem dos membros da cidade');
+select is((
+  select count(*)::integer from public.search_providers() s where s.id = current_setting('test.cold')::uuid
+), 0, 'e sai da busca de negocios');
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000003');
+select throws_ok(
+  $$ insert into public.reports (target_type, target_id, category, reason)
+     values ('provider_profile', current_setting('test.cold')::uuid, 'conduta', 'Conduta') $$,
+  'P0002', 'business not found', 'quem e de outra cidade nao relata a ficha comunitaria (nem sabe que existe)');
+select pg_temp.agir_como('super');
+select lives_ok(
+  $$ select public.remove_cold_start_provider(current_setting('test.cold')::uuid) $$,
+  'a remocao da fila do cold start convive com o relato aberto');
+select is((
+  select count(*)::integer from public.list_open_reports() l
+   where l.target_id = current_setting('test.cold')::uuid and l.report_category = 'seguranca'
+), 1, 'o relato aberto continua na fila do operador depois da remocao da ficha');
+select lives_ok(
+  $$ select public.resolve_report(
+       (select r.id from public.reports r where r.target_id = current_setting('test.cold')::uuid),
+       '10000000-0000-4000-8000-0000000000d1', 'dismiss', 'ficha ja removida') $$,
+  'o operador encerra o relato da ficha removida');
+select is((
+  select r.status::text from public.reports r where r.target_id = current_setting('test.cold')::uuid
+), 'resolved', 'e o relato fica resolvido');
 
 -- Decisão 'hide' em B1: o negócio some para todos (is_deleted), a evidência fica.
 select lives_ok(

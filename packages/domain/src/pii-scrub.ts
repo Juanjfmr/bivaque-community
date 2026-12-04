@@ -27,6 +27,12 @@ const REDACTED_KEYS = new Set([
   "password",
   "secret",
   "authorization",
+  // COLD-001: contato e mensagem do pedido de assumir/remover são texto de
+  // terceiro (telefone, e-mail e o que mais a pessoa escrever).
+  "contato",
+  "mensagem",
+  "note",
+  "requester_contact",
   ...CREDENTIAL_KEYS,
 ])
 

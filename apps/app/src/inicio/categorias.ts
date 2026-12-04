@@ -45,6 +45,15 @@ export const EXPLORAR: readonly GrupoDeCategoria[] = [
     icone: "local_shipping",
     codigos: ["mudanca_e_transporte"],
   },
+  { id: "beleza", rotulo: "Beleza", icone: "person", codigos: ["beleza"] },
+  { id: "automotivo", rotulo: "Automotivo", icone: "local_shipping", codigos: ["automotivo"] },
+  { id: "imoveis", rotulo: "Imóveis", icone: "home", codigos: ["imoveis"] },
+  {
+    id: "documentacao",
+    rotulo: "Documentação e finanças",
+    icone: "history_edu",
+    codigos: ["documentacao_e_financas"],
+  },
   { id: "pets", rotulo: "Pets", icone: "pets", codigos: ["pets"] },
   {
     id: "comida",

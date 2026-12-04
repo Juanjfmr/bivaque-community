@@ -12,11 +12,13 @@ import {
   lerPedidos,
   moverServico,
   mudarPedido,
+  mudarSalvo,
   publicarFoto,
   publicarServico,
   removerServico,
   salvarMinhaFicha,
   salvarMinhaFichaDePrestador,
+  solicitarReivindicacao,
 } from "@/lib/dados/negocios"
 
 const negocio = {
@@ -25,6 +27,8 @@ const negocio = {
   categoria: "assistencia_tecnica",
   categoriaNome: "Assistência técnica",
   descricao: null,
+  reivindicado: true,
+  indicacoes: 0,
 }
 const pedido = {
   id: "p1",
@@ -82,6 +86,11 @@ describe("porta de negócios e pedidos", () => {
         ...negocio,
         cidade: "Manaus",
         podePedir: true,
+        salvo: false,
+        instagram: null,
+        linkExterno: null,
+        telefone: null,
+        telefoneSecundario: null,
         servicos: [{ id: "s1", titulo: "Limpeza", descricao: null, precoCentavos: null }],
         horario: null,
         bairros: [],
@@ -93,6 +102,54 @@ describe("porta de negócios e pedidos", () => {
     expect(fetch.mock.calls[0]?.[0]).toBe("/api/app/negocios/id%2Fcom%20barra")
     expect(dados.servicos[0]?.titulo).toBe("Limpeza")
     expect(dados.foto).toBeNull()
+  })
+
+  it("confirma o estado salvo pelo servidor e preserva falhas", async () => {
+    const fetch = responder({ salvo: true })
+    await expect(mudarSalvo("n1", true)).resolves.toBe(true)
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/app/negocios/n1/salvo",
+      expect.objectContaining({ method: "POST" }),
+    )
+    responder({ salvo: false })
+    await expect(mudarSalvo("n1", false)).resolves.toBe(false)
+    responder({ salvo: false })
+    await expect(mudarSalvo("n1", true)).rejects.toBeInstanceOf(FalhaDaApi)
+    responder({}, 503)
+    await expect(mudarSalvo("n1", false)).rejects.toBeInstanceOf(FalhaDaApi)
+  })
+
+  it("envia solicitação e mantém falhas de escrita", async () => {
+    const fetch = responder({ recebido: true }, 202)
+    const dados = {
+      tipo: "remover" as const,
+      contato: "+5592999999999",
+      mensagem: "Sou responsável",
+    }
+    await solicitarReivindicacao("n/1", dados)
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/app/negocios/n%2F1/reivindicacao",
+      expect.objectContaining({ method: "POST", body: JSON.stringify(dados) }),
+    )
+    responder({ erro: "indisponivel" }, 503)
+    await expect(solicitarReivindicacao("n1", dados)).rejects.toBeInstanceOf(FalhaDaApi)
+  })
+
+  it("recusa situação ou indicações inválidas", async () => {
+    responder({
+      negocios: [{ ...negocio, reivindicado: "sim" }],
+      categorias: [],
+      cidade: "Manaus",
+      proximo: null,
+    })
+    await expect(lerNegocios()).rejects.toBeInstanceOf(FalhaDaApi)
+    responder({
+      negocios: [{ ...negocio, indicacoes: -1 }],
+      categorias: [],
+      cidade: "Manaus",
+      proximo: null,
+    })
+    await expect(lerNegocios()).rejects.toBeInstanceOf(FalhaDaApi)
   })
 
   it("escreve uma vez e retorna o pedido confirmado pelo servidor", async () => {

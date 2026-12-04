@@ -338,6 +338,14 @@ for (const tema of ["light", "dark"] as const) {
       categoria: "assistencia_tecnica",
       categoriaNome: "Assistência técnica",
       descricao: "Abertura de portas e cópias de chave.",
+      // COLD-001: o parser do app é estrito e a ficha traz estes campos.
+      reivindicado: true,
+      indicacoes: 0,
+      salvo: false,
+      instagram: null,
+      linkExterno: null,
+      telefone: null,
+      telefoneSecundario: null,
       cidade: "Manaus",
       podePedir: true,
       foto: null,
@@ -347,9 +355,9 @@ for (const tema of ["light", "dark"] as const) {
       bairros: [],
     }
 
-    async function simular(page: Page, podePedir = true) {
+    async function simular(page: Page, podePedir = true, reivindicado = true) {
       await page.route(new RegExp(`/api/app/negocios/${NEGOCIO}(?:\\?|$)`), (rota) =>
-        rota.fulfill({ json: { negocio: { ...ficha, podePedir } } }),
+        rota.fulfill({ json: { negocio: { ...ficha, podePedir, reivindicado } } }),
       )
       await page.route(new RegExp(`/api/app/negocios/${NEGOCIO}/notas(?:\\?|$)`), (rota) =>
         rota.fulfill({ json: { notas: [], proximo: null } }),
@@ -432,6 +440,15 @@ for (const tema of ["light", "dark"] as const) {
       await page.goto(`/app/negocio/${NEGOCIO}`)
       await expect(page.getByRole("heading", { level: 1, name: "Chaveiro Rápido" })).toBeVisible()
       await expect(page.locator('[data-bloco="relato"]')).toHaveCount(0)
+    })
+
+    test("a ficha comunitária (sem dono, sem podePedir) se relata como qualquer outra", async ({
+      page,
+    }) => {
+      await simular(page, false, false)
+      await page.goto(`/app/negocio/${NEGOCIO}`)
+      await expect(page.getByRole("heading", { level: 1, name: "Chaveiro Rápido" })).toBeVisible()
+      await expect(page.locator('[data-bloco="relato"]')).toHaveCount(1)
     })
   })
 }

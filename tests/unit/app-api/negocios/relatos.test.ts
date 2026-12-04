@@ -256,7 +256,12 @@ describe("V1-005 — relato: o que cada recusa do banco vira (sem oráculo)", ()
 
   it("o teto diário é 429", async () => {
     autenticar(cliente({ erroInsert: { code: "54000", message: "too many reports today" } }))
-    expect((await relatar(req(valido), contexto)).status).toBe(429)
+    const resposta = await relatar(req(valido), contexto)
+    expect(resposta.status).toBe(429)
+    // A frase vale para a conta e para a família: não diz quem da família usou a vaga.
+    const corpo = await resposta.json()
+    expect(corpo.erro).toBe("limite")
+    expect(corpo.mensagem).toBe("Sua conta ou sua família já enviou o máximo de relatos hoje.")
   })
 
   it("categoria recusada pelo banco é 400", async () => {

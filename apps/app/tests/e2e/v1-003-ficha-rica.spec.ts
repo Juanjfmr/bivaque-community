@@ -31,6 +31,13 @@ const publico = {
   descricao: "Comida caseira para a semana toda.",
   cidade: "Manaus",
   podePedir: true,
+  salvo: false,
+  reivindicado: true,
+  indicacoes: 0,
+  instagram: null,
+  linkExterno: null,
+  telefone: null,
+  telefoneSecundario: null,
   foto: null,
   fotoDescricao: null,
   servicos: [
@@ -122,6 +129,48 @@ async function simularFicha(page: Page, ficha: Record<string, unknown> = publico
 for (const tema of ["light", "dark"] as const) {
   test.describe(`V1-003 — ficha pública rica em ${tema}`, () => {
     test.beforeEach(async ({ page }) => forcarTema(page, tema))
+
+    test("ficha comunitária chama por WhatsApp e envia pedido de remoção", async ({ page }) => {
+      await simularFicha(page, {
+        ...publico,
+        reivindicado: false,
+        podePedir: false,
+        telefone: "+5592999999999",
+        indicacoes: 2,
+      })
+      let corpo: unknown
+      await page.route(`**/api/app/negocios/${FICHA}/reivindicacao`, async (rota) => {
+        corpo = rota.request().postDataJSON()
+        await rota.fulfill({ status: 202, json: { recebido: true } })
+      })
+      let salvo = false
+      await page.route(`**/api/app/negocios/${FICHA}/salvo`, async (rota) => {
+        salvo = rota.request().method() === "POST"
+        await rota.fulfill({ json: { salvo } })
+      })
+      await page.goto(`/app/negocio/${FICHA}`)
+      await page.getByRole("button", { name: "Salvar negócio" }).click()
+      await expect(page.getByRole("button", { name: "Remover dos salvos" })).toBeVisible()
+      expect(salvo).toBe(true)
+      await expect(page.getByRole("link", { name: "Chamar no WhatsApp" })).toHaveAttribute(
+        "href",
+        "https://wa.me/5592999999999",
+      )
+      await expect(page.getByRole("link", { name: "Pedir orçamento" })).toHaveCount(0)
+      await page.getByRole("button", { name: "Assumir ou remover" }).click()
+      await page.getByLabel("O que deseja fazer?").selectOption("remover")
+      await page.getByLabel("Seu contato").fill("pessoa@example.invalid")
+      await page.getByLabel("Mensagem (opcional)").fill("Solicito a remoção")
+      await page.getByRole("button", { name: "Enviar solicitação" }).click()
+      await expect(
+        page.getByRole("status").filter({ hasText: "Recebemos sua solicitação" }),
+      ).toBeVisible()
+      expect(corpo).toEqual({
+        tipo: "remover",
+        contato: "pessoa@example.invalid",
+        mensagem: "Solicito a remoção",
+      })
+    })
 
     test("mostra horário, bairros, preço em BRL e notas datadas, sem autor", async ({
       page,

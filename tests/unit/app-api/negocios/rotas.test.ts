@@ -40,6 +40,9 @@ const negocio = {
   opening_hours: "Seg a sex, 8h às 18h",
   neighborhoods_served: ["Centro", "Flores"],
   owner_user_id: "outro",
+  seed_referrals_count: 4,
+  instagram_handle: null,
+  external_url: null,
   provider_reach: [{ scope_type: "community", scope_id: COMUNIDADE, active: true }],
 }
 const linhaPedido = {
@@ -60,7 +63,7 @@ const linhaPedido = {
 
 type Opcoes = {
   semCidade?: boolean
-  negocio?: typeof negocio | null
+  negocio?: (Omit<typeof negocio, "owner_user_id"> & { owner_user_id: string | null }) | null
   negocios?: (typeof negocio)[]
   pedido?: typeof linhaPedido | null
   pedidos?: (typeof linhaPedido)[]
@@ -84,6 +87,9 @@ function cliente(opcoes: Opcoes = {}) {
   // o pedido depois da ação, e o mock precisa devolver a situação nova.
   let situacaoAposAcao: string | null = null
   const rpc = vi.fn(async (nome: string) => {
+    if (nome === "get_provider_contact_phones") {
+      return { data: [{ contact_phone: "92999999999", secondary_phone: null }], error: null }
+    }
     // RUN-179: a distância é calculada por linha pelo banco, do ponto de vista
     // de quem lê. Sem origem no perfil, o banco responde null.
     if (nome === "service_request_distance") return { data: null, error: null }
@@ -134,6 +140,7 @@ function cliente(opcoes: Opcoes = {}) {
           data: opcoes.comFoto ? [{ photo_path: "privado/foto.jpg", caption: "Trabalho" }] : [],
           error: null,
         }
+      if (tabela === "provider_favorites") return { data: null, error: null }
       if (tabela === "service_requests") {
         const comEstado = (linha: typeof linhaPedido | null) =>
           linha === null || situacaoAposAcao === null
@@ -290,6 +297,8 @@ describe("F07 — rotas sob a sessão", () => {
         categoria: "assistencia_tecnica",
         categoriaNome: "Assistência técnica",
         descricao: "Instalação e manutenção",
+        reivindicado: true,
+        indicacoes: 4,
       },
     ])
     expect(dados.categorias).toContainEqual({
@@ -379,6 +388,40 @@ describe("F07 — rotas sob a sessão", () => {
     const resposta = await detalhe(req(`negocios/${ID}`), contexto)
     expect((await resposta.json()).negocio.podePedir).toBe(false)
     expect((await criar(req(`negocios/${ID}/pedidos`, "POST", corpo), contexto)).status).toBe(403)
+  })
+
+  it("recusa pedido em ficha sem responsável antes de geocodificar o CEP", async () => {
+    const mock = cliente({ negocio: { ...negocio, owner_user_id: null } })
+    autenticar(mock)
+    const resposta = await criar(
+      req(
+        `negocios/${ID}/pedidos`,
+        "POST",
+        JSON.stringify({ descricao: "Limpar o ar-condicionado", cep: "69000000" }),
+      ),
+      contexto,
+    )
+    expect(resposta.status).toBe(409)
+    expect(await resposta.json()).toEqual({
+      erro: "ficha-sem-responsavel",
+      mensagem: "Esta ficha ainda não tem responsável. Fale pelo WhatsApp da ficha.",
+    })
+    expect(mock.rpc).not.toHaveBeenCalled()
+  })
+
+  it("ficha comunitária devolve contatos da RPC e não oferece pedir orçamento", async () => {
+    const mock = cliente({ negocio: { ...negocio, owner_user_id: null } })
+    autenticar(mock)
+    const resposta = await detalhe(req(`negocios/${ID}`), contexto)
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).negocio).toMatchObject({
+      reivindicado: false,
+      indicacoes: 4,
+      podePedir: false,
+      telefone: "92999999999",
+      telefoneSecundario: null,
+    })
+    expect(mock.rpc).toHaveBeenCalledWith("get_provider_contact_phones", { p_provider_id: ID })
   })
 
   it.each([
@@ -747,12 +790,15 @@ describe("F07 — cursores e identificadores", () => {
   })
 
   it("continua a lista de negócios sem truncar silenciosamente", async () => {
-    const mock = cliente({ negocios: Array.from({ length: 20 }, () => negocio) })
+    const mock = cliente({ negocios: Array.from({ length: 21 }, () => negocio) })
     autenticar(mock)
     const resposta = await listar(req("negocios"))
-    expect((await resposta.json()).proximo).toBe(ID)
-    await listar(req(`negocios?depois=${ID}`))
-    expect(mock.cursores).toContainEqual({ tabela: "provider_profiles", coluna: "id", valor: ID })
+    const cursor = (await resposta.json()).proximo as string
+    expect(Buffer.from(cursor, "base64url").toString("utf8")).toBe(`4.${ID}`)
+    await listar(req(`negocios?depois=${cursor}`))
+    expect(mock.alcances).toContain(
+      `seed_referrals_count.lt.4,and(seed_referrals_count.eq.4,id.gt.${ID})`,
+    )
   })
 
   it("continua os pedidos com o cursor devolvido", async () => {

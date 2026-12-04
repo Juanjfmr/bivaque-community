@@ -1,8 +1,40 @@
 {
   "title": "Bivaque — mapa de fechamento e lançamento do MVP",
-  "updatedAt": "2026-11-07",
+  "updatedAt": "2026-12-03",
   "sourcePolicy": "docs/LANCAMENTO.md define o lançamento e o que é pronto; os cards LAN-* acompanham cada fase e jornada. O ADR-20261024-front-react-spa governa o app (apps/app) e a troca das telas antigas do apps/web. Documentos de agosto a outubro estão em docs/historico e não orientam trabalho. Código e provas atuais determinam entrega, sem apagar evidências ou criar outra fila.",
   "cards": [
+    {
+      "id": "COLD-001",
+      "title": "Negócios de Manaus: concluir oposição e validar a carga de produção",
+      "phase": "Lançamento",
+      "priority": "BLOCK",
+      "category": "governance",
+      "status": "blocked",
+      "description": "As fichas comunitárias seguem a emenda COLD-001 do ADR-20261130. A API grava solicitações de reivindicação e remoção; a revisão em 2b9a9b67c com as alterações de trabalho não encontrou acompanhamento pelo operador. O dono confirmou produção como destino e a inclusão das duas migrations em 03/12/2026.",
+      "checklist": [
+        "Operador autorizado acompanha a fila e conclui remoção com descarte de dados; reivindicação segue para verificação de titularidade",
+        "Auditoria R3 e prova integrada cobrem autorização, negação, feedback e acompanhamento",
+        "Publicação pelo dono aplica ficha rica e cold-start e comprova o worker de fotos na revisão implantada",
+        "Carga real contabiliza 388 fichas distintas com alcance ativo em Manaus, 26 WebPs anexados, paginação e privacidade SEC-002"
+      ],
+      "proof": [
+        "Prévia 03/12 no snapshot de 2b9a9b67c: 388 fichas elegíveis sem telefones repetidos entre registros e 26 WebPs distintos; Postgres isolado sem seed passou 3.424 assertivas pgTAP em 195 arquivos e db:lint.",
+        "Consulta de leitura em produção em 03/12: migrações 20261130192135 e 20261203123000 pendentes; agendamento bivaque-document-removals ativo a cada cinco minutos.",
+        "Revisão independente e auditoria R3 de 03/12 reprovaram o snapshot anterior à fila operacional. As duas confirmaram a falta de atendimento dos pedidos e apontaram risco no processamento de exclusões de fotos."
+      ],
+      "blockers": [
+        "Concluir e testar a fila operacional pelo contrato COLD-001 e obter revisão independente e auditoria R3",
+        "Resolver e revalidar a exclusão de fotos e a sanitização dos WebPs da carga",
+        "Publicação pelo dono e confirmação do worker em produção antes da carga"
+      ],
+      "links": [
+        "Contrato | ../../docs/agents/tasks/COLD-001.task.yml",
+        "Carga | ../../docs/CARGA-NEGOCIOS-MANAUS.md"
+      ],
+      "updatedAt": "2026-12-03",
+      "sourceRevision": "2b9a9b67c",
+      "dependencies": []
+    },
     {
       "id": "PROD-INICIO-UX-20260919",
       "title": "Web: corrigir achados da auditoria de produção do Início",

@@ -6,10 +6,17 @@ export type ResumoDoNegocio = Readonly<{
   categoria: string
   categoriaNome: string
   descricao: string | null
+  reivindicado: boolean
+  indicacoes: number
 }>
 export type Negocio = ResumoDoNegocio &
   Readonly<{
     cidade: string
+    salvo: boolean
+    instagram: string | null
+    linkExterno: string | null
+    telefone: string | null
+    telefoneSecundario: string | null
     podePedir: boolean
     servicos: readonly ServicoDaFicha[]
     /** Horário de atendimento em texto livre (até 240 caracteres); `null` = não informado. */
@@ -127,7 +134,16 @@ function numeroOpcional(corpo: Corpo, chave: string): number | null {
 }
 function resumo(valor: unknown): ResumoDoNegocio {
   const corpo = registro(valor)
+  if (
+    typeof corpo["reivindicado"] !== "boolean" ||
+    typeof corpo["indicacoes"] !== "number" ||
+    !Number.isInteger(corpo["indicacoes"]) ||
+    corpo["indicacoes"] < 0
+  )
+    foraDoContrato()
   return {
+    reivindicado: corpo["reivindicado"],
+    indicacoes: corpo["indicacoes"],
     id: texto(corpo, "id"),
     nome: texto(corpo, "nome"),
     categoria: texto(corpo, "categoria"),
@@ -244,10 +260,16 @@ export async function buscarNegocio(
   const corpo = registro(
     (await ler(`/api/app/negocios/${encodeURIComponent(id)}`, opcoes))["negocio"],
   )
-  if (typeof corpo["podePedir"] !== "boolean") foraDoContrato()
+  if (typeof corpo["podePedir"] !== "boolean" || typeof corpo["salvo"] !== "boolean")
+    foraDoContrato()
   return {
     ...resumo(corpo),
     cidade: texto(corpo, "cidade"),
+    salvo: corpo["salvo"],
+    instagram: opcional(corpo, "instagram"),
+    linkExterno: opcional(corpo, "linkExterno"),
+    telefone: opcional(corpo, "telefone"),
+    telefoneSecundario: opcional(corpo, "telefoneSecundario"),
     podePedir: corpo["podePedir"],
     foto: opcional(corpo, "foto"),
     fotoDescricao: opcional(corpo, "fotoDescricao"),
@@ -255,6 +277,22 @@ export async function buscarNegocio(
     horario: opcional(corpo, "horario"),
     bairros: bairrosDe(corpo),
   }
+}
+
+export async function mudarSalvo(id: string, salvar: boolean): Promise<boolean> {
+  const corpo = await enviar(
+    salvar ? "POST" : "DELETE",
+    `/api/app/negocios/${encodeURIComponent(id)}/salvo`,
+  )
+  if (corpo["salvo"] !== salvar) foraDoContrato()
+  return salvar
+}
+
+export async function solicitarReivindicacao(
+  id: string,
+  dados: Readonly<{ tipo: "assumir" | "remover"; contato: string; mensagem: string }>,
+): Promise<void> {
+  await enviar("POST", `/api/app/negocios/${encodeURIComponent(id)}/reivindicacao`, dados)
 }
 
 export async function criarPedido(

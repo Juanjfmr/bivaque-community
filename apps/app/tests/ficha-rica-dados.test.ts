@@ -42,6 +42,13 @@ const negocio = {
   descricao: null,
   cidade: "Manaus",
   podePedir: true,
+  salvo: false,
+  reivindicado: true,
+  indicacoes: 0,
+  instagram: null,
+  linkExterno: null,
+  telefone: null,
+  telefoneSecundario: null,
   foto: null,
   fotoDescricao: null,
   servicos: [
