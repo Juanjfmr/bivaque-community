@@ -37,10 +37,17 @@ it("desativa captura do corpo apenas nas rotas privadas do servidor", async () =
     "/api/app/sessao/renovar/?x=1",
     "/api/app/entry/otp/verify/",
     "/api/app/voce/sair",
+    "/api/app/negocios/10000000-0000-4000-8000-000000000001/reivindicacao",
   ]) {
     expect(options.ignoreIncomingRequestBody(path)).toBe(true)
   }
-  for (const path of ["/api/app/entry/otp", "/api/app/voce/sair-outro", "/api/app/sessao-extra"]) {
+  for (const path of [
+    "/api/app/entry/otp",
+    "/api/app/voce/sair-outro",
+    "/api/app/sessao-extra",
+    "/api/app/negocios/10000000-0000-4000-8000-000000000001/pedidos",
+    "/api/app/negocios/10000000-0000-4000-8000-000000000001/reivindicacao/x",
+  ]) {
     expect(options.ignoreIncomingRequestBody(path)).toBe(false)
   }
 })

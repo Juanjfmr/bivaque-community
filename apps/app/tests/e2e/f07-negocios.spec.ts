@@ -11,10 +11,19 @@ const resumo = {
   categoria: "assistencia_tecnica",
   categoriaNome: "Assistência técnica",
   descricao: "Manutenção e instalação de ar-condicionado",
+  // COLD-001: o parser do app é estrito; o resumo da lista exige estes dois.
+  reivindicado: true,
+  indicacoes: 0,
 }
 const ficha = {
   ...resumo,
   cidade: "Manaus",
+  // COLD-001: campos novos da ficha, lidos por `buscarNegocio`.
+  salvo: false,
+  instagram: null as string | null,
+  linkExterno: null as string | null,
+  telefone: null as string | null,
+  telefoneSecundario: null as string | null,
   podePedir: true,
   servicos: [{ id: "s1", titulo: "Limpeza completa", descricao: null, precoCentavos: null }],
   horario: null,

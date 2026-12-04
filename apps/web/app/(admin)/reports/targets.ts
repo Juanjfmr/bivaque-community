@@ -491,7 +491,8 @@ export async function resolveTargets(
           out.set(ref.target_id, {
             authorId: row.owner_user_id,
             content: [row.display_name, row.bio].filter(Boolean).join("\n"),
-            authorName: authorNames.get(row.owner_user_id) ?? null,
+            authorName:
+              row.owner_user_id === null ? null : (authorNames.get(row.owner_user_id) ?? null),
             communityName: null,
             contentCreatedAt: row.created_at,
           })
