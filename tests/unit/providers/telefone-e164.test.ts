@@ -18,5 +18,17 @@ describe("telefone E.164", () => {
   it("recusa o que não é telefone brasileiro", () => {
     expect(telefoneE164Valido("123")).toBe(false)
     expect(() => telefoneE164("12")).toThrow("Telefone inválido")
+    expect(() => telefoneE164("nao e telefone")).toThrow("Telefone inválido")
+  })
+
+  it.each(["+442071234567", "12125551234", "9888877777", "(92) 7777-7777", "(01) 98888-7777"])(
+    "recusa número implausível %s, como o banco",
+    (entrada) => {
+      expect(telefoneE164Valido(entrada)).toBe(false)
+    },
+  )
+
+  it("aceita só máscara sem dígito como ausência de número", () => {
+    expect(telefoneE164("( ) -")).toBeNull()
   })
 })
