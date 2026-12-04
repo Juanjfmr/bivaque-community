@@ -87,5 +87,5 @@ mas não tinha busca e só sabia dessalvar anúncio. O levantamento de 17/11
 - A tela do app passa a ter busca e remoção em quatro seções, e o estado de falha do dessalvar é
   visível (`role="alert"`), com a linha de volta.
 - Perda declarada: o atalho para abrir o Salvos já filtrado num tipo (item 4) e o rastro do item retirado (item 5).
-- As capturas visuais de `/salvos` (e as variantes `?aba=`) saem de `scripts/visual/capture.mjs`; a
+- As capturas visuais de `/salvos` (e as variantes `?aba=`) saíram do antigo capturador visual; a
   sonda de estilo das abas passa a medir só `/events`, a outra fileira `tabs--secondary` viva.

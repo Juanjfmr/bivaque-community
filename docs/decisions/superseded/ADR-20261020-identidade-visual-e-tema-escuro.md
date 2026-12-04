@@ -7,7 +7,7 @@ approved_at: 2026-10-20
 expires_at:
 linked_plan: docs/historico/AUDITORIA_ADERENCIA_2026-10-19.md
 critic_verdict: PASS
-critic_review: A direção foi validada por maquete nos dois temas (docs/brand/maquete-2026-10-20), comparada com o brandbook oficial (docs/brand/reference/BIVAQUE_brandbook.pdf) página a página, com os contrastes calculados. O dono aprovou em 20/10/2026.
+critic_review: A direção foi validada por maquete nos dois temas (acervo antigo removido; referência atual: docs/GUIA-VISUAL.md), comparada com o brandbook oficial (acervo antigo removido; referência atual: docs/GUIA-VISUAL.md) página a página, com os contrastes calculados. O dono aprovou em 20/10/2026.
 ---
 
 # A pele do Bivaque real: brandbook oficial ajustado, nos temas claro e escuro
@@ -22,7 +22,7 @@ a decisão D31 deixava de fora ("light-only").
 ## Decision
 
 1. **A pele do produto é o brandbook oficial**, com os ajustes validados na maquete
-   (`docs/brand/maquete-2026-10-20/maquete-brandbook.html`):
+   (acervo antigo removido; referência atual: `docs/GUIA-VISUAL.md`):
    - **Brasa só na ação principal**: o botão Criar e o CTA primário. A cidade em destaque usa a Brasa
      escurecida `#9E3B2C` (5,92:1 sobre o Papel). Links, ações secundárias e a aba ativa usam o Grafite
      (11,9:1).
@@ -67,8 +67,8 @@ Nenhuma.
 
 ## Evidence and sources
 
-- `docs/brand/reference/BIVAQUE_brandbook.pdf`, páginas 5, 6, 11 a 16 e 21.
-- `docs/brand/maquete-2026-10-20/maquete-brandbook.png`.
+- Brandbook antigo, páginas 5, 6, 11 a 16 e 21, e captura da maquete: acervo removido.
+- Referência visual atual: `docs/GUIA-VISUAL.md`.
 - Contrastes calculados pela fórmula de luminância da WCAG: Grafite/Papel 11,90; Brasa escurecida/Papel
   5,92; Brasa/Papel 4,52; Brasa Clara/Carvão 5,71; texto secundário claro/Papel 5,59; texto secundário
   escuro/Carvão 8,25.

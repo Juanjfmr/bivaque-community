@@ -23,10 +23,7 @@
       "enabled": true
     },
 
-    // Desligado de propósito. O repo já tem loop determinístico de browser em
-    // `scripts/visual/loop.mjs` (captura + auditoria + artefatos em .visual/).
-    // Dirigir o browser por fora dele é o gatilho do perfil fantasma "Visual
-    // Capture" — ver a seção de armadilhas no AGENTS.md.
+    // Desligado de propósito; capturas devem usar o checkout e a stack isolados.
     "playwright": {
       "type": "local",
       "command": ["npx", "@playwright/mcp@latest"],
@@ -46,9 +43,7 @@
     },
 
     // Debugger de browser (console, rede, performance, DOM). Complementa o
-    // loop visual: loop.mjs FOTOGRAFA, este DEBUGA — não substitui nem
-    // conflita. Restrições: (1) nunca usar para dirigir o loop visual —
-    // browser de captura é só via scripts/visual/loop.mjs; (2) não navegar
+    // testes visuais da jornada. Restrição: não navegar
     // no app local durante janelas db:reset → test:db (gatilho do perfil
     // fantasma "Visual Capture" — ver armadilhas no AGENTS.md).
     //

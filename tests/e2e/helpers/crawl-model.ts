@@ -1,6 +1,6 @@
 // Modelo do rastreador de links em runtime (tests/e2e/link-crawl.spec.ts).
 //
-// scripts/visual/flows/reachability.mjs lê só href literal: link montado em execução não aparece,
+// Uma análise estática de links lê só href literal: link montado em execução não aparece,
 // e pedaço de concatenação vira falso "link quebrado". O rastreador anda no app de verdade, como
 // cada persona, e segue todo <a href> que a tela renderiza. Este módulo é a parte sem navegador:
 // que rotas existem, como um href vira rota, e o que ainda falta visitar.
