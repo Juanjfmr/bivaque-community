@@ -40,6 +40,16 @@ allowed_paths:
   - apps/app/tests
   - tests/unit/app-api
   - docs/agents/tasks/V1-005.task.yml
+  # Rodada 2 (revisão e auditoria de segurança): arquivos que o lote tocou de fato.
+  - apps/web/lib/security/api-surface.ts
+  - apps/web/sentry.server.config.ts
+  - packages/domain/src/pii-scrub.ts
+  - docs/decisions/ADR-20261130-v1-lentes-ficha-indicacao-relatos.md
+  - docs/decisions/RATIFICACAO.md
+  - "apps/web/app/(admin)/reports"
+  - apps/web/lib/reports
+  - tests/unit/admin
+  - tests/unit/reports
 
 forbidden:
   - usar community_invitations para família
@@ -52,8 +62,10 @@ acceptance:
   - "moving_month validado no banco (MM/AAAA, mês não passado no momento da escrita); a coleção Mudança filtra por ele e nunca exibe dia"
   - "endereço do anúncio de Mudança segue o campo exato/aproximado existente; pgTAP ou teste de rota prova que aproximado não vaza número"
   - "chave de família calculada em função private a partir de private.family_account_links; pgTAP: titular + familiar no mesmo negócio = 1 relato (segundo recebe conflito sem revelar quem relatou)"
-  - "duas famílias distintas marcam o relato para revisão com prazo de 24 h visível na fila do operador (list_open_reports)"
+  - "duas famílias distintas marcam o relato para revisão com prazo de 24 h visível na fila do operador (list_open_reports); todo relato aberto de seguranca tem prazo de 24 h desde o primeiro e vem primeiro na fila, que mostra categoria, prazo e número de famílias"
   - "seguranca oculta o negócio da listagem e da busca até a decisão do operador; outras categorias não ocultam"
+  - "o teto diário de relatos vale por família e é imposto no banco: o cliente não escreve created_at, status nem campos de resolução (grant por coluna e gatilho em toda denúncia de sessão)"
+  - "Minhas denúncias mostra o relato de negócio como Negócio, com o nome e o link da ficha"
   - "conduta e assédio relatáveis sem conversa ou pedido anterior; quem relata só vê o próprio relato"
   - "o relatório traz a linha da RATIFICACAO.md e os pareceres do security-auditor e da revisão independente"
 
