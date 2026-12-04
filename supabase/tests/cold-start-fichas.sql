@@ -53,7 +53,7 @@ select throws_ok($$insert into public.provider_favorites(provider_id) values ('9
 reset role;
 select set_config('test.import_id', public.import_cold_start_provider('+5592977777777', '+5592966666666', 'Loja Teste', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001')::text, true);
 select ok(current_setting('test.import_id') <> '', 'importacao cria ficha');
-select is((select contact_phone from public.provider_profiles where id=current_setting('test.import_id')::uuid), '92977777777', 'telefone importado e armazenado em formato nacional');
+select is((select contact_phone from public.provider_profiles where id=current_setting('test.import_id')::uuid), '+5592977777777', 'telefone importado e armazenado em E.164');
 select ok(public.import_cold_start_provider('92999999999', null, 'Duplicado', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000002') is null, 'telefone legado com DDI coincide com nacional');
 select is(public.import_cold_start_provider('+5592977777777', '+5592966666666', 'Mudanca ignorada', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001'), current_setting('test.import_id')::uuid, 'importacao repetida retorna a mesma ficha');
 select ok(public.attach_cold_start_provider_photo(current_setting('test.import_id')::uuid, 'teste/foto.jpg', 0), 'foto vinculada');
@@ -120,9 +120,9 @@ select ok((select is_deleted and display_name = 'Removido' and bio is null and c
     and secondary_phone is null and instagram_handle is null and external_url is null and contact_is_public = false
   from public.provider_profiles where id = '90000000-0000-4000-8000-000000000002'),
   'remoção apaga nome, telefones, instagram, link e descrição');
-select ok(exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest('92955554444', 'sha256'))
-  and exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest('92955553333', 'sha256'))
-  and not exists (select 1 from public.provider_profiles where contact_phone = '92955554444' or secondary_phone = '92955553333'),
+select ok(exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest('+5592955554444', 'sha256'))
+  and exists (select 1 from private.cold_start_suppressed_phones where phone_hash = extensions.digest('+5592955553333', 'sha256'))
+  and not exists (select 1 from public.provider_profiles where contact_phone = '+5592955554444' or secondary_phone = '+5592955553333'),
   'só o hash sha256 dos telefones permanece');
 select ok((select status = 'resolved' and requester_contact is null and note is null
   from public.provider_claim_or_removal_requests where provider_id = '90000000-0000-4000-8000-000000000002'),
