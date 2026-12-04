@@ -37,6 +37,8 @@ type Opcoes = {
   recusaDaResposta?: string
   /** UPDATE que a RLS filtra em silêncio: zero linhas, sem erro (conta de membro). */
   linhaNaoGravada?: boolean
+  /** Código do erro devolvido pela escrita em `provider_profiles` (ex.: 23505). */
+  erroNaEscrita?: string
 }
 
 function pedidoDoBanco(situacao: string) {
@@ -81,6 +83,12 @@ function cliente(opcoes: Opcoes = {}) {
   ]
 
   const resposta = (tabela: string, unico: boolean) => {
+    if (opcoes.erroNaEscrita !== undefined && tabela === "provider_profiles" && !unico) {
+      return {
+        data: null,
+        error: { code: opcoes.erroNaEscrita, message: "+5592988887777 já existe" },
+      }
+    }
     if (opcoes.recusaDaTabela === tabela) {
       return { data: null, error: { code: "42501", message: "segredo da RLS" } }
     }
@@ -323,6 +331,24 @@ describe("TROCA-005 — conta do prestador", () => {
     expect(await resposta.json()).toEqual({
       erro: "sem-permissao",
       mensagem: "Esta conta não edita o contato do negócio.",
+    })
+  })
+
+  it("telefone já usado (23505) vira 400 genérico, sem eco do número", async () => {
+    const mock = cliente({ erroNaEscrita: "23505" })
+    autenticar(mock)
+    const resposta = await salvarConta(
+      req("prestador/conta", "PATCH", '{"telefone":"92988887777","telefonePublico":true}'),
+    )
+    expect(resposta.status).toBe(400)
+    const texto = await resposta.text()
+    expect(texto).not.toContain("23505")
+    expect(texto).not.toContain("já existe")
+    expect(texto).not.toContain("92988887777")
+    expect(texto).not.toContain("+5592988887777")
+    expect(JSON.parse(texto)).toEqual({
+      erro: "dados-invalidos",
+      mensagem: "Não foi possível salvar este contato agora. Revise o número e tente de novo.",
     })
   })
 
