@@ -193,8 +193,14 @@ Status da emenda: **Aceito por delegação — aguarda ratificação** (lote COL
   "Chamar no WhatsApp" (`https://wa.me/` + E.164 sem o `+`) só aparece para celular: 9 dígitos após
   o DDD começando por 9. Fixo e 0800 usam "Ligar".
 - **Supressão.** O hash de `private.cold_start_suppressed_phones` passa a ser SHA-256 do E.164. Para
-  hashes gravados antes desta emenda (nacional e o `0800` com o zero de discagem), a importação
+  hashes gravados antes desta emenda (nacional e com o zero de discagem, como `0800...` e `0` + DDD), a importação
   compara os formatos equivalentes — assim ficha removida não volta com outro formato.
 - **Risco residual.** O índice único é um oráculo: uma tentativa de escrita com telefone de outra
   ficha falha com `23505`. No caminho do dono a rota traduz o código para erro genérico e amigável,
   sem dizer que o número já existe; a mensagem não confirma a existência de terceiro.
+- **Passo antes de avançar `producao`.** A regra só aceita número brasileiro plausível (DDD 11–99,
+  celular com 9, fixo de 2 a 5, 0800). A migration falha alto, informando só contagens, se houver
+  telefone que não converte (estrangeiro ou implausível, que a constraint antiga
+  `^\+?[0-9]{10,15}$` aceitava) ou duplicata ativa após a conversão (titulares podiam repetir número).
+  Antes de publicar, o dono roda na produção uma auditoria só de leitura dessas duas contagens e,
+  se alguma for maior que zero, corrige ou desativa as linhas à mão; só então a migration avança.

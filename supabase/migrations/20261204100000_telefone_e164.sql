@@ -134,23 +134,19 @@ begin
     raise exception 'invalid phone' using errcode = '22023';
   end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cold-start-provider-import', 0));
-  -- Hash E.164, hash nacional legado e, para 0800, o hash legado com o zero de
-  -- discagem (o canônico antigo devolvia '0800...' como estava).
+  -- Hash E.164, hash nacional legado e o hash legado com o zero de discagem
+  -- (o canônico antigo devolvia '0800...' e '0' + DDD + número como estavam).
   v_phone_hashes := array[
     extensions.digest(v_phone, 'sha256'),
-    extensions.digest(substr(v_phone, 4), 'sha256')
+    extensions.digest(substr(v_phone, 4), 'sha256'),
+    extensions.digest('0' || substr(v_phone, 4), 'sha256')
   ];
-  if substr(v_phone, 4) ~ '^800[0-9]{7}$' then
-    v_phone_hashes := v_phone_hashes || extensions.digest('0' || substr(v_phone, 4), 'sha256');
-  end if;
   if v_secondary_phone is not null then
     v_secondary_hashes := array[
       extensions.digest(v_secondary_phone, 'sha256'),
-      extensions.digest(substr(v_secondary_phone, 4), 'sha256')
+      extensions.digest(substr(v_secondary_phone, 4), 'sha256'),
+      extensions.digest('0' || substr(v_secondary_phone, 4), 'sha256')
     ];
-    if substr(v_secondary_phone, 4) ~ '^800[0-9]{7}$' then
-      v_secondary_hashes := v_secondary_hashes || extensions.digest('0' || substr(v_secondary_phone, 4), 'sha256');
-    end if;
   end if;
   if exists (
     select 1 from private.cold_start_suppressed_phones where phone_hash = any(v_phone_hashes)

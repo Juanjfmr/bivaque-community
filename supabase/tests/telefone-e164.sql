@@ -2,7 +2,7 @@
 -- O backfill da migration roda antes das constraints novas; a conversão dos
 -- formatos antigos é provada aqui pelas mesmas funções que ele usa.
 begin;
-select plan(21);
+select plan(22);
 \ir fixtures/foundation.inc
 
 select is(private.phone_e164('(92) 98888-7777'), '+5592988887777', 'mascara vira E.164');
@@ -55,6 +55,12 @@ insert into private.cold_start_suppressed_phones (phone_hash)
 values (extensions.digest('08005559999', 'sha256'));
 select ok(public.import_cold_start_provider('0800 555 9999', null, 'Volta 0800', 'alimentacao', null, null, null, 0, '{}',
   '00000000-0000-4000-8000-000000000001') is null, 'hash legado do 0800 com zero ainda suprime');
+
+-- Fixo legado gravado com zero de discagem ('0' + DDD + número) também suprime.
+insert into private.cold_start_suppressed_phones (phone_hash)
+values (extensions.digest('09232325555', 'sha256'));
+select ok(public.import_cold_start_provider('(92) 3232-5555', null, 'Volta Fixo', 'alimentacao', null, null, null, 0, '{}',
+  '00000000-0000-4000-8000-000000000001') is null, 'hash legado de fixo com zero ainda suprime');
 
 select ok(public.remove_cold_start_provider(current_setting('test.phone_import')::uuid), 'remocao guarda o hash E.164');
 select ok(public.import_cold_start_provider('0800 555 1234', null, 'Loja 0800', 'alimentacao', null, null, null, 0, '{}',

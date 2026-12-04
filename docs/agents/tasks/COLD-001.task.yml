@@ -53,6 +53,13 @@ allowed_paths:
   - docs/agents/tasks/V1-004.task.yml
   - docs/CARGA-NEGOCIOS-MANAUS.md
   - docs/decisions/RATIFICACAO.md
+  - docs/decisions/ADR-20261130-v1-lentes-ficha-indicacao-relatos.md
+  - apps/app/src/entrada/TelaDeEntrada.tsx
+  - apps/app/lib/navegacao/react.tsx
+  - apps/app/src/meu-negocio/ContaDoNegocio.tsx
+  - tests/e2e/grupos-redirect.spec.ts
+  - tests/e2e/entrada-convite-publica.spec.ts
+  - tests/unit/providers
 
 forbidden:
   - editar migration já aplicada; usar supabase --linked ou banco remoto
