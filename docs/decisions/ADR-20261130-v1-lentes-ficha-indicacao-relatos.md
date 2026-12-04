@@ -193,8 +193,8 @@ Status da emenda: **Aceito por delegação — aguarda ratificação** (lote COL
   "Chamar no WhatsApp" (`https://wa.me/` + E.164 sem o `+`) só aparece para celular: 9 dígitos após
   o DDD começando por 9. Fixo e 0800 usam "Ligar".
 - **Supressão.** O hash de `private.cold_start_suppressed_phones` passa a ser SHA-256 do E.164. Para
-  hashes gravados antes desta emenda (nacional), a importação compara os dois formatos — assim ficha
-  removida não volta com outro formato.
+  hashes gravados antes desta emenda (nacional e o `0800` com o zero de discagem), a importação
+  compara os formatos equivalentes — assim ficha removida não volta com outro formato.
 - **Risco residual.** O índice único é um oráculo: uma tentativa de escrita com telefone de outra
   ficha falha com `23505`. No caminho do dono a rota traduz o código para erro genérico e amigável,
   sem dizer que o número já existe; a mensagem não confirma a existência de terceiro.
