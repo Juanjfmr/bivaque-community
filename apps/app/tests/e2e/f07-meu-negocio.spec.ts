@@ -115,6 +115,14 @@ test.describe("F07 — Meu negócio", () => {
           negocio: {
             ...negocioAtual(),
             cidade: "Manaus",
+            // COLD-001: a página pública usa o mesmo parser estrito da ficha.
+            reivindicado: true,
+            indicacoes: 0,
+            salvo: false,
+            instagram: null,
+            linkExterno: null,
+            telefone: null,
+            telefoneSecundario: null,
             podePedir: true,
             foto: null,
             fotoDescricao: null,

@@ -140,10 +140,6 @@ construída; o PR #361 fica fechado e é substituído por este lote.
   possibilidade de oposição pelo fluxo "Assumir ou remover". A indicação por terceiro não comprova
   divulgação pelo próprio titular; a avaliação da base legal deve considerar a origem de cada registro. A alternativa 4 acima ("publicada sem consentimento com remoção a pedido") passa a valer
   preservando o pedido de oposição e a finalidade de contato comercial.
-- **Esclarecimento do dono (03/12).** A carga autorizada compreende os 388 registros da base local,
-  inclusive os classificados como indicação de morador. A origem registrada na base não comprova,
-  por si, divulgação pelo próprio responsável. O diretório deve permitir ao responsável pedir
-  remoção e o seed deve respeitar supressões anteriores.
 - **Modelo.** A ficha comunitária é uma linha de `provider_profiles` com `owner_user_id` nulo,
   `listing_source = 'seed_whatsapp'` ou `'seed_directory'` e `claimed_at` nulo. A unicidade de
   `owner_user_id` vale para valores não nulos. `seed_referrals_count` é o número de indicadores únicos

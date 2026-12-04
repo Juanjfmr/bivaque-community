@@ -64,7 +64,9 @@ export async function POST(request: NextRequest, { params }: Contexto): Promise<
       p_provider_id: id,
       p_action: tipo === "assumir" ? "claim" : "remove",
       p_requester_contact: contato.trim(),
-      p_note: typeof mensagem === "string" && mensagem.trim() ? mensagem.trim() : null,
+      // Os tipos gerados pelo Supabase declaram o argumento `text` como string;
+      // sem mensagem, o texto vazio é o "sem nota" da fila do operador.
+      p_note: typeof mensagem === "string" ? mensagem.trim() : "",
     })
     if (error) return respostaIndisponivel(request)
     return responder(request, { recebido: true }, 202)
