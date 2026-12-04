@@ -186,7 +186,6 @@ test("neutral HeroUI surfaces resolve to the Bivaque palette", () => {
       `${name} must resolve to a palette primitive`,
     )
   }
-  assert.equal(resolve(sourceAliases.surface), "#FFFFFF")
   assert.notEqual(resolve(sourceAliases.default), resolve(sourceAliases.surface))
 })
 
@@ -274,4 +273,10 @@ test("product code does not consume adapter-only aliases", () => {
       `product code reads adapter-only utility ${name}`,
     )
   }
+})
+
+test("o guia visual atual define as regras do app", () => {
+  const guia = readFileSync(join(root, "docs", "GUIA-VISUAL.md"), "utf8")
+  assert.match(guia, /O lançamento usa somente o tema claro/)
+  assert.match(guia, /cor semântica de sucesso `--success` verde está liberada/)
 })

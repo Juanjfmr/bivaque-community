@@ -73,7 +73,7 @@ em 375/768/1440. Artefatos em `.visual/<run>/`.
 ## Contrato de tarefa
 
 ```sh
-node scripts/agents/task-contract.mjs
+npx pnpm@11.18.0 gate
 ```
 
 **Prova:** que a tarefa tem contrato completo, com fronteira, prova executável e nível de

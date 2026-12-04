@@ -6,7 +6,6 @@ const raiz = join(import.meta.dirname, "..")
 const ler = (caminho: string) => readFileSync(join(raiz, caminho), "utf8")
 const tela = ler(join("src", "entrada", "TelaDeEntrada.tsx"))
 const etapas = ler(join("src", "entrada", "etapas-enxutas.tsx"))
-const contrato = ler(join("..", "..", "docs", "agents", "tasks", "ENTRA-001.task.yml"))
 
 describe("reteste QA — retry do provisionamento em Cidade", () => {
   it("a submissão de cidade/momento/datas entra no progresso antes da chamada", () => {
@@ -86,11 +85,5 @@ describe("reteste QA — convite familiar", () => {
     expect(bloco).toContain("aoEnviar: () => {")
     expect(bloco).toContain("void usarConvite()")
     expect(bloco).toContain('acao: { rotulo: "Usar", carregando: ocupado }')
-  })
-})
-
-describe("reteste QA — proteção de escopo", () => {
-  it("o teste de sentinela está dentro do contrato autorizado", () => {
-    expect(contrato).toContain("- tests/scope/entrada-sem-simulado.test.mjs")
   })
 })

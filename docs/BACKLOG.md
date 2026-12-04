@@ -10,7 +10,7 @@ Nenhum card.
 
 ### P1
 
-- **APP-REGUA-NEXTDOOR — Régua Nextdoor: F01 e Grupos refeitos em prévia, com a identidade das peças**: Refação do F01 e de Grupos pela régua Nextdoor (docs/agents/regua-nextdoor/HANDOFF.md em main), em prévias clicáveis com dados simulados que só existem no servidor de desenvolvimento: /app/previa/f01, /app/previa/grupos e a galeria /app/previa/pecas. Dependências abertas: nenhuma.
+- **APP-REGUA-NEXTDOOR — Régua Nextdoor: F01 e Grupos refeitos em prévia, com a identidade das peças**: Refação do F01 e de Grupos pela régua Nextdoor (docs/GUIA-VISUAL.md), em prévias clicáveis com dados simulados que só existem no servidor de desenvolvimento: /app/previa/f01, /app/previa/grupos e a galeria /app/previa/pecas. Dependências abertas: nenhuma.
 - **HRN-005-RESSALVAS — HRN-005-RESSALVAS: merge-seguro lê o run errado e exige token no ambiente**: No primeiro uso real (17/11, PRs #264 e #269), o merge-seguro.mjs recusou os dois dizendo que o completo estava skipped: leu o run da abertura do PR (sem a label, completo pulado pelo gate) e não o run com ci:full no mesmo SHA, que estava verde. Dependências abertas: nenhuma.
 - **LAN-F02 — F02 Início e busca ligados ao banco**: Escopo em docs/LANCAMENTO.md (F02). Dependências abertas: nenhuma.
 - **LAN-F03 — F03 Criar: pergunta, publicação com foto, evento e anúncio**: Escopo em docs/LANCAMENTO.md (F03). Dependências abertas: nenhuma.

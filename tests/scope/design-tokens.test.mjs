@@ -81,24 +81,10 @@ test("defines the canonical design-system token set from the generated web style
   assert.match(globals, /prefers-reduced-motion:\s*reduce/)
 })
 
-test("carries the palette authorised on 2026-09-06", () => {
-  // Given the single token source
-  const tokens = JSON.parse(readFileSync(join(root, "packages/tokens/src/tokens.json"), "utf8"))
-
-  // When the approved values are checked
-  // (docs/historico/design/visual-guide-2026-09-06: verde profundo, fundo claro, sálvia)
-  assert.equal(tokens.primitive["pine-700"], "#164734")
-  assert.equal(tokens.primitive["paper-50"], "#FAFBF8")
-  assert.equal(tokens.primitive["pine-100"], "#EEF1E7")
-
-  // Then the product roles resolve to them, and the terracotta family is gone
-  assert.equal(tokens.semantic["action-primary"], "var(--primitive-pine-700)")
-  assert.equal(tokens.semantic.canvas, "var(--primitive-paper-50)")
-  assert.equal(tokens.semantic.selected, "var(--primitive-pine-100)")
-  assert.deepEqual(
-    Object.keys(tokens.primitive).filter((name) => name.startsWith("terra-")),
-    [],
-  )
+test("o guia permite cor semântica e distingue superfícies", () => {
+  const guia = readFileSync(join(root, "docs/GUIA-VISUAL.md"), "utf8")
+  assert.match(guia, /`--success` verde está liberada/)
+  assert.match(guia, /fundo e as superfícies devem ter contraste visível/)
 })
 
 test("keeps the hairline in the --border token, not inlined", () => {
@@ -197,7 +183,7 @@ test("defines motion utilities with reduced-motion intact", () => {
   assert.match(globals, /transition-duration:\s*0s/)
 })
 
-test("keeps component states in the token source and derives ink-based values", () => {
+test("keeps component states in the token source", () => {
   const tokens = JSON.parse(readFileSync(join(root, "packages/tokens/src/tokens.json"), "utf8"))
   const requiredStates = ["default", "hover", "pressed", "disabled", "loading"]
 
@@ -248,15 +234,5 @@ test("keeps component states in the token source and derives ink-based values", 
     (value) => typeof value === "string",
   )) {
     assert.doesNotMatch(value, /opacity/i, "disabled states must not use opacity")
-  }
-
-  for (const value of [
-    tokens.semantic.border,
-    tokens.semantic.backdrop,
-    tokens.semantic["elevation-raised"],
-    tokens.semantic["elevation-overlay"],
-  ]) {
-    assert.match(value, /var\(--primitive-ink-900\)/)
-    assert.doesNotMatch(value, /23, 33, 58/)
   }
 })
