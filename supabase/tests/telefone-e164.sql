@@ -2,7 +2,7 @@
 -- O backfill da migration roda antes das constraints novas; a conversão dos
 -- formatos antigos é provada aqui pelas mesmas funções que ele usa.
 begin;
-select plan(16);
+select plan(20);
 \ir fixtures/foundation.inc
 
 select is(private.phone_e164('(92) 98888-7777'), '+5592988887777', 'mascara vira E.164');
@@ -13,6 +13,10 @@ select is(private.phone_e164('+5508001234567'), '+558001234567', '0800 com 55 e 
 select is(private.phone_e164(''), null, 'vazio vira nulo');
 select throws_ok($$select private.phone_e164('nao e telefone')$$, '22023', null, 'lixo recusado');
 select throws_ok($$select private.phone_e164('+123456')$$, '22023', null, 'numero curto recusado');
+select throws_ok($$select private.phone_e164('+442071234567')$$, '22023', null, 'numero estrangeiro recusado');
+select throws_ok($$select private.phone_e164('12125551234')$$, '22023', null, 'celular nacional sem o nono digito recusado');
+select throws_ok($$select private.phone_e164('9888877777')$$, '22023', null, 'fixo com terceiro digito implausivel recusado');
+select is(private.phone_e164('(92) 3232-1234'), '+559232321234', 'fixo valido converte');
 
 -- Escrita pelo dono/rota: o trigger normaliza antes do índice.
 insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, contact_is_public)

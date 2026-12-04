@@ -10,9 +10,13 @@ declare
   v_digitos text;
   v_sem_zero text[];
 begin
-  if p_phone is null then return null; end if;
+  if p_phone is null or btrim(p_phone) = '' then return null; end if;
   v_digitos := regexp_replace(p_phone, '[^0-9]', '', 'g');
-  if v_digitos = '' then return null; end if;
+  if v_digitos = '' then
+    -- Máscara sem dígito e sem letra é ausência de número; texto com conteúdo é erro.
+    if p_phone !~ '[[:alpha:]]' then return null; end if;
+    raise exception 'invalid phone' using errcode = '22023';
+  end if;
   -- DDI +55 já presente (12 ou 13 dígitos) sai antes da regra nacional.
   if left(v_digitos, 2) = '55' and length(v_digitos) in (12, 13) then
     v_digitos := substr(v_digitos, 3);
@@ -20,12 +24,26 @@ begin
   -- Zero de discagem (inclui o 0800 digitado como 0800...).
   v_sem_zero := regexp_match(v_digitos, '^0([0-9]{10,11})$');
   if v_sem_zero is not null then v_digitos := v_sem_zero[1]; end if;
-  if v_digitos !~ '^[0-9]{10,11}$' then
+  -- Só número brasileiro plausível: DDD 11-99, celular com 9, fixo com 2-5 e 0800.
+  if v_digitos !~ '^[1-9]{2}9[0-9]{8}$'
+     and v_digitos !~ '^[1-9]{2}[2-5][0-9]{7}$'
+     and v_digitos !~ '^800[0-9]{7}$' then
     raise exception 'invalid phone' using errcode = '22023';
   end if;
   return '+55' || v_digitos;
 end $$;
 revoke all on function private.phone_e164(text) from public, anon, authenticated, service_role;
+
+-- Auxiliar do backfill: conversão inválida vira `false`, nunca erro por linha.
+create function private.phone_e164_valido(p_phone text)
+returns boolean language plpgsql immutable set search_path = '' as $$
+begin
+  perform private.phone_e164(p_phone);
+  return true;
+exception when sqlstate '22023' then
+  return false;
+end $$;
+revoke all on function private.phone_e164_valido(text) from public, anon, authenticated, service_role;
 
 -- Toda escrita de telefone da ficha (dono, seed, rota de serviço) passa por aqui.
 create function private.normalize_provider_phone()
@@ -39,6 +57,20 @@ revoke all on function private.normalize_provider_phone() from public, anon, aut
 create trigger provider_profiles_phone_normalize
   before insert or update of contact_phone, secondary_phone on public.provider_profiles
   for each row execute function private.normalize_provider_phone();
+
+-- Antes do backfill: telefone existente que não converte é erro com SÓ a
+-- contagem (o número nunca aparece), no mesmo estilo do bloco de duplicatas.
+do $$
+declare v_invalidos integer;
+begin
+  select count(*) into v_invalidos
+    from public.provider_profiles
+   where (contact_phone is not null and not private.phone_e164_valido(contact_phone))
+      or (secondary_phone is not null and not private.phone_e164_valido(secondary_phone));
+  if v_invalidos > 0 then
+    raise exception 'telefones não conversíveis: %', v_invalidos using errcode = '22023';
+  end if;
+end $$;
 
 -- Backfill: o lock da carga não deve segurar cada linha da conversão.
 alter table public.provider_profiles disable trigger provider_profiles_phone_write_lock;

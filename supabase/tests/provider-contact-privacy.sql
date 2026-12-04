@@ -180,23 +180,23 @@ select lives_ok(
      values (
        '30000000-0000-4000-8000-000000000021',
        '10000000-0000-4000-8000-000000000020',
-       'Prestador civil', 'alimentacao', '+5592777777777'
+       'Prestador civil', 'alimentacao', '+5592798888888'
      ) $$,
   'civil provider still creates a profile with private contact'
 );
 select is(
   public.get_provider_contact_phone('30000000-0000-4000-8000-000000000021'),
-  '+5592777777777',
+  '+5592798888888',
   'civil provider reads own private phone without any active reach'
 );
 select lives_ok(
-  $$ update public.provider_profiles set contact_phone = '+5592666666666'
+  $$ update public.provider_profiles set contact_phone = '+5592797777777'
       where id = '30000000-0000-4000-8000-000000000021' $$,
   'civil provider still edits the own contact phone'
 );
 select is(
   public.get_provider_contact_phone('30000000-0000-4000-8000-000000000021'),
-  '+5592666666666',
+  '+5592797777777',
   'owner RPC returns the edited contact used by account and profile forms'
 );
 
