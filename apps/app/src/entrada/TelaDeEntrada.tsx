@@ -409,9 +409,15 @@ export function TelaDeEntrada() {
   useEffect(() => {
     if (progresso?.etapa === "inicio") {
       if (retorno?.startsWith("/app/")) {
-        void navegacao.materializarEntrada(roteador.state.location.state).then(() => {
-          roteador.history.push(retorno)
-        })
+        // A materialização da entrada pode falhar (rota ainda resolvendo) sem
+        // que o retorno deixe de valer: o destino já foi validado, então a
+        // navegação acontece mesmo assim.
+        void navegacao
+          .materializarEntrada(roteador.state.location.state)
+          .catch(() => undefined)
+          .then(() => {
+            roteador.history.push(retorno)
+          })
       } else if (retorno) window.location.assign(retorno)
       else void navegacao.irPara("inicio")
     }

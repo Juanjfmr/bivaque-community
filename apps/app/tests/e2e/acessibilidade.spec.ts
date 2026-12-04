@@ -1062,7 +1062,12 @@ testDaProva.describe("foco em sobreposição", () => {
 
   testDaProva("a folha de cidade prende o foco e devolve ao chip", async ({ page }) => {
     await abrir(page, "/app/inicio")
-    await page.locator('[data-acao="cidade"]').click()
+    // O clique só vale depois que o chip está montado e habilitado: antes disso
+    // a navegação da sobreposição pode ser descartada pelo registro inicial.
+    const chip = page.locator('[data-acao="cidade"]')
+    await expect(chip).toBeVisible()
+    await expect(chip).toBeEnabled()
+    await chip.click()
     await expect(page.locator('[data-sobreposicao="cidade"]')).toBeVisible()
     const dentro = await page.evaluate(
       () => document.activeElement?.closest('[data-sobreposicao="cidade"]') !== null,
