@@ -4,9 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    # Sem `labeled` (emenda de 29/11, HRN-008): o completo roda em todo PR não
-    # leve desde o primeiro push, e nenhuma label muda o que o PR CI executa.
-    types: [opened, synchronize, reopened]
+    # Alterar ci:full reexecuta a matriz adequada no mesmo SHA.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 
 # Cada push novo no mesmo PR cancela o run anterior: só a última árvore do PR
@@ -21,11 +20,8 @@ permissions:
   contents: read
 
 jobs:
-  # PR leve (só quadro, docs e regras de agente; lista em scripts/ci/pr-leve.mjs) não
-  # sobe a stack: fast + agregador bastam. Qualquer arquivo fora da lista devolve o PR
-  # ao CI completo — que roda em todo PR não leve desde o primeiro push (emenda de
-  # 29/11, HRN-008). Fora de pull_request a saída fica vazia e nada muda: push na
-  # main roda o completo de sempre.
+  # PR leve sem ci:full roda fast e agregador; qualquer outro PR roda os jobs
+  # completos. Push na main e dispatch também executam a matriz completa.
   changes:
     name: Classify PR (leve ou completo)
     runs-on: ubuntu-24.04
@@ -106,11 +102,9 @@ jobs:
     # ubuntu-latest migrou para 26.04, que o Playwright 1.51.1 não suporta
     # (chromium). Pinar 24.04 até o Playwright ser atualizado (pin intencional).
     runs-on: ubuntu-24.04
-    # Completo em todo PR não leve, desde o primeiro push — a label ci:full não
-    # é mais condição (emenda de 29/11, HRN-008); push na main e dispatch seguem
-    # completos como sempre.
+    # Executa em PR não leve, em PR com ci:full e fora de pull_request.
     needs: changes
-    if: needs.changes.outputs.leve != 'true'
+    if: needs.changes.outputs.leve != 'true' || contains(github.event.pull_request.labels.*.name, 'ci:full')
 
     steps:
       - name: Checkout
@@ -156,54 +150,8 @@ jobs:
       # cache é por CONJUNTO de tags: um `docker load` devolve os mesmos bytes, e um
       # tag novo muda a chave e nada mais. O pre-pull com backoff abaixo continua
       # sendo o caminho do cache miss.
-      - name: Cache Supabase stack images
-        id: supabase-images
-        uses: actions/cache@v6
-        with:
-          path: /tmp/supabase-images.tar
-          key: supabase-images-2.107.0-postgres-17.6.1.136-gotrue-v2.190.0-postgrest-v14.13-storage-api-v1.60.20-postgres-meta-v0.96.6-studio-2026.06.15-sha-a412298-kong-2.8.1-imgproxy-v3.8.0-mailpit-v1.22.3
-
-      - name: Load Supabase stack images from cache
-        if: steps.supabase-images.outputs.cache-hit == 'true'
-        run: docker load -i /tmp/supabase-images.tar
-
-      - name: Pre-pull Supabase stack images
-        if: steps.supabase-images.outputs.cache-hit != 'true'
-        run: |
-          pull() {
-            local ecr="public.ecr.aws/supabase/$1" hub="$2"
-            for delay in 0 10 30 60; do
-              sleep "$delay"
-              docker pull -q "$ecr" && return 0
-            done
-            docker pull -q "$hub" && docker tag "$hub" "$ecr"               || echo "::warning::$1 nao baixou do ECR nem do Docker Hub; o supabase start tenta de novo"
-          }
-          pull postgres:17.6.1.136 supabase/postgres:17.6.1.136
-          pull gotrue:v2.190.0 supabase/gotrue:v2.190.0
-          pull postgrest:v14.13 postgrest/postgrest:v14.13
-          pull storage-api:v1.60.20 supabase/storage-api:v1.60.20
-          pull postgres-meta:v0.96.6 supabase/postgres-meta:v0.96.6
-          pull studio:2026.06.15-sha-a412298 supabase/studio:2026.06.15-sha-a412298
-          pull kong:2.8.1 kong:2.8.1
-          pull imgproxy:v3.8.0 darthsim/imgproxy:v3.8.0
-          pull mailpit:v1.22.3 axllent/mailpit:v1.22.3
-          # Grava o conjunto para o cache do próximo run. Imagem que faltou não
-          # derruba o passo (o pull acima já avisou); o cache simplesmente não é
-          # gravado e o run seguinte baixa de novo.
-          docker save -o /tmp/supabase-images.tar \
-            public.ecr.aws/supabase/postgres:17.6.1.136 \
-            public.ecr.aws/supabase/gotrue:v2.190.0 \
-            public.ecr.aws/supabase/postgrest:v14.13 \
-            public.ecr.aws/supabase/storage-api:v1.60.20 \
-            public.ecr.aws/supabase/postgres-meta:v0.96.6 \
-            public.ecr.aws/supabase/studio:2026.06.15-sha-a412298 \
-            public.ecr.aws/supabase/kong:2.8.1 \
-            public.ecr.aws/supabase/imgproxy:v3.8.0 \
-            public.ecr.aws/supabase/mailpit:v1.22.3 \
-            || echo "::warning::nem todas as imagens foram salvas; o proximo run baixa de novo"
-
       - name: Start local Supabase
-        run: pnpm exec supabase start
+        uses: ./.github/actions/supabase-local
 
       # `generate:types` and `test:db` pull two more images on first use. The
       # public ECR answers anonymous pulls with "toomanyrequests: Rate exceeded"
@@ -313,46 +261,10 @@ jobs:
       # antes seria neutralizado. A cura nao e provada (idle=10 absolvido no
       # experimento isolado); o card fecha pelos 10 runs verdes, nao por este step.
       - name: Apply Kong upstream keepalive idle timeout
-        run: |
-          set -euo pipefail
-          kong=$(docker ps --filter "name=supabase_kong_" --format "{{.Names}}" | head -n1)
-          if [ -z "$kong" ]; then
-            echo "::error::container supabase_kong_* nao encontrado; o override nao foi aplicado"
-            exit 1
-          fi
-
-          # `prepare` le o env do processo do exec e escreve .kong_env, que o init
-          # do nginx relê no HUP. O -p e obrigatorio: sem ele o --nginx-conf e
-          # silenciosamente ignorado nesta imagem.
-          docker exec -e KONG_UPSTREAM_KEEPALIVE_IDLE_TIMEOUT=10 "$kong" \
-            kong prepare -p /usr/local/kong --nginx-conf /home/kong/custom_nginx.template
-          docker exec "$kong" sh -c 'kill -HUP $(cat /usr/local/kong/pids/nginx.pid)'
-          sleep 2
-
-          echo "Kong: $kong"
-          echo "--- .kong_env ---"
-          docker exec "$kong" grep -i upstream_keepalive_idle_timeout /usr/local/kong/.kong_env
-          if ! docker exec "$kong" grep -qiE '^upstream_keepalive_idle_timeout *= *10$' /usr/local/kong/.kong_env; then
-            echo "::error::.kong_env nao ficou com upstream_keepalive_idle_timeout = 10; o HUP nao aplicou o valor"
-            exit 1
-          fi
-
-          echo "--- server 8088 no nginx.conf gerado ---"
-          if ! docker exec "$kong" grep -q 'listen 0.0.0.0:8088' /usr/local/kong/nginx.conf; then
-            echo "::error::nginx.conf gerado nao tem o server 8088 dos templates; o GoTrue cairia no template default (F01)"
-            exit 1
-          fi
-          docker exec "$kong" grep -n '8088' /usr/local/kong/nginx.conf
-
-          echo "--- fetch de um template de email em 127.0.0.1:8088 ---"
-          # A imagem nao tem curl; o wget do BusyBox responde o status HTTP.
-          docker exec "$kong" wget -q -S -O /dev/null http://127.0.0.1:8088/email/confirmation.html 2>&1 \
-            | tee /tmp/kong-8088.txt || true
-          if ! grep -q '200 OK' /tmp/kong-8088.txt; then
-            echo "::error::o server 8088 nao respondeu 200 para o template; o F01 quebraria (GoTrue 404 -> magic link)"
-            exit 1
-          fi
-          echo 'OK: upstream_keepalive_idle_timeout=10 aplicado, 8088 vivo servindo os templates'
+        uses: ./.github/actions/supabase-local
+        with:
+          start-stack: 'false'
+          kong-after-reset: 'true'
 
       # Dois lotes de propósito: o normal roda em paralelo e EXCLUI os specs
       # marcados @stateful; esses rodam no job matrix e2e-stateful (um runner por
@@ -430,26 +342,20 @@ jobs:
           path: .visual/
           retention-days: 7
 
-  # RUN-150 (fase C): o lote stateful rodava em série num runner só (3 viewports,
-  # ~8-10 min). Agora um runner por viewport, cada um com sua stack Supabase e banco
-  # INDEPENDENTE: serial dentro do viewport (preserva a separação das mesmas linhas —
-  # grupo privado, save da mesma conta, pendentes da vila), sem colisão cross-viewport
-  # porque os bancos são separados. O script test:e2e:stateful não muda (guard
-  # local-command-surface); --project recorta o viewport. O setup é duplicado do
-  # ci-core porque cada runner precisa da própria stack; o tradeoff é mais minutos de
-  # runner em troca de wall time menor no fechamento.
+  # Um banco independente por viewport; PR comum executa apenas mobile-375.
+  # A label ci:full, push na main e dispatch executam os três viewports.
   e2e-stateful:
     name: Stateful / ${{ matrix.project }}
     # ubuntu-latest migrou para 26.04, que o Playwright 1.51.1 não suporta (pin intencional).
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # Como o ci-core: em todo PR não leve, sem depender de label (emenda de 29/11).
+    # Mesmo critério do ci-core; a label também amplia PRs leves.
     needs: changes
-    if: needs.changes.outputs.leve != 'true'
+    if: needs.changes.outputs.leve != 'true' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     strategy:
       fail-fast: false
       matrix:
-        project: [mobile-375, tablet-768, desktop-1440]
+        project: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && '["mobile-375", "tablet-768", "desktop-1440"]' || '["mobile-375"]') }}
 
     steps:
       - name: Checkout
@@ -478,51 +384,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Cache Supabase stack images
-        id: supabase-images
-        uses: actions/cache@v6
-        with:
-          path: /tmp/supabase-images.tar
-          key: supabase-images-2.107.0-postgres-17.6.1.136-gotrue-v2.190.0-postgrest-v14.13-storage-api-v1.60.20-postgres-meta-v0.96.6-studio-2026.06.15-sha-a412298-kong-2.8.1-imgproxy-v3.8.0-mailpit-v1.22.3
-
-      - name: Load Supabase stack images from cache
-        if: steps.supabase-images.outputs.cache-hit == 'true'
-        run: docker load -i /tmp/supabase-images.tar
-
-      - name: Pre-pull Supabase stack images
-        if: steps.supabase-images.outputs.cache-hit != 'true'
-        run: |
-          pull() {
-            local ecr="public.ecr.aws/supabase/$1" hub="$2"
-            for delay in 0 10 30 60; do
-              sleep "$delay"
-              docker pull -q "$ecr" && return 0
-            done
-            docker pull -q "$hub" && docker tag "$hub" "$ecr"               || echo "::warning::$1 nao baixou do ECR nem do Docker Hub; o supabase start tenta de novo"
-          }
-          pull postgres:17.6.1.136 supabase/postgres:17.6.1.136
-          pull gotrue:v2.190.0 supabase/gotrue:v2.190.0
-          pull postgrest:v14.13 postgrest/postgrest:v14.13
-          pull storage-api:v1.60.20 supabase/storage-api:v1.60.20
-          pull postgres-meta:v0.96.6 supabase/postgres-meta:v0.96.6
-          pull studio:2026.06.15-sha-a412298 supabase/studio:2026.06.15-sha-a412298
-          pull kong:2.8.1 kong:2.8.1
-          pull imgproxy:v3.8.0 darthsim/imgproxy:v3.8.0
-          pull mailpit:v1.22.3 axllent/mailpit:v1.22.3
-          docker save -o /tmp/supabase-images.tar \
-            public.ecr.aws/supabase/postgres:17.6.1.136 \
-            public.ecr.aws/supabase/gotrue:v2.190.0 \
-            public.ecr.aws/supabase/postgrest:v14.13 \
-            public.ecr.aws/supabase/storage-api:v1.60.20 \
-            public.ecr.aws/supabase/postgres-meta:v0.96.6 \
-            public.ecr.aws/supabase/studio:2026.06.15-sha-a412298 \
-            public.ecr.aws/supabase/kong:2.8.1 \
-            public.ecr.aws/supabase/imgproxy:v3.8.0 \
-            public.ecr.aws/supabase/mailpit:v1.22.3 \
-            || echo "::warning::nem todas as imagens foram salvas; o proximo run baixa de novo"
-
       - name: Start local Supabase
-        run: pnpm exec supabase start
+        uses: ./.github/actions/supabase-local
 
       - name: Write local Supabase env
         run: |
@@ -560,33 +423,10 @@ jobs:
         run: pnpm exec supabase db reset --local
 
       - name: Apply Kong upstream keepalive idle timeout
-        run: |
-          set -euo pipefail
-          kong=$(docker ps --filter "name=supabase_kong_" --format "{{.Names}}" | head -n1)
-          if [ -z "$kong" ]; then
-            echo "::error::container supabase_kong_* nao encontrado; o override nao foi aplicado"
-            exit 1
-          fi
-          docker exec -e KONG_UPSTREAM_KEEPALIVE_IDLE_TIMEOUT=10 "$kong" \
-            kong prepare -p /usr/local/kong --nginx-conf /home/kong/custom_nginx.template
-          docker exec "$kong" sh -c 'kill -HUP $(cat /usr/local/kong/pids/nginx.pid)'
-          sleep 2
-          docker exec "$kong" grep -i upstream_keepalive_idle_timeout /usr/local/kong/.kong_env
-          if ! docker exec "$kong" grep -qiE '^upstream_keepalive_idle_timeout *= *10$' /usr/local/kong/.kong_env; then
-            echo "::error::.kong_env nao ficou com upstream_keepalive_idle_timeout = 10; o HUP nao aplicou o valor"
-            exit 1
-          fi
-          if ! docker exec "$kong" grep -q 'listen 0.0.0.0:8088' /usr/local/kong/nginx.conf; then
-            echo "::error::nginx.conf gerado nao tem o server 8088 dos templates; o GoTrue cairia no template default (F01)"
-            exit 1
-          fi
-          docker exec "$kong" wget -q -S -O /dev/null http://127.0.0.1:8088/email/confirmation.html 2>&1 \
-            | tee /tmp/kong-8088.txt || true
-          if ! grep -q '200 OK' /tmp/kong-8088.txt; then
-            echo "::error::o server 8088 nao respondeu 200 para o template; o F01 quebraria (GoTrue 404 -> magic link)"
-            exit 1
-          fi
-          echo 'OK: upstream_keepalive_idle_timeout=10 aplicado, 8088 vivo servindo os templates'
+        uses: ./.github/actions/supabase-local
+        with:
+          start-stack: 'false'
+          kong-after-reset: 'true'
 
       # Serial dentro do viewport (workers:1 no script); banco independente por runner.
       - name: Root E2E tests (stateful, ${{ matrix.project }})
@@ -633,7 +473,7 @@ jobs:
             ci-stack-logs/
 
   # Agregador: preserva o nome de check "Install, test, and build" (gate de merge).
-  # Verde se ci-core e os 3 stateful passaram (ou foram pulados por PR leve); vermelho
+  # Verde se ci-core e a matriz selecionada passaram (ou foram pulados por PR leve); vermelho
   # se qualquer parte falhou. O if always() garante que roda mesmo se um need falhar —
   # e em TODO pull_request (emenda de 29/11, HRN-008), leve ou não, com ou sem label:
   # o check obrigatório reporta sempre.
@@ -649,6 +489,7 @@ jobs:
           ch="${{ needs.changes.result }}"
           leve="${{ needs.changes.outputs.leve }}"
           fa="${{ needs.fast.result }}"
+          full="${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}"
           core="${{ needs.ci-core.result }}"
           st="${{ needs.e2e-stateful.result }}"
           echo "changes: $ch (leve=$leve) | fast: $fa | ci-core: $core | e2e-stateful: $st"
@@ -662,6 +503,10 @@ jobs:
               exit 1
             fi
           done
-          if [ "$leve" = "true" ]; then
-            echo "PR leve: só quadro/docs; build, banco e E2E não se aplicam"
+          if { [ "$leve" != "true" ] || [ "$full" = "true" ]; } && { [ "$core" != "success" ] || [ "$st" != "success" ]; }; then
+            echo "::error::CI completo exige ci-core e stateful verdes (core=$core, stateful=$st)"
+            exit 1
+          fi
+          if [ "$leve" = "true" ] && [ "$full" != "true" ]; then
+            echo "PR leve: build, banco e E2E não se aplicam"
           fi

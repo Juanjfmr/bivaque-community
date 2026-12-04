@@ -11,6 +11,7 @@
 // até o próximo fechamento caro.
 
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import test from "node:test"
@@ -87,47 +88,58 @@ test("os navegadores vêm de cache com fallback no cache miss", () => {
   }
 })
 
-test("as imagens do Supabase vêm de cache por tag, com pre-pull de fallback", () => {
-  // Given the CI workflow with its two Supabase jobs
-  const workflow = ler("pull-request-ci.yml")
-
-  // Then the image set is cached in one tar per tag set
-  const chaves = workflow.match(/key: supabase-images-2\.107\.0-[^\n]+/g) ?? []
-  assert.equal(chaves.length, 2, "ci-core e e2e-stateful")
-  assert.equal(chaves[0], chaves[1], "mesma chave nos dois jobs")
-
-  // And every pulled tag is inside the cache key (drift de tag muda a chave)
-  const chave = chaves[0]
-  for (const bloco of blocosDoPrePull(workflow)) {
-    for (const { nome, versao } of bloco.tags) {
-      assert.ok(chave.includes(`${nome}-${versao}`), `chave do cache sem ${nome}:${versao}`)
-    }
+test("Supabase inicia nos quatro contextos e o Kong é ajustado após reset", () => {
+  const pr = ler("pull-request-ci.yml")
+  const loja = ler("app-loja-provas.yml")
+  const ensaio = ler("ensaio-migracoes.yml")
+  const action = readFileSync(join(root, ".github/actions/supabase-local/action.yml"), "utf8")
+  for (const workflow of [pr, loja, ensaio]) {
+    assert.match(workflow, /uses: \.\/\.github\/actions\/supabase-local/)
   }
-
-  // And the load happens on a hit, while the backoff pull stays as the miss path
-  assert.equal((workflow.match(/run: docker load -i \/tmp\/supabase-images\.tar/g) ?? []).length, 2)
-  assert.equal(
-    (workflow.match(/if: steps\.supabase-images\.outputs\.cache-hit != 'true'/g) ?? []).length,
-    2,
+  assert.match(action, /pnpm exec supabase start/)
+  assert.match(action, /docker load/)
+  assert.match(action, /for delay in 0 10 30 60/)
+  assert.match(action, /KONG_UPSTREAM_KEEPALIVE_IDLE_TIMEOUT=10/)
+  assert.match(action, /custom_nginx\.template/)
+  assert.match(action, /confirmation\.html/)
+  for (const job of [
+    pr.split("  ci-core:")[1].split("  e2e-stateful:")[0],
+    pr.split("  e2e-stateful:")[1],
+  ]) {
+    const reset = job.indexOf("supabase db reset --local\n")
+    const ajuste = job.indexOf("kong-after-reset: 'true'")
+    assert.ok(reset >= 0 && ajuste > reset, "ajuste deve seguir o reset com seed")
+    assert.match(job, /start-stack: 'false'/)
+  }
+  assert.ok(
+    ensaio.indexOf('git checkout "$PRODUCAO_REF"') <
+      ensaio.indexOf("uses: ./.github/actions/supabase-local"),
   )
-  assert.match(workflow, /for delay in 0 10 30 60/)
-  // And the set is saved for the next run after the pull
-  assert.equal((workflow.match(/docker save -o \/tmp\/supabase-images\.tar/g) ?? []).length, 2)
 })
 
-/** Cada bloco "Pre-pull Supabase stack images" com as tags que ele baixa. */
-function blocosDoPrePull(workflow) {
-  return workflow
-    .split("- name: Pre-pull Supabase stack images")
-    .slice(1)
-    .map((trecho) => trecho.slice(0, trecho.indexOf("- name: Start local Supabase")))
-    .map((trecho) => ({
-      tags: [...trecho.matchAll(/^\s+pull ([^:\s]+):(\S+)/gm)].map(([, nome, versao]) => ({
-        nome,
-        versao,
-      })),
-    }))
-}
+test("release de migrations fica restrito a producao ou disparo manual", () => {
+  const workflow = ler("deploy-migrations.yml")
+  const triggers = workflow
+    .slice(workflow.indexOf("on:"), workflow.indexOf("permissions:"))
+    .replace(/^\s*#.*$/gm, "")
+  assert.match(triggers, /branches:\s*\n\s*- producao/)
+  assert.match(triggers, /workflow_dispatch:/)
+  assert.doesNotMatch(triggers, /pull_request|\bmain\b/)
+  assert.match(workflow, /environment: production/)
+})
+
+test("matriz stateful escolhe mobile no PR comum e os três projetos no completo", () => {
+  const workflow = ler("pull-request-ci.yml")
+  assert.match(workflow, /types: \[opened, synchronize, reopened, labeled, unlabeled\]/)
+  assert.match(
+    workflow,
+    /github\.event_name != 'pull_request' \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'ci:full'\)/,
+  )
+  assert.match(
+    workflow,
+    /fromJSON\([^\n]*\["mobile-375",\s*"tablet-768",\s*"desktop-1440"\][^\n]*\["mobile-375"\]/,
+  )
+})
 
 test("cada passo de E2E é seguido da anotação de flake, que nunca muda o exit code", () => {
   for (const nome of ["pull-request-ci.yml", "bivaque-app-visual-smoke.yml"]) {
@@ -190,15 +202,14 @@ test("PR leve pula a stack; o completo roda em todo PR não leve, sem label", ()
   assert.match(workflow, /pull-requests: read/)
   assert.doesNotMatch(workflow, /pull-requests: write/)
 
-  // Then both stack jobs run on EVERY non-light PR, label or no label (HRN-008)
-  const gate = "needs: changes\n    if: needs.changes.outputs.leve != 'true'"
+  // Ambos os jobs completos rodam em PR não leve ou com ci:full, mesmo que leve.
+  const gate =
+    "needs: changes\n    if: needs.changes.outputs.leve != 'true' || contains(github.event.pull_request.labels.*.name, 'ci:full')"
   assert.equal(workflow.split(gate).length - 1, 2, "ci-core e e2e-stateful")
-  // Negative: no stack job gains a second condition (a label would be one)
-  assert.doesNotMatch(workflow, /if: needs\.changes\.outputs\.leve != 'true' && /)
 
-  // And no label event re-runs the PR CI: the complete run comes from the push
-  assert.match(workflow, /types: \[opened, synchronize, reopened\]/)
-  assert.doesNotMatch(workflow, /types: \[opened, synchronize, reopened, labeled\]/)
+  // Fast não pode depender de label ou de classificação.
+  const fast = workflow.split("  fast:")[1].split("  ci-core:")[0]
+  assert.doesNotMatch(fast, /^ {4}(?:if|needs):/m)
 
   // And the aggregator runs on every pull_request and demands the classifier
   // and fast green, whatever the label state
@@ -206,6 +217,44 @@ test("PR leve pula a stack; o completo roda em todo PR não leve, sem label", ()
   assert.match(workflow, /\n {4}if: always\(\)\n {4}runs-on: ubuntu-24\.04/)
   assert.doesNotMatch(workflow, /if: always\(\) && /)
   assert.match(workflow, /if \[ "\$ch" != "success" \] \|\| \[ "\$fa" != "success" \]; then/)
+  assert.match(
+    workflow,
+    /"\$leve" != "true".*"\$full" = "true".*"\$core" != "success".*"\$st" != "success"/,
+  )
+})
+
+test("agregador recusa jobs faltantes quando o CI completo é exigido", (t) => {
+  const bash =
+    process.platform === "win32"
+      ? join(process.env["ProgramFiles"] ?? "C:/Program Files", "Git/bin/bash.exe")
+      : "bash"
+  if (process.platform === "win32" && !existsSync(bash)) return t.skip("bash não instalado")
+  const workflow = ler("pull-request-ci.yml")
+  const script = workflow.split("- name: Aggregate CI results\n        run: |\n")[1]
+  assert.ok(script, "agregador ausente")
+  const execute = ({ leve, full, core, stateful, fast = "success" }) => {
+    const values = {
+      "needs.changes.result": "success",
+      "needs.changes.outputs.leve": leve,
+      "needs.fast.result": fast,
+      "needs.ci-core.result": core,
+      "needs.e2e-stateful.result": stateful,
+      "contains(github.event.pull_request.labels.*.name, 'ci:full')": full,
+    }
+    const command = script.replace(/\$\{\{\s*(.*?)\s*\}\}/g, (_, key) => {
+      assert.ok(Object.hasOwn(values, key), `expressão inesperada: ${key}`)
+      return values[key]
+    })
+    return spawnSync(bash, ["-e", "-c", command], { encoding: "utf8" }).status
+  }
+  assert.equal(execute({ leve: "false", full: "false", core: "success", stateful: "success" }), 0)
+  assert.equal(execute({ leve: "false", full: "false", core: "success", stateful: "skipped" }), 1)
+  assert.equal(execute({ leve: "true", full: "false", core: "skipped", stateful: "skipped" }), 0)
+  assert.equal(execute({ leve: "true", full: "true", core: "skipped", stateful: "skipped" }), 1)
+  assert.equal(
+    execute({ leve: "true", full: "false", core: "skipped", stateful: "skipped", fast: "failure" }),
+    1,
+  )
 })
 
 test("Visual de PR roda o lote enxuto; o completo fica para main, dispatch e label", () => {
