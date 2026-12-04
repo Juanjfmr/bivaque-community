@@ -27,54 +27,8 @@ jobs:
           java-version: 21
           cache: gradle
       - run: pnpm install --frozen-lockfile
-      - name: Cache Supabase stack images
-        id: supabase-images
-        uses: actions/cache@v6
-        with:
-          path: /tmp/supabase-images.tar
-          key: supabase-images-2.107.0-postgres-17.6.1.136-gotrue-v2.190.0-postgrest-v14.13-storage-api-v1.60.20-postgres-meta-v0.96.6-studio-2026.06.15-sha-a412298-kong-2.8.1-imgproxy-v3.8.0-mailpit-v1.22.3
-
-      - name: Load Supabase stack images from cache
-        if: steps.supabase-images.outputs.cache-hit == 'true'
-        run: docker load -i /tmp/supabase-images.tar
-
-      - name: Pre-pull Supabase stack images
-        if: steps.supabase-images.outputs.cache-hit != 'true'
-        run: |
-          pull() {
-            local ecr="public.ecr.aws/supabase/$1" hub="$2"
-            for delay in 0 10 30 60; do
-              sleep "$delay"
-              docker pull -q "$ecr" && return 0
-            done
-            docker pull -q "$hub" && docker tag "$hub" "$ecr"               || echo "::warning::$1 nao baixou do ECR nem do Docker Hub; o supabase start tenta de novo"
-          }
-          pull postgres:17.6.1.136 supabase/postgres:17.6.1.136
-          pull gotrue:v2.190.0 supabase/gotrue:v2.190.0
-          pull postgrest:v14.13 postgrest/postgrest:v14.13
-          pull storage-api:v1.60.20 supabase/storage-api:v1.60.20
-          pull postgres-meta:v0.96.6 supabase/postgres-meta:v0.96.6
-          pull studio:2026.06.15-sha-a412298 supabase/studio:2026.06.15-sha-a412298
-          pull kong:2.8.1 kong:2.8.1
-          pull imgproxy:v3.8.0 darthsim/imgproxy:v3.8.0
-          pull mailpit:v1.22.3 axllent/mailpit:v1.22.3
-          # Grava o conjunto para o cache do próximo run. Imagem que faltou não
-          # derruba o passo (o pull acima já avisou); o cache simplesmente não é
-          # gravado e o run seguinte baixa de novo.
-          docker save -o /tmp/supabase-images.tar \
-            public.ecr.aws/supabase/postgres:17.6.1.136 \
-            public.ecr.aws/supabase/gotrue:v2.190.0 \
-            public.ecr.aws/supabase/postgrest:v14.13 \
-            public.ecr.aws/supabase/storage-api:v1.60.20 \
-            public.ecr.aws/supabase/postgres-meta:v0.96.6 \
-            public.ecr.aws/supabase/studio:2026.06.15-sha-a412298 \
-            public.ecr.aws/supabase/kong:2.8.1 \
-            public.ecr.aws/supabase/imgproxy:v3.8.0 \
-            public.ecr.aws/supabase/mailpit:v1.22.3 \
-            || echo "::warning::nem todas as imagens foram salvas; o proximo run baixa de novo"
-
       - name: Start local Supabase
-        run: pnpm exec supabase start
+        uses: ./.github/actions/supabase-local
 
       - name: Configurar pilha e servidor
         run: |

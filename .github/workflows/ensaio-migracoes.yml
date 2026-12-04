@@ -50,28 +50,18 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Mesmo remédio do Pull Request CI contra o limite do ECR público.
-      - name: Pre-pull Supabase images
+      - name: Pre-pull Supabase tool images
         run: |
           pull() {
-            local ecr="public.ecr.aws/supabase/$1" hub="$2"
+            local ecr="public.ecr.aws/supabase/$1" hub="supabase/$1"
             for delay in 0 10 30 60; do
               sleep "$delay"
               docker pull -q "$ecr" && return 0
             done
-            docker pull -q "$hub" && docker tag "$hub" "$ecr" || echo "::warning::$1 nao baixou"
+            docker pull -q "$hub" && docker tag "$hub" "$ecr"
           }
-          pull postgres:17.6.1.136 supabase/postgres:17.6.1.136
-          pull gotrue:v2.190.0 supabase/gotrue:v2.190.0
-          pull postgrest:v14.13 postgrest/postgrest:v14.13
-          pull storage-api:v1.60.20 supabase/storage-api:v1.60.20
-          pull postgres-meta:v0.96.6 supabase/postgres-meta:v0.96.6
-          pull studio:2026.06.15-sha-a412298 supabase/studio:2026.06.15-sha-a412298
-          pull kong:2.8.1 kong:2.8.1
-          pull imgproxy:v3.8.0 darthsim/imgproxy:v3.8.0
-          pull mailpit:v1.22.3 axllent/mailpit:v1.22.3
-          pull postgres-meta:v0.96.1 supabase/postgres-meta:v0.96.1
-          pull pg_prove:3.36 supabase/pg_prove:3.36
+          pull postgres-meta:v0.96.1
+          pull pg_prove:3.36
 
       - name: Lista as migrações pendentes
         run: |
@@ -89,7 +79,12 @@ jobs:
           git checkout "$PRODUCAO_REF" -- supabase/migrations supabase/seed.sql
           xargs -r rm -f < /tmp/pendentes.txt
           echo "migracoes no estado de producao: $(ls supabase/migrations | wc -l)"
-          pnpm exec supabase start
+
+      - name: Start local Supabase
+        uses: ./.github/actions/supabase-local
+
+      - name: Reset local database (no seed)
+        run: |
           # O pgTAP mede contra um banco sem o seed de desenvolvimento, como no
           # Pull Request CI; produção também não tem as personas do seed.
           pnpm exec supabase db reset --local --no-seed
