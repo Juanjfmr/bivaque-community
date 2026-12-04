@@ -11112,7 +11112,7 @@
       "phase": "Lançamento",
       "priority": "P1",
       "category": "backend",
-      "status": "repo",
+      "status": "done",
       "description": "Mudança como desapego com mês MM/AAAA validado no banco e endereço só na escolha exata; relato privado de negócio como INSERT em reports, contado por família, com teto de 5 por dia por família imposto no banco, prazo de revisão de 24 h (todo relato de segurança desde o primeiro) e ocultação da busca e da listagem só para a categoria segurança. O painel do operador mostra categoria, prazo e famílias e ordena por prioridade. Decisões no ADR-20261130 (emenda Mudança e relatos e riscos residuais) e na linha do V1-005 em RATIFICACAO.md. Mergeado com a partida a frio (#362); a migration é 20261204120000.",
       "checklist": [
         "Banco: Mudança, relatos por família, prazos, gatilho de campos do servidor e INSERT por coluna, com pgTAP positivo e negativo",
@@ -11128,7 +11128,8 @@
         "04/12 após o merge com origin/main (26cbda6): pgTAP no shim local com 147 asserções do arquivo da V1-005 sem falha; suíte inteira (197 arquivos) idêntica à de origin/main com a partida a frio, exceto o arquivo novo (cold-start-fichas 67/67 e cold-start-operator-queue 21/21)",
         "04/12: test:unit 3744, test:privacy 195, test:scope 340 e apps/app test 1093 passando; gate --fast ok; e2e da V1-005 60/60 em 375/768/1440, claro e escuro, incluindo a ficha comunitária sem dono",
         "Mutações mortas: 44 no banco e 11 no web e no app",
-        "Não rodado localmente: supabase test db e db:lint oficiais (sem Docker) e next build (o Turbopack não segue o symlink de node_modules do worktree); ficam para a CI"
+        "Não rodado localmente: supabase test db e db:lint oficiais (sem Docker) e next build (o Turbopack não segue o symlink de node_modules do worktree); ficam para a CI",
+        "04/12: CI completo verde em e34af44 (PR #363, ci:full): CI core (build, test:db, db:lint, e2e comuns), Install/test/build, Fast checks, Visual 1–7, Stateful 375/768/1440, App mobile-first, android e ios"
       ],
       "links": [
         "Contrato | ../../docs/agents/tasks/V1-005.task.yml",
@@ -11136,8 +11137,9 @@
         "Ratificação | ../../docs/decisions/RATIFICACAO.md"
       ],
       "updatedAt": "2026-12-04",
-      "sourceRevision": "a9f8c26",
-      "dependencies": []
+      "sourceRevision": "e34af44",
+      "dependencies": [],
+      "completedAt": "2026-12-04"
     },
     {
       "id": "V1-005-FILTRO-OCULTOS-NO-BANCO",
