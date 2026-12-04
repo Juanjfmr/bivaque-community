@@ -7,14 +7,17 @@
 -- Relatos: o relato sobre um negócio é uma linha de `reports` (alvo provider_profile). Titular e
 -- familiar contam como UM relato aberto por negócio, com recusa uniforme (23505 'duplicate report')
 -- que não diz quem relatou; duas famílias distintas abrem revisão com prazo de 24 h na fila do
--- operador; só a categoria `seguranca` oculta o negócio da listagem e da busca, até a decisão do
+-- operador; todo relato aberto de `seguranca` tem prazo de 24 h desde o primeiro (ele oculta o
+-- negócio) e vem primeiro na fila; o teto diário vale por família e o cliente não escreve
+-- created_at, status nem campos de resolução; só a categoria `seguranca` oculta o negócio da
+-- listagem e da busca, até a decisão do
 -- operador; quem relata só lê o próprio relato; conduta e assédio não exigem conversa ou pedido
 -- anterior; o veto de conta vem antes dos limites; limite e duplicata não viram oráculo de
 -- existência do negócio. A chave de família nunca sai de função privada.
 -- Execução somente em Supabase LOCAL: fixtures de exemplo e rollback.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(109);
+select plan(136);
 
 \ir fixtures/foundation.inc
 
@@ -41,6 +44,18 @@ begin
 end;
 $agir$;
 
+-- Privilegiado COM sessão: continua superusuário (ignora grants e RLS) mas auth.uid() devolve o sub.
+-- É o caminho que o gatilho de campos do servidor existe para fechar.
+create function pg_temp.agir_com_sessao_privilegiada(p_uid text)
+returns void language plpgsql
+as $agir$
+begin
+  reset role;
+  perform set_config('request.jwt.claim.sub', p_uid, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+end;
+$agir$;
+
 -- Pessoas (todas sintéticas):
 --   u1 dona do negócio B1; u2 titular da família 1 e u4 vinculado a ela;
 --   u7 titular da família 2 e u8 vinculado a ela; u9 dona de B2; u11 dono de B3;
@@ -53,6 +68,16 @@ values
   ('10000000-0000-4000-8000-000000000010', 'capped@example.invalid'),
   ('10000000-0000-4000-8000-000000000011', 'owner-three@example.invalid'),
   ('10000000-0000-4000-8000-000000000012', 'family-three@example.invalid'),
+  ('10000000-0000-4000-8000-000000000013', 'cap-holder@example.invalid'),
+  ('10000000-0000-4000-8000-000000000014', 'cap-relative@example.invalid'),
+  ('10000000-0000-4000-8000-000000000015', 'forger@example.invalid'),
+  ('10000000-0000-4000-8000-000000000017', 'owner-four@example.invalid'),
+  ('10000000-0000-4000-8000-000000000018', 'owner-five@example.invalid'),
+  ('10000000-0000-4000-8000-000000000019', 'chain-root@example.invalid'),
+  ('10000000-0000-4000-8000-000000000020', 'chain-middle@example.invalid'),
+  ('10000000-0000-4000-8000-000000000021', 'chain-leaf@example.invalid'),
+  ('10000000-0000-4000-8000-000000000022', 'cycle-a@example.invalid'),
+  ('10000000-0000-4000-8000-000000000023', 'cycle-b@example.invalid'),
   ('10000000-0000-4000-8000-0000000000d1', 'operator@example.invalid');
 
 insert into public.locality_memberships (user_id, locality_id)
@@ -62,7 +87,12 @@ values
   ('10000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000001'),
   ('10000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000001'),
   ('10000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000001'),
-  ('10000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000001');
+  ('10000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000014', '00000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000015', '00000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000017', '00000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000018', '00000000-0000-4000-8000-000000000001');
 
 insert into public.operators (auth_user_id) values ('10000000-0000-4000-8000-0000000000d1');
 
@@ -77,13 +107,38 @@ values
    now() + interval '7 days', 'accepted', '10000000-0000-4000-8000-000000000004', now()),
   ('20000000-0000-4000-8000-0000000000f2', '10000000-0000-4000-8000-000000000007',
    decode(repeat('a2', 32), 'hex'), decode(repeat('b2', 32), 'hex'),
-   now() + interval '7 days', 'accepted', '10000000-0000-4000-8000-000000000008', now());
+   now() + interval '7 days', 'accepted', '10000000-0000-4000-8000-000000000008', now()),
+  ('20000000-0000-4000-8000-0000000000f3', '10000000-0000-4000-8000-000000000013',
+   decode(repeat('a3', 32), 'hex'), decode(repeat('b3', 32), 'hex'),
+   now() + interval '7 days', 'accepted', '10000000-0000-4000-8000-000000000014', now()),
+  ('20000000-0000-4000-8000-0000000000f4', '10000000-0000-4000-8000-000000000019',
+   decode(repeat('a4', 32), 'hex'), decode(repeat('b4', 32), 'hex'),
+   now() + interval '7 days', 'accepted', '10000000-0000-4000-8000-000000000020', now()),
+  ('20000000-0000-4000-8000-0000000000f5', '10000000-0000-4000-8000-000000000020',
+   decode(repeat('a5', 32), 'hex'), decode(repeat('b5', 32), 'hex'),
+   now() + interval '7 days', 'accepted', '10000000-0000-4000-8000-000000000021', now()),
+  ('20000000-0000-4000-8000-0000000000f6', '10000000-0000-4000-8000-000000000022',
+   decode(repeat('a6', 32), 'hex'), decode(repeat('b6', 32), 'hex'),
+   now() + interval '7 days', 'accepted', '10000000-0000-4000-8000-000000000023', now()),
+  ('20000000-0000-4000-8000-0000000000f7', '10000000-0000-4000-8000-000000000023',
+   decode(repeat('a7', 32), 'hex'), decode(repeat('b7', 32), 'hex'),
+   now() + interval '7 days', 'accepted', '10000000-0000-4000-8000-000000000022', now());
 insert into private.family_account_links (invitation_id, holder_user_id, family_user_id)
 values
   ('20000000-0000-4000-8000-0000000000f1', '10000000-0000-4000-8000-000000000002',
    '10000000-0000-4000-8000-000000000004'),
   ('20000000-0000-4000-8000-0000000000f2', '10000000-0000-4000-8000-000000000007',
-   '10000000-0000-4000-8000-000000000008');
+   '10000000-0000-4000-8000-000000000008'),
+  ('20000000-0000-4000-8000-0000000000f3', '10000000-0000-4000-8000-000000000013',
+   '10000000-0000-4000-8000-000000000014'),
+  ('20000000-0000-4000-8000-0000000000f4', '10000000-0000-4000-8000-000000000019',
+   '10000000-0000-4000-8000-000000000020'),
+  ('20000000-0000-4000-8000-0000000000f5', '10000000-0000-4000-8000-000000000020',
+   '10000000-0000-4000-8000-000000000021'),
+  ('20000000-0000-4000-8000-0000000000f6', '10000000-0000-4000-8000-000000000022',
+   '10000000-0000-4000-8000-000000000023'),
+  ('20000000-0000-4000-8000-0000000000f7', '10000000-0000-4000-8000-000000000023',
+   '10000000-0000-4000-8000-000000000022');
 
 -- Negócios: B1 (dona u1), B2 (dona u9), B3 (dono u11), todos visíveis aos membros da cidade 1.
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000001');
@@ -95,6 +150,12 @@ select set_config('test.b2',
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000011');
 select set_config('test.b3',
   public.create_member_business_page('Padaria Tres', 'alimentacao', 'Paes')::text, true);
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000017');
+select set_config('test.b4',
+  public.create_member_business_page('Quarta Oficina', 'alimentacao', 'Oficina')::text, true);
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000018');
+select set_config('test.b5',
+  public.create_member_business_page('Quinta Lavanderia', 'alimentacao', 'Lavanderia')::text, true);
 select pg_temp.agir_como('super');
 
 -- Meses relativos ao fuso de Brasília, o mesmo do gatilho.
@@ -160,6 +221,25 @@ select ok(
   and (select position('family_key' in prosrc) > 0
      from pg_proc where oid = 'private.reports_provider_before_insert()'::regprocedure),
   'duplicata de familia sob lock por negocio, com a chave privada'
+);
+
+-- O cliente nao escreve created_at, status nem campos de resolucao: grant por coluna.
+select ok(
+  not has_table_privilege('authenticated', 'public.reports', 'insert'),
+  'authenticated nao tem INSERT de tabela em reports'
+);
+select ok(
+  has_column_privilege('authenticated', 'public.reports', 'reporter_user_id', 'insert')
+  and has_column_privilege('authenticated', 'public.reports', 'target_type', 'insert')
+  and has_column_privilege('authenticated', 'public.reports', 'target_id', 'insert')
+  and has_column_privilege('authenticated', 'public.reports', 'reason', 'insert')
+  and has_column_privilege('authenticated', 'public.reports', 'category', 'insert')
+  and not has_column_privilege('authenticated', 'public.reports', 'created_at', 'insert')
+  and not has_column_privilege('authenticated', 'public.reports', 'status', 'insert')
+  and not has_column_privilege('authenticated', 'public.reports', 'resolved_by', 'insert')
+  and not has_column_privilege('authenticated', 'public.reports', 'resolved_at', 'insert')
+  and not has_column_privilege('authenticated', 'public.reports', 'operator_note', 'insert'),
+  'INSERT so nas colunas que o cliente escreve; created_at, status e resolved_* ficam de fora'
 );
 
 -- ═══ B. Mudança ════════════════════════════════════════════════════════════
@@ -324,6 +404,17 @@ select throws_ok(
   '23514', null,
   'a escolha exata exige CEP tambem na Mudanca'
 );
+select pg_temp.agir_como('super');
+select throws_ok(
+  $$ insert into public.listings (owner_user_id, kind, status, title, description, category,
+       condition, price_cents, locality_id, moving_month, address)
+     values ('10000000-0000-4000-8000-000000000002', 'item', 'draft', 'Endereco sem escolha', 'x',
+       'moveis', 'used', 100, '00000000-0000-4000-8000-000000000001',
+       current_setting('test.mes_prox'), 'Rua das Flores, 123') $$,
+  '23514', null,
+  'endereco sem escolha (NULL) tambem e recusado: so a escolha exata guarda o texto'
+);
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000002');
 -- Leitura pelos outros: anúncios ativos de Mudança (aproximado e exato).
 select pg_temp.agir_como('super');
 insert into public.listings (id, owner_user_id, kind, status, title, description, category,
@@ -582,6 +673,17 @@ select lives_ok(
              'Seguranca: instalacao eletrica perigosa') $$,
   'relato de seguranca no negocio'
 );
+-- Relato de seguranca: prazo de 24 h desde o PRIMEIRO, mesmo com uma familia so (ele ja oculta).
+select pg_temp.agir_como('super');
+select ok((
+  select review_due_at > now() + interval '23 hours 59 minutes'
+     and review_due_at <= now() + interval '24 hours'
+     and open_families_on_target = 1
+  from public.list_open_reports() where target_id = current_setting('test.b2')::uuid
+), 'relato de seguranca de uma familia so ja tem prazo de 24 h (ele oculta o negocio)');
+-- Para provar a heranca e a ordem, o relogio do primeiro anda: faltam 2 h.
+update private.report_review_deadlines set due_at = now() + interval '2 hours'
+ where report_id = (select id from public.reports where target_id = current_setting('test.b2')::uuid);
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000007');
 select ok(
   current_setting('test.b2')::uuid in (select * from public.hidden_provider_ids()),
@@ -612,6 +714,27 @@ select lives_ok(
      values ('provider_profile', current_setting('test.b2')::uuid, 'seguranca', 'Seguranca: fios soltos') $$,
   'a segunda familia relata a seguranca de B2'
 );
+select pg_temp.agir_como('super');
+select is((
+  select array_agg(review_due_at)
+  from public.list_open_reports() where target_id = current_setting('test.b2')::uuid
+), array[now() + interval '2 hours', now() + interval '2 hours'],
+  'o segundo relato de seguranca herda o prazo do primeiro, nao reinicia o relogio');
+-- A fila poe primeiro o que oculta (seguranca aberto) e depois o que tem prazo: B1 (conduta e
+-- assedio em revisao) ganha um prazo ainda mais curto e mesmo assim fica atras da seguranca.
+update private.report_review_deadlines set due_at = now() + interval '1 hour'
+ where report_id in (select id from public.reports where target_id = current_setting('test.b1')::uuid);
+select is((
+  select array_agg(report_category order by ord)
+  from (select report_category, row_number() over () as ord
+          from public.list_open_reports() limit 2) q
+), array['seguranca', 'seguranca'],
+  'a fila poe primeiro os relatos que ocultam o negocio (seguranca aberto)');
+select ok((
+  select report_category is distinct from 'seguranca'
+     and review_due_at = now() + interval '1 hour'
+  from public.list_open_reports() offset 2 limit 1
+), 'depois vem os que tem prazo, mesmo com prazo mais curto que o da seguranca');
 -- Decisão do operador: dispensar um relato mantém o outro aberto, e o negócio segue oculto.
 select pg_temp.agir_como('super');
 select lives_ok(
@@ -754,6 +877,155 @@ select is((
   where target_id = current_setting('test.b3')::uuid
 ), 2, 'mas so duas familias: titular e familiar contam como uma, a conta apagada como outra');
 
+-- ═══ Teto diário por família e campos do servidor ══════════════════════════
+-- Titular e familiar dividem os 5 relatos do dia (o teto vale por família, não por pessoa).
+select pg_temp.agir_como('super');
+insert into public.reports (reporter_user_id, target_type, target_id, category, reason)
+select '10000000-0000-4000-8000-000000000013', 'provider_profile',
+       ('30000000-0000-4000-8000-0000000000' || lpad((40 + g)::text, 2, '0'))::uuid, 'outro', 'teto familia'
+from generate_series(1, 4) g;
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000014');
+select lives_ok(
+  $$ insert into public.reports (target_type, target_id, category, reason)
+     values ('provider_profile', current_setting('test.b4')::uuid, 'outro', 'quinto da familia') $$,
+  'o familiar usa o quinto relato da familia (o titular ja gastou quatro)'
+);
+select throws_ok(
+  $$ insert into public.reports (target_type, target_id, category, reason)
+     values ('provider_profile', current_setting('test.b5')::uuid, 'outro', 'sexto da familia') $$,
+  '54000', 'too many reports today',
+  'o sexto relato da familia e recusado para o familiar'
+);
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000013');
+select throws_ok(
+  $$ insert into public.reports (target_type, target_id, category, reason)
+     values ('provider_profile', current_setting('test.b5')::uuid, 'outro', 'sexto da familia') $$,
+  '54000', 'too many reports today',
+  'e tambem para o titular: o teto e da familia, nao da pessoa'
+);
+
+-- O cliente nao forja created_at, status nem campos de resolucao: a coluna nem recebe o grant.
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000015');
+select throws_ok(
+  $$ insert into public.reports (target_type, target_id, category, reason, created_at)
+     values ('provider_profile', current_setting('test.b1')::uuid, 'outro', 'x', '2000-01-01') $$,
+  '42501', null, 'o membro nao nomeia created_at no INSERT');
+select throws_ok(
+  $$ insert into public.reports (target_type, target_id, category, reason, status)
+     values ('provider_profile', current_setting('test.b1')::uuid, 'outro', 'x', 'resolved') $$,
+  '42501', null, 'o membro nao nomeia status no INSERT');
+select throws_ok(
+  $$ insert into public.reports (target_type, target_id, category, reason, resolved_by)
+     values ('provider_profile', current_setting('test.b1')::uuid, 'outro', 'x',
+             '10000000-0000-4000-8000-0000000000d1') $$,
+  '42501', null, 'o membro nao nomeia resolved_by no INSERT');
+select throws_ok(
+  $$ insert into public.reports (target_type, target_id, category, reason, operator_note)
+     values ('provider_profile', current_setting('test.b1')::uuid, 'outro', 'x', 'nota') $$,
+  '42501', null, 'o membro nao nomeia operator_note no INSERT');
+
+-- Segunda barreira: o gatilho de campos do servidor, num caminho que chega com sessao E privilegio
+-- (ignora o grant). Cinco relatos com created_at antigo e status resolvido saem com now() e abertos,
+-- entao o sexto ainda bate no teto (54000): a forja de created_at nao zera a contagem do dia.
+select pg_temp.agir_com_sessao_privilegiada('10000000-0000-4000-8000-000000000015');
+select lives_ok(
+  $$ insert into public.reports (target_type, target_id, category, reason, created_at, status,
+       resolved_by, resolved_at, operator_note)
+     select 'provider_profile', t.id, 'outro', 'forjado', '2000-01-01', 'resolved',
+       '10000000-0000-4000-8000-0000000000d1', '2000-01-02', 'nota forjada'
+     from (values (current_setting('test.b1')::uuid), (current_setting('test.b2')::uuid),
+                  (current_setting('test.b3')::uuid), (current_setting('test.b4')::uuid),
+                  (current_setting('test.b5')::uuid)) as t(id) $$,
+  'cinco relatos com created_at e status forjados entram (com a sessao do relator)'
+);
+select is((
+  select count(*)::integer from public.reports
+  where reporter_user_id = '10000000-0000-4000-8000-000000000015' and created_at = now()
+), 5, 'created_at forjado sai como now(): o dia conta os cinco');
+select is((
+  select count(*)::integer from public.reports
+  where reporter_user_id = '10000000-0000-4000-8000-000000000015' and status = 'open'
+    and resolved_by is null and resolved_at is null and operator_note is null
+), 5, 'status e campos de resolucao forjados voltam a aberto, com nulos');
+select throws_ok(
+  $$ insert into public.reports (target_type, target_id, category, reason, created_at)
+     values ('provider_profile', current_setting('test.b1')::uuid, 'outro', 'sexto', '2000-01-01') $$,
+  '54000', 'too many reports today',
+  'o sexto relato ainda bate no teto: a forja de created_at nao libera o dia'
+);
+-- O gatilho vale para TODO alvo, nao so negocio.
+select lives_ok(
+  $$ insert into public.reports (id, target_type, target_id, reason, created_at, status,
+       resolved_by, resolved_at, operator_note)
+     values ('a8000000-0000-4000-8000-0000000000f1', 'post',
+       '60000000-0000-4000-8000-0000000000ff', 'forjado em post', '2000-01-01', 'resolved',
+       '10000000-0000-4000-8000-0000000000d1', '2000-01-02', 'nota forjada') $$,
+  'uma denuncia de post com campos forjados entra pelo caminho com sessao e privilegio'
+);
+select ok((
+  select created_at = now() and status = 'open' and resolved_by is null
+     and resolved_at is null and operator_note is null
+  from public.reports where id = 'a8000000-0000-4000-8000-0000000000f1'
+), 'e sai com created_at now(), aberta e sem campos de resolucao (qualquer alvo)');
+select pg_temp.agir_como('super');
+insert into public.reports (id, reporter_user_id, target_type, target_id, reason, created_at, status)
+values ('a8000000-0000-4000-8000-0000000000f2', '10000000-0000-4000-8000-000000000012', 'post',
+        '60000000-0000-4000-8000-0000000000fe', 'fixture sem sessao', '2001-01-01', 'resolved');
+select is((
+  select created_at from public.reports where id = 'a8000000-0000-4000-8000-0000000000f2'
+), '2001-01-01'::timestamptz,
+  'sem sessao (fixture, operador) o gatilho nao mexe: a fila e os testes seguem podendo semear');
+
+-- Os ids ocultos saem do mais recente para o mais antigo (a listagem do app corta no teto).
+insert into public.reports (reporter_user_id, target_type, target_id, category, reason, created_at)
+values
+  ('10000000-0000-4000-8000-000000000002', 'provider_profile', current_setting('test.b4')::uuid,
+   'seguranca', 'Seguranca antiga', '2020-01-01'),
+  ('10000000-0000-4000-8000-000000000002', 'provider_profile', current_setting('test.b5')::uuid,
+   'seguranca', 'Seguranca mais nova', '2021-01-01');
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000012');
+select is(
+  array(select * from public.hidden_provider_ids()),
+  array[current_setting('test.b5')::uuid, current_setting('test.b4')::uuid],
+  'os ids ocultos vem do relato mais recente para o mais antigo'
+);
+-- Invertidas as datas, a ordem inverte: nao e a ordem dos ids que decide.
+select pg_temp.agir_como('super');
+update public.reports set created_at = case target_id
+    when current_setting('test.b4')::uuid then '2022-01-01'::timestamptz
+    else '2019-01-01'::timestamptz end
+ where category = 'seguranca' and target_id in (current_setting('test.b4')::uuid,
+       current_setting('test.b5')::uuid);
+select pg_temp.agir_como('10000000-0000-4000-8000-000000000012');
+select is(
+  array(select * from public.hidden_provider_ids()),
+  array[current_setting('test.b4')::uuid, current_setting('test.b5')::uuid],
+  'invertidas as datas, a ordem dos ids ocultos inverte (o criterio e a data do relato)'
+);
+select pg_temp.agir_como('super');
+
+-- ═══ Chave de família transitiva ═══════════════════════════════════════════
+select is(
+  private.family_key('10000000-0000-4000-8000-000000000021'),
+  '10000000-0000-4000-8000-000000000019'::uuid,
+  'cadeia A->B->C: o neto de convite tem a chave da raiz'
+);
+select is(
+  private.family_key('10000000-0000-4000-8000-000000000020'),
+  private.family_key('10000000-0000-4000-8000-000000000019'),
+  'e o do meio tem a mesma chave da raiz: a cadeia conta como uma familia'
+);
+select is(
+  private.family_key('10000000-0000-4000-8000-000000000022'),
+  private.family_key('10000000-0000-4000-8000-000000000023'),
+  'ciclo (A convida B e B convida A): as duas pontas tem a mesma chave'
+);
+select is(
+  private.family_key('10000000-0000-4000-8000-000000000012'),
+  '10000000-0000-4000-8000-000000000012'::uuid,
+  'sem vinculo, a chave e a propria pessoa'
+);
+
 -- Decisão sobre negócio sem dono (partida a frio): decidível, sem 'target missing'.
 alter table public.provider_profiles alter column owner_user_id drop not null;
 insert into public.provider_profiles (id, owner_user_id, display_name, category)
@@ -787,7 +1059,7 @@ select is((
 ), true, 'ocultar marca o negocio (a linha e os relatos ficam como evidencia)');
 select is((
   select count(*)::integer from public.reports where target_id = current_setting('test.b1')::uuid
-), 3, 'os tres relatos continuam como evidencia');
+), 4, 'os quatro relatos (tres familias e o do teste de campos) continuam como evidencia');
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000002');
 select is((
   select count(*)::integer from public.provider_profiles where id = current_setting('test.b1')::uuid

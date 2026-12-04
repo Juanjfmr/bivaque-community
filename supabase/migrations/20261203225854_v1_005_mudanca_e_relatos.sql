@@ -10,8 +10,11 @@
 -- B. Relatos: o relato privado sobre um negócio é uma linha de `reports` (alvo provider_profile),
 --    nunca uma tabela paralela. A família do relato vem de `private.family_account_links` dentro de
 --    função `private`; nenhuma função pública ou grant devolve titular, familiar ou chave de família.
---    Duas famílias distintas abrem revisão de 24 h na fila do operador; só a categoria `seguranca`
---    oculta o negócio da listagem e da busca (predicado próprio, sem tocar em can_see_provider).
+--    Todo relato aberto de `seguranca` tem prazo de revisão de 24 h desde o primeiro (ele oculta o
+--    negócio); nas outras categorias, duas famílias distintas abrem a revisão de 24 h. Só a categoria
+--    `seguranca` oculta o negócio da listagem e da busca (predicado próprio, sem tocar em
+--    can_see_provider). O teto diário vale por FAMÍLIA e é imposto aqui, no banco: o cliente não
+--    grava created_at, status nem campos de resolução (grant por coluna + gatilho).
 --
 -- Provado em supabase/tests/v1-005-mudanca-e-relatos.sql.
 
@@ -50,7 +53,7 @@ alter table public.listings
 -- escrita direta guardaria "Rua X, 123" num anúncio aproximado.
 alter table public.listings
   add constraint listings_moving_address_by_choice
-  check (moving_month is null or address is null or localizacao_publica = 'exata');
+  check (moving_month is null or address is null or localizacao_publica is not distinct from 'exata');
 
 -- listings tem SELECT só por coluna desde 20261116143824: o mês é público a quem lê o anúncio.
 -- INSERT e UPDATE vêm do GRANT de tabela; a policy do dono e o veto de conta decidem quem grava.
@@ -117,6 +120,11 @@ create index reports_provider_seguranca_open_idx
   on public.reports (target_id)
   where target_type = 'provider_profile' and category = 'seguranca' and status = 'open';
 
+-- Índice parcial do teto diário por família (relatos de negócio recentes).
+create index reports_provider_recent_idx
+  on public.reports (created_at desc)
+  where target_type = 'provider_profile';
+
 -- Prazo de revisão (24 h) por relato. Mora em `private` de propósito: o denunciante lê as próprias
 -- linhas de `reports` por grant de tabela, e uma coluna de prazo ali diria a ele que uma segunda
 -- família relatou o mesmo negócio (oráculo por contagem). Ninguém além da função de fila lê isto.
@@ -129,26 +137,48 @@ alter table private.report_review_deadlines enable row level security;
 alter table private.report_review_deadlines force row level security;
 revoke all on table private.report_review_deadlines from public, anon, authenticated, service_role;
 
--- A chave de família: o titular, para o próprio titular e para quem tem vínculo aceito com ele; a
--- própria pessoa quando não há vínculo. Calculada só aqui, a partir de private.family_account_links
--- (family_user_id é único: cada pessoa vinculada tem um titular). NENHUM grant: só as funções
--- SECURITY DEFINER abaixo a chamam, e o resultado nunca sai delas.
+-- A chave de família: a RAIZ do vínculo. Sobe de titular em titular (family_user_id é único: cada
+-- pessoa vinculada tem um titular) e devolve a raiz, para titular e familiares terem a mesma chave.
+-- O convite não impede que um familiar com verificação própria convide alguém, nem que um titular
+-- aceite o convite de outro: a cadeia A→B→C existe e conta como UMA família (a chave é transitiva).
+-- Em ciclo (A convida B e B convida A) a chave é o menor id do ciclo. Subida limitada a 8 níveis.
+-- Sem vínculo, a chave é a própria pessoa. Calculada só aqui, a partir de
+-- private.family_account_links. NENHUM grant: só as funções SECURITY DEFINER abaixo a chamam, e o
+-- resultado nunca sai delas.
 create function private.family_key(p_user_id uuid)
 returns uuid
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select coalesce(
-    (
-      select l.holder_user_id
-        from private.family_account_links l
-       where l.family_user_id = p_user_id
-       limit 1
-    ),
-    p_user_id
-  );
+declare
+  v_path uuid[] := array[p_user_id];
+  v_current uuid := p_user_id;
+  v_next uuid;
+  v_position integer;
+begin
+  for i in 1..8 loop
+    select l.holder_user_id
+      into v_next
+      from private.family_account_links l
+     where l.family_user_id = v_current
+     limit 1;
+    exit when v_next is null;
+    v_position := pg_catalog.array_position(v_path, v_next);
+    if v_position is not null then
+      return (
+        select x
+          from pg_catalog.unnest(v_path[v_position:]) as x
+         order by x
+         limit 1
+      );
+    end if;
+    v_path := v_path || v_next;
+    v_current := v_next;
+  end loop;
+  return v_current;
+end;
 $$;
 
 revoke all on function private.family_key(uuid) from public, anon, authenticated, service_role;
@@ -175,13 +205,49 @@ $$;
 
 revoke all on function private.provider_hidden_by_report(uuid) from public, anon, authenticated, service_role;
 
+-- Campos que só o servidor escreve, em TODA denúncia feita por uma sessão de membro (qualquer
+-- alvo). O grant de INSERT abaixo já não deixa o papel authenticated nomear estas colunas; o
+-- gatilho é a segunda barreira, para um caminho que chegue com sessão e privilégio (e fecha a
+-- forja antiga de status e de resolved_*). Sem sessão (service_role, fixtures, operador), nada muda.
+-- O nome começa com "0" para disparar antes dos outros gatilhos BEFORE INSERT da tabela, em
+-- particular antes da contagem do teto diário, que lê created_at.
+create function private.reports_server_fields_before_insert()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null then
+    return new;
+  end if;
+  new.created_at := now();
+  new.status := 'open';
+  new.resolved_by := null;
+  new.resolved_at := null;
+  new.operator_note := null;
+  return new;
+end;
+$$;
+
+revoke all on function private.reports_server_fields_before_insert() from public, anon, authenticated;
+
+create trigger reports_0_server_fields_before_insert
+before insert on public.reports
+for each row execute function private.reports_server_fields_before_insert();
+
+-- O cliente só escreve estas colunas (denúncias do app, relato do negócio, denúncia da web). O
+-- resto (id, status, created_at, resolved_by, resolved_at, operator_note) é do servidor.
+revoke insert on table public.reports from authenticated;
+grant insert (reporter_user_id, target_type, target_id, reason, category)
+  on table public.reports to authenticated;
+
 -- Antes de gravar um relato (qualquer caminho de INSERT do papel authenticated, inclusive direto pela
 -- Data API). Ordem fixa, para nenhuma resposta virar oráculo:
 --   1. veto de conta (suspensa ou com exclusão pedida) vem antes de qualquer limite;
---   2. lock da pessoa (dois relatos simultâneos não furam o teto diário);
+--   2. lock da FAMÍLIA (dois relatos simultâneos de pessoas da mesma família não furam o teto);
 --   3. visibilidade do negócio: inexistente e não visível dão o mesmo P0002, antes de qualquer contagem;
 --   4. dono não relata a própria ficha (negócio sem dono, da partida a frio, é relatável por todos);
---   5. categoria; teto de 5 relatos por dia por pessoa;
+--   5. categoria; teto de 5 relatos por dia por FAMÍLIA (titular e familiares dividem o teto);
 --   6. lock do negócio e duplicata da FAMÍLIA: titular e familiar contam como um relato aberto por
 --      negócio. A recusa é a mesma 23505 'duplicate report' para a própria duplicata e para a de outro
 --      membro da família, sem dizer quem relatou.
@@ -205,7 +271,10 @@ begin
     raise exception 'account cannot write content' using errcode = '42501';
   end if;
 
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('relato:pessoa:' || v_me::text, 0));
+  v_key := private.family_key(v_me);
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('relato:familia:' || v_key::text, 0)
+  );
 
   if not private.can_see_provider(new.target_id) then
     raise exception 'business not found' using errcode = 'P0002';
@@ -228,9 +297,10 @@ begin
   if (
     select count(*)
       from public.reports r
-     where r.reporter_user_id = v_me
-       and r.target_type = 'provider_profile'
+     where r.target_type = 'provider_profile'
+       and r.reporter_user_id is not null
        and r.created_at > now() - interval '1 day'
+       and private.family_key(r.reporter_user_id) = v_key
   ) >= 5 then
     raise exception 'too many reports today' using errcode = '54000';
   end if;
@@ -238,7 +308,6 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('relato:negocio:' || new.target_id::text, 0)
   );
-  v_key := private.family_key(v_me);
   if exists (
     select 1
       from public.reports r
@@ -263,9 +332,10 @@ for each row
 when (new.target_type = 'provider_profile')
 execute function private.reports_provider_before_insert();
 
--- Depois de gravar: com duas FAMÍLIAS distintas em relatos abertos do mesmo negócio, todos os relatos
--- abertos dele entram em revisão com prazo de 24 h (o prazo do primeiro a entrar vale para os
--- seguintes). Um relato de conta já apagada (reporter nulo) conta como uma família à parte. O lock do
+-- Depois de gravar: (1) todo relato de `seguranca` ganha prazo de 24 h desde a sua entrada, porque
+-- ele já oculta o negócio e a ocultação não pode ficar sem prazo de decisão; (2) com duas FAMÍLIAS
+-- distintas em relatos abertos do mesmo negócio, todos os relatos abertos dele entram em revisão com
+-- prazo de 24 h (o prazo do primeiro a entrar vale para os seguintes). Um relato de conta já apagada (reporter nulo) conta como uma família à parte. O lock do
 -- negócio, já tomado no BEFORE, serializa duas famílias simultâneas: a segunda enxerga a primeira.
 create function private.reports_provider_after_insert()
 returns trigger
@@ -281,6 +351,24 @@ begin
     pg_catalog.hashtextextended('relato:negocio:' || new.target_id::text, 0)
   );
 
+  -- O prazo vigente do negócio: o do relato aberto mais antigo. Um relato novo herda o prazo, não
+  -- reinicia o relógio.
+  select min(d.due_at)
+    into v_due
+    from private.report_review_deadlines d
+    join public.reports r on r.id = d.report_id
+   where r.target_type = 'provider_profile'
+     and r.target_id = new.target_id
+     and r.status = 'open'
+     and r.id <> new.id;
+
+  if new.category = 'seguranca' then
+    v_due := coalesce(v_due, now() + interval '24 hours');
+    insert into private.report_review_deadlines (report_id, due_at)
+    values (new.id, v_due)
+    on conflict (report_id) do nothing;
+  end if;
+
   select count(distinct coalesce(private.family_key(r.reporter_user_id), r.id))
     into v_families
     from public.reports r
@@ -289,13 +377,7 @@ begin
      and r.status = 'open';
 
   if v_families >= 2 then
-    select coalesce(min(d.due_at), now() + interval '24 hours')
-      into v_due
-      from private.report_review_deadlines d
-      join public.reports r on r.id = d.report_id
-     where r.target_type = 'provider_profile'
-       and r.target_id = new.target_id
-       and r.status = 'open';
+    v_due := coalesce(v_due, now() + interval '24 hours');
 
     insert into private.report_review_deadlines (report_id, due_at)
     select r.id, v_due
@@ -337,7 +419,8 @@ as $$
      and r.category = 'seguranca'
      and r.status = 'open'
      and private.can_see_provider(r.target_id)
-   group by r.target_id;
+   group by r.target_id
+   order by max(r.created_at) desc, r.target_id;
 $$;
 
 revoke all on function public.hidden_provider_ids() from public, anon;
@@ -454,10 +537,10 @@ grant execute on function public.resolve_report(uuid,uuid,text,text) to service_
 -- ── Fila do operador ────────────────────────────────────────────────────────
 
 -- A fila ganha o negócio como alvo (nome e responsável), a categoria do relato, o prazo de revisão
--- (24 h, preenchido quando duas famílias distintas relataram) e quantas famílias abertas há no alvo.
+-- (24 h: todo relato de `seguranca`, ou qualquer relato quando duas famílias distintas relataram) e quantas famílias abertas há no alvo.
 -- Só service_role chama. O prazo vem de private.report_review_deadlines; a quantidade de famílias é
--- só do operador e nunca carrega o titular nem o familiar. As linhas em revisão vêm primeiro, pelo
--- prazo mais curto.
+-- só do operador e nunca carrega o titular nem o familiar. Primeiro vêm os relatos que ocultam o
+-- negócio (`seguranca` aberto), depois os que têm prazo, sempre pelo prazo mais curto.
 drop function public.list_open_reports();
 
 create function public.list_open_reports()
@@ -551,7 +634,7 @@ as $$
   ) t on true
   left join public.profiles pr on pr.user_id = t.author_id
   where r.status = 'open'
-  order by (d.due_at is null), d.due_at, r.created_at asc;
+  order by (r.category is distinct from 'seguranca'), (d.due_at is null), d.due_at, r.created_at asc;
 $$;
 
 revoke all on function public.list_open_reports() from public, anon, authenticated;
