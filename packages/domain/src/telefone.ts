@@ -34,9 +34,3 @@ export function telefoneE164Valido(valor: string | null | undefined): boolean {
     return false
   }
 }
-
-/** Só o número nacional (DDD + número, 0800 sem o zero), para o `tel:` do 0800. */
-export function telefoneNacional(e164: string): string | null {
-  const digitos = e164.replace(/\D/g, "")
-  return digitos.startsWith("55") ? digitos.slice(2) : null
-}

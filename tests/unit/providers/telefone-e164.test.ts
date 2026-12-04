@@ -1,4 +1,4 @@
-import { telefoneE164, telefoneE164Valido, telefoneNacional } from "@bivaque/domain"
+import { telefoneE164, telefoneE164Valido } from "@bivaque/domain"
 import { describe, expect, it } from "vitest"
 
 describe("telefone E.164", () => {
@@ -18,10 +18,5 @@ describe("telefone E.164", () => {
   it("recusa o que não é telefone brasileiro", () => {
     expect(telefoneE164Valido("123")).toBe(false)
     expect(() => telefoneE164("12")).toThrow("Telefone inválido")
-  })
-
-  it("extrai o número nacional para discagem do 0800", () => {
-    expect(telefoneNacional("+558001234567")).toBe("8001234567")
-    expect(telefoneNacional("+5592988887777")).toBe("92988887777")
   })
 })
