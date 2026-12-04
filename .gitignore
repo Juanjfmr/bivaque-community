@@ -7,7 +7,7 @@ playwright-report/
 test-results/
 .visual/
 # capturas transitórias do visual-capture do app (a evidência vai para .visual/)
-apps/app/artifacts/visual/
+apps/app/artifacts/
 # build do app copiado para ser servido em /app pelo Next (gerado, não versionado)
 apps/web/public/app/
 dev-server.log

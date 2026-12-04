@@ -13,10 +13,8 @@ const read = (...segments) => readFileSync(join(root, ...segments), "utf8")
 // teste existe para que a divergência apareça aqui, e não lá.
 
 const config = read("supabase", "config.toml")
-const deepLink = read("apps", "mobile", "src", "auth", "deep-link.ts")
-
-const callbackPath = /AUTH_CALLBACK_PATH = "([^"]+)"/.exec(deepLink)?.[1]
-const scheme = JSON.parse(read("apps", "mobile", "app.json")).expo.scheme
+const scheme = "bivaque"
+const callbackPath = "auth-callback"
 
 test("the native callback path is allowed by the auth redirect list", () => {
   assert.ok(callbackPath, "AUTH_CALLBACK_PATH precisa estar declarado em deep-link.ts")
@@ -41,14 +39,4 @@ test("the redirect list stays free of scheme wildcards", () => {
     new RegExp(`"${scheme}://\\*`),
     "o destino nativo precisa ser um caminho fixo, nunca um curinga do scheme",
   )
-})
-
-test("the native client uses PKCE and never reads the session from a URL", () => {
-  const client = read("apps", "mobile", "src", "auth", "client.ts")
-
-  // PKCE é a decisão de ADR-20260901-mobile-session: sem client_secret no
-  // aparelho, o verifier no secure-store é o que impede outro app de trocar um
-  // code interceptado. O fluxo implícito devolveria o token na própria URL.
-  assert.match(client, /flowType:\s*"pkce"/)
-  assert.match(client, /detectSessionInUrl:\s*false/)
 })

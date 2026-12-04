@@ -6,10 +6,8 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { classificar, nomesDaApi, TETO_DE_ARQUIVOS } from "../../scripts/ci/pr-leve.mjs"
 
-test("quadro, docs, RATIFICACAO e regras de agente são leves", () => {
+test("docs, RATIFICACAO e regras de agente são leves", () => {
   const { leve } = classificar([
-    "tools/backend-kanban/public/board.json",
-    "tools/backend-kanban/BOARD.md",
     "docs/decisions/RATIFICACAO.md",
     "docs/decisions/ADR-20261118-x.md",
     "docs/agents/tasks/HRN-010.task.yml",
@@ -32,7 +30,6 @@ test("código, migration, workflow, lockfile e docs/legal exigem o completo", ()
     "package.json",
     "scripts/ci/pr-leve.mjs",
     "tests/scope/pr-leve.test.mjs",
-    "tools/backend-kanban/src/board.mjs",
     "docs/legal/PRIVACIDADE.md",
     "apps/web/README.md",
     "apps/app/AGENTS.md",

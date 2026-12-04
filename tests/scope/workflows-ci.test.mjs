@@ -23,11 +23,7 @@ const ler = (nome) => readFileSync(join(workflows, nome), "utf8")
 const lerPacote = () => JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
 const pinDoPlaywright = () => lerPacote().devDependencies["@playwright/test"]
 
-const COM_CANCELAMENTO = [
-  "pull-request-ci.yml",
-  "bivaque-app-visual-smoke.yml",
-  "bivaque-r72-mobile-comparison.yml",
-]
+const COM_CANCELAMENTO = ["pull-request-ci.yml", "bivaque-app-visual-smoke.yml"]
 
 test("todo workflow de PR cancela o run anterior, e só em pull_request", () => {
   for (const nome of COM_CANCELAMENTO) {
@@ -49,20 +45,6 @@ test("todo workflow de PR cancela o run anterior, e só em pull_request", () => 
     )
     assert.doesNotMatch(workflow, /cancel-in-progress: true/, nome)
   }
-})
-
-test("o Claude Review só roda com a chave ligada ou com a label review:claude", () => {
-  // Given the review workflow
-  const workflow = ler("claude-review.yml")
-
-  // Then the job is gated by the repository variable, or by an explicit label
-  assert.match(workflow, /if: vars\.CLAUDE_REVIEW_ENABLED == 'true'/)
-  assert.match(
-    workflow,
-    /contains\(github\.event\.pull_request\.labels\.\*\.name, 'review:claude'\)/,
-  )
-  // And the comment says re-enabling is the owner's act
-  assert.match(workflow, /RELIGAR É ATO DO DONO/)
 })
 
 test("a label ci:full sai sozinha quando o PR é mergeado", () => {

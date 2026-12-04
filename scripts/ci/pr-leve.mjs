@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// pr-leve.mjs — diz se um PR é "leve": só mexe em quadro, documentação e regras de
+// pr-leve.mjs — diz se um PR é "leve": só mexe em documentação e regras de
 // agente, nada que o build, o banco ou o E2E leiam.
 //
 // PR leve roda só os Fast checks (lint, typecheck, unit/privacy/scope, que já
-// validam o quadro e os contratos) e o agregador "Install, test, and build" sai
+// validam os contratos) e o agregador "Install, test, and build" sai
 // verde sem subir a stack. Qualquer arquivo fora da lista — código, migration,
 // workflow, lockfile, docs/legal (lido pela web em runtime) — faz o PR inteiro
 // voltar ao CI completo de sempre. Na dúvida, não é leve: lista vazia, lista
@@ -26,8 +26,6 @@ import { pathToFileURL } from "node:url"
 // no CSS gerado; e nada em apps/app pode ser leve sem o Visual.
 export const CAMINHOS_LEVES = [
   /^docs\/(?!legal\/)/,
-  /^tools\/backend-kanban\/public\/board\.json$/,
-  /^tools\/backend-kanban\/BOARD\.md$/,
   /^[^/]+\.md$/,
   /^(?!apps\/|packages\/)(?:[^/]+\/)*AGENTS\.md$/,
   /^(?!apps\/|packages\/)(?:[^/]+\/)*CLAUDE\.md$/,
@@ -55,7 +53,7 @@ export function classificar(arquivos) {
   if (pesado !== undefined) {
     return { leve: false, motivo: `toca ${pesado}: CI completo` }
   }
-  return { leve: true, motivo: `${arquivos.length} arquivo(s), todos de quadro/documentação` }
+  return { leve: true, motivo: `${arquivos.length} arquivo(s), todos de documentação` }
 }
 
 /** Nomes da resposta da API de arquivos do PR, com o nome antigo dos renomeados. */

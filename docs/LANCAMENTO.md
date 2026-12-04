@@ -1,7 +1,7 @@
 # Lançamento do Bivaque — o que é "pronto"
 
 Escrito em 02/11/2026, a pedido do dono: "Não aceitarei trabalho pela metade." Este arquivo é a
-única definição de pronto do lançamento. O quadro acompanha cada item; os ADRs dizem como cada
+única definição de pronto do lançamento. O [backlog](BACKLOG.md) acompanha as pendências; os ADRs dizem como cada
 coisa funciona; nada fora daqui entra no lançamento sem uma linha nova aqui, com data e motivo.
 
 ## Onde estamos (02/11/2026)
