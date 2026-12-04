@@ -20,6 +20,10 @@ const ACTIONS: Record<string, string> = {
   suspension_applied: "Suspensão aplicada",
   suspension_ended: "Suspensão encerrada",
   suspension_expired: "Suspensão encerrada pelo prazo",
+  provider_business_request_removed: "Ficha comunitária removida",
+  provider_business_request_verifying: "Pedido sobre negócio em verificação",
+  provider_business_request_closed: "Atendimento sobre negócio encerrado",
+  provider_business_request_closed_by_removal: "Pedido associado encerrado pela remoção da ficha",
 }
 
 export default async function OperatorActionsPage({

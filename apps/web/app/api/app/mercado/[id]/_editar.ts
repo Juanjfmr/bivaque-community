@@ -46,6 +46,7 @@ const CAMPOS_OBRIGATORIOS = ["titulo", "bairro", "preco", "descricao", "categori
 /** O que a edição relê: o endereço do desapego e o satélite inteiro do imóvel. */
 const SELECT_EDITAVEL =
   "id, kind, owner_user_id, locality_id, address, status, title, description, neighborhood, " +
+  "moving_month, localizacao_publica, " +
   "property_details(deal, property_type, rent_cents, condo_fee_cents, iptu_cents, " +
   "sale_price_cents, bedrooms, suites, parking_spots, area_m2, available_from)"
 
@@ -126,9 +127,62 @@ async function editarDesapego(
 
   const valor = validacao.value
 
-  // Desapego com CEP (ADR-20261022 §2): opcional, coordenada SEMPRE aproximada.
-  // Sem CEP no corpo, o gravado continua — o item pode não ter localização.
-  const cepDoItem = cepDoCorpo(corpo["cep"])
+  // Desapego de Mudança (V1-005): o endereço segue a escolha exato/aproximado. O mês não muda por
+  // esta rota. Na escolha aproximada o endereço escrito é descartado e o gravado é limpo: o que a
+  // pessoa escolheu não publicar não fica guardado (o banco também recusa uma escrita direta).
+  const gravadoDaMudanca = existente as unknown as {
+    moving_month?: string | null
+    localizacao_publica?: string | null
+  }
+  const emMudanca = typeof gravadoDaMudanca.moving_month === "string"
+  let escolhaDaMudanca: ReturnType<typeof lerEscolha> = "aproximada"
+  let cepDaMudanca: string | null = null
+  if (emMudanca) {
+    escolhaDaMudanca = lerEscolha(
+      corpo["localizacaoPublica"] ?? gravadoDaMudanca.localizacao_publica ?? undefined,
+    )
+    if (escolhaDaMudanca === null) {
+      return responder(
+        request,
+        {
+          erro: "dados-invalidos",
+          campo: "localizacaoPublica",
+          mensagem: "Escolha o local exato ou aproximado.",
+        },
+        400,
+      )
+    }
+    if (escolhaDaMudanca === "exata") {
+      const escrito = typeof enderecoBruto === "string" ? enderecoBruto : (existente.address ?? "")
+      const limpo = escrito.trim().replace(/\s+/g, " ")
+      if (limpo.length < 3 || limpo.length > 200) {
+        return responder(
+          request,
+          {
+            erro: "dados-invalidos",
+            campo: "endereco",
+            mensagem: "Para mostrar o endereço exato, informe o endereço (até 200 caracteres).",
+          },
+          400,
+        )
+      }
+    }
+    const atual = await client.rpc("get_listing_location", { p_listing_id: id })
+    if (atual.error) throw atual.error
+    cepDaMudanca = cepDoCorpo(corpo["cep"]) ?? atual.data?.[0]?.cep ?? null
+    if (cepDaMudanca === null) {
+      return responder(
+        request,
+        { erro: "dados-invalidos", campo: "cep", mensagem: "Informe o CEP de onde sai a mudança." },
+        400,
+      )
+    }
+  }
+
+  // Desapego com CEP (ADR-20261022 §2): opcional, coordenada SEMPRE aproximada
+  // (exceto na Mudança, que segue a escolha). Sem CEP no corpo, o gravado
+  // continua — o item pode não ter localização.
+  const cepDoItem = emMudanca ? cepDaMudanca : cepDoCorpo(corpo["cep"])
   let localizacao: Readonly<{
     cep: string
     latitude: number | null
@@ -143,8 +197,8 @@ async function editarDesapego(
       cliente: servico,
       pessoa: userId,
       cepBruto: cepDoItem,
-      escolha: "aproximada",
-      forcarAproximada: true,
+      escolha: emMudanca && escolhaDaMudanca !== null ? escolhaDaMudanca : "aproximada",
+      forcarAproximada: !emMudanca,
       cidadeId: existente.locality_id,
     })
     if (!localizado.ok) return respostaDaLocalizacao(request, localizado)
@@ -160,7 +214,12 @@ async function editarDesapego(
       category: valor.category,
       condition: valor.condition,
       neighborhood: valor.neighborhood || localizacao?.bairroDerivado || null,
-      address: valor.address,
+      address:
+        emMudanca && localizacao !== null
+          ? localizacao.localizacaoPublica === "exata"
+            ? valor.address
+            : null
+          : valor.address,
       ...(localizacao === null
         ? {}
         : {

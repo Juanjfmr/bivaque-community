@@ -175,6 +175,51 @@ describe("lista do Mercado", () => {
   })
 })
 
+describe("coleção Mudança (V1-005)", () => {
+  const VAZIA = { anuncios: [], proximo: null, cidade: null }
+
+  it("pergunta pela coleção e pelo mês só no desapego", async () => {
+    const todos = responder(VAZIA)
+    await lerMercado({ tipo: "item", colecao: "mudanca" })
+    expect(chamada(todos).caminho).toBe("/api/app/mercado?tipo=item&colecao=mudanca")
+
+    const umMes = responder(VAZIA)
+    await lerMercado({ tipo: "item", colecao: "mudanca", mes: "05/2027" })
+    expect(chamada(umMes).caminho).toBe("/api/app/mercado?tipo=item&colecao=mudanca&mes=05%2F2027")
+
+    // Coleção num imóvel seria 400 no servidor: não vai na query.
+    const imovel = responder(VAZIA)
+    await lerMercado({ tipo: "property", colecao: "mudanca", mes: "05/2027" })
+    expect(chamada(imovel).caminho).toBe("/api/app/mercado?tipo=property")
+  })
+
+  it("mês sem a coleção não sai (o servidor recusaria como contraditório)", async () => {
+    const buscar = responder(VAZIA)
+    await lerMercado({ tipo: "item", mes: "05/2027" })
+    expect(chamada(buscar).caminho).toBe("/api/app/mercado?tipo=item")
+  })
+
+  it("lê o mês MM/AAAA e descarta qualquer outra forma, nunca mostra dia", async () => {
+    responder({
+      anuncios: [
+        { ...ANUNCIO, tipo: "item", mesDaMudanca: "05/2027" },
+        { ...ANUNCIO, tipo: "item", mesDaMudanca: "15/05/2027" },
+        { ...ANUNCIO, tipo: "item", mesDaMudanca: "2027-05-15" },
+        { ...ANUNCIO, tipo: "item" },
+      ],
+      proximo: null,
+      cidade: null,
+    })
+    const lista = await lerMercado({ tipo: "item", colecao: "mudanca" })
+    expect(lista.anuncios.map((anuncio) => anuncio.mesDaMudanca)).toEqual([
+      "05/2027",
+      null,
+      null,
+      null,
+    ])
+  })
+})
+
 describe("detalhe do anúncio", () => {
   it("lê dono, fotos e os campos de mercado", async () => {
     const buscar = responder({

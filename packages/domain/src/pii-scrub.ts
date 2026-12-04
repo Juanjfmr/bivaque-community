@@ -27,12 +27,18 @@ const REDACTED_KEYS = new Set([
   "password",
   "secret",
   "authorization",
+  // COLD-001: contato e mensagem do pedido de assumir/remover são texto de
+  // terceiro (telefone, e-mail e o que mais a pessoa escrever).
+  "contato",
+  "mensagem",
+  "note",
+  "requester_contact",
   ...CREDENTIAL_KEYS,
 ])
 
 const SESSION_PATH = /\/api\/app\/sessao\//i
 const PRIVATE_BODY_PATH =
-  /\/api\/app\/(?:sessao\/[^?#\s]*|entry\/otp\/verify|voce\/sair)(?:[?#\s]|$)/i
+  /\/api\/app\/(?:sessao\/[^?#\s]*|entry\/otp\/verify|voce\/sair|negocios\/[0-9a-f-]{36}\/relatos|mercado(?:\/[0-9a-f-]{36})?)(?:[?#\s]|$)/i
 const URL_IN_TEXT = /(?:[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+|\/[a-z0-9_./-]+\?[^\s"'<>]*)/gi
 
 export function scrubCredentialUrls(value: string): string {

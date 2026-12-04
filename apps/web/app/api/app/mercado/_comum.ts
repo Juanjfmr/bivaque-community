@@ -1,6 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest, NextResponse } from "next/server"
-import type { Database } from "supabase/database.generated"
 import { responder } from "../../../../lib/app-api/rota-do-app"
 import type { ResultadoDALocalizacao } from "../../../../lib/geo/anuncio"
 import { MAX_PHOTO_BYTES } from "../../../../lib/listings/types"
@@ -104,29 +102,6 @@ export function cepDoCorpo(valor: unknown): string | null {
   return valor.trim() === "" ? null : valor
 }
 
-export type CidadeDaSessao = Readonly<{ id: string; nome: string }>
-
-/**
- * A cidade atual de quem está na sessão, ou `null` para quem ainda não tem
- * vínculo. Erro de leitura sobe: quem chama decide entre 503 e seguir.
- */
-export async function cidadeDaSessao(
-  client: SupabaseClient<Database>,
-  userId: string,
-): Promise<CidadeDaSessao | null> {
-  const { data, error } = await client
-    .from("locality_memberships")
-    .select("locality_id, localities(city_name)")
-    .eq("user_id", userId)
-    .eq("kind", "current")
-    .order("joined_at", { ascending: true })
-    .limit(1)
-    .maybeSingle()
-  if (error) throw error
-  if (data === null) return null
-  return { id: data.locality_id, nome: data.localities?.city_name ?? "" }
-}
-
 /**
  * A foto do corpo, no formato combinado com o app (`{tipo, conteudo}` base64).
  * `null` é "sem foto"; `"invalida"` é recusa da rota (400) antes de tocar o
@@ -185,7 +160,8 @@ export function interpretarErroDoBanco(
 // satélite — o embed é left join e a ausência vira `null`, nunca um erro.
 export const SELECT_ANUNCIO =
   "id, kind, title, description, price_cents, neighborhood, condition, category, " +
-  "status, created_at, owner_user_id, address, localizacao_publica, localities(city_name), " +
+  "status, created_at, owner_user_id, address, localizacao_publica, moving_month, " +
+  "localities(city_name), " +
   "property_details(deal, property_type, bedrooms, area_m2, condo_fee_cents, rent_cents, sale_price_cents), " +
   "listing_photos(id, path, position)"
 
@@ -209,6 +185,8 @@ export interface AnuncioBruto {
   address: string | null
   /** A escolha do anunciante (RUN-175); nulo no anúncio sem CEP. */
   localizacao_publica: string | null
+  /** Mês previsto da mudança, MM/AAAA (V1-005); nulo fora da coleção Mudança. */
+  moving_month: string | null
   localities: { city_name: string } | null
   property_details: {
     deal: "rent" | "sale"
@@ -234,6 +212,8 @@ export interface AnuncioDaLista {
   /** `exata` mostra o endereço publicado; `aproximada` (ou nulo) mostra bairro · cidade. */
   localizacaoPublica: "exata" | "aproximada" | null
   status: string
+  /** Mês previsto da mudança, MM/AAAA. Nunca há dia; nulo fora da coleção Mudança. */
+  mesDaMudanca: string | null
   condicao: string | null
   categoria: string | null
   quartos: number | null
@@ -258,6 +238,39 @@ export function precoEfetivo(row: AnuncioBruto): number | null {
   return null
 }
 
+/**
+ * O mês da mudança como a tela o mostra. O banco só guarda `MM/AAAA`; qualquer outro formato
+ * (que o CHECK não deixa entrar) vira ausência em vez de ser repassado como veio.
+ */
+export function lerMesDaMudanca(valor: string | null | undefined): string | null {
+  return typeof valor === "string" && MES_DA_MUDANCA.test(valor) ? valor : null
+}
+
+/** `MM/AAAA`, mês de 01 a 12. O dia não existe em lugar nenhum. */
+export const MES_DA_MUDANCA = /^(0[1-9]|1[0-2])\/[0-9]{4}$/
+
+/**
+ * Os meses que a Mudança aceita, do corrente (fuso de Brasília, o do banco) a 24 meses à frente.
+ * O banco é a barreira (22023); a rota usa a mesma conta para recusar antes e para a coleção
+ * esconder o anúncio cujo mês já passou.
+ */
+export function mesesDaMudanca(agora: Date = new Date()): readonly string[] {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(agora)
+  const ano = Number(partes.find((parte) => parte.type === "year")?.value)
+  const mes = Number(partes.find((parte) => parte.type === "month")?.value)
+  const meses: string[] = []
+  for (let passo = 0; passo <= 24; passo += 1) {
+    const indice = ano * 12 + (mes - 1) + passo
+    const m = (indice % 12) + 1
+    meses.push(`${String(m).padStart(2, "0")}/${Math.floor(indice / 12)}`)
+  }
+  return meses
+}
+
 /** A linha do banco nos campos que a lista e o detalhe têm em comum. */
 export function baseDoAnuncio(row: AnuncioBruto): AnuncioDaLista {
   const detalhes = row.property_details
@@ -275,6 +288,7 @@ export function baseDoAnuncio(row: AnuncioBruto): AnuncioDaLista {
         ? row.localizacao_publica
         : null,
     status: row.status,
+    mesDaMudanca: lerMesDaMudanca(row.moving_month),
     condicao: row.condition,
     categoria: row.category,
     quartos: detalhes?.bedrooms ?? null,

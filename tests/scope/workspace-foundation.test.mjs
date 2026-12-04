@@ -18,13 +18,12 @@ test("creates the approved workspace roots", () => {
     .map((entry) => entry.name)
     .sort()
 
-  // Then the existing workspace roots are present. apps/mobile is an approved,
-  // optional React Native + Expo root. apps/prototipo is the shadcn/ui prototype
+  // Then the existing workspace roots are present. apps/prototipo is the shadcn/ui prototype
   // approved by the owner on 2026-10-24 (interface only, demo data). No arbitrary
   // other application is allowed.
   assert.deepEqual(pathStates, [true, true, true, true])
   assert.deepEqual(
-    appRoots.filter((appRoot) => !["app", "mobile", "prototipo", "web"].includes(appRoot)),
+    appRoots.filter((appRoot) => !["app", "prototipo", "web"].includes(appRoot)),
     [],
   )
   assert.equal(appRoots.includes("web"), true)
@@ -45,7 +44,7 @@ test("exposes the minimal root quality commands", () => {
   assert.equal(typeof scripts["test:scope"], "string")
 
   // Os testes DOS WORKSPACES entram pelo gate por este passo. Sem ele, as 76
-  // asercoes do apps/mobile e as 19 do apps/web ficavam escritas e nunca
+  // asserções do apps/web ficavam escritas e nunca
   // executadas: test:unit so varre tests/unit na raiz. A assercao existe para
   // o passo nao sumir em silencio numa limpeza de scripts.
   assert.equal(typeof scripts["test:workspaces"], "string")

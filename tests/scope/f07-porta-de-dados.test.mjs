@@ -54,8 +54,15 @@ test("F07: todas as rotas usam sessão e preflight, escrita confere CSRF", () =>
           // escrita do pedido continua no RPC, com o ator tirado de auth.uid().
           assert.match(fonte, /localizarPedido/)
           assert.match(fonte, /create_service_request/)
+        } else if (
+          base === "apps/web/app/api/app/negocios" &&
+          /^\[id\][/\\]reivindicacao[/\\]route\.ts$/.test(rota)
+        ) {
+          assert.match(fonte, /\.rpc\("cold_start_claim_attempt"/)
+          assert.match(fonte, /\.rpc\("submit_provider_claim_or_removal"/)
+          assert.match(fonte, /p_user_id:\s*auth\.sessao\.usuario\.id/)
         } else {
-          // A única escrita privilegiada é a FOTO: a SEC-006 tirou o INSERT de
+          // A SEC-006 tirou o INSERT de
           // imagem do papel `authenticated`, então o servidor grava e reconfere a
           // autorização e passa a imagem por sanitize-image.
           assert.match(join(base, rota), /fotos/)

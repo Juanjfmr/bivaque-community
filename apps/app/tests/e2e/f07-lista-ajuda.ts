@@ -28,6 +28,9 @@ export const NEGOCIOS = {
       categoria: "assistencia_tecnica",
       categoriaNome: "Assistência técnica",
       descricao: "Manutenção de ar-condicionado.",
+      // COLD-001: o resumo da lista agora exige estes dois campos no contrato.
+      reivindicado: true,
+      indicacoes: 0,
     },
     {
       id: "negocio-banho-bom",
@@ -35,6 +38,8 @@ export const NEGOCIOS = {
       categoria: "pets",
       categoriaNome: "Pets",
       descricao: null,
+      reivindicado: true,
+      indicacoes: 0,
     },
   ],
   proximo: null,

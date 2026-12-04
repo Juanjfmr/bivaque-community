@@ -11,8 +11,9 @@ import {
   friendlyQuestionError,
   normalizeQuestion,
 } from "../../../../../../lib/events/question-thread"
+import { cidadeDaSessao } from "../../../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../../../lib/logger"
-import { cidadeDaSessao, ehUuid, encontroDaSessao } from "../../_comum"
+import { ehUuid, encontroDaSessao } from "../../_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"

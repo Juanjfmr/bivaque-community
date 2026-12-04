@@ -15,8 +15,9 @@ import {
   intencaoDoPatch,
   validateEventForm,
 } from "../../../../../lib/events/event-form"
+import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../../lib/logger"
-import { caminhoDeCapaValido, cidadeDaSessao, ehUuid, interpretarErroDoBanco } from "../_comum"
+import { caminhoDeCapaValido, ehUuid, interpretarErroDoBanco } from "../_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"

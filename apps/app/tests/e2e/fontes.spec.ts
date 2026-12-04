@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { abrirGaleria, expect, test } from "./apoio"
+import { expect, test } from "./apoio"
 
 /**
  * As fontes: Noto Sans, Noto Serif e Material Symbols, hospedadas localmente a
@@ -35,7 +35,7 @@ function origemLocal(page: Page): string {
 test.describe("fontes locais", () => {
   test("as três famílias carregam do próprio app, sem rede externa", async ({ page }) => {
     const { pedidos, respostas } = await comRegistro(page, async () => {
-      await abrirGaleria(page)
+      await page.goto("/app/previa/pecas")
       // A carga é pedida, não presumida: a galeria pode não usar as três famílias
       // (a serifa saiu dela), e o navegador só baixa a face que alguma regra usa.
       // O pedido acontece dentro do registro, então a origem dele é medida abaixo.
@@ -97,7 +97,8 @@ test.describe("fontes locais", () => {
   // Desde a paleta fria (ADR-20261102-paleta-fria), o título de tela também é Noto Sans; a
   // Noto Serif fica só no destaque da porta e das boas-vindas.
   test("o texto e o título do app são desenhados com a Noto Sans", async ({ page }) => {
-    await abrirGaleria(page)
+    await page.goto("/app/previa/pecas")
+    await expect(page.locator("h1")).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     const familias = await page.evaluate(() => {
       const h1 = document.querySelector("h1")

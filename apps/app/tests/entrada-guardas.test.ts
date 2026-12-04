@@ -7,6 +7,7 @@ import {
   estadoCanonicoDaEntrada,
 } from "@/lib/navegacao/rotas"
 import { progressoDoServidor } from "@/src/entrada/estado"
+import { caminho, concluir, progressoInicial } from "@/src/entrada/estrutura/fluxo"
 import {
   concluirEncerramento,
   deveEnviarCodigo,
@@ -17,7 +18,6 @@ import {
   registrarEnvioDeCodigo,
   registrarResultadoDoCodigo,
 } from "@/src/entrada/guardas-da-entrada"
-import { caminho, concluir, progressoInicial } from "@/src/previa-f01/fluxo"
 
 const raiz = join(import.meta.dirname, "..")
 const ler = (caminho: string) => readFileSync(join(raiz, caminho), "utf8")
@@ -136,6 +136,11 @@ describe("N-2 — destinos compatíveis com os 307", () => {
     expect(ESTADOS_DA_ENTRADA).toContain("documento")
     expect(ESTADOS_ANTIGOS_DA_ENTRADA["documento"]).toBeUndefined()
     expect(estadoCanonicoDaEntrada("documento")).toBe("documento")
+  })
+
+  it("não trata propriedades herdadas como aliases de navegação", () => {
+    expect(estadoCanonicoDaEntrada("constructor")).toBe("constructor")
+    expect(estadoCanonicoDaEntrada("toString")).toBe("toString")
   })
 
   it("estados retirados apontam para os passos atuais ou para a Início", () => {

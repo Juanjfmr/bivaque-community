@@ -3,18 +3,22 @@ import { FalhaDaApi } from "@/lib/api/cliente"
 import {
   buscarNegocio,
   buscarPedido,
+  CATEGORIAS_DO_RELATO,
   criarMinhaFicha,
   criarPedido,
+  enviarRelato,
   lerMinhaFicha,
   lerNegocios,
   lerPedidos,
   moverServico,
   mudarPedido,
+  mudarSalvo,
   publicarFoto,
   publicarServico,
   removerServico,
   salvarMinhaFicha,
   salvarMinhaFichaDePrestador,
+  solicitarReivindicacao,
 } from "@/lib/dados/negocios"
 
 const negocio = {
@@ -23,6 +27,8 @@ const negocio = {
   categoria: "assistencia_tecnica",
   categoriaNome: "Assistência técnica",
   descricao: null,
+  reivindicado: true,
+  indicacoes: 0,
 }
 const pedido = {
   id: "p1",
@@ -80,7 +86,14 @@ describe("porta de negócios e pedidos", () => {
         ...negocio,
         cidade: "Manaus",
         podePedir: true,
-        servicos: [{ id: "s1", titulo: "Limpeza", descricao: null }],
+        salvo: false,
+        instagram: null,
+        linkExterno: null,
+        telefone: null,
+        telefoneSecundario: null,
+        servicos: [{ id: "s1", titulo: "Limpeza", descricao: null, precoCentavos: null }],
+        horario: null,
+        bairros: [],
         foto: null,
         fotoDescricao: null,
       },
@@ -89,6 +102,54 @@ describe("porta de negócios e pedidos", () => {
     expect(fetch.mock.calls[0]?.[0]).toBe("/api/app/negocios/id%2Fcom%20barra")
     expect(dados.servicos[0]?.titulo).toBe("Limpeza")
     expect(dados.foto).toBeNull()
+  })
+
+  it("confirma o estado salvo pelo servidor e preserva falhas", async () => {
+    const fetch = responder({ salvo: true })
+    await expect(mudarSalvo("n1", true)).resolves.toBe(true)
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/app/negocios/n1/salvo",
+      expect.objectContaining({ method: "POST" }),
+    )
+    responder({ salvo: false })
+    await expect(mudarSalvo("n1", false)).resolves.toBe(false)
+    responder({ salvo: false })
+    await expect(mudarSalvo("n1", true)).rejects.toBeInstanceOf(FalhaDaApi)
+    responder({}, 503)
+    await expect(mudarSalvo("n1", false)).rejects.toBeInstanceOf(FalhaDaApi)
+  })
+
+  it("envia solicitação e mantém falhas de escrita", async () => {
+    const fetch = responder({ recebido: true }, 202)
+    const dados = {
+      tipo: "remover" as const,
+      contato: "+5592999999999",
+      mensagem: "Sou responsável",
+    }
+    await solicitarReivindicacao("n/1", dados)
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/app/negocios/n%2F1/reivindicacao",
+      expect.objectContaining({ method: "POST", body: JSON.stringify(dados) }),
+    )
+    responder({ erro: "indisponivel" }, 503)
+    await expect(solicitarReivindicacao("n1", dados)).rejects.toBeInstanceOf(FalhaDaApi)
+  })
+
+  it("recusa situação ou indicações inválidas", async () => {
+    responder({
+      negocios: [{ ...negocio, reivindicado: "sim" }],
+      categorias: [],
+      cidade: "Manaus",
+      proximo: null,
+    })
+    await expect(lerNegocios()).rejects.toBeInstanceOf(FalhaDaApi)
+    responder({
+      negocios: [{ ...negocio, indicacoes: -1 }],
+      categorias: [],
+      cidade: "Manaus",
+      proximo: null,
+    })
+    await expect(lerNegocios()).rejects.toBeInstanceOf(FalhaDaApi)
   })
 
   it("escreve uma vez e retorna o pedido confirmado pelo servidor", async () => {
@@ -198,8 +259,10 @@ const ficha = {
   categoria: "assistencia_tecnica",
   categoriaNome: "Assistência técnica",
   descricao: "Instalação",
-  servicos: [{ id: "s1", titulo: "Limpeza", descricao: null }],
+  servicos: [{ id: "s1", titulo: "Limpeza", descricao: null, precoCentavos: null }],
   fotos: [{ id: "f1", url: "https://midia.example.invalid/assinada", legenda: "Trabalho" }],
+  horario: null,
+  bairros: [],
 }
 
 describe("porta do negócio próprio (F07 RUN-177)", () => {
@@ -288,5 +351,50 @@ describe("porta do negócio próprio (F07 RUN-177)", () => {
   it("ficha fora do contrato falha alto em vez de inventar página", async () => {
     responder({ negocio: { id: "n1" }, categorias: [] })
     await expect(lerMinhaFicha()).rejects.toBeInstanceOf(FalhaDaApi)
+  })
+})
+
+describe("relato privado sobre um negócio (V1-005)", () => {
+  it("envia só categoria e explicação, sem autor, e devolve apenas o id", async () => {
+    const fetch = responder({ relato: { id: "r1" } }, 201)
+    await expect(
+      enviarRelato("n 1", { categoria: "conduta", explicacao: "  tratou mal  " }),
+    ).resolves.toBe("r1")
+    expect(fetch).toHaveBeenCalledTimes(1)
+    const [caminho, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(caminho).toBe("/api/app/negocios/n%201/relatos")
+    expect(init.method).toBe("POST")
+    expect(JSON.parse(String(init.body))).toEqual({
+      categoria: "conduta",
+      explicacao: "tratou mal",
+    })
+  })
+
+  it("resposta sem id é falha de contrato, nunca relato fingido", async () => {
+    responder({ relato: {} }, 201)
+    await expect(
+      enviarRelato("n1", { categoria: "seguranca", explicacao: "" }),
+    ).rejects.toMatchObject({ codigo: "indisponivel" })
+  })
+
+  it("a duplicata chega como conflito e não repete o envio", async () => {
+    const fetch = responder({ erro: "ja-relatado" }, 409)
+    await expect(enviarRelato("n1", { categoria: "outro", explicacao: "" })).rejects.toBeInstanceOf(
+      FalhaDaApi,
+    )
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("as categorias são as cinco do banco e só a segurança é descrita como a que oculta", () => {
+    expect(CATEGORIAS_DO_RELATO.map((categoria) => categoria.valor)).toEqual([
+      "seguranca",
+      "conduta",
+      "assedio",
+      "cobranca",
+      "outro",
+    ])
+    for (const categoria of CATEGORIAS_DO_RELATO) {
+      expect(categoria.ajuda).not.toMatch(/ocult|remov|banid|suspens/i)
+    }
   })
 })

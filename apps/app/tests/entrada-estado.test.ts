@@ -6,7 +6,7 @@ import {
   progressoDoServidor,
   verificacaoDoStatus,
 } from "../src/entrada/estado"
-import { progressoInicial } from "../src/previa-f01/fluxo"
+import { progressoInicial } from "../src/entrada/estrutura/fluxo"
 
 // A ponte entre o fluxo e o rascunho do servidor: forma fechada na volta,
 // filtro na ida. Nenhum dado de sessão ou sensível atravessa.

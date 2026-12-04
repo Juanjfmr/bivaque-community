@@ -28,6 +28,16 @@ export const TARGET_LABELS: Record<string, string> = {
   message: "Mensagem privada",
   recommendation_request: "Pedido de indicação",
   recommendation_reply: "Resposta de indicação",
+  provider_neighbor_note: "Nota da vizinhança",
+}
+
+/** As categorias do relato sobre um negócio (V1-005). Só `seguranca` oculta o negócio. */
+export const CATEGORY_LABELS: Record<string, string> = {
+  seguranca: "Segurança",
+  conduta: "Conduta",
+  assedio: "Assédio",
+  cobranca: "Cobrança",
+  outro: "Outro",
 }
 
 export const SEM_COMUNIDADE = "__sem-comunidade__"
@@ -55,6 +65,12 @@ export interface ReportRow {
   communityName: string | null
   contentCreatedAt: string | null
   openReportsOnTarget: number
+  /** Categoria do relato de negócio (V1-005); nulo nas outras denúncias. */
+  category?: string | null
+  /** Prazo de revisão de 24 h (V1-005); nulo sem prazo. Só a fila aberta o traz. */
+  reviewDueAt?: string | null
+  /** Quantas famílias distintas têm relato aberto no negócio; só o operador vê. */
+  openFamilies?: number | null
 }
 
 function firstParam(value: string | string[] | undefined): string | undefined {
@@ -130,9 +146,56 @@ export function applyFilters(rows: ReportRow[], filters: QueueFilters): ReportRo
   }
 
   return [...out].sort((a, b) => {
+    // A prioridade da fila vem antes da data: o relato que oculta o negócio e o que tem prazo de
+    // revisão ficam na frente, pelo prazo mais curto. A ordem por data só desempata.
+    const prioridade = comparePriority(a, b)
+    if (prioridade !== 0) return prioridade
     const delta = Date.parse(a.created_at) - Date.parse(b.created_at)
     return filters.ordem === "recentes" ? -delta : delta
   })
+}
+
+/** O relato aberto de segurança oculta o negócio da listagem e da busca enquanto não é decidido. */
+export function hidesTarget(row: Pick<ReportRow, "status" | "category">): boolean {
+  return row.status === "open" && row.category === "seguranca"
+}
+
+/**
+ * Prioridade da fila aberta: 1) o que oculta o negócio; 2) o que tem prazo de revisão, pelo
+ * prazo mais curto; 3) o resto (devolve 0 e a data desempata). Linhas concluídas não têm prazo.
+ */
+export function comparePriority(a: ReportRow, b: ReportRow): number {
+  const ocultaA = hidesTarget(a)
+  const ocultaB = hidesTarget(b)
+  if (ocultaA !== ocultaB) return ocultaA ? -1 : 1
+  const prazoA = a.status === "open" && a.reviewDueAt ? Date.parse(a.reviewDueAt) : Number.NaN
+  const prazoB = b.status === "open" && b.reviewDueAt ? Date.parse(b.reviewDueAt) : Number.NaN
+  const temA = !Number.isNaN(prazoA)
+  const temB = !Number.isNaN(prazoB)
+  if (temA !== temB) return temA ? -1 : 1
+  if (temA && temB && prazoA !== prazoB) return prazoA - prazoB
+  return 0
+}
+
+/**
+ * O prazo de revisão em texto: a data e quanto falta, ou "vencido" quando passou. Nunca inventa
+ * prazo: sem data válida devolve vazio.
+ */
+export function deadlineLabel(iso: string | null | undefined, nowMs: number): string {
+  if (!iso) return ""
+  const at = Date.parse(iso)
+  if (Number.isNaN(at)) return ""
+  const quando = formatDate(iso)
+  const restanteMin = Math.floor((at - nowMs) / 60000)
+  if (restanteMin < 0) return `${quando} — vencido`
+  const horas = Math.floor(restanteMin / 60)
+  const minutos = restanteMin % 60
+  return `${quando} — restam ${horas} h ${String(minutos).padStart(2, "0")} min`
+}
+
+/** "1 família" / "2 famílias": a contagem que o operador vê, nunca quem são. */
+export function familiesLabel(count: number): string {
+  return count === 1 ? "1 família" : `${count} famílias`
 }
 
 export const PAGE_SIZE = 10
@@ -179,7 +242,11 @@ export function formatDate(iso: string | null): string {
   const date = new Date(iso)
   return Number.isNaN(date.getTime())
     ? "data indisponível"
-    : date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
+    : date.toLocaleString("pt-BR", {
+        dateStyle: "short",
+        timeStyle: "short",
+        timeZone: "America/Sao_Paulo",
+      })
 }
 
 export function isOverSla(created_at: string, nowMs: number, slaHours: number): boolean {
@@ -194,6 +261,8 @@ export interface TargetRef {
 }
 
 export interface TargetInfo {
+  /** Linhas de contexto do alvo (ex.: o negócio da nota; se o autor a removeu). */
+  detalhes?: string[]
   authorId?: string | null
   content: string | null
   authorName: string | null
@@ -247,6 +316,7 @@ export async function resolveTargets(
   const messageIds = idsByType.get("message") ?? []
   const requestIds = idsByType.get("recommendation_request") ?? []
   const replyIds = idsByType.get("recommendation_reply") ?? []
+  const noteIds = idsByType.get("provider_neighbor_note") ?? []
 
   const [posts, comments, groups, messages, requests, replies] = await Promise.all([
     (async (): Promise<
@@ -346,6 +416,35 @@ export async function resolveTargets(
     })(),
   ])
 
+  // Nota da vizinhança: lida com o cliente do painel (privilegiado), inclusive a que o autor
+  // removeu ou o operador já ocultou — a denúncia aberta precisa do texto para ser decidida.
+  const notes: QueryResult<
+    {
+      id: string
+      body: string
+      author_user_id: string
+      provider_id: string
+      created_at: string
+      is_deleted: boolean
+      author_deleted_at: string | null
+    }[]
+  > =
+    noteIds.length === 0
+      ? { data: null, error: null }
+      : await client
+          .from("provider_neighbor_notes")
+          .select(
+            "id, body, author_user_id, provider_id, created_at, is_deleted, author_deleted_at",
+          )
+          .in("id", noteIds)
+  noteFailure("notas-da-vizinhanca", notes.error)
+  const noteBusinessIds = distinct(notes.data?.map((n) => n.provider_id) ?? [])
+  const noteBusinesses: QueryResult<{ id: string; display_name: string }[]> =
+    noteBusinessIds.length === 0
+      ? { data: null, error: null }
+      : await client.from("provider_profiles").select("id, display_name").in("id", noteBusinessIds)
+  noteFailure("negocios-das-notas", noteBusinesses.error)
+
   // Segunda perna: escopo transitivo (comentário → post; resposta → pedido).
   const commentPostIds = distinct(comments.data?.map((c) => c.post_id) ?? [])
   const replyRequestIds = distinct(replies.data?.map((r) => r.request_id) ?? [])
@@ -434,6 +533,7 @@ export async function resolveTargets(
     ...(messages.data?.map((m) => m.sender_id) ?? []),
     ...(requests.data?.map((r) => r.author_id) ?? []),
     ...(replies.data?.map((r) => r.author_id) ?? []),
+    ...(notes.data?.map((n) => n.author_user_id) ?? []),
   ])
   let authorNames = new Map<string, string>()
   if (authorIds.length > 0) {
@@ -457,7 +557,8 @@ export async function resolveTargets(
           out.set(ref.target_id, {
             authorId: row.owner_user_id,
             content: [row.display_name, row.bio].filter(Boolean).join("\n"),
-            authorName: authorNames.get(row.owner_user_id) ?? null,
+            authorName:
+              row.owner_user_id === null ? null : (authorNames.get(row.owner_user_id) ?? null),
             communityName: null,
             contentCreatedAt: row.created_at,
           })
@@ -546,6 +647,25 @@ export async function resolveTargets(
             ? communityNameFor(groupScope.get(request.group_id) ?? null)
             : null,
           contentCreatedAt: row.created_at,
+        })
+        break
+      }
+      case "provider_neighbor_note": {
+        const row = notes.data?.find((n) => n.id === ref.target_id)
+        if (!row) break
+        const negocio = noteBusinesses.data?.find((b) => b.id === row.provider_id)
+        const detalhes = [
+          negocio ? `Negócio: ${negocio.display_name}` : null,
+          row.author_deleted_at ? "Nota removida pelo autor" : null,
+          row.is_deleted ? "Nota já ocultada pela moderação" : null,
+        ].filter((linha): linha is string => linha !== null)
+        out.set(ref.target_id, {
+          content: row.body,
+          authorId: row.author_user_id,
+          authorName: authorNames.get(row.author_user_id) ?? null,
+          communityName: null,
+          contentCreatedAt: row.created_at,
+          detalhes,
         })
         break
       }

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { abrir, abrirGaleria, esperarCaminho, expect, SELETOR_NAVEGACAO, test } from "./apoio"
+import { abrir, esperarCaminho, expect, SELETOR_NAVEGACAO, test } from "./apoio"
 
 /**
  * Movimento (§6): o que a casca entrega nesta onda roda sob as duas preferências
@@ -8,8 +8,6 @@ import { abrir, abrirGaleria, esperarCaminho, expect, SELETOR_NAVEGACAO, test } 
  */
 
 const PAGINA = '[data-animacao="pagina"]'
-const FLUTUANTE = ".bv-empty-float"
-const CONTADOR = "[data-contador-animado]"
 
 async function comMovimento(page: Page, preferencia: "reduce" | "no-preference"): Promise<void> {
   await page.emulateMedia({ reducedMotion: preferencia })
@@ -34,24 +32,10 @@ test.describe("movimento reduzido", () => {
     await comMovimento(page, "reduce")
   })
 
-  test("a ilustração do estado vazio não anima", async ({ page }) => {
-    await abrirGaleria(page)
-    const estilo = await estilosDe(page, FLUTUANTE)
-    expect(estilo.animacao).toBe("none")
-  })
-
   test("a navegação não transiciona ao minimizar", async ({ page }) => {
     await abrir(page, "/app/inicio")
     const estilo = await estilosDe(page, SELETOR_NAVEGACAO)
     expect(estilo.duracaoDaTransicao).toBe("0s")
-  })
-
-  test("a contagem mostra o valor final sem animar", async ({ page }) => {
-    await abrirGaleria(page)
-    const medida = await estilosDe(page, CONTADOR)
-    expect(medida.animacoes).toBe(0)
-    await expect(page.locator(CONTADOR)).toHaveAttribute("data-contando", "nao")
-    await expect(page.locator(CONTADOR)).toHaveText("128")
   })
 
   test("a troca de página não anima", async ({ page }) => {
@@ -64,48 +48,11 @@ test.describe("movimento reduzido", () => {
     const estilo = await estilosDe(page, PAGINA)
     expect(estilo.animacao).toBe("none")
   })
-
-  test("o indicador de segmento não desliza, mas a escolha vale", async ({ page }) => {
-    await abrirGaleria(page)
-    const indicador = page.locator(
-      '[data-galeria="indicador-de-segmento"] [data-indicador="segmento"]',
-    )
-    const estilo = await estilosDe(
-      page,
-      '[data-galeria="indicador-de-segmento"] [data-indicador="segmento"]',
-    )
-    expect(estilo.duracaoDaTransicao).toBe("0s")
-
-    const antes = await indicador.boundingBox()
-    await page.locator('[data-galeria="indicador-de-segmento"] [data-chip="resolvidas"]').click()
-    await expect(
-      page.locator('[data-galeria="indicador-de-segmento"] [data-chip="resolvidas"]'),
-    ).toHaveAttribute("data-estado", "on")
-    await expect
-      .poll(async () => (await indicador.boundingBox())?.x ?? 0, { timeout: 5_000 })
-      .not.toBe(antes?.x ?? 0)
-  })
 })
 
 test.describe("movimento normal", () => {
   test.beforeEach(async ({ page }) => {
     await comMovimento(page, "no-preference")
-  })
-
-  test("a ilustração do estado vazio respira", async ({ page }) => {
-    await abrirGaleria(page)
-    const estilo = await estilosDe(page, FLUTUANTE)
-    expect(estilo.animacao).not.toBe("none")
-    expect(estilo.animacoes).toBeGreaterThan(0)
-  })
-
-  test("a contagem chega ao valor final com a curva do protótipo", async ({ page }) => {
-    await abrirGaleria(page)
-    await expect(page.locator(CONTADOR)).toHaveAttribute("data-contando", "sim")
-    await expect(page.locator(CONTADOR)).toHaveAttribute("data-contando", "nao", {
-      timeout: 5_000,
-    })
-    await expect(page.locator(CONTADOR)).toHaveText("128")
   })
 
   test("a navegação transiciona ao minimizar, no celular", async ({ page }) => {
@@ -130,17 +77,5 @@ test.describe("movimento normal", () => {
     })
     expect(await medida.jsonValue()).toBe("bv-pagina-entra")
     await esperarCaminho(page, "/app/salvos")
-  })
-
-  test("o indicador de segmento desliza até o chip escolhido", async ({ page }) => {
-    await abrirGaleria(page)
-    const indicador = page.locator(
-      '[data-galeria="indicador-de-segmento"] [data-indicador="segmento"]',
-    )
-    const antes = await indicador.boundingBox()
-    await page.locator('[data-galeria="indicador-de-segmento"] [data-chip="resolvidas"]').click()
-    await expect
-      .poll(async () => (await indicador.boundingBox())?.x ?? 0, { timeout: 5_000 })
-      .not.toBe(antes?.x ?? 0)
   })
 })

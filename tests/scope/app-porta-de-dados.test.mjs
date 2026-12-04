@@ -148,7 +148,7 @@ test("toda escrita das rotas passa pela conferência de CSRF", () => {
 })
 
 test("a cidade da sessão é lida no vínculo current, num lugar só", () => {
-  const comum = read("apps", "web", "app", "api", "app", "eventos", "_comum.ts")
+  const comum = read("apps", "web", "lib", "locality", "cidade-da-sessao.ts")
   assert.match(comum, /eq\("kind", "current"\)/)
   for (const caminho of arquivos("apps/web/app/api/app/eventos").filter((c) =>
     c.endsWith("route.ts"),
@@ -156,7 +156,7 @@ test("a cidade da sessão é lida no vínculo current, num lugar só", () => {
     assert.doesNotMatch(
       ler(caminho),
       /from\("locality_memberships"\)/,
-      `${relativo(caminho)} lê a cidade por conta própria em vez de _comum.ts`,
+      `${relativo(caminho)} lê a cidade por conta própria em vez do helper compartilhado`,
     )
   }
 })
@@ -218,7 +218,7 @@ test("toda escrita das rotas do mercado passa pela conferência de CSRF", () => 
 })
 
 test("a cidade da sessão do mercado é lida no vínculo current, num lugar só", () => {
-  const comum = read("apps", "web", "app", "api", "app", "mercado", "_comum.ts")
+  const comum = read("apps", "web", "lib", "locality", "cidade-da-sessao.ts")
   assert.match(comum, /eq\("kind", "current"\)/)
   for (const caminho of arquivos("apps/web/app/api/app/mercado").filter((c) =>
     c.endsWith("route.ts"),
@@ -226,7 +226,7 @@ test("a cidade da sessão do mercado é lida no vínculo current, num lugar só"
     assert.doesNotMatch(
       ler(caminho),
       /from\("locality_memberships"\)/,
-      `${relativo(caminho)} lê a cidade por conta própria em vez de _comum.ts`,
+      `${relativo(caminho)} lê a cidade por conta própria em vez do helper compartilhado`,
     )
   }
 })
@@ -301,7 +301,7 @@ test("as rotas do guia reusam a cidade e o id do encanamento do F05", () => {
     assert.doesNotMatch(
       fonte,
       /from\("locality_memberships"\)/,
-      `${relativo(caminho)} lê a cidade por conta própria em vez de _comum.ts`,
+      `${relativo(caminho)} lê a cidade por conta própria em vez do helper compartilhado`,
     )
     assert.doesNotMatch(
       fonte,

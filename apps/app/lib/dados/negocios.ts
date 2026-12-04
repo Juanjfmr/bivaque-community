@@ -6,12 +6,23 @@ export type ResumoDoNegocio = Readonly<{
   categoria: string
   categoriaNome: string
   descricao: string | null
+  reivindicado: boolean
+  indicacoes: number
 }>
 export type Negocio = ResumoDoNegocio &
   Readonly<{
     cidade: string
+    salvo: boolean
+    instagram: string | null
+    linkExterno: string | null
+    telefone: string | null
+    telefoneSecundario: string | null
     podePedir: boolean
-    servicos: readonly Readonly<{ id: string; titulo: string; descricao: string | null }>[]
+    servicos: readonly ServicoDaFicha[]
+    /** Horário de atendimento em texto livre (até 240 caracteres); `null` = não informado. */
+    horario: string | null
+    /** Bairros que o negócio atende, já normalizados pelo banco. */
+    bairros: readonly string[]
     foto: string | null
     fotoDescricao: string | null
   }>
@@ -54,7 +65,13 @@ export type DadosDoPedido = Readonly<{
 }>
 
 /** Um serviço do catálogo da ficha, como o app o edita. */
-export type ServicoDaFicha = Readonly<{ id: string; titulo: string; descricao: string | null }>
+export type ServicoDaFicha = Readonly<{
+  id: string
+  titulo: string
+  descricao: string | null
+  /** Preço de referência em centavos; `null` é "sob consulta", nunca zero. */
+  precoCentavos: number | null
+}>
 export type FotoDaFicha = Readonly<{ id: string; url: string; legenda: string | null }>
 /** A ficha do PRÓPRIO negócio (Meu negócio). `null` = ainda não criada. */
 export type MinhaFicha = Readonly<{
@@ -65,6 +82,21 @@ export type MinhaFicha = Readonly<{
   descricao: string | null
   servicos: readonly ServicoDaFicha[]
   fotos: readonly FotoDaFicha[]
+  horario: string | null
+  bairros: readonly string[]
+}>
+export type DetalhesDaFicha = Readonly<{ horario: string | null; bairros: readonly string[] }>
+/** Uma nota datada da vizinhança. Não há autor: nem o id, nem o nome. */
+export type NotaDaVizinhanca = Readonly<{
+  id: string
+  texto: string
+  criadaEm: string
+  /** A nota é de quem lê; só ela pode ser apagada. */
+  minha: boolean
+}>
+export type ListaDeNotas = Readonly<{
+  notas: readonly NotaDaVizinhanca[]
+  proximo: string | null
 }>
 export type DadosDaFicha = Readonly<{ nome: string; categoria: string; descricao: string }>
 
@@ -102,7 +134,16 @@ function numeroOpcional(corpo: Corpo, chave: string): number | null {
 }
 function resumo(valor: unknown): ResumoDoNegocio {
   const corpo = registro(valor)
+  if (
+    typeof corpo["reivindicado"] !== "boolean" ||
+    typeof corpo["indicacoes"] !== "number" ||
+    !Number.isInteger(corpo["indicacoes"]) ||
+    corpo["indicacoes"] < 0
+  )
+    foraDoContrato()
   return {
+    reivindicado: corpo["reivindicado"],
+    indicacoes: corpo["indicacoes"],
     id: texto(corpo, "id"),
     nome: texto(corpo, "nome"),
     categoria: texto(corpo, "categoria"),
@@ -140,10 +181,33 @@ export function pedidoDe(valor: unknown): PedidoDeServico {
 }
 function servicoDe(valor: unknown): ServicoDaFicha {
   const corpo = registro(valor)
+  const preco = numeroOpcional(corpo, "precoCentavos")
+  if (preco !== null && (!Number.isInteger(preco) || preco < 0)) foraDoContrato()
   return {
     id: texto(corpo, "id"),
     titulo: texto(corpo, "titulo"),
     descricao: opcional(corpo, "descricao"),
+    precoCentavos: preco,
+  }
+}
+function bairrosDe(corpo: Corpo): readonly string[] {
+  return lista(corpo, "bairros").map((valor) => {
+    if (typeof valor !== "string" || valor.trim() === "") foraDoContrato()
+    return valor
+  })
+}
+function detalhesDe(valor: unknown): DetalhesDaFicha {
+  const corpo = registro(valor)
+  return { horario: opcional(corpo, "horario"), bairros: bairrosDe(corpo) }
+}
+function notaDe(valor: unknown): NotaDaVizinhanca {
+  const corpo = registro(valor)
+  if (typeof corpo["minha"] !== "boolean") foraDoContrato()
+  return {
+    id: texto(corpo, "id"),
+    texto: texto(corpo, "texto"),
+    criadaEm: texto(corpo, "criadaEm"),
+    minha: corpo["minha"],
   }
 }
 function fotoDe(valor: unknown): FotoDaFicha {
@@ -160,6 +224,8 @@ function minhaFichaDe(valor: unknown): MinhaFicha {
     descricao: opcional(corpo, "descricao"),
     servicos: lista(corpo, "servicos").map(servicoDe),
     fotos: lista(corpo, "fotos").map(fotoDe),
+    horario: opcional(corpo, "horario"),
+    bairros: bairrosDe(corpo),
   }
 }
 function servicosDe(corpo: Corpo): readonly ServicoDaFicha[] {
@@ -194,22 +260,39 @@ export async function buscarNegocio(
   const corpo = registro(
     (await ler(`/api/app/negocios/${encodeURIComponent(id)}`, opcoes))["negocio"],
   )
-  if (typeof corpo["podePedir"] !== "boolean") foraDoContrato()
+  if (typeof corpo["podePedir"] !== "boolean" || typeof corpo["salvo"] !== "boolean")
+    foraDoContrato()
   return {
     ...resumo(corpo),
     cidade: texto(corpo, "cidade"),
+    salvo: corpo["salvo"],
+    instagram: opcional(corpo, "instagram"),
+    linkExterno: opcional(corpo, "linkExterno"),
+    telefone: opcional(corpo, "telefone"),
+    telefoneSecundario: opcional(corpo, "telefoneSecundario"),
     podePedir: corpo["podePedir"],
     foto: opcional(corpo, "foto"),
     fotoDescricao: opcional(corpo, "fotoDescricao"),
-    servicos: lista(corpo, "servicos").map((valor) => {
-      const servico = registro(valor)
-      return {
-        id: texto(servico, "id"),
-        titulo: texto(servico, "titulo"),
-        descricao: opcional(servico, "descricao"),
-      }
-    }),
+    servicos: lista(corpo, "servicos").map(servicoDe),
+    horario: opcional(corpo, "horario"),
+    bairros: bairrosDe(corpo),
   }
+}
+
+export async function mudarSalvo(id: string, salvar: boolean): Promise<boolean> {
+  const corpo = await enviar(
+    salvar ? "POST" : "DELETE",
+    `/api/app/negocios/${encodeURIComponent(id)}/salvo`,
+  )
+  if (corpo["salvo"] !== salvar) foraDoContrato()
+  return salvar
+}
+
+export async function solicitarReivindicacao(
+  id: string,
+  dados: Readonly<{ tipo: "assumir" | "remover"; contato: string; mensagem: string }>,
+): Promise<void> {
+  await enviar("POST", `/api/app/negocios/${encodeURIComponent(id)}/reivindicacao`, dados)
 }
 
 export async function criarPedido(
@@ -310,10 +393,40 @@ export async function salvarMinhaFichaDePrestador(
 }
 
 export async function publicarServico(
-  dados: Readonly<{ titulo: string; descricao: string }>,
+  dados: Readonly<{ titulo: string; descricao: string; precoCentavos?: number | null }>,
   opcoes: { signal?: AbortSignal } = {},
 ): Promise<readonly ServicoDaFicha[]> {
   return servicosDe(await enviar("POST", "/api/app/negocio/catalogo", dados, opcoes))
+}
+
+/** Muda só o preço de referência do item; `null` o tira ("sob consulta"). */
+export async function mudarPrecoDoServico(
+  id: string,
+  precoCentavos: number | null,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<readonly ServicoDaFicha[]> {
+  return servicosDe(
+    await enviar(
+      "PATCH",
+      `/api/app/negocio/catalogo/${encodeURIComponent(id)}`,
+      { precoCentavos },
+      opcoes,
+    ),
+  )
+}
+
+/** Horário e bairros atendidos; o banco normaliza e o que volta é o que ficou gravado. */
+export async function salvarDetalhes(
+  dados: Readonly<{ horario: string; bairros: readonly string[] }>,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<DetalhesDaFicha> {
+  const corpo = await enviar(
+    "PATCH",
+    "/api/app/negocio/detalhes",
+    { horario: dados.horario.trim() === "" ? null : dados.horario.trim(), bairros: dados.bairros },
+    opcoes,
+  )
+  return detalhesDe(corpo["detalhes"])
 }
 
 export async function moverServico(
@@ -383,4 +496,134 @@ export async function removerFoto(
   return fotosDe(
     await enviar("DELETE", `/api/app/negocio/fotos/${encodeURIComponent(id)}`, undefined, opcoes),
   )
+}
+
+// ── Notas datadas da vizinhança (V1-003) ───────────────────────────────────
+
+export async function lerNotas(
+  negocioId: string,
+  opcoes: { signal?: AbortSignal; depois?: string } = {},
+): Promise<ListaDeNotas> {
+  const busca = opcoes.depois === undefined ? "" : `?depois=${encodeURIComponent(opcoes.depois)}`
+  const corpo = await ler(
+    `/api/app/negocios/${encodeURIComponent(negocioId)}/notas${busca}`,
+    opcoes,
+  )
+  return { notas: lista(corpo, "notas").map(notaDe), proximo: opcional(corpo, "proximo") }
+}
+
+export async function publicarNota(
+  negocioId: string,
+  textoDaNota: string,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<NotaDaVizinhanca> {
+  const corpo = await enviar(
+    "POST",
+    `/api/app/negocios/${encodeURIComponent(negocioId)}/notas`,
+    { texto: textoDaNota },
+    opcoes,
+  )
+  return notaDe(corpo["nota"])
+}
+
+export async function apagarNota(
+  negocioId: string,
+  notaId: string,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<void> {
+  await enviar(
+    "DELETE",
+    `/api/app/negocios/${encodeURIComponent(negocioId)}/notas/${encodeURIComponent(notaId)}`,
+    undefined,
+    opcoes,
+  )
+}
+
+export type ContatoDoNegocio = Readonly<{
+  tipo: "whatsapp" | "ligar"
+  href: string
+  rotulo: string
+}>
+
+/** Exibe o E.164 brasileiro como a pessoa lê: DDD e número, ou 0800. */
+export function formatarTelefone(e164: string | null): string | null {
+  if (e164 === null) return null
+  const digitos = e164.replace(/\D/g, "")
+  if (!digitos.startsWith("55")) return null
+  const nacional = digitos.slice(2)
+  if (/^800\d{7}$/.test(nacional)) {
+    return `0800 ${nacional.slice(3, 6)} ${nacional.slice(6)}`
+  }
+  if (nacional.length === 11) {
+    return `(${nacional.slice(0, 2)}) ${nacional.slice(2, 7)}-${nacional.slice(7)}`
+  }
+  if (nacional.length === 10) {
+    return `(${nacional.slice(0, 2)}) ${nacional.slice(2, 6)}-${nacional.slice(6)}`
+  }
+  return null
+}
+
+/**
+ * A ação de contato a partir do E.164: WhatsApp só para celular (9 dígitos após
+ * o DDD começando por 9); fixo e 0800 discam. O 0800 é discado sem o +55.
+ */
+export function contatoDoNegocio(e164: string | null): ContatoDoNegocio | null {
+  if (e164 === null) return null
+  const digitos = e164.replace(/\D/g, "")
+  if (!digitos.startsWith("55")) return null
+  const nacional = digitos.slice(2)
+  if (/^[1-9]{2}9\d{8}$/.test(nacional)) {
+    return { tipo: "whatsapp", href: `https://wa.me/${digitos}`, rotulo: "Chamar no WhatsApp" }
+  }
+  if (/^800\d{7}$/.test(nacional)) {
+    return { tipo: "ligar", href: `tel:0${nacional}`, rotulo: "Ligar para o negócio" }
+  }
+  if (/^[1-9]{2}\d{8}$/.test(nacional)) {
+    return { tipo: "ligar", href: `tel:+${digitos}`, rotulo: "Ligar para o negócio" }
+  }
+  return null
+}
+
+/**
+ * As categorias do relato privado sobre um negócio (V1-005). A lista é a do banco
+ * (`reports_category_valor`) e a da rota; um teste confere as três. Só `seguranca` oculta o negócio
+ * da listagem e da busca até a decisão da equipe: a tela não promete mais do que isso.
+ */
+export const CATEGORIAS_DO_RELATO = [
+  { valor: "seguranca", rotulo: "Segurança", ajuda: "Risco para quem contrata ou para a casa." },
+  { valor: "conduta", rotulo: "Conduta", ajuda: "Tratamento desrespeitoso ou antiético." },
+  { valor: "assedio", rotulo: "Assédio", ajuda: "Abordagem insistente ou constrangedora." },
+  { valor: "cobranca", rotulo: "Cobrança", ajuda: "Cobrança abusiva ou golpe." },
+  { valor: "outro", rotulo: "Outro", ajuda: "Algo que não cabe nas outras." },
+] as const
+
+export type CategoriaDoRelato = (typeof CATEGORIAS_DO_RELATO)[number]["valor"]
+
+export const EXPLICACAO_DO_RELATO_MAX = 500
+
+/**
+ * Envia o relato privado sobre o negócio. Não exige conversa nem pedido anterior. A resposta é só
+ * o id do relato: nada de contagem, prazo ou estado do negócio, porque o servidor não os manda.
+ */
+export async function enviarRelato(
+  negocioId: string,
+  dados: Readonly<{ categoria: CategoriaDoRelato; explicacao: string }>,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<string> {
+  const corpo = await enviar(
+    "POST",
+    `/api/app/negocios/${encodeURIComponent(negocioId)}/relatos`,
+    { categoria: dados.categoria, explicacao: dados.explicacao.trim() },
+    opcoes,
+  )
+  const relato = corpo["relato"]
+  if (
+    typeof relato === "object" &&
+    relato !== null &&
+    "id" in relato &&
+    typeof relato.id === "string" &&
+    relato.id !== ""
+  )
+    return relato.id
+  throw new FalhaDaApi("indisponivel", 0, null, "Resposta do servidor fora do contrato.")
 }

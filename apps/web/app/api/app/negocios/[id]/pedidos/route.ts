@@ -8,13 +8,14 @@ import {
   responder,
 } from "../../../../../../lib/app-api/rota-do-app"
 import { type LocalizacaoDoPedido, localizarPedido } from "../../../../../../lib/geo/anuncio"
+import { cidadeDaSessao } from "../../../../../../lib/locality/cidade-da-sessao"
 import { alcanceDaCidade, consultaNegocios } from "../../../../../../lib/providers/app-negocios"
 import { pedidoDoMembro } from "../../../../../../lib/service-requests/app-pedidos"
 import {
   requestInputFromBody,
   serviceRequestFailure,
 } from "../../../../../../lib/service-requests/request-form"
-import { cidadeDaSessao, ehUuid } from "../../../eventos/_comum"
+import { ehUuid } from "../../../eventos/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -61,6 +62,18 @@ export async function POST(request: NextRequest, { params }: Contexto): Promise<
     const perfil = await consultaNegocios(client, alcance).eq("id", id).maybeSingle()
     if (perfil.error) throw perfil.error
     if (perfil.data === null) return responder(request, { erro: "negocio-nao-encontrado" }, 404)
+    // COLD-001: ficha comunitária sem responsável não recebe pedido — quem chega
+    // fala pelo WhatsApp da própria ficha. A recusa vem antes de geocodificar o
+    // CEP: um pedido que não existe não gasta provedor.
+    if (perfil.data.owner_user_id === null)
+      return responder(
+        request,
+        {
+          erro: "ficha-sem-responsavel",
+          mensagem: "Esta ficha ainda não tem responsável. Fale pelo WhatsApp da ficha.",
+        },
+        409,
+      )
     if (perfil.data.owner_user_id === userId)
       return responder(request, { erro: "proprio-negocio" }, 403)
 

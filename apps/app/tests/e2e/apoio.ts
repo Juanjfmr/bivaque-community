@@ -43,7 +43,6 @@ export const SELETOR_AVISOS = '[data-acao="avisos"]'
 export const SELETOR_CONVERSAS = '[data-acao="conversas-topo"]'
 export const SELETOR_CRIAR = '[data-acao="criar"]'
 export const SELETOR_MENU_CRIAR = '[data-sobreposicao="menu-criar"]'
-export const SELETOR_GALERIA = "[data-galeria]"
 
 /** Parâmetro com Unicode, espaço, barra e interrogação. */
 export const PERGUNTA_DIFICIL = "mudança de cidade/2026 ?!"
@@ -60,15 +59,6 @@ export const ESCOLHAS_DO_CRIAR: ReadonlyArray<readonly [id: string, rotulo: stri
   ["create-event", "Criar encontro"],
   ["my-biz", "Divulgar meu negócio"],
 ]
-
-/**
- * A galeria de prova: só existe com o modo de prova ligado (o mesmo global da
- * navegação). Em uso normal, o endereço mostra a página indisponível.
- */
-export async function abrirGaleria(page: Page): Promise<void> {
-  await page.goto("/app/galeria")
-  await expect(page.locator('[data-tela="galeria"]')).toBeVisible()
-}
 
 /** Estado da casca dado pela prova (contadores e cidade): é entrada, não medida. */
 export async function definirCascaDaProva(
@@ -206,6 +196,8 @@ export const NEGOCIOS_DA_PROVA = {
       id: "negocio-bem-viver",
       nome: "Clínica Bem Viver",
       categoria: "saude_e_bem_estar",
+      reivindicado: true,
+      indicacoes: 0,
       categoriaNome: "Saúde e bem-estar",
       descricao: "Fisioterapia e pilates no Centro.",
     },
@@ -213,6 +205,8 @@ export const NEGOCIOS_DA_PROVA = {
       id: "negocio-casa-nova",
       nome: "Casa Nova Reformas",
       categoria: "casa_e_construcao",
+      reivindicado: true,
+      indicacoes: 0,
       categoriaNome: "Casa e construção",
       descricao: "Pintura e pequenos reparos.",
     },
@@ -229,6 +223,8 @@ export const NEGOCIOS_PAGINA_2 = {
       id: "negocio-rio-negro",
       nome: "Rio Negro Instalações",
       categoria: "casa_e_construcao",
+      reivindicado: true,
+      indicacoes: 0,
       categoriaNome: "Casa e construção",
       descricao: "Instalação de ar-condicionado.",
     },
@@ -366,14 +362,24 @@ export const NEGOCIO_DA_PROVA = {
   descricao: "Fisioterapia e pilates no Centro, com atendimento agendado.",
   cidade: "Manaus",
   podePedir: true,
+  salvo: false,
+  reivindicado: true,
+  indicacoes: 0,
+  instagram: null,
+  linkExterno: null,
+  telefone: null,
+  telefoneSecundario: null,
   servicos: [
     {
       id: "servico-fisioterapia",
       titulo: "Fisioterapia ortopédica",
       descricao: "Sessões de 50 minutos com avaliação inicial.",
+      precoCentavos: 18000,
     },
-    { id: "servico-pilates", titulo: "Pilates em grupo", descricao: null },
+    { id: "servico-pilates", titulo: "Pilates em grupo", descricao: null, precoCentavos: null },
   ],
+  horario: "Seg a sex, 8h às 18h\nSáb, 8h às 12h",
+  bairros: ["Centro", "Adrianópolis"],
   foto: null,
   fotoDescricao: null,
 }

@@ -6,7 +6,6 @@ import { expect, test } from "@playwright/test"
 import type { AxeResults } from "axe-core"
 import {
   abrir,
-  abrirGaleria,
   EVENTO_DA_PROVA,
   NEGOCIO_DA_PROVA,
   PEDIDO_DA_PROVA,
@@ -196,6 +195,8 @@ async function simularMeuNegocio(page: Page): Promise<void> {
           descricao: "Apoio prático para quem está chegando à cidade.",
           servicos: [],
           fotos: [],
+          horario: null,
+          bairros: [],
         },
         categorias: [{ id: "assistencia_tecnica", nome: "Assistência técnica" }],
         tipoDaConta: "prestador",
@@ -1060,7 +1061,12 @@ testDaProva.describe("foco em sobreposição", () => {
 
   testDaProva("a folha de cidade prende o foco e devolve ao chip", async ({ page }) => {
     await abrir(page, "/app/inicio")
-    await page.locator('[data-acao="cidade"]').click()
+    // O clique só vale depois que o chip está montado e habilitado: antes disso
+    // a navegação da sobreposição pode ser descartada pelo registro inicial.
+    const chip = page.locator('[data-acao="cidade"]')
+    await expect(chip).toBeVisible()
+    await expect(chip).toBeEnabled()
+    await chip.click()
     await expect(page.locator('[data-sobreposicao="cidade"]')).toBeVisible()
     const dentro = await page.evaluate(
       () => document.activeElement?.closest('[data-sobreposicao="cidade"]') !== null,
@@ -1091,8 +1097,8 @@ testDaProva.describe("sem rolagem horizontal", () => {
     })
   }
 
-  testDaProva("a galeria, que é a tela mais cheia, também cabe", async ({ page }) => {
-    await abrirGaleria(page)
+  testDaProva("o catálogo de peças não transborda", async ({ page }) => {
+    await page.goto("/app/previa/pecas")
     const excesso = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     )

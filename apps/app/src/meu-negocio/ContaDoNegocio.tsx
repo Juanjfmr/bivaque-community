@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react"
 import { Botao } from "@/components/bivaque/botao"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
 import { Secao } from "@/components/bivaque/secao"
+import { formatarTelefone } from "@/lib/dados/negocios"
 import {
   type ContaDoNegocio as Conta,
   lerContaDoNegocio,
@@ -42,7 +43,7 @@ export function ContaDoNegocio({
       .then((lida) => {
         if (controle.signal.aborted) return
         setConta(lida)
-        setTelefone(lida.telefone ?? "")
+        setTelefone(formatarTelefone(lida.telefone) ?? "")
         setPublico(lida.telefonePublico)
       })
       .catch((falha: unknown) => {

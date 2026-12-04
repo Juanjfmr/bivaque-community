@@ -264,6 +264,38 @@ describe("TROCA-005 — leitura e gravação da ficha", () => {
     expect(texto).not.toContain("segredo")
   })
 
+  it("telefone já usado (23505) vira 400 genérico, sem eco do número", async () => {
+    const mock = cliente({
+      erroDoUpdate: {
+        code: "23505",
+        message: 'duplicate key value violates unique constraint "+5592988887777"',
+      },
+    })
+    autenticar(mock)
+    const resposta = await salvar(
+      req(
+        undefined,
+        "PATCH",
+        JSON.stringify({
+          nome: "Climatiza Manaus",
+          categoria: "assistencia_tecnica",
+          descricao: "Apoio prático para quem está chegando.",
+          telefone: "92988887777",
+          telefonePublico: true,
+        }),
+      ),
+    )
+    expect(resposta.status).toBe(400)
+    const texto = await resposta.text()
+    expect(texto).not.toContain("23505")
+    expect(texto).not.toContain("já existe")
+    expect(texto).not.toContain("92988887777")
+    expect(texto).not.toContain("+5592988887777")
+    expect(JSON.parse(texto).mensagem).toBe(
+      "Não foi possível salvar este contato agora. Revise o número e tente de novo.",
+    )
+  })
+
   it("update que não toca linha nenhuma é recusa (403), não sucesso mudo", async () => {
     const mock = cliente({ semLinhaGravada: true })
     autenticar(mock)

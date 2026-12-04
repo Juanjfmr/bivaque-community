@@ -6,17 +6,14 @@ import {
   opcoesDoApp,
   responder,
 } from "../../../../../../lib/app-api/rota-do-app"
-import {
-  fichaDoDono,
-  moverLinha,
-  servicosDaFicha,
-} from "../../../../../../lib/providers/app-negocio"
+import { fichaDoDono, moverLinha } from "../../../../../../lib/providers/app-negocio"
 import {
   firstFailure,
   validateDescription,
   validateTitle,
 } from "../../../../../../lib/providers/showcase"
 import { ehUuid } from "../../../eventos/_comum"
+import { precoDoCorpo, servicosComPreco } from "../../_ficha"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -31,10 +28,10 @@ type Contexto = { params: Promise<{ id: string }> }
 
 async function devolverServicos(
   request: NextRequest,
-  client: Parameters<typeof servicosDaFicha>[0],
+  client: Parameters<typeof servicosComPreco>[0],
   providerId: string,
 ): Promise<NextResponse> {
-  return responder(request, { servicos: await servicosDaFicha(client, providerId) }, 200)
+  return responder(request, { servicos: await servicosComPreco(client, providerId) }, 200)
 }
 
 export async function PATCH(request: NextRequest, { params }: Contexto): Promise<NextResponse> {
@@ -51,7 +48,10 @@ export async function PATCH(request: NextRequest, { params }: Contexto): Promise
   if (!lido.ok) return responder(request, { erro: "dados-invalidos" }, 400)
   const corpo = lido.corpo
   const direcao = corpo["direcao"]
-  const temCampos = corpo["titulo"] !== undefined || corpo["descricao"] !== undefined
+  const temCampos =
+    corpo["titulo"] !== undefined ||
+    corpo["descricao"] !== undefined ||
+    corpo["precoCentavos"] !== undefined
 
   const client = auth.sessao.cliente
   try {
@@ -81,12 +81,21 @@ export async function PATCH(request: NextRequest, { params }: Contexto): Promise
     )
     if (!falha.ok)
       return responder(request, { erro: "dados-invalidos", mensagem: falha.message }, 400)
+    // `null` apaga o preço ("sob consulta"); ausente não mexe nele.
+    const preco = precoDoCorpo(corpo["precoCentavos"])
+    if (!preco.ok)
+      return responder(
+        request,
+        { erro: "dados-invalidos", mensagem: "Informe um preço entre R$ 0,00 e R$ 1.000.000,00." },
+        400,
+      )
 
     const { data, error } = await client
       .from("provider_catalog_items")
       .update({
         ...(titulo === null ? {} : { title: titulo }),
         ...(descricao === undefined ? {} : { description: descricao }),
+        ...(preco.valor === undefined ? {} : { price_cents: preco.valor }),
       })
       .eq("id", id)
       .eq("provider_id", ficha.id)

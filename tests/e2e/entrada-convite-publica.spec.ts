@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test"
 import { seedSession } from "./helpers/session"
 
+// O Next registra o service worker na primeira carga. Uma chamada feita enquanto
+// ele assume o controle não passa pelo page.route — a resposta real chega no
+// lugar do dublê e a entrada fica presa. Bloquear o worker durante o teste
+// remove essa corrida sem mudar o produto.
+test.use({ serviceWorkers: "block" })
+
 // PORT-006 (lote 4 da entrada), ADR-20261022-entrada-do-prototipo itens 2, 6 e 7:
 // as três rotas que precisam funcionar SEM sessão — o convite de familiar, a
 // conta apagada e a Ajuda — e o que a Ajuda só mostra para quem entrou.

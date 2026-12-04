@@ -8,7 +8,7 @@ import {
   opcoesDoApp,
   responder,
 } from "../../../../lib/app-api/rota-do-app"
-import { falhaDoNegocio, fichaDoDono, negocioDoDono } from "../../../../lib/providers/app-negocio"
+import { falhaDoNegocio, fichaDoDono } from "../../../../lib/providers/app-negocio"
 import { tipoDaConta } from "../../../../lib/providers/ficha-do-prestador"
 import {
   firstFailure,
@@ -16,6 +16,7 @@ import {
   validateCategory,
   validateDisplayName,
 } from "../../../../lib/providers/showcase"
+import { fichaRicaDoDono } from "./_ficha"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const auth = await exigirSessao(request)
   if (!auth.ok) return auth.resposta
   try {
-    const negocio = await negocioDoDono(auth.sessao.cliente, auth.sessao.usuario.id)
+    const negocio = await fichaRicaDoDono(auth.sessao.cliente, auth.sessao.usuario.id)
     // TROCA-005 — o tipo da conta decide o caminho de escrita da Ficha: a conta
     // de prestador grava por `/api/app/prestador/ficha`, o membro pelos RPCs.
     const conta = await tipoDaConta(auth.sessao.cliente, auth.sessao.usuario.id)
@@ -104,7 +105,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return responder(request, { erro: falha.erro, mensagem: falha.mensagem }, falha.status)
     }
     if (typeof data !== "string") throw new Error("Ficha sem confirmação")
-    const negocio = await negocioDoDono(client, userId)
+    const negocio = await fichaRicaDoDono(client, userId)
     if (negocio === null) throw new Error("Ficha sem confirmação")
     return responder(request, { negocio, categorias: CATEGORIAS }, 201)
   } catch {
@@ -145,7 +146,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       const falha = falhaDoNegocio(error.code)
       return responder(request, { erro: falha.erro, mensagem: falha.mensagem }, falha.status)
     }
-    const negocio = await negocioDoDono(client, userId)
+    const negocio = await fichaRicaDoDono(client, userId)
     if (negocio === null) throw new Error("Ficha sem confirmação")
     return responder(request, { negocio, categorias: CATEGORIAS }, 200)
   } catch {

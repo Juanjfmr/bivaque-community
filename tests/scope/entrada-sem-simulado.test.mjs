@@ -60,11 +60,11 @@ test("o caminho real da entrada não importa o servidor simulado", () => {
   // Sanidade: a varredura chegou às etapas compartilhadas, não parou na porta.
   assert.ok(relativos.length >= 20, `a varredura cobriu ${relativos.length} arquivos`)
   for (const esperado of [
-    "apps/app/src/previa-f01/telas.ts",
-    "apps/app/src/previa-f01/etapas-conta.tsx",
+    "apps/app/src/entrada/estrutura/telas.ts",
+    "apps/app/src/entrada/estrutura/etapas-conta.tsx",
     "apps/app/src/entrada/etapas-enxutas.tsx",
-    "apps/app/src/previa-f01/fluxo.ts",
-    "apps/app/src/previa-f01/entrada-dados.ts",
+    "apps/app/src/entrada/estrutura/fluxo.ts",
+    "apps/app/src/entrada/estrutura/entrada-dados.ts",
   ]) {
     assert.ok(relativos.includes(esperado), `${esperado} ficou fora da varredura`)
   }

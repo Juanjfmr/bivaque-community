@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test"
 
+// O Next registra o service worker na primeira carga. Uma chamada feita enquanto
+// ele assume o controle não passa pelo page.route — a resposta real chega no
+// lugar do dublê e a entrada fica presa. Bloquear o worker durante o teste
+// remove essa corrida sem mudar o produto.
+test.use({ serviceWorkers: "block" })
+
 test("rotas antigas redirecionam para o app e preservam a consulta", async ({ request }) => {
   for (const [origem, destino] of [
     [

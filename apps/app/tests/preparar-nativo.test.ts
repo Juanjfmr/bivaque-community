@@ -60,6 +60,8 @@ it("prepara a entrada nativa sem redirecionamento e preserva rotas existentes", 
   try {
     mkdirSync(join(raiz, "dist"))
     mkdirSync(join(raiz, "scripts"))
+    mkdirSync(join(raiz, "dist", "demo"))
+    writeFileSync(join(raiz, "dist", "demo", "exemplo.jpg"), "demo")
     writeFileSync(join(raiz, "dist", "index.html"), "<html><head></head><body>app</body></html>")
     copyFileSync(
       resolve("scripts/preparar-nativo.mjs"),
@@ -72,6 +74,7 @@ it("prepara a entrada nativa sem redirecionamento e preserva rotas existentes", 
         VITE_SUPABASE_URL: "https://storage.example.invalid",
       },
     })
+    expect(() => readFileSync(join(raiz, "dist-nativo", "app", "demo", "exemplo.jpg"))).toThrow()
     const html = readFileSync(join(raiz, "dist-nativo", "index.html"), "utf8")
     const script = readFileSync(join(raiz, "dist-nativo", "raiz.js"), "utf8")
     expect(html).toContain(

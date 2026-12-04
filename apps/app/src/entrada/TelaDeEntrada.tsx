@@ -1,7 +1,6 @@
 import { useRouter } from "@tanstack/react-router"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavegacao } from "@/lib/navegacao/react"
-import { Nota } from "@/src/pecas/pecas"
 import {
   concluir as concluirEtapa,
   etapaAnterior,
@@ -10,10 +9,11 @@ import {
   progressoInicial,
   receberVerificacao,
   voltar as voltarEtapa,
-} from "@/src/previa-f01/fluxo"
-import { MolduraContexto } from "@/src/previa-f01/moldura"
-import { TELAS_DA_ENTRADA } from "@/src/previa-f01/telas"
-import "@/src/previa-f01/previa-f01.css"
+} from "@/src/entrada/estrutura/fluxo"
+import { MolduraContexto } from "@/src/entrada/estrutura/moldura"
+import { TELAS_DA_ENTRADA } from "@/src/entrada/estrutura/telas"
+import { Nota } from "@/src/pecas/pecas"
+import "@/src/entrada/estrutura/previa-f01.css"
 import { AceiteDeConviteDePrestador } from "./AceiteDeConviteDePrestador"
 import { verificarCodigoEVinculo } from "./codigo-e-vinculo"
 import { ProvedorDoServidorDaEntrada, type ServidorDaEntrada } from "./contexto"
@@ -54,7 +54,7 @@ import {
  * A entrada de produção em `/app/entrar` (LAN-F01, lote B).
  *
  * A máquina de estados e as telas são as da prévia aprovada
- * (`src/previa-f01`); o que muda é a fonte de dados: rascunho no servidor,
+ * (`src/entrada/estrutura`); o que muda é a fonte de dados: rascunho no servidor,
  * código no e-mail pelas rotas `/api/app/entry`, CPF pelo servidor, catálogo de
  * cidades do banco e gravação canônica das etapas do fim. Nada de dado pessoal
  * na memória além do necessário: o e-mail em trânsito vive só neste componente
@@ -409,9 +409,15 @@ export function TelaDeEntrada() {
   useEffect(() => {
     if (progresso?.etapa === "inicio") {
       if (retorno?.startsWith("/app/")) {
-        void navegacao.materializarEntrada(roteador.state.location.state).then(() => {
-          roteador.history.push(retorno)
-        })
+        // A materialização da entrada pode falhar (rota ainda resolvendo) sem
+        // que o retorno deixe de valer: o destino já foi validado, então a
+        // navegação acontece mesmo assim.
+        void navegacao
+          .materializarEntrada(roteador.state.location.state)
+          .catch(() => undefined)
+          .then(() => {
+            roteador.history.push(retorno)
+          })
       } else if (retorno) window.location.assign(retorno)
       else void navegacao.irPara("inicio")
     }

@@ -10,8 +10,12 @@ import { EmptyState } from "../../components/bivaque/empty-state"
 import { QueryError } from "../admissions/query-error"
 import {
   applyFilters,
+  CATEGORY_LABELS,
   countLabel,
+  deadlineLabel,
+  familiesLabel,
   formatDate,
+  hidesTarget,
   isOverSla,
   type Ordem,
   pageWindow,
@@ -117,6 +121,9 @@ export default async function AdminReportsPage({
     communityName: null,
     contentCreatedAt: null,
     openReportsOnTarget: row.open_reports_on_target,
+    category: row.report_category,
+    reviewDueAt: row.review_due_at,
+    openFamilies: row.open_families_on_target,
   }))
   const resolvedList: ReportRow[] = (resolvedRows ?? []).map((row) => ({
     id: row.id,
@@ -182,6 +189,10 @@ export default async function AdminReportsPage({
       <h1 id="reports-heading" className="text-2xl font-semibold tracking-tight">
         Fila de denúncias
       </h1>
+      <p className="text-sm text-muted" data-fila="ordem">
+        Primeiro os relatos que ocultam um negócio e os que têm prazo de revisão, pelo prazo mais
+        curto; depois, por data de recebimento.
+      </p>
 
       <nav aria-label="Situação das denúncias">
         <ul className="flex gap-6 border-b border-border text-sm">
@@ -368,6 +379,29 @@ export default async function AdminReportsPage({
                     {row.openReportsOnTarget > 1 && (
                       <p className="mt-0.5 text-xs font-medium text-danger">
                         {row.openReportsOnTarget} denúncias abertas neste alvo
+                      </p>
+                    )}
+                    {row.category != null && (
+                      <p className="mt-0.5 text-xs" data-relato="categoria">
+                        Categoria: {CATEGORY_LABELS[row.category] ?? row.category}
+                      </p>
+                    )}
+                    {hidesTarget(row) && (
+                      <p
+                        className="mt-0.5 text-xs font-medium text-danger"
+                        data-relato="oculta-o-negocio"
+                      >
+                        Oculta o negócio da listagem e da busca
+                      </p>
+                    )}
+                    {row.status === "open" && row.reviewDueAt != null && (
+                      <p className="mt-0.5 text-xs" data-relato="prazo">
+                        Prazo de revisão: {deadlineLabel(row.reviewDueAt, now)}
+                      </p>
+                    )}
+                    {row.status === "open" && row.openFamilies != null && (
+                      <p className="mt-0.5 text-xs text-muted" data-relato="familias">
+                        {familiesLabel(row.openFamilies)} com relato aberto
                       </p>
                     )}
                   </td>

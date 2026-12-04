@@ -88,15 +88,6 @@ function marcador(cartao: Locator, rotulo: string): Locator {
   return cartao.getByRole("button", { name: rotulo, exact: true })
 }
 
-/** A galeria de ícones só existe com o modo de prova ligado pelo global da janela. */
-async function abrirGaleria(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    ;(window as unknown as { __BIVAQUE_MODO_DE_PROVA__?: boolean }).__BIVAQUE_MODO_DE_PROVA__ = true
-  })
-  await page.goto("/app/galeria")
-  await expect(page.locator('[data-tela="galeria"]')).toBeVisible()
-}
-
 /** A folha de prévias das peças: fora do roteador, só no servidor de desenvolvimento. */
 async function abrirPecas(page: Page): Promise<void> {
   await page.goto("/app/previa/pecas")
@@ -206,28 +197,5 @@ test.describe("o marcador de salvo desenha outro ícone", () => {
     const contorno = await icones.getByRole("button", { name: "Salvar", exact: true }).screenshot()
 
     expect(await pixelsQueMudam(page, cheio, contorno)).toBeGreaterThan(20)
-  })
-
-  test("a amostra de glifos usados desenha glifo, não quadrado", async ({ page }) => {
-    await abrirGaleria(page)
-    await page.evaluate(() => document.fonts.ready)
-
-    const amostra = [
-      "arrow_back",
-      "photo_camera",
-      "bookmark",
-      "bookmark_border",
-      "bookmark_remove",
-      "notifications_active",
-      "visibility_off",
-      "home",
-      "undo",
-    ]
-    for (const nome of amostra) {
-      const icone = page.locator(`[data-icone-lista] [data-icone="${nome}"]`).first()
-      const cor = await icone.evaluate((elemento) => getComputedStyle(elemento).color)
-      const captura = await icone.screenshot()
-      expect(await tinta(page, captura, cor), nome).toBeGreaterThan(10)
-    }
   })
 })

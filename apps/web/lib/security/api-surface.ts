@@ -86,7 +86,7 @@ export type RotaClassificada = Readonly<{
 }>
 
 /** Quantas rotas o manifesto cobre. Um rota nova exige classificação explícita. */
-export const TOTAL_DE_ROTAS = 128
+export const TOTAL_DE_ROTAS = 134
 
 function teste(arquivo: string, caso: string): ProvaDaRota {
   return { tipo: "teste", arquivo, caso }
@@ -222,7 +222,42 @@ const SESSAO: readonly Linha[] = [
   ],
   ["/api/app/negocios", "exigirSessao(", PORTA],
   ["/api/app/negocios/[id]", "exigirSessao(", PORTA],
+  ["/api/app/negocios/[id]/salvo", "exigirSessao(", PORTA],
+  [
+    "/api/app/negocios/[id]/reivindicacao",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocios/reivindicacao.test.ts",
+      "recusa sem sessão antes de acessar o banco",
+    ),
+  ],
   ["/api/app/negocios/[id]/pedidos", "exigirSessao(", PORTA],
+  [
+    "/api/app/negocios/[id]/notas",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocios/notas.test.ts",
+      "grava só o texto e a ficha: sem cidade, sem autor, mesmo que o corpo mande",
+    ),
+  ],
+  [
+    "/api/app/negocios/[id]/notas/[notaId]",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocios/notas.test.ts",
+      "nota de outra pessoa ou inexistente é 404, nunca 200",
+    ),
+  ],
+  // V1-005: o relato privado sobre um negócio. Grava com o cliente da sessão (RLS) e o gatilho do
+  // banco decide a família, o teto e o prazo; a rota só traduz o erro, sem oráculo.
+  [
+    "/api/app/negocios/[id]/relatos",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocios/relatos.test.ts",
+      "a duplicata da própria pessoa e a da família são a MESMA resposta",
+    ),
+  ],
   // F07 (RUN-177): a ficha do próprio negócio. A gravação de foto reconfere a
   // autorização e usa `service_role` porque a SEC-006 tirou o INSERT de imagem
   // do papel `authenticated` — a prova é a do lote (tests/unit/app-api/negocio).
@@ -246,6 +281,16 @@ const SESSAO: readonly Linha[] = [
     "/api/app/negocio/catalogo/[id]",
     "exigirSessao(",
     teste("tests/unit/app-api/negocio/rotas.test.ts", "mover item de outra ficha é 404"),
+  ],
+  // V1-003: horário e bairros da ficha (RPC definer sob a sessão, sem service_role) e as
+  // notas da vizinhança (RLS por cidade do negócio, sem autor na resposta).
+  [
+    "/api/app/negocio/detalhes",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocio/ficha-rica.test.ts",
+      "grava pela RPC da sessão com o id da ficha do BANCO, não do corpo",
+    ),
   ],
   [
     "/api/app/negocio/fotos",

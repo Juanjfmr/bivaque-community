@@ -6,7 +6,7 @@ const raiz = join(import.meta.dirname, "..")
 const ler = (caminho: string) => readFileSync(join(raiz, caminho), "utf8")
 const etapas = ler(join("src", "entrada", "etapas-enxutas.tsx"))
 const tela = ler(join("src", "entrada", "TelaDeEntrada.tsx"))
-const contrato = ler(join("src", "previa-f01", "etapas-conta.tsx"))
+const contrato = ler(join("src", "entrada", "estrutura", "etapas-conta.tsx"))
 
 describe("reparo QA — Vínculo não avança sozinho", () => {
   it("o resultado do CPF é registrado sem concluir a etapa", () => {

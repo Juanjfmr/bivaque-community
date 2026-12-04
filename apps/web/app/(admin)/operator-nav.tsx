@@ -15,6 +15,7 @@ type NavItem = { href: string; label: string }
 const ITEMS: NavItem[] = [
   { href: "/admissions", label: "Admissões" },
   { href: "/reports", label: "Denúncias" },
+  { href: "/business-requests", label: "Pedidos sobre negócios" },
   { href: "/suspensions", label: "Suspensões" },
   { href: "/operator-actions", label: "Registro das ações" },
   { href: "/guide-queue", label: "Guia" },

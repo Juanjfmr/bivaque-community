@@ -1,11 +1,13 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
+import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
 import {
   alcanceDaCidade,
   consultaNegocios,
   resumoDoNegocio,
 } from "../../../../../lib/providers/app-negocios"
-import { cidadeDaSessao, ehUuid } from "../../eventos/_comum"
+import { ehUuid } from "../../eventos/_comum"
+import { detalhesDaFicha, servicosComPreco } from "../../negocio/_ficha"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -25,20 +27,26 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
     if (perfil.error) throw perfil.error
     if (perfil.data === null) return responder(request, { erro: "negocio-nao-encontrado" }, 404)
 
-    const [catalogo, fotos] = await Promise.all([
-      client
-        .from("provider_catalog_items")
-        .select("id,title,description")
-        .eq("provider_id", id)
-        .order("position"),
+    const [servicos, detalhes, fotos, contatos, favorito] = await Promise.all([
+      servicosComPreco(client, id),
+      detalhesDaFicha(client, id),
       client
         .from("provider_portfolio_photos")
         .select("photo_path,caption")
         .eq("provider_id", id)
         .order("position")
         .limit(1),
+      client.rpc("get_provider_contact_phones", { p_provider_id: id }),
+      client
+        .from("provider_favorites")
+        .select("provider_id")
+        .eq("provider_id", id)
+        .eq("user_id", auth.sessao.usuario.id)
+        .maybeSingle(),
     ])
-    if (catalogo.error || fotos.error) throw catalogo.error ?? fotos.error
+    if (fotos.error) throw fotos.error
+    if (contatos.error) throw contatos.error
+    if (favorito.error) throw favorito.error
     const primeiraFoto = fotos.data?.[0]
     let foto: string | null = null
     if (primeiraFoto !== undefined) {
@@ -54,12 +62,17 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
         negocio: {
           ...resumoDoNegocio(perfil.data),
           cidade: cidade.nome,
-          podePedir: perfil.data.owner_user_id !== auth.sessao.usuario.id,
-          servicos: (catalogo.data ?? []).map((linha) => ({
-            id: linha.id,
-            titulo: linha.title,
-            descricao: linha.description,
-          })),
+          podePedir:
+            perfil.data.owner_user_id !== null &&
+            perfil.data.owner_user_id !== auth.sessao.usuario.id,
+          instagram: perfil.data.instagram_handle,
+          linkExterno: perfil.data.external_url,
+          telefone: contatos.data?.[0]?.contact_phone ?? null,
+          telefoneSecundario: contatos.data?.[0]?.secondary_phone ?? null,
+          salvo: favorito.data !== null,
+          servicos,
+          horario: detalhes.horario,
+          bairros: detalhes.bairros,
           foto,
           fotoDescricao: primeiraFoto?.caption ?? null,
         },

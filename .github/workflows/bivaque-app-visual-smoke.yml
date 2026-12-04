@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
     # `labeled` ainda importa aqui: aplicar a label ci:full dispara o lote
-    # completo (7 shards) neste PR; sem ela o PR roda o lote enxuto de 2 shards
+    # completo (7 shards) neste PR; sem ela o PR roda o lote enxuto de 3 shards
     # (emenda de 29/11, HRN-008).
     types: [opened, synchronize, reopened, labeled]
     # Só o que é visual dispara o lote no PR (emenda de 29/11, HRN-009): tela,
@@ -30,6 +30,8 @@ on:
       - 'apps/app/tests/e2e/**'
       - 'packages/tokens/**'
       - '.github/workflows/bivaque-app-visual-smoke.yml'
+      - 'scripts/ci/visual-enxuto.mjs'
+      - 'scripts/ci/visual-tempos.json'
       - 'pnpm-lock.yaml'
   workflow_dispatch:
 
@@ -125,7 +127,7 @@ jobs:
             .visual/
 
   # Lote enxuto do PR (emenda de 29/11, HRN-008): sem a label, o PR roda a suíte
-  # inteira restrita a mobile-375 e desktop-1440, em 2 shards — o feedback visual
+  # inteira restrita a mobile-375 e desktop-1440, em 3 shards — o feedback visual
   # chega junto com o CI do PR em vez de só no fechamento. Os 6 tamanhos seguem no
   # lote completo (job `visual` acima). Mesmo setup por shard: cada runner tem o
   # próprio vite dev/preview + chromium, sem colisão e sem Supabase.
@@ -138,7 +140,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
 
     steps:
       - name: Checkout
@@ -175,13 +177,13 @@ jobs:
         if: steps.playwright-browsers.outputs.cache-hit != 'true'
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Run shard ${{ matrix.shard }}/2 (mobile-375 e desktop-1440)
+      - name: Run shard ${{ matrix.shard }}/3 (mobile-375 e desktop-1440)
         # Script do pacote (config inteiro) + recorte de projetos + shard de
         # arquivo; workers:1 no config. O --reporter repete o do config (list) e
         # acrescenta o json que o passo de anotação de flake lê.
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/visual-report-${{ matrix.shard }}.json
-        run: pnpm --filter @bivaque/app test:e2e --project=mobile-375 --project=desktop-1440 --shard=${{ matrix.shard }}/2 --trace=retain-on-failure --reporter=list,json
+        run: node scripts/ci/visual-enxuto.mjs ${{ matrix.shard }}
 
       - name: Annotate flaky E2E tests
         if: always()

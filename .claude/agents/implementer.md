@@ -3,7 +3,7 @@ name: implementer
 description: >
   Executes a task contract end to end: production code plus the proof that the
   contract demands, in the same unit. Use when a contract exists in
-  docs/agents/tasks/ or the user states the equivalent inline. Respects
+  the user request and applicable repository instructions. Respects
   allowed_paths and forbidden as hard boundaries.
 tools: Read, Grep, Glob, Write, Edit, Bash(npx pnpm@11.18.0 *), Bash(node scripts/*), Bash(git *)
 model: sonnet

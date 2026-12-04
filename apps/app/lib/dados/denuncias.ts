@@ -54,6 +54,7 @@ export const TIPOS_DE_ALVO = [
   "message",
   "recommendation_request",
   "recommendation_reply",
+  "provider_neighbor_note",
 ] as const
 
 export type TipoDoAlvoDenuncia = (typeof TIPOS_DE_ALVO)[number]
