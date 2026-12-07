@@ -27,7 +27,7 @@ import { CURRENT_CONSENT, encodeAuthCookieValue } from "./helpers/session"
 // The anon key is never inlined here. Even the Supabase local demo key is a
 // well-formed JWT, so hardcoding it trips the secrets scan — and a fallback
 // that silently works also lets the suite pass against the wrong instance.
-// Read it the same way scripts/visual/capture.mjs does: environment first,
+// Read credentials from the environment first,
 // then apps/web/.env.local.
 // `import.meta.dirname` cannot be used here. capture.mjs is real ESM, but a
 // spec is transpiled to CJS by Playwright, and the emitted `require` then

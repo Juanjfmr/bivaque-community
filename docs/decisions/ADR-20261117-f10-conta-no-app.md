@@ -71,7 +71,7 @@ O que a tela antiga fazia, e onde cada parte está:
   tocada.
 - `lib/convite/familia.ts` e `hint.ts` ficam: a API do app usa.
 - O inventário de links (`git grep` de `/configuracoes`) fecha sem resíduo em `apps`, `tests` e
-  `scripts`; as capturas visuais das telas removidas saem de `scripts/visual/capture.mjs`.
+  `scripts`; as capturas visuais das telas removidas saíram do antigo capturador visual.
 - Perda declarada: quem quiser trocar e-mail precisa falar com o suporte. Se o produto quiser a
   troca no app depois, ela é jornada nova (auth + dado pessoal: R3) com rota API própria.
 - `/salvos` continua na web até o lote seguinte, com o link da casca ainda apontando para lá.

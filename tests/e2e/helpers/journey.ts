@@ -1,11 +1,10 @@
 // Jornada simulada: o lado Playwright do registro em journey-ledger.ts.
 //
-// Um spec abre a jornada pelo id de scripts/visual/flows/journeys.json e registra cada passo que
+// Um spec abre a jornada pelo id de tests/e2e/helpers/journeys.json e registra cada passo que
 // executa no app de verdade. Cada passo vira um test.step com nome legível, uma captura da tela
 // alcançada e uma linha no registro. O registro é gravado a cada passo em
 // .visual/journeys/<jornada>/<projeto>/registro.json, para o relatório mostrar até onde a jornada
-// chegou mesmo quando ela falha no meio. scripts/visual/journey-report.mjs monta, a partir
-// disso, a comparação prancha x tela real.
+// chegou mesmo quando ela falha no meio.
 //
 // Sem import.meta: specs viram CJS. Caminhos saem de process.cwd(), a raiz do repositório.
 
@@ -21,7 +20,7 @@ import {
   type LedgerSummary,
 } from "./journey-ledger"
 
-const JOURNEYS_FILE = join(process.cwd(), "scripts", "visual", "flows", "journeys.json")
+const JOURNEYS_FILE = join(process.cwd(), "tests", "e2e", "helpers", "journeys.json")
 export const JOURNEY_OUT = join(process.cwd(), ".visual", "journeys")
 
 function loadDoc(): JourneyDoc {
