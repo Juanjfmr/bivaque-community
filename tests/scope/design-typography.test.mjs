@@ -114,16 +114,6 @@ test("keeps typography in globals token-driven and exposes semantic utilities", 
   assert.doesNotMatch(globals, /font-size:\s*\d|font-weight:\s*\d|line-height:\s*\d(?:\.\d+)?\s*;/)
 })
 
-test("audits external font requests and reading measure", () => {
-  const capture = read("scripts", "visual", "capture.mjs")
-  assert.match(capture, /external-font-request/)
-  assert.match(capture, /performance\.getEntriesByType\("resource"\)/)
-  assert.match(capture, /reading-measure/)
-  assert.match(capture, /readingMeasureMax/)
-
-  assert.doesNotMatch(capture, /fonts\.googleapis\.com|fonts\.gstatic\.com/)
-})
-
 test("o guia visual atual define as regras do app", () => {
   const guia = readFileSync(join(root, "docs", "GUIA-VISUAL.md"), "utf8")
   assert.match(guia, /Noto Serif está liberada nas telas logadas/)

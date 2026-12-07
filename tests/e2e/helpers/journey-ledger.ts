@@ -1,6 +1,6 @@
 // Registro de cobertura de uma jornada simulada.
 //
-// scripts/visual/flows/journeys.json descreve cada jornada a partir das pranchas: persona,
+// tests/e2e/helpers/journeys.json descreve cada jornada a partir das pranchas: persona,
 // passos ordenados e desvios, cada um citando uma tela como '<prancha>#<indice>'. O próprio
 // arquivo avisa que é documental — montado das pranchas, não gravado em runtime.
 //
