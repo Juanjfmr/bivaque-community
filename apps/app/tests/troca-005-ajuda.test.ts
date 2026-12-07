@@ -2,21 +2,24 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
-// TROCA-005 — contrato de fonte da Ajuda: a lista única com chamados e
-// denúncias, e a denúncia nova/detalhe na Folha única do NAV-001.
+// TROCA-005: Ajuda e denúncias na Folha única do NAV-001.
 
 const raiz = join(import.meta.dirname, "..")
 const ler = (caminho: string) => readFileSync(join(raiz, caminho), "utf8")
 
 const ajuda = ler(join("src", "telas", "Ajuda.tsx"))
 const rotas = ler(join("lib", "navegacao", "rotas.ts"))
+const roteador = ler(join("src", "roteador.tsx"))
 
-describe("TROCA-005 — Ajuda com chamados e denúncias", () => {
-  it("tem a lista única com as duas seções", () => {
-    expect(ajuda).toContain('{ id: "chamados", rotulo: "Meus chamados" }')
-    expect(ajuda).toContain('{ id: "denuncias", rotulo: "Minhas denúncias" }')
-    expect(ajuda).toContain('busca["aba"]')
-    expect(ajuda).toContain("useTrocarBusca")
+describe("TROCA-005 — Ajuda e denúncias", () => {
+  it("mostra denúncias e contato sem a aba de chamados", () => {
+    expect(ajuda).not.toContain('id: "chamados"')
+    expect(ajuda).not.toContain("Meus chamados")
+    expect(ajuda).toContain('titulo="Minhas denúncias"')
+    expect(ajuda).toContain('titulo="Fale com a gente"')
+    expect(ajuda).toContain('navegacao.irPara("contato")')
+    expect(rotas).toContain('["chamados", "/chamados"')
+    expect(roteador).toContain("chamados: Chamados")
   })
 
   it("a nova denúncia e o detalhe moram na Folha única", () => {
