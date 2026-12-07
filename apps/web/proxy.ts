@@ -116,7 +116,9 @@ async function encaminhar(request: NextRequest, headers: Headers) {
 
   if (!user) {
     const entryUrl = new URL("/app/entrar", request.url)
-    entryUrl.searchParams.set("redirect", pathname)
+    if (!pathname.startsWith("/invite/") || /^\/invite\/[0-9a-f]{64}$/.test(pathname)) {
+      entryUrl.searchParams.set("redirect", pathname)
+    }
     return NextResponse.redirect(entryUrl)
   }
 

@@ -28,7 +28,11 @@ it("recusa destinatários inválidos antes de chamar o provedor", async () => {
     "a@-example.com",
     "a@example.com,b@example.com",
   ]) {
-    expect((await createChannelAdapters().email.send({ ...message, recipient })).ok).toBe(false)
+    for (const type of ["community_invite", "event_invite"] as const) {
+      expect((await createChannelAdapters().email.send({ ...message, type, recipient })).ok).toBe(
+        false,
+      )
+    }
   }
   expect(fetchMock).not.toHaveBeenCalled()
 })
@@ -47,7 +51,9 @@ it("entrega destinatário válido ao provedor", async () => {
     attempts: 0,
     updatedAt: 0,
   }
-  expect((await createChannelAdapters().email.send(message)).ok).toBe(true)
+  for (const type of ["community_invite", "event_invite"] as const) {
+    expect((await createChannelAdapters().email.send({ ...message, type })).ok).toBe(true)
+  }
   const calls = fetchMock.mock.calls as unknown as [string, RequestInit][]
   const body = JSON.parse(String(calls[0]?.[1].body))
   expect(body.to).toEqual([message.recipient])

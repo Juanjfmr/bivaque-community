@@ -66,7 +66,7 @@ const CHECKS = [
 ] as const
 
 const STEPS = [
-  ["Crie sua conta", "Com e-mail e senha ou com o Google."],
+  ["Crie sua conta", "Com código de 6 números enviado por e-mail ou com o Google."],
   [
     "Confirme seu vínculo",
     "Informe seu CPF. Quem chegou por convite de um familiar militar não precisa.",

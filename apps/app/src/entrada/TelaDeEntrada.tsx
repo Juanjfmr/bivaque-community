@@ -255,12 +255,8 @@ export function TelaDeEntrada() {
           const verificacao = await lerVerificacao()
           if (!ativo) return
           if (verificacao.membroDaCidade) {
-            // Vínculo é fato canônico: o provisionamento já aconteceu. O
-            // servidor devolve a etapa pendente (a prévia, quando o rascunho
-            // sobreviveu como marcador); não se força o Início e não se
-            // provisiona de novo.
             provisionado.current = true
-            setProgresso(doServidor)
+            setProgresso({ ...doServidor, etapa: "inicio" })
             return
           }
           setProgresso(receberVerificacao(doServidor, verificacaoDoStatus(verificacao.status)))

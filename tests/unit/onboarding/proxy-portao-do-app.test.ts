@@ -163,3 +163,16 @@ describe("bypass de autenticação só em development", () => {
     }
   })
 })
+
+describe("convite de comunidade no proxy", () => {
+  it("preserva somente o caminho de token valido", async () => {
+    const proxy = await carregarProxy()
+    const caminho = `/invite/${"a".repeat(64)}`
+    const resposta = await pedir(proxy, `${caminho}?redirect=https://evil.example`)
+    const destino = new URL(resposta.headers.get("location") ?? "")
+    expect(destino.pathname).toBe("/app/entrar")
+    expect(destino.searchParams.get("redirect")).toBe(caminho)
+    const invalido = await pedir(proxy, "/invite/invalido")
+    expect(new URL(invalido.headers.get("location") ?? "").searchParams.has("redirect")).toBe(false)
+  })
+})
