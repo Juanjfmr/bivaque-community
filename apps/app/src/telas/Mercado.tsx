@@ -551,7 +551,11 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
           )}
           <Grade
             formato="cartoes"
-            className={inicial === "imoveis" && modoLista ? "bv-lista-imoveis" : ""}
+            className={
+              inicial === "imoveis"
+                ? `${modoLista ? "bv-lista-imoveis " : ""}[&_[data-atributos-imovel]_small]:text-sm [&_[data-atributos-imovel]_small]:leading-5`
+                : ""
+            }
           >
             {itens.map((anuncio) => (
               <CartaoDeFoto
