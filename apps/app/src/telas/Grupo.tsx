@@ -438,6 +438,7 @@ export function Grupo() {
             <div data-estado="vazio">
               <Vazio
                 icone={MessagesSquare}
+                headingLevel="h2"
                 titulo={grupo.membro ? vazio.titulo : "Conversas de quem participa"}
                 descricao={
                   grupo.membro

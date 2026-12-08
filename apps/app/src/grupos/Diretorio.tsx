@@ -73,6 +73,7 @@ export function Diretorio({ aoPronto }: { aoPronto?: () => void }) {
         <div data-estado="vazio">
           <Vazio
             icone={Users}
+            headingLevel="h2"
             titulo="Ainda sem grupos nesta cidade"
             descricao="Grupos reúnem quem tem a mesma rotina, o mesmo ciclo ou o mesmo interesse."
           />

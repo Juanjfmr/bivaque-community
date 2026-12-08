@@ -318,6 +318,7 @@ export function Comunidade() {
             <div data-estado="vazio">
               <Vazio
                 icone={MessagesSquare}
+                headingLevel="h2"
                 titulo={
                   topico === "todos"
                     ? (VAZIO_DA_COMUNIDADE[filtro]?.titulo ?? "Nenhuma pergunta por aqui")

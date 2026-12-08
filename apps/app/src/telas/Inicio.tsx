@@ -389,6 +389,7 @@ export function Inicio() {
               <Secao titulo={`${cidade} está começando`} className="mt-4">
                 <Vazio
                   icone={Globe}
+                  headingLevel="h3"
                   titulo={vazio.titulo}
                   descricao={vazio.texto}
                   className={PAPEL_DO_VAZIO}
@@ -419,6 +420,7 @@ export function Inicio() {
                   {negocios.length === 0 ? (
                     <Vazio
                       icone={Store}
+                      headingLevel="h3"
                       titulo="Ainda sem negócios cadastrados"
                       descricao="As indicações da comunidade ajudarão a formar o guia de serviços."
                       className={PAPEL_DO_VAZIO}
@@ -477,6 +479,7 @@ export function Inicio() {
                   {anuncios.length === 0 ? (
                     <Vazio
                       icone={Tag}
+                      headingLevel="h3"
                       titulo={
                         lenteAtiva === "bairro"
                           ? "Nenhum anúncio no seu bairro ainda"
@@ -542,6 +545,7 @@ export function Inicio() {
                   {pedidosAbertos.length === 0 ? (
                     <Vazio
                       icone={MessagesSquare}
+                      headingLevel="h3"
                       titulo="Nenhum pedido esperando resposta"
                       descricao="Quando alguém pedir uma indicação, ela aparece aqui para você responder."
                       className={PAPEL_DO_VAZIO}

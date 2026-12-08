@@ -158,9 +158,14 @@ describe("base PWA: carrossel com touch-action compatível", () => {
     expect(bloco?.[0] ?? "").toContain("touch-action: manipulation;")
   })
 
-  it("nenhum arquivo do app usa pan-y (ele tiraria o pan horizontal do carrossel)", () => {
+  it("a trilha do carrossel declara touch-action manipulation", () => {
+    const bloco = lerRaiz("src/pecas/pecas.css").match(/\.pc-carrossel-trilha \{[^}]*\}/)
+    expect(bloco?.[0] ?? "").toContain("touch-action: manipulation;")
+  })
+
+  it("nenhum arquivo do app declara touch-action de eixo único", () => {
     const culpados = TELAS_E_COMPONENTES.filter((caminho) =>
-      /pan-y|pan-x pan-y/.test(readFileSync(caminho, "utf8")),
+      /touch-action:\s*pan-y\s*;|touch-action:\s*pan-x\s*;/.test(readFileSync(caminho, "utf8")),
     )
     expect(culpados.map((caminho) => caminho.slice(RAIZ.length))).toEqual([])
   })

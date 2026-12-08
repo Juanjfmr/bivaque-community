@@ -265,6 +265,7 @@ export function Guia() {
                   <div data-estado="vazio">
                     <Vazio
                       icone={MapPin}
+                      headingLevel="h3"
                       titulo="O guia ainda está sendo montado"
                       descricao="A curadoria publica as referências da cidade por aqui. As primeiras chegam assim que forem conferidas."
                     />

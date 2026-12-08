@@ -1300,9 +1300,9 @@
 }
 
 /* ── carrossel (Lote 4) ──────────────────────────────────────────────────── */
-/* Scroll-snap nativo: o dedo rola na horizontal e a página segue em pé
-   (`pan-y` deixa a rolagem vertical com a página). Respiro de 24 px nas
-   bordas; a largura de cada item é de quem chama. */
+/* `manipulation` habilita pan-x e pan-y: a trilha rola horizontalmente e a
+   página segue verticalmente; pinch-zoom fica desligado só nesta trilha.
+   Respiro de 24 px nas bordas; a largura de cada item é de quem chama. */
 .pc-carrossel {
   position: relative;
   min-width: 0;
@@ -1316,7 +1316,7 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  touch-action: pan-x pan-y;
+  touch-action: manipulation;
   scrollbar-width: none;
 }
 
