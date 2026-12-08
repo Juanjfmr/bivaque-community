@@ -6,6 +6,7 @@ import { CartaoDeNegocio } from "@/components/bivaque/cartao-de-anuncio"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
 import { EstadoVazio } from "@/components/bivaque/estado-vazio"
 import { Grade } from "@/components/bivaque/grade"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { type ListaDeNegocios, lerNegocios } from "@/lib/dados/negocios"
 import {
   useCargaDaLista,
@@ -162,34 +163,42 @@ export function Negocios() {
           >
             <fieldset className="m-0 min-w-0 max-w-full border-0 p-0">
               <legend className="sr-only">Categorias de negócios</legend>
-              <div className="flex w-max min-w-full gap-1 pr-2">
+              <ToggleGroup
+                type="single"
+                value={categoria || "todas"}
+                onValueChange={(novo) => {
+                  if (novo !== "") {
+                    void navegacao.atualizar({
+                      filtros: { "categoria-negocio": novo === "todas" ? "" : novo },
+                    })
+                  }
+                }}
+                variant="outline"
+                spacing={2}
+                aria-label="Categorias de negócios"
+                className="w-max min-w-full flex-nowrap pr-2"
+              >
                 {[{ id: "todas", nome: "Todas" }, ...dados.categorias].map((item) => {
                   const ativo = (categoria || "todas") === item.id
                   return (
-                    <button
+                    <ToggleGroupItem
                       key={item.id}
-                      type="button"
+                      value={item.id}
                       data-chip={item.id}
                       data-estado={ativo ? "on" : "off"}
                       aria-label={`Filtrar por ${rotuloDaCategoria(item.id, item.nome)}`}
-                      aria-pressed={ativo}
-                      onClick={() =>
-                        void navegacao.atualizar({
-                          filtros: { "categoria-negocio": item.id === "todas" ? "" : item.id },
-                        })
-                      }
-                      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) ${
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl whitespace-nowrap px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) ${
                         ativo
-                          ? "bg-(--primary) text-(--primary-foreground)"
+                          ? "bg-(--primary) text-(--primary-foreground) data-[state=on]:bg-(--primary) data-[state=on]:text-(--primary-foreground)"
                           : "bg-(--surface-lowest) text-(--foreground) ring-1 ring-(--outline-variant)"
                       }`}
                     >
                       <IconeDaCategoria id={item.id} className={ativo ? "" : "text-(--primary)"} />
                       {rotuloDaCategoria(item.id, item.nome)}
-                    </button>
+                    </ToggleGroupItem>
                   )
                 })}
-              </div>
+              </ToggleGroup>
             </fieldset>
           </div>
           {dados.negocios.length === 0 ? (
