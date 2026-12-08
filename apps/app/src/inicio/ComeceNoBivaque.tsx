@@ -82,7 +82,10 @@ export function ComeceNoBivaque() {
   }
 
   return (
-    <section aria-labelledby="comece-no-bivaque" className="rounded-2xl bg-(--surface-low) p-4">
+    <section
+      aria-labelledby="comece-no-bivaque"
+      className="rounded-2xl bg-(--surface-lowest) p-4 shadow-[0_6px_18px_var(--shadow-soft)] ring-1 ring-(--outline-variant)"
+    >
       <div className="flex items-start justify-between gap-3">
         <h2 id="comece-no-bivaque" className="text-base font-semibold">
           Comece no Bivaque: {estado === null ? "—" : `${estado.feitos} de 5`}

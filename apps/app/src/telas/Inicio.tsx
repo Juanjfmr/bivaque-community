@@ -2,13 +2,13 @@
 
 import { useNavigate } from "@tanstack/react-router"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { Globe, MessagesSquare, Store, Tag } from "lucide-react"
 import { Botao } from "@/components/bivaque/botao"
 import { CabecaDePagina } from "@/components/bivaque/cabeca-de-pagina"
 import { CartaoVitrineAnuncio, CartaoVitrineNegocio } from "@/components/bivaque/cartao-vitrine"
 import { ChipsDeFiltro } from "@/components/bivaque/chips-de-filtro"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
-import { EstadoDeErro, EstadoVazio } from "@/components/bivaque/estado-vazio"
-import { Grade } from "@/components/bivaque/grade"
+import { EstadoDeErro } from "@/components/bivaque/estado-vazio"
 import { Icone } from "@/components/bivaque/icone"
 import { LinhaDeLista } from "@/components/bivaque/lista"
 import { Secao } from "@/components/bivaque/secao"
@@ -44,6 +44,7 @@ import { ComeceNoBivaque } from "@/src/inicio/ComeceNoBivaque"
 import { rotuloDaCategoria } from "@/src/inicio/categorias"
 import { inicioVazio, vazioDoInicio } from "@/src/inicio/vazio"
 import { mensagemDaFalha } from "@/src/mercado/falha"
+import { Carrossel, Vazio } from "@/src/pecas/pecas"
 
 /**
  * O Início, com o conteúdo real da cidade da sessão (LAN-F02).
@@ -73,6 +74,11 @@ const ATALHOS: readonly Atalho[] = [
   { rota: "mercado", aba: "imoveis", icone: "apartment", rotulo: "Imóveis" },
   { rota: "comunidade", icone: "volunteer_activism", rotulo: "Indicações" },
 ]
+
+// O vazio de verdade do Início com a pele de papel: cartão claro com hairline
+// e sombra suave, nos mesmos tokens dos cartões da tela.
+const PAPEL_DO_VAZIO =
+  "rounded-2xl bg-(--surface-lowest) shadow-[0_6px_18px_var(--shadow-soft)] ring-1 ring-(--outline-variant)"
 
 function resumoDoEncontro(comecaEm: string | null, local: string | null): string {
   const data = new Date(comecaEm ?? "")
@@ -381,11 +387,21 @@ export function Inicio() {
             {/* Na lente Bairro, a cidade vazia de anúncios não é "sem publicações": o vazio é do bairro. */}
             {cidadeVazia && lenteAtiva !== "bairro" ? (
               <Secao titulo={`${cidade} está começando`} className="mt-4">
-                <EstadoVazio nivel="h3" titulo={vazio.titulo} texto={vazio.texto} icone="public">
-                  <Botao tom="tonal" icone="add" onClick={() => void navegacao.abrir("menu-criar")}>
-                    Publicar na cidade
-                  </Botao>
-                </EstadoVazio>
+                <Vazio
+                  icone={Globe}
+                  titulo={vazio.titulo}
+                  descricao={vazio.texto}
+                  className={PAPEL_DO_VAZIO}
+                  acao={
+                    <Botao
+                      tom="tonal"
+                      icone="add"
+                      onClick={() => void navegacao.abrir("menu-criar")}
+                    >
+                      Publicar na cidade
+                    </Botao>
+                  }
+                />
               </Secao>
             ) : (
               <>
@@ -401,31 +417,36 @@ export function Inicio() {
                     Indicados pela comunidade de {cidade}
                   </p>
                   {negocios.length === 0 ? (
-                    <EstadoVazio
-                      nivel="h3"
+                    <Vazio
+                      icone={Store}
                       titulo="Ainda sem negócios cadastrados"
-                      texto="As indicações da comunidade ajudarão a formar o guia de serviços."
-                      icone="storefront"
+                      descricao="As indicações da comunidade ajudarão a formar o guia de serviços."
+                      className={PAPEL_DO_VAZIO}
                     />
                   ) : (
-                    <Grade formato="carrossel-mobile">
+                    <Carrossel
+                      rotulo="Serviços recomendados"
+                      rotuloAnterior="Serviços anteriores"
+                      rotuloProximo="Próximos serviços"
+                    >
                       {negocios.map((negocio) => (
-                        <CartaoVitrineNegocio
-                          key={negocio.id}
-                          negocio={{
-                            id: negocio.id,
-                            nome: negocio.nome,
-                            categoria: rotuloDaCategoria(negocio.categoria),
-                            cidade,
-                            salvo: salvos.has(negocio.id),
-                          }}
-                          aoSalvar={() => alternarSalvo(negocio.id)}
-                          aoAbrir={() =>
-                            void navegacao.irPara("negocio", { parametros: { id: negocio.id } })
-                          }
-                        />
+                        <div key={negocio.id} className="w-[min(82%,340px)] shrink-0">
+                          <CartaoVitrineNegocio
+                            negocio={{
+                              id: negocio.id,
+                              nome: negocio.nome,
+                              categoria: rotuloDaCategoria(negocio.categoria),
+                              cidade,
+                              salvo: salvos.has(negocio.id),
+                            }}
+                            aoSalvar={() => alternarSalvo(negocio.id)}
+                            aoAbrir={() =>
+                              void navegacao.irPara("negocio", { parametros: { id: negocio.id } })
+                            }
+                          />
+                        </div>
                       ))}
-                    </Grade>
+                    </Carrossel>
                   )}
                 </Secao>
 
@@ -454,53 +475,61 @@ export function Inicio() {
                     </p>
                   )}
                   {anuncios.length === 0 ? (
-                    <EstadoVazio
-                      nivel="h3"
+                    <Vazio
+                      icone={Tag}
                       titulo={
                         lenteAtiva === "bairro"
                           ? "Nenhum anúncio no seu bairro ainda"
                           : "As primeiras oportunidades aparecem aqui"
                       }
-                      texto={
+                      descricao={
                         lenteAtiva === "bairro"
                           ? "Os anúncios da cidade continuam na lente Cidade."
                           : "Quando alguém publicar nesta cidade, você poderá consultar e entrar em contato."
                       }
-                      icone="sell"
+                      className={PAPEL_DO_VAZIO}
                       acao={
-                        lenteAtiva === "bairro"
-                          ? {
-                              rotulo: "Ver anúncios da cidade",
-                              aoAcionar: () => escolherLente("cidade"),
-                            }
-                          : {
-                              rotulo: "Anunciar desapego",
-                              aoAcionar: () =>
-                                void navegacao.irPara("mercado", { aba: "desapegos" }),
-                            }
+                        <Botao
+                          tom="tonal"
+                          data-acao="acao-do-vazio"
+                          onClick={() =>
+                            lenteAtiva === "bairro"
+                              ? escolherLente("cidade")
+                              : void navegacao.irPara("mercado", { aba: "desapegos" })
+                          }
+                        >
+                          {lenteAtiva === "bairro" ? "Ver anúncios da cidade" : "Anunciar desapego"}
+                        </Botao>
                       }
                     />
                   ) : (
-                    <Grade formato="carrossel-mobile">
+                    <Carrossel
+                      rotulo="Oportunidades perto de você"
+                      rotuloAnterior="Oportunidades anteriores"
+                      rotuloProximo="Próximas oportunidades"
+                    >
                       {anuncios.map((anuncio) => (
-                        <CartaoVitrineAnuncio
-                          key={anuncio.id}
-                          anuncio={{
-                            id: anuncio.id,
-                            titulo: anuncio.title,
-                            preco:
-                              anuncio.precoCentavos === null ? null : anuncio.precoCentavos / 100,
-                            icone: anuncio.tipo === "property" ? "apartment" : "sell",
-                            meta: anuncio.bairro ?? cidade,
-                            salvo: anunciosSalvos.has(anuncio.id),
-                          }}
-                          aoSalvar={() => void alternarSalvoDeAnuncio(anuncio.id)}
-                          aoAbrir={() =>
-                            void navegacao.irPara("anuncio", { parametros: { id: anuncio.id } })
-                          }
-                        />
+                        <div key={anuncio.id} className="w-[min(82%,340px)] shrink-0">
+                          <CartaoVitrineAnuncio
+                            anuncio={{
+                              id: anuncio.id,
+                              titulo: anuncio.title,
+                              preco:
+                                anuncio.precoCentavos === null
+                                  ? null
+                                  : anuncio.precoCentavos / 100,
+                              icone: anuncio.tipo === "property" ? "apartment" : "sell",
+                              meta: anuncio.bairro ?? cidade,
+                              salvo: anunciosSalvos.has(anuncio.id),
+                            }}
+                            aoSalvar={() => void alternarSalvoDeAnuncio(anuncio.id)}
+                            aoAbrir={() =>
+                              void navegacao.irPara("anuncio", { parametros: { id: anuncio.id } })
+                            }
+                          />
+                        </div>
                       ))}
-                    </Grade>
+                    </Carrossel>
                   )}
                 </Secao>
 
@@ -513,15 +542,20 @@ export function Inicio() {
                   }
                 >
                   {pedidosAbertos.length === 0 ? (
-                    <EstadoVazio
-                      nivel="h3"
+                    <Vazio
+                      icone={MessagesSquare}
                       titulo="Nenhum pedido esperando resposta"
-                      texto="Quando alguém pedir uma indicação, ela aparece aqui para você responder."
-                      icone="forum"
-                      acao={{
-                        rotulo: "Pedir indicação",
-                        aoAcionar: () => void navegacao.irPara("comunidade"),
-                      }}
+                      descricao="Quando alguém pedir uma indicação, ela aparece aqui para você responder."
+                      className={PAPEL_DO_VAZIO}
+                      acao={
+                        <Botao
+                          tom="tonal"
+                          data-acao="acao-do-vazio"
+                          onClick={() => void navegacao.irPara("comunidade")}
+                        >
+                          Pedir indicação
+                        </Botao>
+                      }
                     />
                   ) : (
                     <div className="grid gap-2">
@@ -564,7 +598,7 @@ export function Inicio() {
                   />
                 </Secao>
 
-                <div className="mt-7 flex items-center gap-3 rounded-2xl bg-(--surface-lowest) px-4 py-3 ring-1 ring-(--outline-variant)">
+                <div className="mt-7 flex items-center gap-3 rounded-2xl bg-(--surface-lowest) px-4 py-3 shadow-[0_6px_18px_var(--shadow-soft)] ring-1 ring-(--outline-variant)">
                   <Icone nome="add_business" className="size-6 shrink-0 text-(--primary)" />
                   <span className="grid grow gap-0.5">
                     <b className="text-[15px]">Tem um negócio?</b>
