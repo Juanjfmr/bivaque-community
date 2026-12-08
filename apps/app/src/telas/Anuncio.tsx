@@ -352,7 +352,7 @@ export function Anuncio() {
                   ? undefined
                   : () => void navegacao.irPara("perfil", { parametros: { id: donoId } })
               }
-              className="text-[15px]"
+              className={donoId === null ? "text-[15px]" : "min-h-11 min-w-11 text-[15px]"}
             />
             {anuncio.donoNome === null ? null : (
               <small className="text-(--on-surface-variant)">Membro da comunidade</small>
