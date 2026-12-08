@@ -10,8 +10,8 @@ import {
   useRef,
   useState,
 } from "react"
-import { Icone } from "@/components/bivaque/icone"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
 import type { NomeDeIcone } from "@/lib/icones"
 import { prefersReduzido } from "@/lib/movimento"
 import { SeletorDeFoto } from "@/lib/nativo/SeletorDeFoto"
@@ -26,6 +26,7 @@ import {
   transicaoDoFechamento,
   transicaoDoRetorno,
 } from "./gesto-da-folha"
+import { Icone } from "./icone"
 import "./pecas.css"
 
 /**
@@ -93,6 +94,7 @@ export function BotaoDeIcone({
   preenchido = false,
   className,
   type = "button",
+  children,
   ...props
 }: ComponentProps<"button"> & {
   /** Nome acessível: o ícone é enfeite e não entra no nome. */
@@ -116,6 +118,7 @@ export function BotaoDeIcone({
       {...props}
     >
       <Icone nome={nome} preenchido={ligado} />
+      {children}
     </button>
   )
 }
@@ -436,33 +439,34 @@ export function CampoDeCodigo({
   const idErro = `${id}-erro`
   return (
     <div className="pc-campo-bloco">
-      <div className="pc-casas" data-erro={erro ? "sim" : "nao"}>
-        {Array.from({ length: casas }, (_, indice) => (
-          <span
-            // As casas são fixas e não mudam de ordem.
-            // biome-ignore lint/suspicious/noArrayIndexKey: posição é a identidade da casa.
-            key={indice}
-            className="pc-casa"
-            data-atual={indice === valor.length ? "sim" : "nao"}
-            aria-hidden="true"
-          >
-            {valor[indice] ?? ""}
-          </span>
-        ))}
-        <input
-          id={id}
-          className="pc-casas-entrada"
-          aria-label={rotulo}
-          aria-invalid={erro ? "true" : undefined}
-          aria-describedby={idErro}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]*"
-          maxLength={casas}
-          value={valor}
-          onChange={(evento) => aoMudar(evento.target.value.replace(/\D/g, "").slice(0, casas))}
-        />
-      </div>
+      {/* Input OTP do shadcn (Lote 3): um campo só, com as casas desenhadas por
+          cima. O que a pessoa digita ou cola passa pelo mesmo filtro de números. */}
+      <InputOTP
+        id={id}
+        maxLength={casas}
+        value={valor}
+        aria-label={rotulo}
+        aria-invalid={erro ? "true" : undefined}
+        aria-describedby={idErro}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pasteTransformer={(colado) => colado.replace(/\D/g, "")}
+        onChange={(digitado) => aoMudar(digitado.replace(/\D/g, "").slice(0, casas))}
+        containerClassName="pc-casas"
+      >
+        <InputOTPGroup className="w-full">
+          {Array.from({ length: casas }, (_, indice) => (
+            <InputOTPSlot
+              // As casas são fixas e não mudam de ordem.
+              // biome-ignore lint/suspicious/noArrayIndexKey: posição é a identidade da casa.
+              key={indice}
+              index={indice}
+              aria-invalid={erro ? "true" : undefined}
+              className="pc-casa"
+            />
+          ))}
+        </InputOTPGroup>
+      </InputOTP>
       <Mensagens idErro={idErro} idAjuda={`${id}-ajuda`} erro={erro} ajuda={null} />
     </div>
   )

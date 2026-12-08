@@ -80,7 +80,8 @@ test("jornadas e saída mantém a CSP e o tema", async ({ page, context }) => {
     page.getByRole("heading", { level: 1, name: "A comunidade militar da sua cidade." }),
   ).toBeVisible()
   await expect(page.locator("html")).toHaveAttribute("data-tema", "claro")
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#F3F5F6")
+  // Barra do sistema no claro da pele Paper-Cut V5.5 (Lote 3): o papel #F7F5EF.
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#F7F5EF")
 })
 
 test("comunidade, grupo, conversa e perfil sob CSP", async ({ page, context }) => {

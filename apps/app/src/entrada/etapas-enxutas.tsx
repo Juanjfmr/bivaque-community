@@ -1,7 +1,6 @@
 import { Browser } from "@capacitor/browser"
 import { Capacitor } from "@capacitor/core"
 import { useEffect, useRef, useState } from "react"
-import { Icone } from "@/components/bivaque/icone"
 import { IconeGoogle } from "@/components/bivaque/icone-google"
 import { criarAcaoOtimista } from "@/lib/acao-otimista"
 import type { PropsDaEtapa } from "@/src/entrada/estrutura/etapas-conta"
@@ -13,6 +12,7 @@ import {
   type Via,
 } from "@/src/entrada/estrutura/fluxo"
 import { Moldura } from "@/src/entrada/estrutura/moldura"
+import { Icone } from "@/src/pecas/icone"
 import { Botao, Campo, CampoDeArquivo, CampoDeCodigo, Nota } from "@/src/pecas/pecas"
 import { useServidorDaEntrada } from "./contexto"
 import {
@@ -26,6 +26,13 @@ import { FalhaDaEntrada, type GrupoDaEntrada, type PreviewDoConvite } from "./se
 const base = import.meta.env.BASE_URL
 
 /** A linha dos três documentos, antes dos caminhos e no retorno do provedor. */
+/** Os documentos do aceite, em linhas tocáveis (V5.5), com o caminho real. */
+const DOCUMENTOS = [
+  { caminho: "privacidade", rotulo: "Política de Privacidade" },
+  { caminho: "termos-de-uso", rotulo: "Termo de Uso" },
+  { caminho: "conduta", rotulo: "Código de Conduta" },
+] as const
+
 export function LinhaDoAceite({
   aceito,
   aoMudar,
@@ -36,26 +43,29 @@ export function LinhaDoAceite({
   return (
     <div className="f01-aceite">
       <label htmlFor="f01-aceite-termos" className="f01-linha-opcao">
-        <input
-          id="f01-aceite-termos"
-          type="checkbox"
-          checked={aceito}
-          onChange={(evento) => aoMudar(evento.target.checked)}
-        />
-        Aceito a{" "}
-        <a href={`${base}privacidade`} target="_blank" rel="noopener noreferrer">
-          Política de Privacidade
-        </a>
-        , o{" "}
-        <a href={`${base}termos-de-uso`} target="_blank" rel="noopener noreferrer">
-          Termo de Uso
-        </a>{" "}
-        e o{" "}
-        <a href={`${base}conduta`} target="_blank" rel="noopener noreferrer">
-          Código de Conduta
-        </a>{" "}
-        de 25/11/2026.
+        <span className="f01-caixa">
+          <input
+            id="f01-aceite-termos"
+            type="checkbox"
+            checked={aceito}
+            onChange={(evento) => aoMudar(evento.target.checked)}
+          />
+          <Icone nome="check" className="f01-caixa-marca" />
+        </span>
+        <span>
+          Aceito a Política de Privacidade, o Termo de Uso e o Código de Conduta de 25/11/2026.
+        </span>
       </label>
+      <ul className="f01-documentos" aria-label="Documentos">
+        {DOCUMENTOS.map((documento) => (
+          <li key={documento.caminho}>
+            <a href={`${base}${documento.caminho}`} target="_blank" rel="noopener noreferrer">
+              <span>{documento.rotulo}</span>
+              <Icone nome="open_in_new" className="size-4" />
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

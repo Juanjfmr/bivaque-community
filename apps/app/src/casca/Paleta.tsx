@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback, useEffect } from "react"
-import { Icone } from "@/components/bivaque/icone"
 import {
   Command,
   CommandEmpty,
@@ -15,6 +14,7 @@ import { useEntradaDaTela, useNavegacao } from "@/lib/navegacao/react"
 import { type SubAbaDoMercado, tituloDaRota } from "@/lib/navegacao/rotas"
 import { normalizar } from "@/lib/texto"
 import { emComposicao } from "@/src/casca/teclado"
+import { Icone } from "@/src/pecas/icone"
 import { Folha } from "@/src/pecas/pecas"
 
 /**

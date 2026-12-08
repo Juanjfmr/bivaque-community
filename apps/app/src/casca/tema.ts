@@ -9,7 +9,7 @@ import { useEffect } from "react"
  * dormente atrás de `:root[data-tema="escuro"]`, para voltar sem reescrever
  * tokens.
  */
-export const COR_DA_BARRA = { claro: "#F3F5F6", escuro: "#101417" } as const
+export const COR_DA_BARRA = { claro: "#F7F5EF", escuro: "#101417" } as const
 
 export function useCorDaBarraDoSistema(): void {
   useEffect(() => {

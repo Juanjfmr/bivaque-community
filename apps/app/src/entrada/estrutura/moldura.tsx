@@ -1,5 +1,5 @@
 import { createContext, type FormEvent, type ReactNode, useContext, useEffect, useRef } from "react"
-import { Icone } from "@/components/bivaque/icone"
+import { Icone } from "@/src/pecas/icone"
 import {
   BarraDeAcao,
   Botao,
