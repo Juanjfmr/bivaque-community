@@ -1,7 +1,6 @@
 import { RefreshCw, X } from "lucide-react"
 import type { Route } from "next"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 import { requireOperatorId } from "../../../lib/admin/operator"
 import { createServerClient as createServiceClient } from "../../../lib/supabase/server"
 
@@ -23,7 +22,7 @@ interface ArrivalVolumeRow {
 export default async function AdminArrivalsPage() {
   const serviceClient = createServiceClient()
   const operatorId = await requireOperatorId(serviceClient)
-  if (!operatorId) notFound()
+  if (!operatorId) return null
   const { data: volumeData, error } = await serviceClient.rpc("list_locality_arrivals_volume", {
     p_user_id: operatorId,
   })

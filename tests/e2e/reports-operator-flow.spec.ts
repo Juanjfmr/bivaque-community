@@ -19,8 +19,13 @@
 // ciclo do operador precisa provar no banco, nao na UI: o conteudo some
 // da leitura do membro comum -- is_deleted=true.
 
-import { expect, request, test } from "@playwright/test"
-import { CURRENT_CONSENT, encodeAuthCookieValue, readEnvLocal } from "./helpers/session"
+import { expect, test } from "@playwright/test"
+import {
+  CURRENT_CONSENT,
+  encodeAuthCookieValue,
+  readEnvLocal,
+  seededOperatorSession,
+} from "./helpers/session"
 
 const SUPABASE_URL = process.env["SUPABASE_URL"] ?? "http://127.0.0.1:55321"
 const OPERATOR_EMAIL = "operador@bivaque.example.invalid"
@@ -35,32 +40,8 @@ if (!OPERATOR_PASSWORD) {
   )
 }
 
-interface PasswordGrantBody {
-  access_token: string
-  refresh_token: string
-  expires_at: number
-  expires_in: number
-  token_type: string
-}
-
 async function signInOperator(page: import("@playwright/test").Page): Promise<void> {
-  const anonKey =
-    process.env["SUPABASE_ANON_KEY"] ??
-    readEnvLocal("NEXT_PUBLIC_SUPABASE_ANON_KEY") ??
-    readEnvLocal("SUPABASE_ANON_KEY")
-  if (!anonKey) throw new Error("SUPABASE_ANON_KEY is required")
-
-  const api = await request.newContext()
-  const response = await api.post(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    headers: { apikey: anonKey, "Content-Type": "application/json" },
-    data: { email: OPERATOR_EMAIL, password: OPERATOR_PASSWORD },
-  })
-  if (response.status() !== 200) {
-    await api.dispose()
-    throw new Error(`Password grant for operator failed with ${response.status()}`)
-  }
-  const body = (await response.json()) as PasswordGrantBody
-  await api.dispose()
+  const body = await seededOperatorSession(OPERATOR_PASSWORD ?? "")
 
   const cookieValue = encodeAuthCookieValue(body, OPERATOR_EMAIL)
   const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0]

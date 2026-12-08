@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
+import { NextRequest } from "next/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { API_SURFACE, POSTURAS, TOTAL_DE_ROTAS } from "web/lib/security/api-surface"
 
@@ -104,20 +105,30 @@ describe("negação sem credencial nas rotas sem prova própria", () => {
   })
 
   it("GET /api/admin/admissions sem Bearer responde 401", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321")
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "chave-anonima")
     const { GET } = await import("web/app/api/admin/admissions/route")
-    expect((await GET(new Request("http://localhost:3000/api/admin/admissions"))).status).toBe(401)
-  })
-
-  it("GET /api/admin/portal-health sem Bearer responde 401", async () => {
-    const { GET } = await import("web/app/api/admin/portal-health/route")
-    expect((await GET(new Request("http://localhost:3000/api/admin/portal-health"))).status).toBe(
+    expect((await GET(new NextRequest("http://localhost:3000/api/admin/admissions"))).status).toBe(
       401,
     )
   })
 
+  it("GET /api/admin/portal-health sem Bearer responde 401", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321")
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "chave-anonima")
+    const { GET } = await import("web/app/api/admin/portal-health/route")
+    expect(
+      (await GET(new NextRequest("http://localhost:3000/api/admin/portal-health"))).status,
+    ).toBe(401)
+  })
+
   it("GET /api/admin/rls-health sem Bearer responde 401", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321")
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "chave-anonima")
     const { GET } = await import("web/app/api/admin/rls-health/route")
-    expect((await GET(new Request("http://localhost:3000/api/admin/rls-health"))).status).toBe(401)
+    expect((await GET(new NextRequest("http://localhost:3000/api/admin/rls-health"))).status).toBe(
+      401,
+    )
   })
 
   it("POST /api/consent sem Bearer responde 401", async () => {

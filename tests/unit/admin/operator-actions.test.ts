@@ -1,7 +1,19 @@
 import { beforeEach, expect, it, vi } from "vitest"
 
 const mock = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), user: vi.fn(), range: vi.fn() }))
-vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: { getUser: mock.user } }) }))
+vi.mock("@supabase/ssr", () => ({
+  createServerClient: () => ({
+    auth: {
+      getUser: mock.user,
+      mfa: {
+        getAuthenticatorAssuranceLevel: async () => ({
+          data: { currentLevel: "aal2" },
+          error: null,
+        }),
+      },
+    },
+  }),
+}))
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [] }) }))
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -30,11 +42,9 @@ it("registro tem página limitada e ordenação estável", async () => {
   expect(mock.from).toHaveBeenCalledWith("operator_actions")
   expect(mock.range).toHaveBeenCalledWith(50, 100)
 })
-it("não operador recebe 404 antes de qualquer leitura privilegiada", async () => {
+it("não operador recebe conteúdo vazio antes de qualquer leitura privilegiada", async () => {
   mock.rpc.mockResolvedValue({ data: false, error: null })
-  await expect(OperatorActionsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
-    "NOT_FOUND",
-  )
+  expect(await OperatorActionsPage({ searchParams: Promise.resolve({}) })).toBeNull()
   expect(mock.from).not.toHaveBeenCalled()
 })
 it("falha de consulta não vira histórico vazio", async () => {

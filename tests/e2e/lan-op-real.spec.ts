@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test"
 import { createClient } from "@supabase/supabase-js"
 import type { Database } from "../../supabase/database.generated"
 import { CURRENT_CONSENT, encodeAuthCookieValue, readEnvLocal } from "./helpers/session"
+import { operadorMfa } from "./support/operador-mfa"
 
 // "Caminhada no Mindu": grupo aberto do seed na primeira localidade (Manaus).
 const GRUPO_ABERTO_SEMEADO = "60000000-0000-4000-8000-000000000001"
@@ -70,7 +71,7 @@ for (const theme of ["light", "dark"] as const) {
       })
       const signed = await client.auth.signInWithPassword({ email, password })
       if (signed.error || !signed.data.session) throw new Error("Falha na sessão sintética")
-      return { ...user, client, session: signed.data.session }
+      return { ...user, password, client, session: signed.data.session }
     }
     async function submitDocument(userId: string, upload: boolean) {
       const path = `${userId}/${randomUUID()}.pdf`
@@ -127,16 +128,24 @@ for (const theme of ["light", "dark"] as const) {
         }),
         "cidade do operador",
       )
+      const operatorSession = await operadorMfa({
+        url,
+        anonKey: anon,
+        serviceKey: key,
+        id: operator.id,
+        email: operator.email,
+        password: operator.password,
+      })
       const project = new URL(url).hostname.split(".")[0]
       await page.context().addCookies([
         {
           name: `sb-${project}-auth-token`,
           value: encodeAuthCookieValue(
             {
-              ...operator.session,
+              ...operatorSession,
               expires_at:
-                operator.session.expires_at ??
-                Math.floor(Date.now() / 1000) + operator.session.expires_in,
+                operatorSession.expires_at ??
+                Math.floor(Date.now() / 1000) + operatorSession.expires_in,
             },
             operator.email,
           ),

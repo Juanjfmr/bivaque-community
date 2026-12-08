@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server"
+// requireOperatorId exige aal2 antes de is_current_user_operator (RPC de serviço).
+import { requireOperatorId } from "../../../../lib/admin/operator"
+import { exigirSessao, responder } from "../../../../lib/app-api/rota-do-app"
 import { log } from "../../../../lib/logger"
 import { probePortal } from "../../../../lib/portal"
 import { createServerClient } from "../../../../lib/supabase/server"
@@ -18,37 +20,15 @@ export const dynamic = "force-dynamic"
  * validade da chave serviria a quem quer testá-la sem autorização.
  */
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader?.startsWith("Bearer ")) {
-    return NextResponse.json({ error: "unauthenticated" }, { status: 401 })
-  }
-
+  const session = await exigirSessao(request)
+  if (!session.ok) return session.resposta
   const supabase = createServerClient()
-  const token = authHeader.slice(7)
-
-  const {
-    data: { user: authUser },
-    error: authError,
-  } = await supabase.auth.getUser(token)
-
-  if (authError || !authUser) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-
-  const userId = authUser.id
-
-  const { data: isOperator, error: opError } = await supabase.rpc("is_current_user_operator", {
-    p_user_id: userId,
+  const userId = await requireOperatorId(supabase, {
+    auth: session.sessao.cliente.auth,
+    token:
+      session.sessao.via === "bearer" ? request.headers.get("authorization")?.slice(7) : undefined,
   })
-
-  if (opError) {
-    log.error("operator check failed", { error: opError.message, userId })
-    return NextResponse.json({ error: "internal" }, { status: 500 })
-  }
-
-  if (!isOperator) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  }
+  if (!userId) return responder(request, { error: "forbidden" }, 403)
 
   const apiKey = process.env["PORTAL_DADOS_API_KEY"] ?? ""
   const status = await probePortal(apiKey)
@@ -57,5 +37,5 @@ export async function GET(request: Request) {
   // Loga apenas o status e o horário — nunca a chave nem o corpo do Portal.
   log.info("portal health probe", { status, checkedAt, operatorId: userId })
 
-  return NextResponse.json({ status, checked_at: checkedAt })
+  return responder(request, { status, checked_at: checkedAt }, 200)
 }

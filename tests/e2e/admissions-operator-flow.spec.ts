@@ -19,7 +19,12 @@
 //   - 90000000-...: usuarios na fila de admissao (pending/temporary_error/rejected)
 
 import { expect, request, test } from "@playwright/test"
-import { CURRENT_CONSENT, encodeAuthCookieValue, readEnvLocal } from "./helpers/session"
+import {
+  CURRENT_CONSENT,
+  encodeAuthCookieValue,
+  readEnvLocal,
+  seededOperatorSession,
+} from "./helpers/session"
 
 const SUPABASE_URL = process.env["SUPABASE_URL"] ?? "http://127.0.0.1:55321"
 const OPERATOR_EMAIL = "operador@bivaque.example.invalid"
@@ -34,14 +39,6 @@ if (!OPERATOR_PASSWORD) {
   )
 }
 
-interface PasswordGrantBody {
-  access_token: string
-  refresh_token: string
-  expires_at: number
-  expires_in: number
-  token_type: string
-}
-
 async function anonKey(): Promise<string> {
   const key =
     process.env["SUPABASE_ANON_KEY"] ??
@@ -51,19 +48,8 @@ async function anonKey(): Promise<string> {
   return key
 }
 
-async function mintOperatorSession(): Promise<PasswordGrantBody> {
-  const api = await request.newContext()
-  const response = await api.post(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    headers: { apikey: await anonKey(), "Content-Type": "application/json" },
-    data: { email: OPERATOR_EMAIL, password: OPERATOR_PASSWORD },
-  })
-  if (response.status() !== 200) {
-    await api.dispose()
-    throw new Error(`Password grant for operator failed with ${response.status()}`)
-  }
-  const body = (await response.json()) as PasswordGrantBody
-  await api.dispose()
-  return body
+async function mintOperatorSession() {
+  return seededOperatorSession(OPERATOR_PASSWORD ?? "")
 }
 
 async function signInOperator(page: import("@playwright/test").Page): Promise<void> {

@@ -14,7 +14,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(50);
+select plan(53);
 
 \ir fixtures/foundation.inc
 
@@ -223,6 +223,20 @@ values (
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-00000000000b', true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
+
+select set_config('request.jwt.claims', '{"aal":"aal1"}', true);
+select throws_ok(
+  $$ select public.answer_support_ticket('70000000-0000-4000-8000-000000000001', 'resposta recusada') $$,
+  '42501', null, 'operador aal1 nao responde'
+);
+reset role;
+select is((select status::text || '|' || (reply is null)::text from public.support_tickets
+  where id = '70000000-0000-4000-8000-000000000001'), 'open|true', 'aal1 nao altera chamado');
+select is((select count(*) from public.outbox where type = 'support_answered') +
+  (select count(*) from public.notifications where type = 'support_answered'), 0::bigint,
+  'aal1 nao cria aviso nem email');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
 
 select lives_ok(
   $$ select public.answer_support_ticket(

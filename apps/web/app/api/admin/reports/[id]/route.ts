@@ -1,3 +1,5 @@
+// requireOperatorId exige aal2 antes de is_current_user_operator (RPC de serviço).
+import { requireOperatorId } from "../../../../../lib/admin/operator"
 import {
   conferirEscrita,
   exigirSessao,
@@ -18,12 +20,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return responder(request, { error: "forbidden" }, 403)
   }
   const client = createServerClient()
-  const operatorId = auth.sessao.usuario.id
-  const { data: operator, error } = await client.rpc("is_current_user_operator", {
-    p_user_id: operatorId,
+  const operatorId = await requireOperatorId(client, {
+    auth: auth.sessao.cliente.auth,
+    token:
+      auth.sessao.via === "bearer" ? request.headers.get("authorization")?.slice(7) : undefined,
   })
-  if (error) return responder(request, { error: "unavailable" }, 503)
-  if (operator !== true) return responder(request, { error: "forbidden" }, 403)
+  if (!operatorId) return responder(request, { error: "forbidden" }, 403)
 
   const body = await lerCorpoJson(request)
   if (!body.ok) return responder(request, { error: "invalid json" }, body.status)

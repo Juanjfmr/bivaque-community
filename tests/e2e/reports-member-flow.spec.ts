@@ -1,3 +1,4 @@
+import { seededOperatorSession } from "./helpers/session"
 // Onda H Task 8 — denuncia por membro (E2E).
 //
 // Este spec e stateful: cria uma denuncia, resolve a mesma linha pelo caminho
@@ -16,7 +17,6 @@ const CONSENT_COOKIE = "bivaque-consent-version"
 // "consent version not accepted". tests/scope/consent-version.test.mjs proibe a
 // declaracao local exatamente para esse drift nao voltar.
 const REPORTER_EMAIL = "dono-vila@bivaque.example.invalid"
-const OPERATOR_EMAIL = "operador@bivaque.example.invalid"
 // Lote 5, N2 (ADR-20261023): publicar existe só dentro de um grupo, então o
 // post denunciável é lido no feed do GRUPO. O grupo abaixo é público ("Estudos
 // para Concurso"), de Manaus, e as publicações do seed com este texto marcador
@@ -126,7 +126,7 @@ async function fetchOwnReportByReason(
 }
 
 async function resolveReport(reportId: string): Promise<void> {
-  const operator = await mintSession(OPERATOR_EMAIL)
+  const operator = await seededOperatorSession(requireCredentials().password)
   const api = await request.newContext()
   try {
     const response = await api.post(`${APP_BASE}/api/admin/reports/${reportId}`, {
