@@ -438,7 +438,7 @@ export function Escrever({
                     <img
                       src={foto.previa}
                       alt={`Foto ${indice + 1} escolhida para a publicação`}
-                      className="h-28 w-full rounded-xl object-cover"
+                      className="h-28 w-full max-w-full rounded-xl object-cover"
                     />
                     <Botao
                       tom="texto"

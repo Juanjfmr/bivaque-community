@@ -1,12 +1,13 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { MessagesSquare } from "lucide-react"
 
 import { Botao } from "@/components/bivaque/botao"
 import { CabecaDePagina } from "@/components/bivaque/cabeca-de-pagina"
 import { ChipsDeFiltro, type ItemDeFiltro } from "@/components/bivaque/chips-de-filtro"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
-import { EstadoDeErro, EstadoVazio } from "@/components/bivaque/estado-vazio"
+import { EstadoDeErro } from "@/components/bivaque/estado-vazio"
 import { Icone } from "@/components/bivaque/icone"
 import { LinhaDePergunta } from "@/components/bivaque/linha-de-pergunta"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -30,6 +31,7 @@ import { Perguntar } from "@/src/criar/Perguntar"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { acessoNegado, foiAbortada, sessaoVencida } from "@/src/eventos/formulario"
 import { Diretorio } from "@/src/grupos/Diretorio"
+import { Vazio } from "@/src/pecas/pecas"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
 
 /**
@@ -200,7 +202,7 @@ export function Comunidade() {
   const resolvidas = lista?.resolvidas ?? 0
 
   return (
-    <section data-tela="comunidade" className="grid gap-2">
+    <section data-tela="comunidade" className="grid min-w-0 gap-2">
       {grupoExcluido ? <p role="status">Grupo excluído.</p> : null}
       <CabecaDePagina
         titulo="Comunidade"
@@ -219,7 +221,7 @@ export function Comunidade() {
         }
       />
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center justify-between gap-2">
         <ChipsDeFiltro
           itens={ABAS}
           valor={aba}
@@ -270,9 +272,9 @@ export function Comunidade() {
         <EsqueletoDeLista linhas={4} />
       ) : (
         <>
-          <div className="flex items-center gap-3 rounded-2xl bg-(--secondary-container) px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl bg-(--secondary-container) px-4 py-3">
             <Icone nome="history_edu" className="size-6 shrink-0 text-(--primary)" />
-            <span className="grid gap-0.5">
+            <span className="grid min-w-0 gap-0.5">
               <b className="text-[15px]">
                 {resolvidas} {resolvidas === 1 ? "indicação resolvida" : "indicações resolvidas"}
               </b>
@@ -283,8 +285,8 @@ export function Comunidade() {
           </div>
 
           {filtro === "help" && perguntas.length > 0 ? (
-            <p className="flex items-center gap-2 text-sm text-(--on-surface-variant)">
-              <Icone nome="volunteer_activism" className="size-5" />
+            <p className="flex min-w-0 items-center gap-2 text-sm text-(--on-surface-variant)">
+              <Icone nome="volunteer_activism" className="size-5 shrink-0" />
               Perguntas sem resposta aparecem primeiro. Responder leva um minuto.
             </p>
           ) : null}
@@ -297,6 +299,7 @@ export function Comunidade() {
               guardar("comunidade-filtro", novo)
             }}
             rotulo="Filtrar perguntas"
+            className="min-w-0"
           />
 
           <div data-topicos="filtro-comunidade" className="min-w-0">
@@ -312,26 +315,33 @@ export function Comunidade() {
           </div>
 
           {perguntas.length === 0 ? (
-            <EstadoVazio
-              titulo={
-                topico === "todos"
-                  ? (VAZIO_DA_COMUNIDADE[filtro]?.titulo ?? "Nenhuma pergunta por aqui")
-                  : "Nenhuma pergunta deste tópico"
-              }
-              texto={
-                topico === "todos"
-                  ? (VAZIO_DA_COMUNIDADE[filtro]?.texto ??
-                    "Você pode buscar uma indicação ou iniciar uma nova pergunta.")
-                  : "Troque o tópico ou faça a primeira pergunta sobre ele."
-              }
-              icone="forum"
-              acao={{
-                rotulo: "Pedir indicação",
-                aoAcionar: () => setCriandoPergunta(true),
-              }}
-            />
+            <div data-estado="vazio">
+              <Vazio
+                icone={MessagesSquare}
+                titulo={
+                  topico === "todos"
+                    ? (VAZIO_DA_COMUNIDADE[filtro]?.titulo ?? "Nenhuma pergunta por aqui")
+                    : "Nenhuma pergunta deste tópico"
+                }
+                descricao={
+                  topico === "todos"
+                    ? (VAZIO_DA_COMUNIDADE[filtro]?.texto ??
+                      "Você pode buscar uma indicação ou iniciar uma nova pergunta.")
+                    : "Troque o tópico ou faça a primeira pergunta sobre ele."
+                }
+                acao={
+                  <Botao
+                    tom="tonal"
+                    data-acao="acao-do-vazio"
+                    onClick={() => setCriandoPergunta(true)}
+                  >
+                    Pedir indicação
+                  </Botao>
+                }
+              />
+            </div>
           ) : (
-            <div className="grid gap-2">
+            <div className="grid min-w-0 gap-2">
               {perguntas.map((pergunta) => (
                 <LinhaDePergunta
                   key={pergunta.id}
@@ -347,7 +357,7 @@ export function Comunidade() {
           {lista !== null && lista.proximo === null ? null : (
             <div className="grid justify-items-center gap-2 pt-2">
               {erroAoCarregarMais === null ? null : (
-                <p role="alert" className="text-sm text-(--destructive)">
+                <p role="alert" className="break-words text-sm text-(--destructive)">
                   {erroAoCarregarMais}
                 </p>
               )}

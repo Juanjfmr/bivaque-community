@@ -103,28 +103,28 @@ export function Evento() {
   if (erro === "sumiu") return <TelaIndisponivel />
   if (erro === "sessao") {
     return (
-      <section data-tela="evento" className="grid gap-2">
+      <section data-tela="evento" className="grid min-w-0 gap-2">
         <EstadoDeSessaoVencida />
       </section>
     )
   }
   if (erro === "negado") {
     return (
-      <section data-tela="evento" className="grid gap-2">
+      <section data-tela="evento" className="grid min-w-0 gap-2">
         <EstadoNegado texto="Sua conta não tem acesso a este encontro." />
       </section>
     )
   }
   if (erro === "falhou") {
     return (
-      <section data-tela="evento" className="grid gap-2">
+      <section data-tela="evento" className="grid min-w-0 gap-2">
         <EstadoDeErro aoTentar={() => setRodada((atual) => atual + 1)} />
       </section>
     )
   }
   if (encontro === null) {
     return (
-      <section data-tela="evento" className="grid gap-2">
+      <section data-tela="evento" className="grid min-w-0 gap-2">
         <EsqueletoDeLista linhas={3} />
       </section>
     )
@@ -190,9 +190,9 @@ export function Evento() {
   }
 
   return (
-    <section data-tela="evento" className="grid gap-2">
-      <div className="grid gap-2 px-1">
-        <div className="flex flex-wrap items-center gap-2">
+    <section data-tela="evento" className="grid min-w-0 gap-2">
+      <div className="grid min-w-0 gap-2 px-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Etiqueta tom={cancelado ? "aviso" : "neutro"} icone="event">
             {cancelado ? "Encontro cancelado" : "Encontro da comunidade"}
           </Etiqueta>
@@ -215,7 +215,12 @@ export function Evento() {
             </div>
           ) : null}
         </div>
-        <h1 id="titulo-da-tela" data-titulo-da-tela tabIndex={-1} className="text-[24px] leading-8">
+        <h1
+          id="titulo-da-tela"
+          data-titulo-da-tela
+          tabIndex={-1}
+          className="break-words text-[24px] leading-8"
+        >
           {encontro.titulo}
         </h1>
         <p className="text-sm text-(--on-surface-variant)">{rotuloDaData}</p>
@@ -226,10 +231,10 @@ export function Evento() {
         )}
       </div>
 
-      <div className="flex items-center gap-3 rounded-2xl bg-(--surface-lowest) px-4 py-3 ring-1 ring-(--outline-variant)">
+      <div className="flex min-w-0 items-center gap-3 rounded-2xl bg-(--surface-lowest) px-4 py-3 ring-1 ring-(--outline-variant)">
         <Icone nome="location_on" className="size-6 shrink-0 text-(--primary)" />
-        <span className="grid gap-0.5">
-          <b className="text-[15px]">{texto(encontro.local, "Local a confirmar")}</b>
+        <span className="grid min-w-0 gap-0.5">
+          <b className="break-words text-[15px]">{texto(encontro.local, "Local a confirmar")}</b>
           <small data-cidade-do-evento className="text-(--on-surface-variant)">
             {encontro.cidade}
           </small>
@@ -238,7 +243,7 @@ export function Evento() {
 
       {encontro.descricao === null ? null : (
         <Secao titulo="Sobre o encontro">
-          <p className="text-[15px] leading-6">{encontro.descricao}</p>
+          <p className="min-w-0 break-words text-[15px] leading-6">{encontro.descricao}</p>
         </Secao>
       )}
 
@@ -258,7 +263,7 @@ export function Evento() {
         </section>
       ) : (
         <Secao titulo="Presença">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid min-w-0 grid-cols-3 gap-2">
             <Fato
               valor={presenca === null ? "—" : String(presenca.confirmados)}
               rotulo="confirmados"
@@ -375,9 +380,11 @@ function rotuloDaMinha(minha: PresencaDoEncontro | null): string {
 
 function Fato({ valor, rotulo }: { valor: string; rotulo: string }) {
   return (
-    <div className="grid justify-items-center gap-0.5 rounded-2xl bg-(--surface-lowest) px-3 py-4 ring-1 ring-(--outline-variant)">
-      <b className="text-[20px]">{valor}</b>
-      <small className="text-center text-[12px] text-(--on-surface-variant)">{rotulo}</small>
+    <div className="grid min-w-0 justify-items-center gap-0.5 rounded-2xl bg-(--surface-lowest) px-3 py-4 ring-1 ring-(--outline-variant)">
+      <b className="break-words text-[20px]">{valor}</b>
+      <small className="text-center text-[12px] break-words text-(--on-surface-variant)">
+        {rotulo}
+      </small>
     </div>
   )
 }
