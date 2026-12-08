@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
   const serviceClient = createServiceClient()
   if (!(await requireOperatorId(serviceClient))) {
     const pending = await requireOperatorPendingMfa(serviceClient)
-    if (!pending) redirect("/app")
+    if (!pending) redirect("/community")
     return <OperatorMfa factorId={pending.factorId} />
   }
 

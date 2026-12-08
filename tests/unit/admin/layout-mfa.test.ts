@@ -42,5 +42,5 @@ it("aal2 recebe o painel e não consulta pendência", async () => {
 })
 it("membro comum não recebe tela de MFA", async () => {
   mock.pending.mockResolvedValue(null)
-  await expect(AdminLayout({ children: "PRIVATE-PANEL-DATA" })).rejects.toThrow("/app")
+  await expect(AdminLayout({ children: "PRIVATE-PANEL-DATA" })).rejects.toThrow("/community")
 })

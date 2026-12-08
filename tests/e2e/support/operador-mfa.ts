@@ -1,4 +1,4 @@
-﻿import { createHmac } from "node:crypto"
+import { createHmac } from "node:crypto"
 import { mkdir, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { request } from "@playwright/test"
