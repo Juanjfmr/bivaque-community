@@ -153,6 +153,40 @@ test("trocar o filtro recomeça a lista: o cursor da página anterior não vale"
   expect(pedidos).toHaveLength(3)
 })
 
+test("a contagem de imóveis só aparece após carregar e não vira zero em erro", async ({ page }) => {
+  let liberarPrimeiraResposta: (() => void) | undefined
+  const primeiraRespostaPendente = new Promise<void>((resolver) => {
+    liberarPrimeiraResposta = resolver
+  })
+  let chamadas = 0
+  await page.route(/\/api\/app\/mercado\?[^#]*$/, async (rota) => {
+    chamadas += 1
+    if (chamadas === 1) {
+      await primeiraRespostaPendente
+      await rota.fulfill({
+        json: {
+          cidade: "Manaus",
+          proximo: null,
+          anuncios: [{ ...APARTAMENTO, salvo: false }],
+        },
+      })
+      return
+    }
+    await rota.fulfill({ status: 503, json: { erro: "indisponivel" } })
+  })
+
+  await page.goto("/app/imoveis")
+  await expect(page.getByText("1 disponível", { exact: true })).toHaveCount(0)
+  if (liberarPrimeiraResposta === undefined) throw new Error("a consulta inicial não foi armada")
+  liberarPrimeiraResposta()
+  await expect(page.locator('[data-tela="imoveis"] [data-cartao="anuncio"]')).toHaveCount(1)
+  await expect(page.getByText("1 disponível", { exact: true })).toBeVisible()
+
+  await page.reload()
+  await expect(page.locator('[data-estado="erro"]')).toBeVisible()
+  await expect(page.getByText("1 disponível", { exact: true })).toHaveCount(0)
+})
+
 test("vazio com filtro é o vazio do servidor, com saída", async ({ page }) => {
   const pedidos: URL[] = []
   await servirMercado(page, pedidos)

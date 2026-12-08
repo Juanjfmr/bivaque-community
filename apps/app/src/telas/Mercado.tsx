@@ -417,9 +417,11 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
             >
               Filtros
             </Botao>
-            <span className="text-xs text-(--on-surface-variant)">
-              {itens.length === 1 ? "1 disponível" : `${itens.length} disponíveis`}
-            </span>
+            {dados === null ? null : (
+              <span className="text-xs text-(--on-surface-variant)">
+                {itens.length === 1 ? "1 disponível" : `${itens.length} disponíveis`}
+              </span>
+            )}
           </div>
           {filtrosAbertos ? (
             <div
