@@ -1,8 +1,8 @@
 "use client"
 
 import { useLocation } from "@tanstack/react-router"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { HeartPulse, UtensilsCrossed } from "lucide-react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { Botao } from "@/components/bivaque/botao"
 import { CabecaDePagina } from "@/components/bivaque/cabeca-de-pagina"
