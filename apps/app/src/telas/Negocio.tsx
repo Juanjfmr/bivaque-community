@@ -1,6 +1,7 @@
 "use client"
 
 import { useParams } from "@tanstack/react-router"
+import { HeartPulse, PartyPopper } from "lucide-react"
 import type { FormEvent } from "react"
 import { useEffect, useState } from "react"
 import { Botao } from "@/components/bivaque/botao"
@@ -100,9 +101,15 @@ export function Negocio() {
 
   const validacao = validarParametros("negocio", { id })
   if (!validacao.ok) return <TelaIndisponivel motivo={validacao.motivo} />
+  const textoCategoria = negocio?.categoriaNome.toLocaleLowerCase("pt-BR") ?? ""
+  const IconeCategoria = textoCategoria.includes("saúde")
+    ? HeartPulse
+    : textoCategoria.includes("fest")
+      ? PartyPopper
+      : null
 
   return (
-    <section data-tela="negocio" className="grid gap-2">
+    <section data-tela="negocio" className="grid min-w-0 gap-2">
       {erro !== null ? (
         <FalhaDaLeitura falha={erro} aoTentar={() => setRodada((atual) => atual + 1)} />
       ) : negocio === null ? (
@@ -117,7 +124,18 @@ export function Negocio() {
             />
           )}
           <div className="grid gap-2 px-1">
-            <Etiqueta tom="neutro">{negocio.categoriaNome}</Etiqueta>
+            <Etiqueta tom="neutro">
+              <span className="inline-flex items-center gap-1.5">
+                {IconeCategoria === null ? null : (
+                  <IconeCategoria
+                    aria-hidden="true"
+                    className="size-4 text-(--primary)"
+                    strokeWidth={1.75}
+                  />
+                )}
+                {negocio.categoriaNome}
+              </span>
+            </Etiqueta>
             {!negocio.reivindicado ? (
               <Etiqueta tom="neutro">Aguardando o responsável</Etiqueta>
             ) : null}
@@ -186,7 +204,7 @@ export function Negocio() {
                     <div className="grid min-w-0 gap-0.5">
                       <b className="break-words text-[15px] font-semibold">{item.titulo}</b>
                       {item.descricao === null ? null : (
-                        <small className="break-words text-[13px] text-(--on-surface-variant)">
+                        <small className="break-words text-sm leading-5 text-(--on-surface-variant)">
                           {item.descricao}
                         </small>
                       )}

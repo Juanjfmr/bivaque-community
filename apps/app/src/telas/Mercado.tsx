@@ -284,7 +284,7 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
   const titulo = inicial === "desapegos" ? "Desapegos" : "Imóveis"
 
   return (
-    <section data-tela={inicial} className="grid gap-2">
+    <section data-tela={inicial} className="grid min-w-0 gap-2">
       <CabecaDePagina
         titulo={titulo}
         subtitulo={
@@ -414,7 +414,7 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
               Filtros
             </Botao>
             <span className="text-xs text-(--on-surface-variant)">
-              {itens.length} {itens.length === 1 ? "imóvel" : "imóveis"}
+              {itens.length === 1 ? "1 disponível" : `${itens.length} disponíveis`}
             </span>
           </div>
           {filtrosAbertos ? (

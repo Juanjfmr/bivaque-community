@@ -104,7 +104,7 @@ export function Negocios() {
   ]
 
   return (
-    <section data-tela="negocios" className="grid gap-2">
+    <section data-tela="negocios" className="grid min-w-0 gap-2">
       <CabecaDePagina
         titulo={tituloDaRota("negocios")}
         subtitulo={

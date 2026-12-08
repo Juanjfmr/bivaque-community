@@ -243,7 +243,7 @@ export function Anuncio() {
   const donoId = anuncio.meu || anuncio.donoNome === null ? null : anuncio.donoId
 
   return (
-    <section data-tela="anuncio" className="grid gap-2">
+    <section data-tela="anuncio" className="grid min-w-0 gap-2">
       <div className="relative">
         <Capa
           fonte={anuncio.foto ?? anuncio.fotos[0] ?? null}
@@ -408,7 +408,7 @@ export function Anuncio() {
           <DialogContent
             unstyled
             data-fluxo="rascunho-contato"
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto grid max-h-[90svh] w-full max-w-xl gap-3 overflow-y-auto rounded-t-2xl border border-(--outline-variant) bg-(--surface-lowest) p-5 shadow-xl sm:inset-x-4 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 sm:rounded-2xl"
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto grid min-w-0 max-h-[90svh] w-full max-w-xl gap-3 overflow-y-auto rounded-t-2xl border border-(--outline-variant) bg-(--surface-lowest) p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:inset-x-4 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 sm:rounded-2xl"
           >
             <DialogTitle className="pr-12 text-xl">
               {tipoContato === "oferta" ? "Preparar oferta" : "Preparar mensagem"}
