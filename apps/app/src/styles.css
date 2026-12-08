@@ -3852,6 +3852,17 @@ body[data-profundidade="sim"] [data-casca="app"] {
   scroll-margin-top: var(--altura-cabecalho-guia, 120px);
 }
 
+/* A Plus Jakarta Sans (V5.5) é mais larga que a Noto Sans: as quatro âncoras
+   chegavam a 342,7 de 343 px no 375 e quebravam em duas linhas com a métrica
+   do Linux. Um respiro menor devolve folga sem mudar o alvo (36 px de altura). */
+[data-tela="guia"] [data-guia="cabecalho"] nav {
+  gap: 6px;
+}
+
+[data-tela="guia"] [data-guia="ancora"] {
+  padding-inline: 10px;
+}
+
 @media (min-width: 1024px) {
   [data-tela="guia"] {
     max-width: 720px;
