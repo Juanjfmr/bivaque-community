@@ -60,7 +60,7 @@ test("mobile: carrossel mostra próximo cartão e foto abre o anúncio", async (
   test.skip(largura >= 720, "Critério de cards grandes apenas no mobile")
 
   await page.goto("/app/inicio")
-  const grade = page.locator('[data-tela="inicio"] [data-grade="carrossel-mobile"]').first()
+  const grade = page.locator('[data-tela="inicio"] .pc-carrossel-trilha').first()
   await expect(grade).toBeVisible()
   const itens = grade.locator("[data-cartao]")
   await expect(itens.first()).toBeVisible()
