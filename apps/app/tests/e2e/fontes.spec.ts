@@ -2,8 +2,9 @@ import type { Page } from "@playwright/test"
 import { expect, test } from "./apoio"
 
 /**
- * As fontes: Noto Sans, Noto Serif e Material Symbols, hospedadas localmente a
- * partir dos mesmos arquivos do protótipo (ADR §2). Nada de rede para fonte.
+ * As fontes: Plus Jakarta Sans (interface), Noto Serif (títulos), IBM Plex Mono
+ * (metadados e códigos) e Material Symbols, hospedadas pelo próprio app (ADR §2;
+ * pele Paper-Cut V5.5 do Lote 3). Nada de rede para fonte.
  */
 
 type Pedido = { readonly url: string; readonly tipo: string }
@@ -42,8 +43,9 @@ test.describe("fontes locais", () => {
       await page.evaluate(async () => {
         await Promise.all([
           document.fonts.load('24px "Material Symbols Outlined"'),
-          document.fonts.load('400 16px "Noto Sans"'),
+          document.fonts.load('400 16px "Plus Jakarta Sans"'),
           document.fonts.load('600 16px "Noto Serif"'),
+          document.fonts.load('500 16px "IBM Plex Mono"'),
         ])
         await document.fonts.ready
       })
@@ -69,10 +71,11 @@ test.describe("fontes locais", () => {
 
     const carregadas = await page.evaluate(() => ({
       simbolos: document.fonts.check('24px "Material Symbols Outlined"'),
-      sans: document.fonts.check('400 16px "Noto Sans"'),
+      sans: document.fonts.check('400 16px "Plus Jakarta Sans"'),
       serif: document.fonts.check('600 16px "Noto Serif"'),
+      mono: document.fonts.check('500 16px "IBM Plex Mono"'),
     }))
-    expect(carregadas).toEqual({ simbolos: true, sans: true, serif: true })
+    expect(carregadas).toEqual({ simbolos: true, sans: true, serif: true, mono: true })
   })
 
   test("a fonte de símbolos é a mesma do protótipo, servida pelo app", async ({ page }) => {
@@ -85,19 +88,23 @@ test.describe("fontes locais", () => {
     expect(corpo.subarray(0, 4).toString("ascii")).toBe("wOF2")
   })
 
-  test("as Noto vêm dos arquivos do protótipo", async ({ page }) => {
-    const sans = await page.request.get("/app/fonts/noto-sans.woff2")
+  test("as famílias de texto são servidas pelo app", async ({ page }) => {
+    for (const arquivo of ["plus-jakarta-sans", "noto-serif", "ibm-plex-mono"]) {
+      const resposta = await page.request.get(`/app/fonts/${arquivo}.woff2`)
+      expect(resposta.status(), arquivo).toBe(200)
+      expect((await resposta.body()).subarray(0, 4).toString("ascii"), arquivo).toBe("wOF2")
+    }
     const serif = await page.request.get("/app/fonts/noto-serif.woff2")
-    expect(sans.status()).toBe(200)
-    expect(serif.status()).toBe(200)
-    expect((await sans.body()).length).toBe(35820)
     expect((await serif.body()).length).toBe(15312)
   })
 
-  // Desde a paleta fria (ADR-20261102-paleta-fria), o título de tela também é Noto Sans; a
-  // Noto Serif fica só no destaque da porta e das boas-vindas.
-  test("o texto e o título do app são desenhados com a Noto Sans", async ({ page }) => {
-    await page.goto("/app/previa/pecas")
+  // Pele Paper-Cut V5.5 (Lote 3): o texto é Plus Jakarta Sans e o título de tela, Noto Serif.
+  test("o texto usa a Plus Jakarta Sans e o título, a Noto Serif", async ({ page }) => {
+    // A porta da entrada tem título de tela (as peças guardam o h1 sem serifa).
+    await page.route(/\/api\/app\/entry\/progress(?:\?|$)/, (rota) =>
+      rota.fulfill({ status: 401, json: { erro: "sem-sessao" } }),
+    )
+    await page.goto("/app/entrar")
     await expect(page.locator("h1")).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     const familias = await page.evaluate(() => {
@@ -108,7 +115,7 @@ test.describe("fontes locais", () => {
         titulo: getComputedStyle(h1).fontFamily,
       }
     })
-    expect(familias.corpo).toContain("Noto Sans")
-    expect(familias.titulo).toContain("Noto Sans")
+    expect(familias.corpo).toContain("Plus Jakarta Sans")
+    expect(familias.titulo).toContain("Noto Serif")
   })
 })

@@ -5,11 +5,11 @@ import { abrir, expect, SELETOR_BARRA, SELETOR_NAVEGACAO, test } from "./apoio"
  * 14/11), sem seguir o sistema. O escuro fica dormente atrás de
  * `data-tema="escuro"` no documento.
  *
- * As cores medidas são as da paleta da fase 1 (ADR-20261102-paleta-fria), que
- * substituiu a tradução dos tokens do protótipo de HTML.
+ * As cores medidas são as da pele Paper-Cut V5.5 (Lote 3), que substituiu a
+ * paleta fria da fase 1 (ADR-20261102-paleta-fria).
  */
 
-const CLARO = { fundo: "243, 245, 246", tinta: "28, 38, 43", barra: "#F3F5F6" }
+const CLARO = { fundo: "247, 245, 239", tinta: "23, 29, 26", barra: "#F7F5EF" }
 const ESCURO = { fundo: "16, 20, 23", tinta: "232, 236, 238", barra: "#101417" }
 
 /**
