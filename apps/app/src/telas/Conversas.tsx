@@ -230,7 +230,10 @@ export function ListaDeConversas({
   aoAbrir: (id: string) => void
 }) {
   return (
-    <div data-lista="conversas" className="grid min-w-0">
+    <div
+      data-lista="conversas"
+      className="grid min-w-0 overflow-hidden rounded-2xl border border-(--outline-variant) bg-(--surface-lowest) shadow-[0_8px_24px_var(--shadow-soft)]"
+    >
       {conversas.map((conversa) => (
         <LinhaDaConversa
           key={conversa.id}
@@ -270,7 +273,7 @@ function LinhaDaConversa({
     >
       <button
         type="button"
-        className="bv-press flex min-h-16 w-full min-w-0 items-center gap-3 px-1 py-2.5 text-left hover:bg-(--surface-low) focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-(--ring)"
+        className="bv-press flex min-h-20 w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left hover:bg-(--surface-low) focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-(--ring)"
         onClick={() => aoAbrir(conversa.id)}
       >
         <Avatar nome={conversa.nome} />
