@@ -308,7 +308,8 @@
 /* Sobre imagem: pílula sólida Floresta funda (V5.5), contraste ≥ 4,5:1 com o branco. */
 .pc-botao-icone[data-tom="sobre-foto"] {
   background: var(--bv-forest-deep);
-  color: var(--primary-foreground);
+  /* Branco fixo: o fundo é escuro nos dois temas, e --primary-foreground escurece no tema escuro. */
+  color: #ffffff;
 }
 
 /* Compacto desenha o ícone menor; o alvo continua com 44 px (V5.5). */
