@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react"
+import { HeartPulse, PartyPopper } from "lucide-react"
 import { Botao } from "@/components/bivaque/botao"
 import { CabecaDePagina } from "@/components/bivaque/cabeca-de-pagina"
 import { CartaoDeNegocio } from "@/components/bivaque/cartao-de-anuncio"
-import { ChipsDeFiltro } from "@/components/bivaque/chips-de-filtro"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
 import { EstadoVazio } from "@/components/bivaque/estado-vazio"
 import { Grade } from "@/components/bivaque/grade"
@@ -16,6 +16,29 @@ import {
 import { tituloDaRota } from "@/lib/navegacao/rotas"
 import { type ItemDeSegmento, Segmentos } from "@/src/pecas/segmentos"
 import { FalhaDaLeitura } from "./FalhaDaLeitura"
+
+const ROTULO_CASA_REPAROS = new Set(["casa_e_reformas", "assistencia_tecnica"])
+
+function rotuloDaCategoria(id: string, nome: string) {
+  return ROTULO_CASA_REPAROS.has(id) ? "Casa e reparos" : nome
+}
+
+function IconeDaCategoria({ id, className = "" }: { id: string; className?: string }) {
+  const IconeCategoria =
+    id === "saude_e_bem_estar"
+      ? HeartPulse
+      : id === "eventos_e_festas"
+        ? PartyPopper
+        : null
+
+  return IconeCategoria === null ? null : (
+    <IconeCategoria
+      aria-hidden="true"
+      className={`size-4 shrink-0 ${className}`}
+      strokeWidth={1.75}
+    />
+  )
+}
 
 /**
  * A lista de negócios da cidade (F07), com as três seções do Mercado no topo.
@@ -104,8 +127,9 @@ export function Negocios() {
   ]
 
   return (
-    <section data-tela="negocios" className="grid min-w-0 gap-2">
+    <section data-tela="negocios" className="grid min-w-0 gap-3">
       <CabecaDePagina
+        className="rounded-2xl bg-(--surface-low) px-4"
         titulo={tituloDaRota("negocios")}
         subtitulo={
           dados === null
@@ -136,19 +160,46 @@ export function Negocios() {
         <EsqueletoDeLista linhas={4} />
       ) : (
         <>
-          <ChipsDeFiltro
-            rotulo="Categorias de negócios"
-            valor={categoria || "todas"}
-            itens={[
-              { id: "todas", rotulo: "Todas" },
-              ...dados.categorias.map((item) => ({ id: item.id, rotulo: item.nome })),
-            ]}
-            aoEscolher={(id) =>
-              void navegacao.atualizar({
-                filtros: { "categoria-negocio": id === "todas" ? "" : id },
-              })
-            }
-          />
+          <div
+            data-segmento="sim"
+            className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl bg-(--surface-low) p-1"
+          >
+            <div
+              role="group"
+              aria-label="Categorias de negócios"
+              className="flex w-max min-w-full gap-1 pr-2"
+            >
+              {[{ id: "todas", nome: "Todas" }, ...dados.categorias].map((item) => {
+                const ativo = (categoria || "todas") === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-chip={item.id}
+                    data-estado={ativo ? "on" : "off"}
+                    aria-label={`Filtrar por ${rotuloDaCategoria(item.id, item.nome)}`}
+                    aria-pressed={ativo}
+                    onClick={() =>
+                      void navegacao.atualizar({
+                        filtros: { "categoria-negocio": item.id === "todas" ? "" : item.id },
+                      })
+                    }
+                    className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) ${
+                      ativo
+                        ? "bg-(--primary) text-(--primary-foreground)"
+                        : "bg-(--surface-lowest) text-(--foreground) ring-1 ring-(--outline-variant)"
+                    }`}
+                  >
+                    <IconeDaCategoria
+                      id={item.id}
+                      className={ativo ? "" : "text-(--primary)"}
+                    />
+                    {rotuloDaCategoria(item.id, item.nome)}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
           {dados.negocios.length === 0 ? (
             <EstadoVazio
               titulo="Ainda sem negócios cadastrados"
@@ -163,29 +214,45 @@ export function Negocios() {
                 {dados.cidade}
               </p>
               <Grade formato="cartoes">
-                {dados.negocios.map((negocio) => (
-                  <CartaoDeNegocio
-                    key={negocio.id}
-                    negocio={{
-                      id: negocio.id,
-                      nome: negocio.nome,
-                      categoria: negocio.categoriaNome,
-                      cidade: dados.cidade,
-                      salvo: salvos.has(negocio.id),
-                    }}
-                    aoAbrir={() =>
-                      void navegacao.irPara("negocio", { parametros: { id: negocio.id } })
-                    }
-                    aoSalvar={() =>
-                      setSalvos((atual) => {
-                        const proximos = new Set(atual)
-                        if (proximos.has(negocio.id)) proximos.delete(negocio.id)
-                        else proximos.add(negocio.id)
-                        return proximos
-                      })
-                    }
-                  />
-                ))}
+                {dados.negocios.map((negocio) => {
+                  const temIcone = ["saude_e_bem_estar", "eventos_e_festas"].includes(
+                    negocio.categoria,
+                  )
+                  return (
+                    <div key={negocio.id} className="relative">
+                      <CartaoDeNegocio
+                        negocio={{
+                          id: negocio.id,
+                          nome: negocio.nome,
+                          categoria: rotuloDaCategoria(negocio.categoria, negocio.categoriaNome),
+                          cidade: dados.cidade,
+                          salvo: salvos.has(negocio.id),
+                        }}
+                        aoAbrir={() =>
+                          void navegacao.irPara("negocio", { parametros: { id: negocio.id } })
+                        }
+                        aoSalvar={() =>
+                          setSalvos((atual) => {
+                            const proximos = new Set(atual)
+                            if (proximos.has(negocio.id)) proximos.delete(negocio.id)
+                            else proximos.add(negocio.id)
+                            return proximos
+                          })
+                        }
+                      />
+                      {temIcone ? (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-0 left-0 z-10 grid aspect-video w-full place-items-center"
+                        >
+                          <span className="grid size-11 place-items-center rounded-xl bg-(--surface-lowest) text-(--primary) ring-1 ring-(--outline-variant)">
+                            <IconeDaCategoria id={negocio.categoria} className="size-5" />
+                          </span>
+                        </span>
+                      ) : null}
+                    </div>
+                  )
+                })}
               </Grade>
             </>
           )}

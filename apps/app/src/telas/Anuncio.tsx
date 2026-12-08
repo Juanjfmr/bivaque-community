@@ -29,6 +29,7 @@ import { useCasca } from "@/src/contexto/casca"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { acessoNegado, foiAbortada, sessaoVencida } from "@/src/eventos/formulario"
 import { anuncioSumiu, mensagemDaFalha } from "@/src/mercado/falha"
+import { atributosDoImovel, complementoDoImovel } from "@/src/mercado/cartao"
 import { Aviso, useAviso } from "@/src/pecas/pecas"
 import { TelaIndisponivel } from "@/src/telas/TelaIndisponivel"
 
@@ -238,6 +239,8 @@ export function Anuncio() {
     anuncio.bairro === null ? cidadeDoAnuncio : `${anuncio.bairro} · ${cidadeDoAnuncio}`
   const localizacaoAproximada =
     anuncio.bairro === null ? cidadeDoAnuncio : `${anuncio.bairro}, ${cidadeDoAnuncio}`
+  const detalhesDoImovel = imovel ? atributosDoImovel(anuncio) : []
+  const complementoImovel = imovel ? complementoDoImovel(anuncio) : undefined
   const vendedor = anuncio.donoNome ?? "Membro da comunidade"
   // Sem nome legível não há perfil a abrir: o link não promete o que não existe.
   const donoId = anuncio.meu || anuncio.donoNome === null ? null : anuncio.donoId
@@ -273,21 +276,46 @@ export function Anuncio() {
         </p>
       )}
 
-      <div className="grid gap-1 px-1">
+      <div className="grid min-w-0 gap-2 rounded-2xl bg-(--surface-low) p-4">
         {preco === null ? null : <b className="text-[22px]">{moeda(preco)}</b>}
-        <h1 id="titulo-da-tela" data-titulo-da-tela tabIndex={-1} className="text-[24px] leading-8">
+        <h1
+          id="titulo-da-tela"
+          data-titulo-da-tela
+          tabIndex={-1}
+          className="break-words text-[24px] leading-8"
+        >
           {anuncio.titulo}
         </h1>
-        <p className="text-sm text-(--on-surface-variant)">{localizacao}</p>
+        <p className="min-w-0 break-words text-sm text-(--on-surface-variant)">{localizacao}</p>
+        {detalhesDoImovel.length === 0 ? null : (
+          <ul data-detalhes-imovel="sim" className="flex min-w-0 flex-wrap gap-2">
+            {detalhesDoImovel.map((detalhe) => (
+              <li
+                key={detalhe}
+                className="max-w-full rounded-full bg-(--surface-lowest) px-3 py-1 text-sm leading-5 break-words ring-1 ring-(--outline-variant)"
+              >
+                {detalhe}
+              </li>
+            ))}
+          </ul>
+        )}
+        {complementoImovel === undefined ? null : (
+          <p
+            data-complemento-imovel="sim"
+            className="min-w-0 break-words border-t border-(--outline-variant) pt-3 text-sm text-(--on-surface-variant)"
+          >
+            {complementoImovel}
+          </p>
+        )}
       </div>
 
       <Secao titulo="Sobre o anúncio">
         {anuncio.descricao === null ? (
-          <p className="text-[15px] leading-6 text-(--on-surface-variant)">
+          <p className="min-w-0 break-words text-[15px] leading-6 text-(--on-surface-variant)">
             Quem anunciou não escreveu uma descrição.
           </p>
         ) : (
-          <p className="text-[15px] leading-6">{anuncio.descricao}</p>
+          <p className="min-w-0 break-words text-[15px] leading-6">{anuncio.descricao}</p>
         )}
       </Secao>
 
@@ -296,13 +324,13 @@ export function Anuncio() {
       >
         <div className="flex items-center gap-3 rounded-2xl bg-(--surface-lowest) px-4 py-3 ring-1 ring-(--outline-variant)">
           <Icone nome="location_on" className="size-6 shrink-0 text-(--primary)" />
-          <span className="grid gap-0.5">
+          <span className="grid min-w-0 gap-0.5">
             <b className="text-[15px]">
               {anuncio.localizacaoPublica === "exata" && anuncio.endereco !== null
                 ? anuncio.endereco
                 : localizacaoAproximada}
             </b>
-            <small className="text-(--on-surface-variant)">
+            <small className="min-w-0 break-words text-sm leading-5 text-(--on-surface-variant)">
               {anuncio.localizacaoPublica === "exata" && anuncio.endereco !== null
                 ? localizacaoAproximada
                 : "Local aproximado, sem o endereço exato."}

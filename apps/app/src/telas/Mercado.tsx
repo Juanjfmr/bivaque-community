@@ -284,8 +284,9 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
   const titulo = inicial === "desapegos" ? "Desapegos" : "Imóveis"
 
   return (
-    <section data-tela={inicial} className="grid min-w-0 gap-2">
+    <section data-tela={inicial} className="grid min-w-0 gap-3">
       <CabecaDePagina
+        className="rounded-2xl bg-(--surface-low) px-4"
         titulo={titulo}
         subtitulo={
           inicial === "imoveis"
@@ -355,7 +356,7 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
       />
 
       {inicial === "desapegos" ? (
-        <div data-colecoes="desapegos" className="grid gap-2">
+        <div data-colecoes="desapegos" className="grid gap-2 rounded-2xl bg-(--surface-low) p-2">
           <Segmentos
             itens={COLECOES}
             valor={emMudanca ? "mudanca" : "todos"}
@@ -401,7 +402,10 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
       )}
 
       {inicial === "imoveis" && erro === null ? (
-        <div data-filtros-imoveis="sim" className="mt-2 grid gap-2">
+        <div
+          data-filtros-imoveis="sim"
+          className="mt-2 grid gap-3 rounded-2xl border border-(--outline-variant) bg-(--surface-low) p-3"
+        >
           <div className="flex items-center justify-between gap-2">
             <Botao
               tom="contornado"
