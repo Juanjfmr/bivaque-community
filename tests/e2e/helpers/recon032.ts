@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { type BrowserContext, request } from "@playwright/test"
-import { CURRENT_CONSENT, encodeAuthCookieValue } from "./session"
+import { CURRENT_CONSENT, encodeAuthCookieValue, seededOperatorSession } from "./session"
 
 export const SUPABASE_URL = process.env["SUPABASE_URL"] ?? "http://127.0.0.1:55321"
 export const APP_BASE =
@@ -71,6 +71,7 @@ export interface Session {
 }
 
 async function grantFor(email: string): Promise<PasswordGrant> {
+  if (email === "operador@bivaque.example.invalid") return seededOperatorSession(seedPassword())
   const api = await request.newContext()
   try {
     const response = await api.post(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {

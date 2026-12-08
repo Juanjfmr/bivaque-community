@@ -25,6 +25,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { type APIRequestContext, type BrowserContext, request } from "@playwright/test"
+import { operadorMfa } from "../support/operador-mfa"
 
 export function readEnvLocal(key: string): string | undefined {
   try {
@@ -176,6 +177,10 @@ export async function signInAsWithPassword(
   email: string,
   password: string,
 ): Promise<void> {
+  if (email === "operador@bivaque.example.invalid") {
+    await installSession(context, email, await seededOperatorSession(password))
+    return
+  }
   const { status, body } = await passwordGrant(email, password)
   if (status !== 200 || body === null) {
     throw new Error(
@@ -183,6 +188,20 @@ export async function signInAsWithPassword(
     )
   }
   await installSession(context, email, body)
+}
+
+export async function seededOperatorSession(password: string) {
+  const serviceKey =
+    process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? readEnvLocal("SUPABASE_SERVICE_ROLE_KEY")
+  if (!serviceKey) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required")
+  return operadorMfa({
+    url: SUPABASE_URL,
+    anonKey: requireAnonKey(),
+    serviceKey,
+    id: "20000000-0000-4000-8000-000000000007",
+    email: "operador@bivaque.example.invalid",
+    password,
+  })
 }
 
 /**
