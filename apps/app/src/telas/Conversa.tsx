@@ -401,7 +401,7 @@ export function Conversa() {
                       ? undefined
                       : () => void navegacao.irPara("perfil", { parametros: { id: outroId } })
                   }
-                  className="truncate text-[19px] leading-6"
+                  className="min-h-11 min-w-11 truncate text-[19px] leading-6"
                 />
               </h1>
             </span>
@@ -471,7 +471,7 @@ export function Conversa() {
               type="button"
               aria-expanded={mostrarSeguranca}
               aria-controls="orientacoes-conversa"
-              className="flex min-h-10 w-full items-center gap-2 text-left font-medium"
+              className="flex min-h-11 w-full items-center gap-2 text-left font-medium"
               onClick={() => setMostrarSeguranca((atual) => !atual)}
             >
               <Icone nome="verified_user" className="size-5 shrink-0" />
