@@ -213,10 +213,7 @@ export function Negocios() {
         </>
       )}
       {erroVisivel !== null ? (
-        <FalhaDaLeitura
-          falha={erroVisivel}
-          aoTentar={() => setRodada((atual) => atual + 1)}
-        />
+        <FalhaDaLeitura falha={erroVisivel} aoTentar={() => setRodada((atual) => atual + 1)} />
       ) : dadosVisiveis === null ? (
         <EsqueletoDeLista linhas={4} />
       ) : (
@@ -232,7 +229,8 @@ export function Negocios() {
             <>
               <p className="text-sm text-(--on-surface-variant)">
                 {dadosVisiveis.negocios.length}{" "}
-                {dadosVisiveis.negocios.length === 1 ? "negócio" : "negócios"} em {dadosVisiveis.cidade}
+                {dadosVisiveis.negocios.length === 1 ? "negócio" : "negócios"} em{" "}
+                {dadosVisiveis.cidade}
               </p>
               <Grade formato="cartoes">
                 {dadosVisiveis.negocios.map((negocio) => {
