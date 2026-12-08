@@ -256,7 +256,7 @@ export function TelaDeEntrada() {
           if (!ativo) return
           if (verificacao.membroDaCidade) {
             provisionado.current = true
-            setProgresso({ ...doServidor, etapa: "inicio" })
+            setProgresso(doServidor)
             return
           }
           setProgresso(receberVerificacao(doServidor, verificacaoDoStatus(verificacao.status)))

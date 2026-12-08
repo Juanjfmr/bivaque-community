@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const h = vi.hoisted(() => ({
   // biome-ignore lint/suspicious/noExplicitAny: estados heterog?neos dos hooks simulados
@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   irPara: vi.fn(),
   membro: false,
   autenticado: false,
+  etapaServidor: "inicio",
   salvar: vi.fn(),
 }))
 
@@ -63,7 +64,10 @@ vi.mock("@/lib/navegacao/react", () => ({ useNavegacao: () => navegacao }))
 vi.mock("@tanstack/react-router", () => ({ useRouter: () => roteador }))
 vi.mock("@/src/entrada/servidor", async (original) => ({
   ...(await original<typeof import("@/src/entrada/servidor")>()),
-  lerProgresso: vi.fn(async () => ({ autenticado: h.autenticado })),
+  lerProgresso: vi.fn(async () => ({
+    autenticado: h.autenticado,
+    progresso: { versao: 3, etapa: h.etapaServidor, estado: {} },
+  })),
   lerVerificacao: vi.fn(async () => ({ status: null, membroDaCidade: h.membro })),
   verificarCodigo: vi.fn(async () => {
     h.autenticado = true
@@ -106,6 +110,7 @@ beforeEach(() => {
   h.sujo = false
   h.membro = false
   h.autenticado = false
+  h.etapaServidor = "inicio"
   h.irPara.mockReset()
   h.salvar.mockReset().mockResolvedValue(undefined)
   vi.stubGlobal("window", {
@@ -127,6 +132,17 @@ describe("entrada após o código", () => {
     const final = dados(await renderizar())
     expect(final.etapa).toBe("inicio")
     expect(h.irPara).toHaveBeenCalledWith("inicio")
+    await new Promise((resolve) => setTimeout(resolve, 550))
+    expect(h.salvar).not.toHaveBeenCalled()
+  })
+
+  it("preserva grupos retornado pelo servidor apos provisionamento", async () => {
+    h.autenticado = true
+    h.membro = true
+    h.etapaServidor = "grupos"
+    const retomada = dados(await renderizar())
+    expect(retomada.etapa).toBe("grupos")
+    expect(h.irPara).not.toHaveBeenCalled()
     await new Promise((resolve) => setTimeout(resolve, 550))
     expect(h.salvar).not.toHaveBeenCalled()
   })
