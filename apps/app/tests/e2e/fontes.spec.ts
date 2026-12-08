@@ -98,13 +98,10 @@ test.describe("fontes locais", () => {
     expect((await serif.body()).length).toBe(15312)
   })
 
-  // Pele Paper-Cut V5.5 (Lote 3): o texto é Plus Jakarta Sans e o título de tela, Noto Serif.
-  test("o texto usa a Plus Jakarta Sans e o título, a Noto Serif", async ({ page }) => {
-    // A porta da entrada tem título de tela (as peças guardam o h1 sem serifa).
-    await page.route(/\/api\/app\/entry\/progress(?:\?|$)/, (rota) =>
-      rota.fulfill({ status: 401, json: { erro: "sem-sessao" } }),
-    )
-    await page.goto("/app/entrar")
+  // Pele Paper-Cut V5.5 (Lote 3): texto e título de tela em Plus Jakarta Sans; a Noto Serif
+  // fica no topo e no destaque da Entrada.
+  test("o texto e o título do app são desenhados com a Plus Jakarta Sans", async ({ page }) => {
+    await page.goto("/app/previa/pecas")
     await expect(page.locator("h1")).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     const familias = await page.evaluate(() => {
@@ -116,6 +113,6 @@ test.describe("fontes locais", () => {
       }
     })
     expect(familias.corpo).toContain("Plus Jakarta Sans")
-    expect(familias.titulo).toContain("Noto Serif")
+    expect(familias.titulo).toContain("Plus Jakarta Sans")
   })
 })
