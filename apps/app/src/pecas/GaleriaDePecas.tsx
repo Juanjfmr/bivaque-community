@@ -1,5 +1,5 @@
-import { type ReactNode, useState } from "react"
 import { Inbox } from "lucide-react"
+import { type ReactNode, useState } from "react"
 import { Icone } from "@/components/bivaque/icone"
 import {
   AreaDeTexto,
@@ -28,8 +28,8 @@ import {
   SELOS,
   Segmentos,
   Selo,
-  Vazio,
   useAviso,
+  Vazio,
 } from "./pecas"
 import "./galeria-de-pecas.css"
 

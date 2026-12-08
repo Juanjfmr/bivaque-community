@@ -1,5 +1,5 @@
-import { type ReactNode, useRef } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import { type ReactNode, useRef } from "react"
 import "./pecas.css"
 
 /**

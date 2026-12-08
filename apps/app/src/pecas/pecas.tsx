@@ -1050,13 +1050,12 @@ export function Esqueleto({
   )
 }
 
-// ── segmentos ──────────────────────────────────────────────────────────────
-// Peça novo da correção do F07 (12/11): seções irmãs de uma página. Mora no
-// próprio arquivo porque o CSS é Tailwind, como o resto de `components/bivaque`.
-export { type ItemDeSegmento, Segmentos } from "./segmentos"
-
 // ── carrossel e estado vazio (Lote 4) ──────────────────────────────────────
 // Arquivos próprios, reexportados aqui como os Segmentos: quem monta a tela
 // importa tudo de `./pecas`.
 export { Carrossel } from "./carrossel"
+// ── segmentos ──────────────────────────────────────────────────────────────
+// Peça novo da correção do F07 (12/11): seções irmãs de uma página. Mora no
+// próprio arquivo porque o CSS é Tailwind, como o resto de `components/bivaque`.
+export { type ItemDeSegmento, Segmentos } from "./segmentos"
 export { Vazio } from "./vazio"

@@ -20,7 +20,6 @@ import {
 import { useNavegacao, useRolagemEFoco } from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
-import { Vazio } from "@/src/pecas/pecas"
 import {
   acessoNegado,
   foiAbortada,
@@ -38,6 +37,7 @@ import {
 import { filtrosDaUrl } from "@/src/guia/filtros-da-url"
 import { SugerirLugar } from "@/src/guia/SugerirLugar"
 import { type Passo, SECOES } from "@/src/guia/secoes"
+import { Vazio } from "@/src/pecas/pecas"
 
 /**
  * O Guia da cidade, do banco (F08 / ADR-20261105).

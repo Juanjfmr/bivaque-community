@@ -1,8 +1,8 @@
 "use client"
 
 import { useNavigate } from "@tanstack/react-router"
-import { useCallback, useEffect, useRef, useState } from "react"
 import { Globe, MessagesSquare, Store, Tag } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Botao } from "@/components/bivaque/botao"
 import { CabecaDePagina } from "@/components/bivaque/cabeca-de-pagina"
 import { CartaoVitrineAnuncio, CartaoVitrineNegocio } from "@/components/bivaque/cartao-vitrine"
@@ -515,9 +515,7 @@ export function Inicio() {
                               id: anuncio.id,
                               titulo: anuncio.title,
                               preco:
-                                anuncio.precoCentavos === null
-                                  ? null
-                                  : anuncio.precoCentavos / 100,
+                                anuncio.precoCentavos === null ? null : anuncio.precoCentavos / 100,
                               icone: anuncio.tipo === "property" ? "apartment" : "sell",
                               meta: anuncio.bairro ?? cidade,
                               salvo: anunciosSalvos.has(anuncio.id),

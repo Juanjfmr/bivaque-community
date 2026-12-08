@@ -1,8 +1,8 @@
 "use client"
 
 import { useParams } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
 import { MessagesSquare } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { Botao } from "@/components/bivaque/botao"
 import { CabecaDePagina } from "@/components/bivaque/cabeca-de-pagina"
 import { CartaoDePublicacao } from "@/components/bivaque/cartao-de-publicacao"
