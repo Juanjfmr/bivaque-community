@@ -235,7 +235,8 @@ test.describe("navegação de baixo e lateral", () => {
     await expect(criar).toHaveAttribute("data-compacto", "nao")
     await expect(nav).toBeInViewport()
     await expect(nav.locator('[data-aba="inicio"]')).toBeVisible()
-    await expect(elevado).toHaveCSS("width", "58px")
+    // Paper-Cut V5.5 (Lote 3): o Criar do dock tem 44 px; compacto segue 56.
+    await expect(elevado).toHaveCSS("width", "44px")
     await expect(criar.locator('[data-criar="rotulo"]')).toBeVisible()
 
     await rolarOCorpo(page, 300)
@@ -255,7 +256,10 @@ test.describe("menu Criar (§4 do inventário)", () => {
     await expect(menu).toBeVisible()
     await expect(menu).toHaveCSS(
       "width",
-      (page.viewportSize()?.width ?? 0) >= 1024 ? "620px" : "262px",
+      // V5.5 (Lote 3): no celular é a folha cheia, até 34rem (544 px).
+      (page.viewportSize()?.width ?? 0) >= 1024
+        ? "620px"
+        : `${Math.min(page.viewportSize()?.width ?? 0, 544)}px`,
     )
 
     for (const [id, rotulo] of ESCOLHAS_DO_CRIAR) {

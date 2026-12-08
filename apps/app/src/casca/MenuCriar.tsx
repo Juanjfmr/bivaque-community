@@ -1,10 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Botao, BotaoDeIcone } from "@/components/bivaque/botao"
+import { Botao } from "@/components/bivaque/botao"
 import { FormularioDeCriacao } from "@/components/bivaque/formulario-criacao"
-
-import { Icone } from "@/components/bivaque/icone"
 import type { NomeDeIcone } from "@/lib/icones"
 import { useNavegacao } from "@/lib/navegacao/react"
 import { TIPOS_RASCUNHO, type TipoRascunho } from "@/lib/rascunhos-criacao"
@@ -12,7 +10,8 @@ import { useStateComMidia } from "@/src/casca/midia"
 import { useCasca } from "@/src/contexto/casca"
 import { Desapego } from "@/src/criar/Desapego"
 import { FormularioDeEncontro } from "@/src/eventos/FormularioDeEncontro"
-import { Folha } from "@/src/pecas/pecas"
+import { Icone } from "@/src/pecas/icone"
+import { BotaoDeIcone, Folha } from "@/src/pecas/pecas"
 
 /**
  * O menu Criar (inventário §5.4).

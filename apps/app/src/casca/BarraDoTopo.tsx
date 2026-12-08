@@ -1,12 +1,11 @@
 import { useEffect, useRef } from "react"
-
-import { BotaoDeIcone } from "@/components/bivaque/botao"
-import { Icone } from "@/components/bivaque/icone"
 import { Marca } from "@/components/bivaque/marca"
 import { Button } from "@/components/ui/button"
 import { acoesDaBarraDoTopo } from "@/lib/casca"
 import { useNavegacao, useRotaAtual } from "@/lib/navegacao/react"
 import { useCasca } from "@/src/contexto/casca"
+import { Icone } from "@/src/pecas/icone"
+import { BotaoDeIcone } from "@/src/pecas/pecas"
 
 /**
  * A barra do topo (inventário §5.2, com a barra nova do ADR §3.1).
@@ -97,9 +96,9 @@ export function BarraDoTopo({
             aria-haspopup="dialog"
             data-cidade-atual={rotuloDaCidade}
             onClick={() => void navegacao.abrir("cidade")}
-            className="inline-flex min-h-11 max-w-40 shrink-0 gap-1 rounded-xl px-3 text-sm font-semibold"
+            className="inline-flex min-h-11 max-w-40 shrink-0 gap-1 rounded-full border border-(--outline-variant) bg-(--card) px-3 text-[13px] font-extrabold hover:bg-(--accent) active:bg-(--accent)"
           >
-            <Icone nome="place" className="size-5" />
+            <Icone nome="place" className="size-4 text-(--primary)" />
             <span className="truncate">{rotuloDaCidade}</span>
             <Icone nome="expand_more" className="size-4" />
           </Button>

@@ -43,9 +43,11 @@ describe("base PWA: viewport e recorte do aparelho", () => {
 
   it("a navegação de baixo respeita as laterais e a base do aparelho", () => {
     const css = lerRaiz("src/styles.css")
-    expect(css).toContain("padding-bottom: env(safe-area-inset-bottom);")
-    expect(css).toContain("padding-left: env(safe-area-inset-left, 0px);")
-    expect(css).toContain("padding-right: env(safe-area-inset-right, 0px);")
+    // Paper-Cut V5.5 (Lote 3): o dock flutua 8 px acima da área segura e
+    // respeita as laterais do aparelho pelo `inset`, não por padding.
+    expect(css).toContain("calc(8px + env(safe-area-inset-bottom, 0px))")
+    expect(css).toContain("max(10px, env(safe-area-inset-left, 0px))")
+    expect(css).toContain("max(10px, env(safe-area-inset-right, 0px))")
   })
 })
 

@@ -34,9 +34,17 @@
 }
 
 @font-face {
-  font-family: "Noto Sans";
-  src: url("/app/fonts/noto-sans.woff2") format("woff2");
-  font-weight: 400 700;
+  font-family: "Plus Jakarta Sans";
+  src: url("/app/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/app/fonts/ibm-plex-mono.woff2") format("woff2");
+  font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
@@ -54,79 +62,112 @@
 :root {
   color-scheme: light;
 
+  /* Paper-Cut Signature V5.5 (Lote 3): a pele clara do protótipo nas variáveis
+     do shadcn. Os papéis antigos (`--acao`, `--grafite`, `--brasa`, superfícies)
+     apontam para os mesmos valores, e todo componente instalado herda a pele. */
+  --bv-canvas: #f7f5ef;
+  --bv-paper: #fffdf9;
+  --bv-ink: #171d1a;
+  --bv-ink-2: #35403a;
+  --bv-mute: #5b6760;
+  --bv-subtle: #efece3;
+  --bv-hairline: #ded9cc;
+  --bv-forest: #1b4332;
+  --bv-forest-hover: #122e22;
+  --bv-forest-deep: #153024;
+  --bv-forest-tint: #e5f0ea;
+  --bv-terracotta: #9e3b1e;
+  --bv-terracotta-deep: #7f2c14;
+  --bv-terracotta-tint: #faebe6;
+  --bv-ochre: #85530a;
+  --bv-ochre-tint: #fdf2df;
+  --bv-slate: #244757;
+  --bv-slate-tint: #e6f0f4;
+  --bv-success: #1b5e3a;
+  --bv-success-tint: #e5f4ec;
+
   /* papéis do shadcn */
-  --background: rgb(243 245 246);
-  --foreground: rgb(28 38 43);
-  --card: rgb(255 255 255);
-  --card-foreground: rgb(28 38 43);
-  --popover: rgb(255 255 255);
-  --popover-foreground: rgb(28 38 43);
-  --primary: rgb(28 38 43);
-  --primary-foreground: rgb(243 245 246);
-  --secondary: rgb(225 233 236);
-  --secondary-foreground: rgb(28 38 43);
-  --muted: rgb(234 238 240);
-  --muted-foreground: rgb(82 94 100);
-  --accent: rgb(229 234 236);
-  --accent-foreground: rgb(28 38 43);
-  --destructive: rgb(186 26 26);
-  --destructive-foreground: rgb(255 255 255);
-  --border: rgb(222 227 230);
-  --input: rgb(208 214 218);
-  --ring: rgb(28 38 43);
-  --success: rgb(74 106 110);
-  --success-foreground: rgb(255 255 255);
-  /* Ação de concluir (Publicar, Continuar): ardósia. A Brasa marca só "começar a criar". */
-  --acao: rgb(38 66 79);
-  --acao-foreground: rgb(255 255 255);
-  --brasa: rgb(184 74 58);
-  --brasa-foreground: rgb(255 255 255);
-  --accent-text: rgb(158 59 44);
+  --background: var(--bv-canvas);
+  --foreground: var(--bv-ink);
+  --card: var(--bv-paper);
+  --card-foreground: var(--bv-ink);
+  --popover: var(--bv-paper);
+  --popover-foreground: var(--bv-ink);
+  --primary: var(--bv-forest);
+  --primary-hover: var(--bv-forest-hover);
+  --primary-foreground: #ffffff;
+  --secondary: var(--bv-subtle);
+  --secondary-foreground: var(--bv-ink-2);
+  --muted: var(--bv-subtle);
+  --muted-foreground: var(--bv-mute);
+  --accent: var(--bv-forest-tint);
+  --accent-foreground: var(--bv-forest);
+  --destructive: var(--bv-terracotta);
+  --destructive-foreground: #ffffff;
+  --border: var(--bv-hairline);
+  --input: var(--bv-mute);
+  --ring: var(--bv-forest);
+  --success: var(--bv-success);
+  --success-foreground: #ffffff;
+  /* Ação de concluir (Publicar, Continuar): Floresta. A Terracota marca só "começar a criar". */
+  --acao: var(--bv-forest);
+  --acao-foreground: #ffffff;
+  --brasa: var(--bv-terracotta);
+  --brasa-foreground: #ffffff;
+  --accent-text: var(--bv-terracotta);
   /* Não lido tem um só sinal, em tinta — a Brasa é só do Criar
      (ADR-20261118; revisão cega 18/11, D10). */
-  /* Seleção é Grafite (IDENTIDADE-DAS-PECAS): chip e segmento ativos. No
-     escuro é um degrau claro, nunca quase branco (revisão cega do F10). */
-  --grafite: rgb(28 38 43);
-  --grafite-texto: rgb(243 245 246);
+  /* Seleção (chip e segmento ativos): Floresta. */
+  --grafite: var(--bv-forest);
+  --grafite-texto: #ffffff;
+  /* Foco: Terracota nos botões, Floresta nos campos (V5.5). */
+  --foco-botao: var(--bv-terracotta);
+  --foco-campo: var(--bv-forest);
 
-  /* a pele do protótipo, valor por valor */
-  --surface: rgb(243 245 246);
-  --surface-lowest: rgb(255 255 255);
-  --surface-low: rgb(238 241 243);
-  --surface-container: rgb(234 238 240);
-  --surface-high: rgb(228 233 236);
-  --surface-highest: rgb(221 227 230);
-  --on-surface: rgb(28 38 43);
-  --on-surface-variant: rgb(82 94 100);
-  --outline: rgb(116 128 134);
-  --outline-variant: rgb(222 227 230);
-  --primary-container: rgb(221 229 233);
-  --on-primary-container: rgb(28 38 43);
-  --secondary-container: rgb(225 234 235);
-  --on-secondary-container: rgb(28 38 43);
-  --tertiary: rgb(158 59 44);
-  --tertiary-container: rgb(243 221 215);
-  --on-tertiary-container: rgb(122 44 32);
-  --inverse-surface: rgb(28 38 43);
-  --inverse-on-surface: rgb(243 245 246);
-  --scrim: rgb(0 0 0 / 0.32);
-  --shadow-soft: rgb(0 0 0 / 0.16);
-  --shadow-strong: rgb(0 0 0 / 0.3);
+  /* superfícies */
+  --surface: var(--bv-canvas);
+  --surface-lowest: var(--bv-paper);
+  --surface-low: #f3f1ea;
+  --surface-container: var(--bv-subtle);
+  --surface-high: #e9e5da;
+  --surface-highest: #e2ddd2;
+  --on-surface: var(--bv-ink);
+  --on-surface-variant: var(--bv-mute);
+  --outline: #7d877f;
+  --outline-variant: var(--bv-hairline);
+  --primary-container: var(--bv-forest-tint);
+  --on-primary-container: var(--bv-forest);
+  --secondary-container: var(--bv-subtle);
+  --on-secondary-container: var(--bv-ink-2);
+  --tertiary: var(--bv-terracotta);
+  --tertiary-container: var(--bv-terracotta-tint);
+  --on-tertiary-container: var(--bv-terracotta-deep);
+  --inverse-surface: var(--bv-forest-deep);
+  --inverse-on-surface: #ffffff;
+  --scrim: rgb(20 27 23 / 0.58);
+  --shadow-soft: rgb(23 41 28 / 0.12);
+  --shadow-strong: rgb(23 41 28 / 0.22);
+  --sombra-papel: 0 1px 0 rgb(23 41 28 / 0.06), 0 2px 8px rgb(23 41 28 / 0.06);
+  --sombra-dock: 0 8px 28px rgb(23 41 28 / 0.22);
+  --borda-criar: var(--bv-terracotta-deep);
+  --grip: #c7c4b8;
   --photo-dim: none;
 
   /* tipos, raios e medidas */
-  --font-noto-sans: "Noto Sans";
+  --font-noto-sans: "Plus Jakarta Sans";
   --font-noto-serif: "Noto Serif";
-  --font-plain: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-plain:
+    "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-brand: "Noto Serif", Georgia, serif;
-  --type-title-size: clamp(24px, 4vw, 34px);
-  --type-title-line: 1.2;
-  --type-title-tracking: -0.6px;
-  --radius: 0.75rem;
-  --radius-pill: 0.5rem;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --type-title-size: clamp(26px, 4vw, 32px);
+  --type-title-line: 1.15;
+  --type-title-tracking: -0.4px;
+  --radius: 0.875rem;
+  --radius-pill: 0.75rem;
   --radius-chip: 0.75rem;
   --radius-card: 1rem;
-  --radius-dialog: 1rem;
+  --radius-dialog: 1.625rem;
   /* A barra do topo cresce com o recorte do aparelho (viewport-fit=cover): a altura
      que as contas de layout usam já inclui o inset superior. */
   --altura-do-topo: calc(56px + env(safe-area-inset-top, 0px));
@@ -168,6 +209,21 @@
   --accent-text: rgb(224 122 90);
   --grafite: rgb(55 80 94);
   --grafite-texto: rgb(255 255 255);
+  --primary-hover: rgb(208 214 218);
+  --foco-botao: rgb(240 160 138);
+  --foco-campo: rgb(232 236 238);
+  --sombra-papel: 0 1px 0 rgb(0 0 0 / 0.3);
+  --sombra-dock: 0 8px 28px rgb(0 0 0 / 0.5);
+  --borda-criar: rgb(150 70 50);
+  --grip: rgb(90 100 106);
+  --bv-forest-deep: rgb(12 24 18);
+  --bv-ochre: rgb(240 190 110);
+  --bv-ochre-tint: rgb(58 44 20);
+  --bv-slate: rgb(150 196 214);
+  --bv-slate-tint: rgb(26 44 52);
+  --bv-success: rgb(140 210 170);
+  --bv-success-tint: rgb(22 48 34);
+  --bv-terracotta-tint: rgb(62 42 38);
 
   --surface: rgb(16 20 23);
   --surface-lowest: rgb(26 32 36);
@@ -248,9 +304,11 @@
   --color-inverse-on-surface: var(--inverse-on-surface);
   --font-sans: var(--font-plain);
   --font-brand: var(--font-brand);
+  --font-mono: var(--font-mono);
+  --animate-caret-blink: caret-blink 1.25s ease-out infinite;
   --radius-chip: 0.75rem;
   --radius-card: 1rem;
-  --radius-dialog: 1rem;
+  --radius-dialog: 1.625rem;
 }
 
 /* ── base ─────────────────────────────────────────────────────────────────── */
@@ -277,10 +335,10 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Título de tela em Noto Sans: a serifa fica só no destaque da porta e das boas-vindas
-     (ADR-20261102-paleta-fria; identidade das peças). */
+  /* Título de tela em Noto Serif (Paper-Cut V5.5, `.page-h1`/`.entry h1`): a serifa é
+     a voz editorial; a interface segue em Plus Jakarta Sans. */
   h1 {
-    font-family: var(--font-plain);
+    font-family: var(--font-brand);
     font-size: var(--type-title-size);
     line-height: var(--type-title-line);
     letter-spacing: var(--type-title-tracking);
@@ -307,9 +365,17 @@
     margin: 0;
   }
 
+  /* Foco (V5.5): Terracota em botões e links, Floresta em campos. */
   :focus-visible {
-    outline: 3px solid var(--ring);
-    outline-offset: 3px;
+    outline: 2px solid var(--foco-botao);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [role="combobox"]:focus-visible {
+    outline-color: var(--foco-campo);
   }
 
   img {
@@ -349,16 +415,34 @@
   padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0
     max(8px, env(safe-area-inset-left, 0px));
   border-bottom: 1px solid var(--outline-variant);
-  background: var(--background);
+  background: var(--card);
   /* Antes de a fonte de ícones carregar, a ligadura é texto largo: o recorte
      impede que ela empurre o quadro no primeiro quadro (§5.9). */
   overflow: clip;
 }
 
+/* V5.5: as ações do topo são círculos de papel com borda fina. */
+[data-topo="barra"] > .pc-botao-icone {
+  border: 1px solid var(--outline-variant);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+[data-topo="barra"] > .pc-botao-icone:hover,
+[data-topo="barra"] > .pc-botao-icone:active {
+  background: var(--accent);
+}
+
+[data-topo="barra"] .pc-botao-icone .bv-icone-svg {
+  width: 22px;
+  height: 22px;
+}
+
 [data-topo="barra"] [data-titulo="topo"] {
   overflow: hidden;
   min-width: 0;
-  font-size: 20px;
+  font-family: var(--font-brand);
+  font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.2px;
   text-overflow: ellipsis;
@@ -441,24 +525,25 @@
 
 /* A navegação: barra de baixo no celular e coluna da esquerda a partir de
    1024 px — o mesmo nó, como no protótipo. */
+/* Paper-Cut V5.5: no celular a barra é um dock de papel flutuante, 10 px das
+   bordas e 8 px acima da área segura; o conteúdo reserva a folga abaixo. */
 [data-nav="principal"] {
   position: fixed;
-  inset: auto 0 0 0;
+  inset: auto max(10px, env(safe-area-inset-right, 0px))
+    calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
   z-index: 40;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: stretch;
-  border-top: 0;
-  background: var(--surface);
-  box-shadow:
-    0 -1px 0 color-mix(in srgb, var(--outline-variant) 55%, transparent),
-    0 -10px 24px var(--shadow-soft);
+  align-items: center;
+  height: var(--altura-da-barra);
+  padding: 0 5px;
+  border: 1.5px solid var(--outline-variant);
+  border-radius: 21px;
+  background: var(--card);
+  box-shadow: var(--sombra-dock);
   transition:
     transform 0.3s cubic-bezier(0.2, 0, 0, 1),
     opacity 0.2s;
-  padding-bottom: env(safe-area-inset-bottom);
-  padding-left: env(safe-area-inset-left, 0px);
-  padding-right: env(safe-area-inset-right, 0px);
 }
 
 [data-nav="principal"][data-visivel="nao"] {
@@ -468,30 +553,34 @@
 [data-nav="principal"] [data-aba],
 [data-nav="principal"] [data-acao="criar"] {
   display: flex;
-  min-height: var(--altura-da-barra);
+  min-height: 52px;
+  min-width: 44px;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  gap: 2px;
-  padding-top: 8px;
-  border-radius: 12px;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  letter-spacing: 0.5px;
+  justify-content: center;
+  gap: 1px;
+  margin-inline: 2px;
+  border-radius: 15px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
   color: var(--on-surface-variant);
+  transition: background-color 140ms;
+}
+
+[data-nav="principal"] [data-aba]:active {
+  background: var(--surface-container);
 }
 
 [data-nav="principal"] [data-aba][aria-current="page"] {
-  color: var(--on-surface);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 800;
 }
 
-[data-nav="principal"] [data-icone="slot"] > [data-icone] {
-  border-radius: 10px;
-}
-
-[data-nav="principal"] [data-aba][aria-current="page"] [data-icone-slot] {
-  background: var(--surface-high);
+[data-nav="principal"] [data-icone-slot] {
+  font-size: 22px;
 }
 
 @media (max-width: 1023.98px) {
@@ -502,7 +591,7 @@
   }
 
   [data-nav="principal"][data-minimizada="sim"] {
-    transform: translateY(100%);
+    transform: translateY(calc(100% + 16px + env(safe-area-inset-bottom, 0px)));
     pointer-events: none;
   }
 
@@ -546,11 +635,15 @@
     gap: 6px;
     height: 100%;
     padding: 18px 0;
-    /* Um degrau acima do fundo no escuro: a coluna não some no preto. */
-    background: var(--surface-low);
-    border-top: 0;
+    border: 0;
     border-right: 1px solid var(--outline-variant);
+    border-radius: 0;
+    background: var(--card);
     box-shadow: none;
+  }
+
+  [data-nav="principal"] [data-aba] {
+    min-height: 60px;
   }
 
   [data-nav="principal"] [data-aba],
@@ -567,22 +660,47 @@
   }
 }
 
-/* O Criar: quadrado em Brasa elevado no meio da barra. */
+/* O Criar: quadrado em Terracota no meio do dock, com a borda de papel recortado
+   (V5.5: sombra sólida de 4 px). Aberto, o "+" gira 45°. */
 [data-acao="criar"] [data-criar="botao"] {
   display: grid;
   place-items: center;
-  width: 58px;
-  min-width: 58px;
-  height: 58px;
-  margin-top: -42px;
-  border-radius: 18px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  margin-top: 0;
+  border-radius: 15px;
   background: var(--brasa);
   color: var(--brasa-foreground);
-  box-shadow: 0 4px 16px var(--shadow-strong);
+  box-shadow: 0 4px 0 var(--borda-criar);
   transition:
     transform 0.3s cubic-bezier(0.2, 0, 0, 1),
     border-radius 0.25s,
     margin 0.3s;
+}
+
+[data-acao="criar"]:active [data-criar="botao"] {
+  background: var(--borda-criar);
+  box-shadow: 0 2px 0 var(--borda-criar);
+  transform: translateY(2px);
+}
+
+[data-acao="criar"] [data-criar="botao"] svg {
+  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-acao="criar"][aria-expanded="true"] [data-criar="botao"] svg {
+  transform: rotate(45deg);
+}
+
+[data-nav="principal"] [data-acao="criar"] {
+  gap: 0;
+}
+
+[data-nav="principal"] [data-acao="criar"] [data-criar="rotulo"] {
+  font-size: 10px;
+  line-height: 11px;
+  margin-top: 4px;
 }
 
 [data-acao="criar"] [data-criar="rotulo"] {
@@ -625,6 +743,7 @@
     min-width: 56px;
     height: 56px;
     margin-top: 0;
+    border-radius: 18px;
     transform: none;
   }
 
@@ -636,10 +755,10 @@
 @media (min-width: 1024px) {
   [data-acao="criar"] [data-criar="botao"] {
     margin-top: 0;
-    width: 52px;
-    min-width: 52px;
-    height: 52px;
-    border-radius: 14px;
+    width: 46px;
+    min-width: 46px;
+    height: 46px;
+    border-radius: 15px;
   }
 
   [data-acao="criar"][data-compacto="sim"] [data-criar="botao"] {
@@ -674,6 +793,14 @@
 
 .bv-icone-preenchido {
   font-variation-settings: "FILL" 1;
+}
+
+/* Lote 3: o ícone lucide mede 1em, como a ligadura, e cede às utilidades `size-*`. */
+@layer base {
+  svg.bv-icone-svg {
+    width: 1em;
+    height: 1em;
+  }
 }
 
 /* O check do passo feito cabe no círculo de 24 px do indicador do negócio. */
@@ -1514,8 +1641,64 @@
   box-shadow: 0 28px 64px -16px var(--shadow-strong);
 }
 
+/* Paper-Cut V5.5 (`.sheet`): no celular o Criar é a folha cheia de papel, com
+   raio 26 no topo; as escolhas são linhas de 62 px em fundo de tela. */
 .bv-criar-menu[data-modo="folha"] {
+  width: 100%;
+  max-width: 34rem;
   max-height: 88svh;
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-top: 1px solid var(--outline-variant);
+  border-radius: 26px 26px 0 0;
+  background: var(--card);
+  box-shadow: 0 -8px 32px var(--shadow-strong);
+}
+
+.bv-criar-menu[data-modo="folha"] [data-lista-de-escolhas] {
+  justify-items: stretch;
+  gap: 8px;
+}
+
+.bv-criar-menu[data-modo="folha"] .bv-criar-escolha {
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 15px;
+  background: var(--background);
+  box-shadow: none;
+  transition:
+    border-color 140ms,
+    background-color 140ms;
+}
+
+.bv-criar-menu[data-modo="folha"] .bv-criar-escolha:hover,
+.bv-criar-menu[data-modo="folha"] .bv-criar-escolha:active {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+
+.bv-criar-menu[data-modo="folha"] .bv-criar-escolha b {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.bv-criar-menu[data-modo="folha"] [data-criar-icone] {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 13px;
+  background: var(--card);
+  color: var(--primary);
+}
+
+.bv-criar-menu [data-criar-icone="ask"] {
+  background: var(--bv-terracotta-tint);
+  color: var(--accent-text);
 }
 
 .bv-criar-escolha {
@@ -1549,8 +1732,9 @@
   box-shadow: none;
   gap: 14px;
 }
-.bv-criar-menu[data-modo="painel"] .bv-criar-escolha:hover {
-  background: var(--surface-low);
+.bv-criar-menu[data-modo="painel"] .bv-criar-escolha:hover,
+.bv-criar-menu[data-modo="painel"] .bv-criar-escolha:active {
+  background: var(--accent);
 }
 .bv-criar-menu[data-modo="painel"] .bv-criar-escolha b {
   display: flex;
@@ -1564,8 +1748,9 @@
   flex: none;
   width: 46px;
   height: 46px;
-  border-radius: 12px;
-  background: var(--secondary-container);
+  border: 1px solid var(--outline-variant);
+  border-radius: 13px;
+  background: var(--card);
   color: var(--primary);
 }
 .bv-criar-menu[data-modo="painel"] [data-escolha="my-biz"] {
@@ -3786,5 +3971,17 @@ body[data-profundidade="sim"] [data-casca="app"] {
     [data-rota="conversa"]
   ):has(> [data-acao="voltar"]) {
     padding-left: max(100px, calc(var(--borda-da-coluna) - 48px));
+  }
+}
+
+@keyframes caret-blink {
+  0%,
+  70%,
+  100% {
+    opacity: 1;
+  }
+  20%,
+  50% {
+    opacity: 0;
   }
 }

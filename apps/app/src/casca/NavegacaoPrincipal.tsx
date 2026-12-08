@@ -1,5 +1,4 @@
 import { MembroAvatar } from "@/components/bivaque/avatar"
-import { Icone } from "@/components/bivaque/icone"
 import { Marca } from "@/components/bivaque/marca"
 import { navegacaoVisivel } from "@/lib/casca"
 import { abaAtiva } from "@/lib/navegacao/abas"
@@ -8,6 +7,7 @@ import type { Aba } from "@/lib/navegacao/rotas"
 import { rotaPorNome } from "@/lib/navegacao/rotas"
 import { cn } from "@/lib/utils"
 import { useCasca } from "@/src/contexto/casca"
+import { Icone } from "@/src/pecas/icone"
 
 /**
  * A navegação principal (ADR §3.1): Início · Comunidade · **Criar** · Mercado ·
