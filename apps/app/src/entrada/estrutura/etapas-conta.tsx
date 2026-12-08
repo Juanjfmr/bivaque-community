@@ -1,11 +1,11 @@
 import { Browser } from "@capacitor/browser"
 import { Capacitor } from "@capacitor/core"
 import { useEffect, useState } from "react"
-import { Icone } from "@/components/bivaque/icone"
 import { IconeGoogle } from "@/components/bivaque/icone-google"
 import type { NomeDeIcone } from "@/lib/icones"
 import { CidadeEMomentoCanonica } from "@/src/entrada/cidade-canonica"
 import { useServidorDaEntrada } from "@/src/entrada/contexto"
+import { Icone } from "@/src/pecas/icone"
 import {
   Botao,
   Campo,
