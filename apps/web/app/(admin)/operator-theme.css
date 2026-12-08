@@ -30,3 +30,15 @@
     --semantic-focus: rgb(232 236 238);
   }
 }
+
+/* O cadastro/desafio do segundo fator usa somente o tema claro. */
+.operator-panel.operator-mfa {
+  color-scheme: light;
+  --background: var(--primitive-paper-50);
+  --foreground: var(--primitive-ink-900);
+  --surface: var(--primitive-paper-0);
+  --muted: var(--primitive-ink-700);
+  --border: var(--primitive-ink-500);
+  --accent: var(--primitive-pine-700);
+  --accent-foreground: var(--primitive-paper-0);
+}

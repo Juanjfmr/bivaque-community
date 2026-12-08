@@ -1,6 +1,5 @@
 import type { Route } from "next"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 import { requireOperatorId, UUID_RE } from "../../../lib/admin/operator"
 import { createServerClient } from "../../../lib/supabase/server"
 import { QueryError } from "../admissions/query-error"
@@ -14,7 +13,7 @@ export default async function SuspensionsPage({
   searchParams: Promise<{ membro?: string; pagina?: string }>
 }) {
   const client = createServerClient()
-  if (!(await requireOperatorId(client))) notFound()
+  if (!(await requireOperatorId(client))) return null
   const { membro, pagina } = await searchParams
   const parsed = Number(pagina ?? 1)
   const page = Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1

@@ -6,7 +6,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 // famílias, e ordena pelo que oculta o negócio e pelo prazo, não só pela data. A ordem e os rótulos
 // são funções puras (provadas sem banco); as duas telas são renderizadas com a fila simulada.
 const mock = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), user: vi.fn() }))
-vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: { getUser: mock.user } }) }))
+vi.mock("@supabase/ssr", () => ({
+  createServerClient: () => ({
+    auth: {
+      getUser: mock.user,
+      mfa: {
+        getAuthenticatorAssuranceLevel: async () => ({
+          data: { currentLevel: "aal2" },
+          error: null,
+        }),
+      },
+    },
+  }),
+}))
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [] }) }))
 vi.mock("next/navigation", () => ({
   notFound: () => {

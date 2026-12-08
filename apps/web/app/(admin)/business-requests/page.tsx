@@ -1,6 +1,5 @@
 import type { Route } from "next"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 import { requireOperatorId } from "../../../lib/admin/operator"
 import { createServerClient } from "../../../lib/supabase/server"
 import { QueryError } from "../admissions/query-error"
@@ -26,7 +25,7 @@ export default async function BusinessRequestsPage({
   searchParams: Promise<{ estado?: string; pagina?: string; decisao?: string }>
 }) {
   const client = createServerClient()
-  if (!(await requireOperatorId(client))) notFound()
+  if (!(await requireOperatorId(client))) return null
 
   const { estado, pagina, decisao } = await searchParams
   const status = estado === "verifying" || estado === "resolved" ? estado : "open"

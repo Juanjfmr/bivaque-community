@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server"
+// requireOperatorId exige aal2 antes de is_current_user_operator (RPC de serviço).
+import { requireOperatorId } from "../../../../lib/admin/operator"
+import { exigirSessao, responder } from "../../../../lib/app-api/rota-do-app"
 import { log } from "../../../../lib/logger"
 import { classifyRlsProbe, runRlsProbe } from "../../../../lib/rls-probe"
 import { createServerClient } from "../../../../lib/supabase/server"
@@ -20,37 +22,15 @@ export const dynamic = "force-dynamic"
  * receives only the status and ids — never `checks` with detail.
  */
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader?.startsWith("Bearer ")) {
-    return NextResponse.json({ error: "unauthenticated" }, { status: 401 })
-  }
-
+  const session = await exigirSessao(request)
+  if (!session.ok) return session.resposta
   const supabase = createServerClient()
-  const token = authHeader.slice(7)
-
-  const {
-    data: { user: authUser },
-    error: authError,
-  } = await supabase.auth.getUser(token)
-
-  if (authError || !authUser) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-
-  const userId = authUser.id
-
-  const { data: isOperator, error: opError } = await supabase.rpc("is_current_user_operator", {
-    p_user_id: userId,
+  const userId = await requireOperatorId(supabase, {
+    auth: session.sessao.cliente.auth,
+    token:
+      session.sessao.via === "bearer" ? request.headers.get("authorization")?.slice(7) : undefined,
   })
-
-  if (opError) {
-    log.error("operator check failed", { error: opError.message, userId })
-    return NextResponse.json({ error: "internal" }, { status: 500 })
-  }
-
-  if (!isOperator) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 })
-  }
+  if (!userId) return responder(request, { error: "forbidden" }, 403)
 
   const result = await runRlsProbe()
 
@@ -63,7 +43,7 @@ export async function GET(request: Request) {
     // in the response.
   })
 
-  return NextResponse.json(result)
+  return responder(request, result, 200)
 }
 
 // Re-exporting the classifier keeps the typed route surface self-contained for

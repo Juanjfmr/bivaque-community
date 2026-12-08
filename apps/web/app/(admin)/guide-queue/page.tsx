@@ -1,7 +1,6 @@
 import { Button, Input } from "@heroui/react"
-import { createServerClient } from "@supabase/ssr"
 import { revalidatePath } from "next/cache"
-import { cookies } from "next/headers"
+import { requireOperatorId } from "../../../lib/admin/operator"
 import { loadGuideCorrectionQueue } from "../../../lib/guide/guide-article"
 import { callGuideCurationRpc } from "../../../lib/guide-curation-rpcs"
 import { createServerClient as createServiceClient } from "../../../lib/supabase/server"
@@ -33,39 +32,6 @@ interface GuideQueueEntry {
   created_at: string
 }
 
-async function getAuthedUserId(): Promise<string | null> {
-  const url = process.env["NEXT_PUBLIC_SUPABASE_URL"]
-  const anonKey = process.env["NEXT_PUBLIC_SUPABASE_ANON_KEY"]
-  if (!url || !anonKey) {
-    throw new Error("NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are required")
-  }
-
-  const cookieStore = await cookies()
-  const authClient = createServerClient(url, anonKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll()
-      },
-      setAll() {
-        // Read-only: writes happen in Server Actions elsewhere.
-      },
-    },
-  })
-
-  const {
-    data: { user },
-  } = await authClient.auth.getUser()
-  return user?.id ?? null
-}
-
-async function authorizeOperator(userId: string): Promise<boolean> {
-  const serviceClient = createServiceClient()
-  const { data } = await serviceClient.rpc("is_current_user_operator", {
-    p_user_id: userId,
-  })
-  return data === true
-}
-
 async function reviewGuideEntry(
   entryId: string,
   status: "approved" | "rejected",
@@ -91,9 +57,8 @@ async function reviewGuideEntry(
 
 async function approveGuideEntryAction(formData: FormData) {
   "use server"
-  const userId = await getAuthedUserId()
+  const userId = await requireOperatorId(createServiceClient())
   if (!userId) throw new Error("unauthenticated")
-  if (!(await authorizeOperator(userId))) throw new Error("forbidden")
 
   const entryId = formData.get("entryId")
   if (typeof entryId !== "string" || entryId.length === 0) {
@@ -108,9 +73,8 @@ async function approveGuideEntryAction(formData: FormData) {
 
 async function rejectGuideEntryAction(formData: FormData) {
   "use server"
-  const userId = await getAuthedUserId()
+  const userId = await requireOperatorId(createServiceClient())
   if (!userId) throw new Error("unauthenticated")
-  if (!(await authorizeOperator(userId))) throw new Error("forbidden")
 
   const entryId = formData.get("entryId")
   if (typeof entryId !== "string" || entryId.length === 0) {
@@ -132,9 +96,8 @@ async function rejectGuideEntryAction(formData: FormData) {
 // recommendation_reply_promotions table).
 async function promoteReplyToGuideAction(formData: FormData) {
   "use server"
-  const userId = await getAuthedUserId()
+  const userId = await requireOperatorId(createServiceClient())
   if (!userId) throw new Error("unauthenticated")
-  if (!(await authorizeOperator(userId))) throw new Error("forbidden")
 
   const replyId = formData.get("replyId")
   const localityId = formData.get("localityId")
@@ -225,23 +188,8 @@ async function getOperatorLocalityId(userId: string): Promise<string | null> {
 }
 
 export default async function AdminGuidePage() {
-  const userId = await getAuthedUserId()
+  const userId = await requireOperatorId(createServiceClient())
   if (!userId) return null
-
-  const isOperator = await authorizeOperator(userId)
-  if (!isOperator) {
-    return (
-      <section
-        className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-12"
-        aria-labelledby="guide-queue-heading"
-      >
-        <h1 id="guide-queue-heading" className="text-2xl font-semibold tracking-tight">
-          Fila do Guia
-        </h1>
-        <p className="text-sm text-muted">Apenas operadores podem revisar o guia.</p>
-      </section>
-    )
-  }
 
   const localityId = await getOperatorLocalityId(userId)
   const serviceClient = createServiceClient()

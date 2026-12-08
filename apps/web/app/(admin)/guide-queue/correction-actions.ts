@@ -1,8 +1,7 @@
 "use server"
 
-import { createServerClient } from "@supabase/ssr"
 import { revalidatePath } from "next/cache"
-import { cookies } from "next/headers"
+import { requireOperatorId } from "../../../lib/admin/operator"
 import { createServerClient as createServiceClient } from "../../../lib/supabase/server"
 
 // RECON-030 — R39: a curadoria decide a sugestão. Nada aqui publica sozinho:
@@ -12,33 +11,6 @@ import { createServerClient as createServiceClient } from "../../../lib/supabase
 export interface CorrectionDecisionState {
   status: "idle" | "ok" | "error" | "forbidden"
   message: string
-}
-
-async function getAuthedUserId(): Promise<string | null> {
-  const url = process.env["NEXT_PUBLIC_SUPABASE_URL"]
-  const anonKey = process.env["NEXT_PUBLIC_SUPABASE_ANON_KEY"]
-  if (!url || !anonKey) {
-    throw new Error("NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are required")
-  }
-  const cookieStore = await cookies()
-  const authClient = createServerClient(url, anonKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll()
-      },
-      setAll() {},
-    },
-  })
-  const {
-    data: { user },
-  } = await authClient.auth.getUser()
-  return user?.id ?? null
-}
-
-async function authorizeOperator(userId: string): Promise<boolean> {
-  const serviceClient = createServiceClient()
-  const { data } = await serviceClient.rpc("is_current_user_operator", { p_user_id: userId })
-  return data === true
 }
 
 async function callDecisionRpc(
@@ -93,12 +65,9 @@ export async function applyCorrectionAction(
     return { status: "error", message: "Sugestão inválida." }
   }
 
-  const userId = await getAuthedUserId()
+  const userId = await requireOperatorId(createServiceClient())
   if (!userId) {
-    return { status: "error", message: "Sua sessão expirou. Entre novamente." }
-  }
-  if (!(await authorizeOperator(userId))) {
-    return { status: "forbidden", message: "Sua conta não tem permissão de curadoria." }
+    return { status: "forbidden", message: "Confirme seu acesso ao painel para continuar." }
   }
 
   const note = text(formData, "note")
@@ -143,12 +112,9 @@ export async function rejectCorrectionAction(
     return { status: "error", message: "Informe a justificativa da rejeição." }
   }
 
-  const userId = await getAuthedUserId()
+  const userId = await requireOperatorId(createServiceClient())
   if (!userId) {
-    return { status: "error", message: "Sua sessão expirou. Entre novamente." }
-  }
-  if (!(await authorizeOperator(userId))) {
-    return { status: "forbidden", message: "Sua conta não tem permissão de curadoria." }
+    return { status: "forbidden", message: "Confirme seu acesso ao painel para continuar." }
   }
 
   const { error } = await callDecisionRpc("reject_guide_correction", {

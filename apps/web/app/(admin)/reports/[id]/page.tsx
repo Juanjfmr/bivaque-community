@@ -2,7 +2,6 @@ import { scrubReportReason } from "@bivaque/domain"
 import { Chip } from "@heroui/react"
 import type { Route } from "next"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 import { requireOperatorId } from "../../../../lib/admin/operator"
 import { createServerClient as createServiceClient } from "../../../../lib/supabase/server"
 import { MemberAvatar } from "../../../components/bivaque/avatar"
@@ -132,7 +131,7 @@ export default async function AdminReportDetailPage({
   params: Promise<{ id: string }>
 }) {
   const serviceClient = createServiceClient()
-  if (!(await requireOperatorId(serviceClient))) notFound()
+  if (!(await requireOperatorId(serviceClient))) return null
   const { id: reportId } = await params
 
   if (!UUID_RE.test(reportId)) {

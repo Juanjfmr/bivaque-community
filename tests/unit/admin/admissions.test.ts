@@ -2,7 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mock = vi.hoisted(() => ({ rpc: vi.fn(), remove: vi.fn(), getUser: vi.fn() }))
 vi.mock("@supabase/ssr", () => ({
-  createServerClient: () => ({ auth: { getUser: mock.getUser } }),
+  createServerClient: () => ({
+    auth: {
+      getUser: mock.getUser,
+      mfa: {
+        getAuthenticatorAssuranceLevel: async () => ({
+          data: { currentLevel: "aal2" },
+          error: null,
+        }),
+      },
+    },
+  }),
 }))
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [] }) }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))

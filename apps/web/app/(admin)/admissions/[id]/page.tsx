@@ -1,7 +1,6 @@
 import type { Route } from "next"
 import { revalidatePath } from "next/cache"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
 import { requireOperatorId } from "../../../../lib/admin/operator"
 import { createServerClient } from "../../../../lib/supabase/server"
@@ -89,7 +88,7 @@ export default async function AdmissionAnalysisPage({
   params: Promise<{ id: string }>
 }) {
   const serviceClient = createServerClient()
-  if (!(await requireOperatorId(serviceClient))) notFound()
+  if (!(await requireOperatorId(serviceClient))) return null
   const { id: userId } = await params
 
   if (!UUID_RE.test(userId)) {

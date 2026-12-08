@@ -1,55 +1,19 @@
-import { createServerClient } from "@supabase/ssr"
-import { cookies } from "next/headers"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import type { ReactNode } from "react"
+import { requireOperatorId, requireOperatorPendingMfa } from "../../lib/admin/operator"
 import { createServerClient as createServiceClient } from "../../lib/supabase/server"
 import { SupabaseAuthProvider } from "../components/bivaque/supabase-auth-provider"
+import { OperatorMfa } from "./operator-mfa"
 import { OperatorNav } from "./operator-nav"
 import "./operator-theme.css"
 
 export default async function AdminLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const url = process.env["NEXT_PUBLIC_SUPABASE_URL"]
-  const anonKey = process.env["NEXT_PUBLIC_SUPABASE_ANON_KEY"]
-
-  if (!url || !anonKey) {
-    throw new Error("NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are required")
-  }
-
-  const cookieStore = await cookies()
-
-  const authClient = createServerClient(url, anonKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll()
-      },
-      setAll() {
-        // Layout is read-only; cookie writes happen in Server Actions / route
-        // handlers that mutate session, never here.
-      },
-    },
-  })
-
-  const {
-    data: { user },
-  } = await authClient.auth.getUser()
-
-  if (!user) {
-    redirect("/login?return=/reports")
-  }
-
   const serviceClient = createServiceClient()
-  const { data: isOperator, error: operatorError } = await serviceClient.rpc(
-    "is_current_user_operator",
-    {
-      p_user_id: user.id,
-    },
-  )
-
-  if (operatorError) throw new Error("Não foi possível verificar o acesso ao painel")
-
-  if (!isOperator) {
-    redirect("/community")
+  if (!(await requireOperatorId(serviceClient))) {
+    const pending = await requireOperatorPendingMfa(serviceClient)
+    if (!pending) redirect("/app")
+    return <OperatorMfa factorId={pending.factorId} />
   }
 
   return (

@@ -31,7 +31,24 @@ function request(action: unknown, note: unknown = "Regra") {
 }
 beforeEach(() => {
   vi.clearAllMocks()
-  mock.session.mockResolvedValue({ ok: true, sessao: { via: "bearer", usuario: { id: OP } } })
+  mock.session.mockResolvedValue({
+    ok: true,
+    sessao: {
+      via: "bearer",
+      usuario: { id: OP },
+      cliente: {
+        auth: {
+          getUser: async () => ({ data: { user: { id: OP } }, error: null }),
+          mfa: {
+            getAuthenticatorAssuranceLevel: async () => ({
+              data: { currentLevel: "aal2" },
+              error: null,
+            }),
+          },
+        },
+      },
+    },
+  })
   mock.write.mockReturnValue("ok")
   mock.rpc.mockImplementation(async (name: string) => ({
     data: name === "is_current_user_operator" ? true : null,

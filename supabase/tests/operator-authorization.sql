@@ -1,6 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
 select plan(12);
 
 \ir fixtures/foundation.inc

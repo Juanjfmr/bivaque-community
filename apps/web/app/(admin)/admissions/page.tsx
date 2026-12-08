@@ -1,7 +1,6 @@
 import { Chip } from "@heroui/react"
 import type { Route } from "next"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 import { requireOperatorId } from "../../../lib/admin/operator"
 import { createServerClient } from "../../../lib/supabase/server"
 import { EmptyState } from "../../components/bivaque/empty-state"
@@ -90,7 +89,7 @@ export default async function AdminAdmissionsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const serviceClient = createServerClient()
-  if (!(await requireOperatorId(serviceClient))) notFound()
+  if (!(await requireOperatorId(serviceClient))) return null
   const params = await searchParams
   const tab: Tab = firstParam(params["tab"]) === "concluidas" ? "concluidas" : "pendentes"
   const query = (firstParam(params["q"]) ?? "").trim().slice(0, 120)
