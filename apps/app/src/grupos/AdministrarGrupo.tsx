@@ -149,7 +149,7 @@ export function AdministrarGrupo() {
               className="flex min-w-0 flex-wrap items-center gap-3 border-b border-(--border) py-3"
             >
               <Avatar nome={m.nome || "Membro"} />
-              <b>{m.nome || "Membro"}</b>
+              <b className="min-w-0 break-words">{m.nome || "Membro"}</b>
               <span className="rounded-full bg-(--secondary) px-3 py-1 text-sm">
                 {m.papel === "owner"
                   ? "Administrador"
@@ -261,7 +261,7 @@ export function AdministrarGrupo() {
                 : "Esta pessoa deixará de participar do grupo."}
           </DialogDescription>
           {erro ? <p role="alert">{erro}</p> : null}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Botao tom="texto" disabled={ocupado} onClick={() => setConfirmacao(null)}>
               Cancelar
             </Botao>

@@ -208,7 +208,7 @@ export function CartaoVitrineNegocio({
               <ProductCardSubtitle className="line-clamp-2 text-[13px] text-(--on-surface-variant)">
                 {negocio.categoria} · {negocio.bairro ?? negocio.cidade}
               </ProductCardSubtitle>
-              <span className="flex items-center gap-1.5 text-xs font-medium text-(--primary)">
+              <span className="flex items-center gap-2 text-xs font-medium text-(--primary)">
                 <Icone
                   nome={
                     negocio.aguardando ? "hourglass_top" : negocio.indicacoes ? "thumb_up" : "sell"

@@ -296,7 +296,7 @@ export function Escrever({
           }}
         >
           <DialogTitle>Escrever no grupo</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="break-words">
             A publicação será lida por quem tem acesso a {grupo.nome}. As fotos são tratadas para
             remover a localização.
           </DialogDescription>
@@ -406,7 +406,7 @@ export function Escrever({
           </p>
           {tipo === "pergunta" ? null : (
             <>
-              <label className="grid gap-2 text-sm" htmlFor="texto-grupo-fotos">
+              <label className="grid min-w-0 gap-2 text-sm" htmlFor="texto-grupo-fotos">
                 Adicionar fotos (até 4, de até 5 MB)
                 <SeletorDeFoto
                   id="texto-grupo-fotos"
@@ -421,7 +421,7 @@ export function Escrever({
                     evento.currentTarget.value = ""
                     void anexar(arquivos)
                   }}
-                  className="min-h-11 max-w-full"
+                  className="min-h-11 w-full min-w-0"
                 />
               </label>
               <p
@@ -438,7 +438,7 @@ export function Escrever({
                     <img
                       src={foto.previa}
                       alt={`Foto ${indice + 1} escolhida para a publicação`}
-                      className="h-28 w-full rounded-xl object-cover"
+                      className="h-28 w-full max-w-full rounded-xl object-cover"
                     />
                     <Botao
                       tom="texto"

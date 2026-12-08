@@ -182,10 +182,12 @@ function FormularioDaCidade({
               >
                 Revise seu encontro
               </h3>
-              <p>{rascunho.titulo}</p>
-              <p>{quando === null ? "" : rotuloDeDataHora(quando)}</p>
-              <p>{rascunho.local || "Local não informado"}</p>
-              <p>{rascunho.descricao}</p>
+              <p className="min-w-0 break-words">{rascunho.titulo}</p>
+              <p className="min-w-0 break-words">
+                {quando === null ? "" : rotuloDeDataHora(quando)}
+              </p>
+              <p className="min-w-0 break-words">{rascunho.local || "Local não informado"}</p>
+              <p className="min-w-0 break-words">{rascunho.descricao}</p>
             </div>
           ) : (
             <>

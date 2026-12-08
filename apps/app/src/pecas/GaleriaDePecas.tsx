@@ -1,3 +1,4 @@
+import { Inbox } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { Icone } from "@/components/bivaque/icone"
 import {
@@ -11,6 +12,7 @@ import {
   CampoDeBusca,
   CampoDeCodigo,
   CampoDeEscolha,
+  Carrossel,
   Cartao,
   Chip,
   Compositor,
@@ -27,6 +29,7 @@ import {
   Segmentos,
   Selo,
   useAviso,
+  Vazio,
 } from "./pecas"
 import "./galeria-de-pecas.css"
 
@@ -57,6 +60,7 @@ export function GaleriaDePecas() {
       <Pessoas />
       <Imagens />
       <Estados />
+      <CarrosselEVazio />
       <Movimento />
       <Icones />
     </div>
@@ -490,6 +494,36 @@ function Estados() {
         <Nota>Neste grupo: fotos de crianças só com autorização dos pais.</Nota>
         <Progresso fracao={0.4} rotulo="Progresso do cadastro" />
       </div>
+    </Secao>
+  )
+}
+
+function CarrosselEVazio() {
+  const destaques = [
+    { id: "feira", titulo: "Feira de troca", apoio: "Sábado, às 9h, na praça do Parque 10." },
+    { id: "corrida", titulo: "Corrida da Vila", apoio: "Domingo cedo, com café no fim." },
+    { id: "aula", titulo: "Aula de violão", apoio: "Para quem está começando, sem pressa." },
+    { id: "brecho", titulo: "Bazar beneficente", apoio: "Roupa de criança em bom estado." },
+  ]
+  return (
+    <Secao
+      titulo="Carrossel e estado vazio"
+      regra="O carrossel rola com o dedo e prende em cada item, com setas de 44 px nas bordas. O estado vazio é o lugar onde ainda não há nada: ícone, título, uma frase curta e a saída."
+    >
+      <Carrossel rotulo="Destaques de exemplo">
+        {destaques.map((destaque) => (
+          <Cartao key={destaque.id} className="gp-carrossel-item">
+            <p className="pc-subtitulo">{destaque.titulo}</p>
+            <p className="pc-apoio">{destaque.apoio}</p>
+          </Cartao>
+        ))}
+      </Carrossel>
+      <Vazio
+        icone={Inbox}
+        titulo="Nada por aqui ainda"
+        descricao="Quando alguém publicar no seu bairro, aparece aqui. Por enquanto, vale conhecer os grupos vizinhos."
+        acao={<Botao tom="contorno">Conhecer grupos</Botao>}
+      />
     </Secao>
   )
 }

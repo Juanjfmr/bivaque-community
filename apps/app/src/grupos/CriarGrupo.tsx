@@ -132,7 +132,7 @@ export function CriarGrupo({
             </p>
           )}
 
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Botao tom="texto" onClick={aoFechar}>
               Cancelar
             </Botao>

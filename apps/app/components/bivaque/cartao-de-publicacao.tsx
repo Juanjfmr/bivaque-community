@@ -105,7 +105,7 @@ export function CartaoDePublicacao({
         </p>
       ) : null}
 
-      <p className="text-[15px] leading-6">
+      <p className="text-[15px] leading-6 break-words">
         {publicacao.texto}
         {publicacao.editada === true ? (
           <small className="ml-2 text-[12px] text-(--on-surface-variant)">editada</small>

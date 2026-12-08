@@ -1,12 +1,12 @@
 "use client"
 
 import { useParams } from "@tanstack/react-router"
+import { MessagesSquare } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Botao } from "@/components/bivaque/botao"
 import { CabecaDePagina } from "@/components/bivaque/cabeca-de-pagina"
 import { CartaoDePublicacao } from "@/components/bivaque/cartao-de-publicacao"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
-import { EstadoVazio } from "@/components/bivaque/estado-vazio"
 import { Etiqueta } from "@/components/bivaque/etiqueta"
 import { Icone } from "@/components/bivaque/icone"
 import {
@@ -35,7 +35,7 @@ import {
   retemOTopo,
 } from "@/src/grupos/lista-do-grupo"
 import { Participacao } from "@/src/grupos/Participacao"
-import { Botao as BotaoPeca } from "@/src/pecas/pecas"
+import { Botao as BotaoPeca, Vazio } from "@/src/pecas/pecas"
 import "@/src/grupos/grupo-coluna.css"
 import { semConfirmacao } from "@/src/grupos/publicacao"
 import { quandoDe } from "@/src/telas/comum"
@@ -274,7 +274,7 @@ export function Grupo() {
   if (erro) return <EstadoDaLeitura erro={erro} aoTentar={() => setRodada((r) => r + 1)} />
   if (!dados)
     return (
-      <section data-tela="grupo">
+      <section data-tela="grupo" className="min-w-0">
         <EsqueletoDeLista linhas={3} />
       </section>
     )
@@ -293,7 +293,7 @@ export function Grupo() {
   return (
     <section data-tela="grupo" className="pc pc-embutido grupo-coluna grid min-w-0 gap-3">
       <CabecaDePagina
-        titulo={grupo.nome}
+        titulo={<span className="break-words">{grupo.nome}</span>}
         subtitulo={
           <>
             {subtitulo} {grupo.admin ? <Etiqueta tom="neutro">Administrador</Etiqueta> : null}
@@ -328,12 +328,12 @@ export function Grupo() {
       />
       <details data-regras-grupo="sim" className="border-y border-(--outline-variant)">
         <summary className="min-h-16 cursor-pointer text-base font-semibold">
-          <span className="flex items-center gap-3">
-            <Icone nome="gavel" /> Sobre o grupo e regras
+          <span className="flex min-w-0 items-center gap-3">
+            <Icone nome="gavel" className="shrink-0" /> Sobre o grupo e regras
           </span>
-          <Icone nome="expand_more" />
+          <Icone nome="expand_more" className="shrink-0" />
         </summary>
-        <p className="mt-2 whitespace-pre-wrap text-sm">
+        <p className="mt-2 break-words whitespace-pre-wrap text-sm">
           {grupo.regras || "Este grupo ainda não informou regras."}
         </p>
       </details>
@@ -350,7 +350,11 @@ export function Grupo() {
         />
       ) : null}
       {perguntas.length === 0 && !erroDasPerguntas ? null : (
-        <section data-perguntas-do-grupo="sim" className="grid gap-2" aria-label="Perguntas">
+        <section
+          data-perguntas-do-grupo="sim"
+          className="grid min-w-0 gap-2"
+          aria-label="Perguntas"
+        >
           <b className="text-sm">Perguntas do grupo</b>
           <small className="text-xs text-(--on-surface-variant)">
             As perguntas feitas aqui aparecem também nas Indicações da cidade.
@@ -431,20 +435,25 @@ export function Grupo() {
             </fieldset>
           </div>
           {publicacoes.length === 0 ? (
-            <EstadoVazio
-              titulo={grupo.membro ? vazio.titulo : "Conversas de quem participa"}
-              texto={
-                grupo.membro ? vazio.texto : "Entre no grupo para ler e escrever com quem já está."
-              }
-              icone="forum"
-            />
+            <div data-estado="vazio">
+              <Vazio
+                icone={MessagesSquare}
+                headingLevel="h2"
+                titulo={grupo.membro ? vazio.titulo : "Conversas de quem participa"}
+                descricao={
+                  grupo.membro
+                    ? vazio.texto
+                    : "Entre no grupo para ler e escrever com quem já está."
+                }
+              />
+            </div>
           ) : (
             publicacoes.map((p, indice) => (
               <div
                 key={p.id}
                 data-publicacao-na-lista="sim"
                 data-primeira-da-lista={indice === 0 ? "sim" : undefined}
-                className="grid gap-2"
+                className="grid min-w-0 gap-2"
               >
                 {grupo.fixada === p.id ? (
                   <Etiqueta tom="neutro" icone="pin">
@@ -470,7 +479,7 @@ export function Grupo() {
                     key={foto}
                     src={foto}
                     alt="Foto da publicação"
-                    className="w-full rounded-2xl"
+                    className="h-auto w-full max-w-full rounded-2xl"
                   />
                 ))}
               </div>

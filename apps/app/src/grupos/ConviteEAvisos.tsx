@@ -64,6 +64,7 @@ export function ConviteEAvisos({ grupo }: { grupo: GrupoReal }) {
           readOnly
           value={link}
           onFocus={(e) => e.currentTarget.select()}
+          className="w-full min-w-0 max-w-full"
         />
       ) : null}
     </section>

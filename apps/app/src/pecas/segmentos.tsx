@@ -65,7 +65,7 @@ export function Segmentos({
                 if (!ativo) aoEscolher(item.id)
               }}
               className={cn(
-                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-medium",
+                "pc-segmento inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-medium",
                 ativo
                   ? "bg-(--grafite) text-(--grafite-texto)"
                   : "bg-(--surface-lowest) text-(--foreground) ring-1 ring-(--outline-variant) hover:bg-(--surface-low)",

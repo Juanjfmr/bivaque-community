@@ -56,14 +56,16 @@ export function Pedidos({ id }: { id: string }) {
           {dados.pedidos.map((p) => (
             <li key={p.id} className="border-b border-(--border) py-3 text-sm">
               <b>{p.nome || "Membro"}</b>
-              <p>{p.motivo || "Sem motivo informado."}</p>
-              <div className="flex gap-2 py-2">
+              <p className="min-w-0 break-words">{p.motivo || "Sem motivo informado."}</p>
+              <div className="flex flex-wrap gap-2 py-2">
                 {(["aprovar", "recusar"] as const).map((decisao) => (
                   <BotaoPeca
                     key={decisao}
                     compacto
                     tom={decisao === "aprovar" ? "contorno" : "texto"}
-                    className={decisao === "aprovar" ? "border-(--foreground)!" : "min-h-11!"}
+                    className={
+                      decisao === "aprovar" ? "min-h-11! border-(--foreground)!" : "min-h-11!"
+                    }
                     disabled={ocupado}
                     onClick={() => {
                       setOcupado(true)

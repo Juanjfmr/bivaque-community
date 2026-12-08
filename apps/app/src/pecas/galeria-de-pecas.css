@@ -168,6 +168,13 @@
   max-width: 30rem;
 }
 
+.gp-carrossel-item {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 240px;
+}
+
 .gp-icone-texto {
   display: inline-flex;
   align-items: center;

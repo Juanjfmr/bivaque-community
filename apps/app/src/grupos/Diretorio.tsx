@@ -1,9 +1,10 @@
+import { Users } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Botao } from "@/components/bivaque/botao"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
-import { EstadoVazio } from "@/components/bivaque/estado-vazio"
 import { type ListaDeGrupos, lerGrupos } from "@/lib/dados/grupos"
 import { useNavegacao, useSobreposicaoDaEntrada } from "@/lib/navegacao/react"
+import { Vazio } from "@/src/pecas/pecas"
 import { CriarGrupo } from "./CriarGrupo"
 import { EstadoDaLeitura } from "./EstadoDaLeitura"
 
@@ -57,7 +58,7 @@ export function Diretorio({ aoPronto }: { aoPronto?: () => void }) {
   if (erro) return <EstadoDaLeitura erro={erro} aoTentar={() => setRodada((r) => r + 1)} />
   if (!dados) return <EsqueletoDeLista linhas={3} />
   return (
-    <div data-diretorio-grupos="sim" className="grid gap-3">
+    <div data-diretorio-grupos="sim" className="grid min-w-0 gap-3">
       <div className="flex justify-end">
         <Botao
           tom="tonal"
@@ -69,19 +70,24 @@ export function Diretorio({ aoPronto }: { aoPronto?: () => void }) {
         </Botao>
       </div>
       {dados.grupos.length === 0 ? (
-        <EstadoVazio
-          titulo="Ainda sem grupos nesta cidade"
-          texto="Grupos reúnem quem tem a mesma rotina, o mesmo ciclo ou o mesmo interesse."
-          icone="group"
-        />
+        <div data-estado="vazio">
+          <Vazio
+            icone={Users}
+            headingLevel="h2"
+            titulo="Ainda sem grupos nesta cidade"
+            descricao="Grupos reúnem quem tem a mesma rotina, o mesmo ciclo ou o mesmo interesse."
+          />
+        </div>
       ) : (
         dados.grupos.map((grupo) => (
           <article
             key={grupo.id}
-            className="grid gap-2 rounded-2xl bg-(--surface-lowest) p-4 ring-1 ring-(--outline-variant)"
+            className="grid min-w-0 gap-2 rounded-2xl bg-(--surface-lowest) p-4 ring-1 ring-(--outline-variant)"
           >
-            <h2 className="text-lg">{grupo.nome}</h2>
-            <p className="text-sm text-(--on-surface-variant)">{grupo.descricao}</p>
+            <h2 className="break-words text-lg">{grupo.nome}</h2>
+            <p className="min-w-0 break-words text-sm text-(--on-surface-variant)">
+              {grupo.descricao}
+            </p>
             <small>
               {grupo.fechado ? "Fechado" : "Aberto"}
               {grupo.membro ? " · Participando" : grupo.pendente ? " · Aguardando aprovação" : ""}

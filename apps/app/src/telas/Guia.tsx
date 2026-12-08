@@ -1,6 +1,7 @@
 "use client"
 
 import { useLocation } from "@tanstack/react-router"
+import { MapPin } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { Botao } from "@/components/bivaque/botao"
@@ -36,6 +37,7 @@ import {
 import { filtrosDaUrl } from "@/src/guia/filtros-da-url"
 import { SugerirLugar } from "@/src/guia/SugerirLugar"
 import { type Passo, SECOES } from "@/src/guia/secoes"
+import { Vazio } from "@/src/pecas/pecas"
 
 /**
  * O Guia da cidade, do banco (F08 / ADR-20261105).
@@ -85,7 +87,7 @@ function PassoDoGuia({ passo }: { passo: Passo }) {
             ...(passo.aba === undefined ? {} : { aba: passo.aba }),
           })
         }
-        className="justify-self-start"
+        className="justify-self-start gap-2"
       >
         {passo.rotulo}
       </Botao>
@@ -244,27 +246,31 @@ export function Guia() {
               ) : carregando ? (
                 <EsqueletoDeLista linhas={5} />
               ) : dados !== null && dados.entradas.length === 0 ? (
-                <EstadoVazio
-                  nivel="h3"
-                  titulo={filtrando ? "Nada com esse filtro" : "O guia ainda está sendo montado"}
-                  texto={
-                    filtrando
-                      ? "Tente outro termo ou veja todas as categorias."
-                      : "A curadoria publica as referências da cidade por aqui. As primeiras chegam assim que forem conferidas."
-                  }
-                  icone="search_off"
-                  {...(filtrando
-                    ? {
-                        acao: {
-                          rotulo: "Limpar filtros",
-                          aoAcionar: () => {
-                            setTermo("")
-                            setCategoria(null)
-                          },
-                        },
-                      }
-                    : {})}
-                />
+                filtrando ? (
+                  <EstadoVazio
+                    nivel="h3"
+                    titulo="Nada com esse filtro"
+                    texto="Tente outro termo ou veja todas as categorias."
+                    icone="search_off"
+                    acao={{
+                      rotulo: "Limpar filtros",
+                      aoAcionar: () => {
+                        setTermo("")
+                        setCategoria(null)
+                      },
+                    }}
+                  />
+                ) : (
+                  /* data-estado="vazio": o mesmo marcador do EstadoVazio, que as provas procuram. */
+                  <div data-estado="vazio">
+                    <Vazio
+                      icone={MapPin}
+                      headingLevel="h3"
+                      titulo="O guia ainda está sendo montado"
+                      descricao="A curadoria publica as referências da cidade por aqui. As primeiras chegam assim que forem conferidas."
+                    />
+                  </div>
+                )
               ) : dados === null ? null : (
                 <>
                   <Lista>

@@ -15,9 +15,14 @@ export function CartaoDeChegada({ cidade }: { cidade: string }) {
     <section
       aria-labelledby="cartao-de-chegada"
       data-home="chegada"
-      className="flex items-start gap-3 rounded-2xl bg-(--surface-lowest) px-4 py-3 ring-1 ring-(--outline-variant)"
+      className="flex items-start gap-3 rounded-2xl bg-(--surface-lowest) px-4 py-3 shadow-[0_6px_18px_var(--shadow-soft)] ring-1 ring-(--outline-variant)"
     >
-      <Icone nome="flight_land" className="mt-0.5 size-6 shrink-0 text-(--primary)" />
+      <span
+        aria-hidden="true"
+        className="mt-0.5 grid size-11 shrink-0 place-items-center rounded-xl bg-(--bv-forest-deep) text-(--grafite-texto)"
+      >
+        <Icone nome="flight_land" className="size-6" />
+      </span>
       <div className="grid min-w-0 grow gap-2">
         <h2 id="cartao-de-chegada" className="text-[15px] font-semibold">
           Chegou agora em {cidade}?

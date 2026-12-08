@@ -106,7 +106,7 @@ export function CabecalhoDoGuia({ cidade }: { cidade: string }) {
               evento.preventDefault()
               irParaSecao(secao.id)
             }}
-            className="bv-press inline-flex min-h-9 shrink-0 items-center rounded-full px-3 text-[13px] font-medium whitespace-nowrap text-(--on-surface-variant) ring-1 ring-(--outline-variant) aria-[current=true]:bg-(--on-surface) aria-[current=true]:text-(--background) aria-[current=true]:ring-transparent"
+            className="bv-press inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-[13px] font-medium whitespace-nowrap text-(--on-surface-variant) ring-1 ring-(--outline-variant) aria-[current=true]:bg-(--on-surface) aria-[current=true]:text-(--background) aria-[current=true]:ring-transparent"
           >
             {secao.curto}
           </a>

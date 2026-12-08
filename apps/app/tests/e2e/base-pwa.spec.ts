@@ -452,7 +452,7 @@ test.describe("base PWA: carrossel com gesto de toque", () => {
     // O carrossel só existe abaixo de 720 px: nos tamanhos maiores a grade é outra.
     test.skip((page.viewportSize()?.width ?? 0) >= 720, "carrossel só abaixo de 720 px")
 
-    const carrossel = page.locator('[data-grade="carrossel-mobile"]').first()
+    const carrossel = page.locator(".pc-carrossel-trilha").first()
     await carrossel.scrollIntoViewIfNeeded()
     await page.waitForTimeout(200)
     const caixa = await carrossel.boundingBox()

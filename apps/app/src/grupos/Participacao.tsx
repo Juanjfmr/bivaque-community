@@ -54,7 +54,9 @@ export function Participacao({
   return (
     <>
       <div data-controles-grupo="sim" aria-busy={ocupado} className="grid gap-3">
-        <p className="text-sm leading-6 text-(--on-surface-variant)">{grupo.descricao}</p>
+        <p className="min-w-0 break-words text-sm leading-6 text-(--on-surface-variant)">
+          {grupo.descricao}
+        </p>
         {grupo.admin ? (
           <Linha
             marca={<Icone nome="settings" />}
@@ -131,7 +133,7 @@ export function Participacao({
               {erro}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Botao tom="texto" disabled={ocupado} onClick={() => setPedindo(false)}>
               Cancelar
             </Botao>
@@ -161,7 +163,7 @@ export function Participacao({
               {erro}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Botao tom="texto" disabled={ocupado} onClick={() => setSaindo(false)}>
               Cancelar
             </Botao>

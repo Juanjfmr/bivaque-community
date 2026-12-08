@@ -1276,3 +1276,149 @@
     outline-offset: 2px;
   }
 }
+
+/* ── segmentos: foco e toque da própria peça (Lote 4) ───────────────────── */
+/* A cor e o desenho do segmento moram nas utilidades de `segmentos.tsx` (só
+   tokens); aqui ficam o anel de foco visível fora do `.pc` e o fundo do toque. */
+.pc-segmento {
+  transition:
+    background-color var(--pc-toque, 120ms cubic-bezier(0.2, 0, 0, 1)),
+    color var(--pc-toque, 120ms cubic-bezier(0.2, 0, 0, 1));
+}
+
+.pc-segmento:focus-visible {
+  outline: 2px solid var(--foco-botao);
+  outline-offset: 2px;
+}
+
+.pc-segmento:active {
+  background-color: var(--surface-high);
+}
+
+.pc-segmento[aria-current="page"]:active {
+  background-color: var(--bv-forest-deep);
+}
+
+/* ── carrossel (Lote 4) ──────────────────────────────────────────────────── */
+/* `manipulation` habilita pan-x e pan-y: a trilha rola horizontalmente e a
+   página segue verticalmente; pinch-zoom fica desligado só nesta trilha.
+   Respiro de 24 px nas bordas; a largura de cada item é de quem chama. */
+.pc-carrossel {
+  position: relative;
+  min-width: 0;
+  color: var(--foreground);
+}
+
+.pc-carrossel-trilha {
+  display: flex;
+  gap: 12px;
+  padding: 4px 24px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  touch-action: manipulation;
+  scrollbar-width: none;
+}
+
+.pc-carrossel-trilha::-webkit-scrollbar {
+  display: none;
+}
+
+.pc-carrossel-trilha > * {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.pc-carrossel-botao {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--pc-pilula, 999px);
+  background: var(--surface-lowest);
+  color: var(--foreground);
+  box-shadow: var(--sombra-papel);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    background-color var(--pc-toque, 120ms cubic-bezier(0.2, 0, 0, 1)),
+    color var(--pc-toque, 120ms cubic-bezier(0.2, 0, 0, 1));
+}
+
+.pc-carrossel-botao[data-direcao="anterior"] {
+  left: 4px;
+}
+
+.pc-carrossel-botao[data-direcao="proximo"] {
+  right: 4px;
+}
+
+.pc-carrossel-botao svg {
+  width: 24px;
+  height: 24px;
+}
+
+.pc-carrossel-botao:focus-visible {
+  outline: 2px solid var(--foco-botao);
+  outline-offset: 2px;
+}
+
+.pc-carrossel-botao:active {
+  background-color: var(--surface-high);
+  color: var(--accent-foreground);
+}
+
+/* ── estado vazio (Lote 4) ───────────────────────────────────────────────── */
+.pc-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 24px;
+  color: var(--foreground);
+  text-align: center;
+}
+
+.pc-vazio-icone {
+  display: grid;
+  place-items: center;
+  color: var(--pc-suave, var(--muted-foreground));
+}
+
+.pc-vazio-icone svg {
+  width: 40px;
+  height: 40px;
+}
+
+.pc-vazio-titulo {
+  font-size: var(--pc-fs-subtitulo, 17px);
+  font-weight: 650;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.pc-vazio-descricao {
+  max-width: 40ch;
+  color: var(--pc-suave, var(--muted-foreground));
+  font-size: var(--pc-fs-apoio, 14px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.pc-vazio-acao {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pc-vazio-acao :where(button, a) {
+  min-height: 44px;
+}
