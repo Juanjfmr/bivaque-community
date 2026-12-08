@@ -1,7 +1,7 @@
 "use client"
 
 import { useParams } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { Botao, BotaoDeIcone } from "@/components/bivaque/botao"
 import { Campo } from "@/components/bivaque/campos"
@@ -21,7 +21,12 @@ import {
   marcarSalvoAnuncio,
 } from "@/lib/dados/mercado"
 import { moeda } from "@/lib/formato"
-import { useNavegacao, useRolagemEFoco, useSobreposicaoDaEntrada } from "@/lib/navegacao/react"
+import {
+  useEntradaDaTela,
+  useNavegacao,
+  useRolagemEFoco,
+  useSobreposicaoDaEntrada,
+} from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
 import { validarParametros } from "@/lib/navegacao/rotas"
 import { iniciais } from "@/lib/texto"
@@ -51,6 +56,8 @@ export function Anuncio() {
   const id = parametros["id"] ?? ""
   const casca = useCasca()
   const navegacao = useNavegacao()
+  const entradaDaTela = useEntradaDaTela()
+  const entradaAtual = useRef(entradaDaTela)
   const [anuncio, setAnuncio] = useState<AnuncioDetalhado | null>(null)
   const [erro, setErro] = useState<"falhou" | "sessao" | "negado" | "sumiu" | null>(null)
   const [rodada, setRodada] = useState(0)
@@ -74,6 +81,10 @@ export function Anuncio() {
   const [enviandoInteresse, setEnviandoInteresse] = useState(false)
   const [avisoInteresse, setAvisoInteresse] = useState<string | null>(null)
   const [conversaId, setConversaId] = useState<string | null>(null)
+
+  useLayoutEffect(() => {
+    entradaAtual.current = entradaDaTela
+  }, [entradaDaTela])
 
   useRolagemEFoco(CARGA_CONCLUIDA)
 
@@ -158,13 +169,28 @@ export function Anuncio() {
   /** Grava o interesse no servidor; nada muda na tela antes da resposta. */
   async function enviarInteresse() {
     if (enviandoInteresse) return
+    const entradaDaRequisicao = entradaAtual.current
+    if (entradaDaRequisicao.sobreposicao !== "contato-interesse") return
     setEnviandoInteresse(true)
     setAvisoInteresse(null)
     try {
       setConversaId(await abrirInteresse(id, { signal: controle.signal }))
-      setTipoContato(null)
+      const entradaResolvida = entradaAtual.current
+      if (
+        entradaResolvida.chave === entradaDaRequisicao.chave &&
+        entradaResolvida.sobreposicao === "contato-interesse"
+      ) {
+        navegacao.fecharSobreposicao()
+      }
     } catch (falha: unknown) {
-      if (!foiAbortada(falha)) setAvisoInteresse(mensagemDaFalha(falha, "interesse"))
+      const entradaResolvida = entradaAtual.current
+      if (
+        !foiAbortada(falha) &&
+        entradaResolvida.chave === entradaDaRequisicao.chave &&
+        entradaResolvida.sobreposicao === "contato-interesse"
+      ) {
+        setAvisoInteresse(mensagemDaFalha(falha, "interesse"))
+      }
     } finally {
       setEnviandoInteresse(false)
     }
@@ -359,12 +385,13 @@ export function Anuncio() {
             )}
           </span>
         </div>
-        <div data-acoes-anuncio="sim" className="bv-anuncio-acoes flex flex-wrap gap-2">
+        <div data-acoes-anuncio="sim" className="bv-anuncio-acoes flex min-w-0 flex-wrap gap-2">
           {conversaId === null ? (
             <Botao
               data-acao="contato-interesse"
               icone="chat_bubble"
               disabled={!ativo || enviandoInteresse}
+              className="min-w-0 max-w-full whitespace-normal"
               onClick={() => abrirContato("interesse")}
             >
               {enviandoInteresse ? "Enviando…" : "Tenho interesse"}
@@ -379,6 +406,7 @@ export function Anuncio() {
             tom="contornado"
             icone="sell"
             disabled={!ativo}
+            className="min-w-0 max-w-full whitespace-normal"
             onClick={() => abrirContato("oferta")}
           >
             Fazer uma oferta
@@ -438,14 +466,14 @@ export function Anuncio() {
             data-fluxo="rascunho-contato"
             className="fixed inset-x-0 bottom-0 z-50 mx-auto grid min-w-0 max-h-[90svh] w-full max-w-xl gap-3 overflow-y-auto rounded-t-2xl border border-(--outline-variant) bg-(--surface-lowest) p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:inset-x-4 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 sm:rounded-2xl"
           >
-            <DialogTitle className="pr-12 text-xl">
+            <DialogTitle className="min-w-0 break-words pr-12 text-xl">
               {tipoContato === "oferta" ? "Preparar oferta" : "Preparar mensagem"}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="min-w-0 break-words">
               Para {vendedor}. Esta mensagem ficará somente no navegador e não será enviada.
             </DialogDescription>
             <form
-              className="grid gap-3"
+              className="grid min-w-0 gap-3"
               onSubmit={(evento) => {
                 evento.preventDefault()
                 guardarContato()
@@ -480,11 +508,20 @@ export function Anuncio() {
                   {avisoInteresse}
                 </p>
               )}
-              <div className="flex justify-end gap-2">
-                <Botao type="button" tom="texto" onClick={() => setTipoContato(null)}>
+              <div className="flex min-w-0 flex-wrap justify-end gap-2">
+                <Botao
+                  type="button"
+                  tom="texto"
+                  className="min-w-0 max-w-full whitespace-normal"
+                  onClick={() => setTipoContato(null)}
+                >
                   Cancelar
                 </Botao>
-                <Botao type="submit" data-acao="guardar-contato">
+                <Botao
+                  type="submit"
+                  data-acao="guardar-contato"
+                  className="min-w-0 max-w-full whitespace-normal"
+                >
                   Guardar sem enviar
                 </Botao>
                 {tipoContato === "interesse" ? (
@@ -492,6 +529,7 @@ export function Anuncio() {
                     type="button"
                     tom="contornado"
                     disabled={enviandoInteresse}
+                    className="min-w-0 max-w-full whitespace-normal"
                     onClick={() => void enviarInteresse()}
                   >
                     {enviandoInteresse ? "Abrindo…" : "Abrir conversa"}
