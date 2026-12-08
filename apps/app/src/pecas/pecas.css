@@ -43,6 +43,8 @@
 
   --pc-raio-cartao: 16px;
   --pc-raio-campo: 12px;
+  /* Paper-Cut V5.5: botão de canto 14 px; chip e botão de ícone seguem pílula. */
+  --pc-raio-botao: 14px;
   --pc-pilula: 999px;
 
   --pc-toque: 120ms cubic-bezier(0.2, 0, 0, 1);
@@ -192,7 +194,7 @@
   min-height: 48px;
   padding: 0 22px;
   border: 1px solid transparent;
-  border-radius: var(--pc-pilula);
+  border-radius: var(--pc-raio-botao);
   background: var(--pc-tom);
   color: var(--pc-tinta);
   font-family: inherit;
@@ -217,6 +219,7 @@
 .pc-botao[data-tom="contorno"] {
   border-color: var(--pc-linha);
   background: var(--pc-cartao);
+  box-shadow: var(--sombra-papel);
 }
 
 .pc-botao[data-tom="texto"] {
@@ -238,7 +241,7 @@
 
 .pc-botao[data-tamanho="compacto"] {
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 16px;
   font-size: var(--pc-fs-apoio);
 }
@@ -302,16 +305,17 @@
   background: var(--pc-tom);
 }
 
+/* Sobre imagem: pílula sólida Floresta funda (V5.5), contraste ≥ 4,5:1 com o branco. */
 .pc-botao-icone[data-tom="sobre-foto"] {
-  background: rgb(0 0 0 / 0.6);
-  color: #fff;
+  background: var(--bv-forest-deep);
+  color: var(--primary-foreground);
 }
 
-/* Compacto desenha 32 px; a área de toque continua com 44. */
+/* Compacto desenha o ícone menor; o alvo continua com 44 px (V5.5). */
 .pc-botao-icone[data-tamanho="compacto"] {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
 }
 
 .pc-botao-icone[data-tamanho="compacto"]::after {
@@ -343,8 +347,8 @@
   bottom: calc(24px + env(safe-area-inset-bottom));
   z-index: 20;
   box-shadow:
-    0 2px 6px rgb(0 0 0 / 0.12),
-    0 8px 24px rgb(0 0 0 / 0.16);
+    0 2px 6px var(--shadow-soft),
+    0 8px 24px var(--shadow-strong);
 }
 
 .pc-girando {
@@ -375,7 +379,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--pc-linha);
   border-radius: var(--pc-pilula);
@@ -548,7 +552,7 @@
   display: flex;
   align-items: center;
   min-height: 56px;
-  border: 1px solid var(--pc-linha);
+  border: 1px solid var(--input);
   border-radius: var(--pc-raio-campo);
   background: var(--pc-cartao);
   transition:
@@ -557,8 +561,8 @@
 }
 
 .pc-campo:focus-within {
-  border-color: var(--pc-tinta);
-  box-shadow: 0 0 0 1px var(--pc-tinta);
+  border-color: var(--foco-campo);
+  box-shadow: 0 0 0 1px var(--foco-campo);
 }
 
 .pc-campo[data-erro="sim"] {
@@ -692,44 +696,8 @@
 
 /* ── código em casas ───────────────────────────────────────────────────── */
 .pc-casas {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  max-width: 22rem;
-}
-
-.pc-casa {
-  display: grid;
-  place-items: center;
-  height: 56px;
-  border: 1px solid var(--pc-linha);
-  border-radius: var(--pc-raio-campo);
-  background: var(--pc-cartao);
-  font-size: var(--pc-fs-titulo);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.pc-casas:focus-within .pc-casa[data-atual="sim"] {
-  border-color: var(--pc-tinta);
-  box-shadow: 0 0 0 1px var(--pc-tinta);
-}
-
-.pc-casas[data-erro="sim"] .pc-casa {
-  border-color: var(--pc-perigo);
-}
-
-.pc-casas-entrada {
-  position: absolute;
-  inset: 0;
   width: 100%;
-  border: 0;
-  background: transparent;
-  color: transparent;
-  caret-color: transparent;
-  font-size: 16px;
-  opacity: 0.01;
+  max-width: 22rem;
 }
 
 /* ── escolha com selo ──────────────────────────────────────────────────── */
@@ -1033,11 +1001,11 @@
   padding: 0 0 env(safe-area-inset-bottom);
   overflow: auto;
   border: 0;
-  border-radius: 24px 24px 0 0;
+  border-radius: 26px 26px 0 0;
   background: var(--pc-cartao);
   color: var(--pc-tinta);
   font-family: var(--font-plain);
-  box-shadow: 0 -8px 32px rgb(0 0 0 / 0.18);
+  box-shadow: 0 -8px 32px var(--shadow-strong);
   transition: transform var(--pc-entrada);
   outline: none;
 }
@@ -1098,7 +1066,7 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: 28px;
+  height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -1115,10 +1083,10 @@
 }
 
 .pc-folha-alca::before {
-  width: 40px;
+  width: 44px;
   height: 4px;
   border-radius: 999px;
-  background: var(--pc-tom-forte);
+  background: var(--grip);
   content: "";
 }
 
@@ -1169,7 +1137,7 @@
   color: var(--pc-fundo);
   font-size: var(--pc-fs-apoio);
   font-weight: 550;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.22);
+  box-shadow: 0 6px 24px var(--shadow-strong);
   animation: pc-aviso-sobe var(--pc-entrada);
 }
 
@@ -1178,7 +1146,7 @@
 }
 
 .pc-aviso .pc-botao {
-  min-height: 40px;
+  min-height: 44px;
   background: transparent;
   color: inherit;
   text-decoration: underline;
@@ -1245,12 +1213,31 @@
   transform: scale(0.97);
 }
 
+/* O toque também muda a superfície (V5.5), não só a escala. */
+.pc-botao[data-tom="principal"]:not(:disabled):active {
+  background: var(--primary-hover);
+}
+
+.pc-botao:not([data-tom="principal"]):not([aria-pressed="true"]):not(:disabled):active,
+.pc-botao-icone:not([data-tom]):not(:disabled):active,
+.pc-chip:not([aria-pressed="true"]):active,
+.pc-linha:not(:disabled):active {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
 /* O título recebe foco por programa para anunciar a tela; não é parada de Tab
    e não ganha anel. */
+/* Foco V5.5: Terracota em botão e link, Floresta em campo. */
 .pc :where(button, a, input, select, textarea, summary, [tabindex]:not(h1, h2)):focus-visible,
 .pc-folha :where(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid var(--pc-tinta);
+  outline: 2px solid var(--foco-botao);
   outline-offset: 2px;
+}
+
+.pc :where(input, select, textarea):focus-visible,
+.pc-folha :where(input, select, textarea):focus-visible {
+  outline-color: var(--foco-campo);
 }
 
 .pc :where(h1, h2)[tabindex="-1"]:focus {
