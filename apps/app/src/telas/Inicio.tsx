@@ -290,7 +290,7 @@ export function Inicio() {
                 type="submit"
                 data-acao="buscar-termo"
                 aria-label={`Buscar em ${cidade}`}
-                className="bv-home-busca-acao"
+                className="bv-home-busca-acao min-h-11 min-w-11"
               >
                 <Icone nome="search" className="size-5" />
               </button>
@@ -315,7 +315,7 @@ export function Inicio() {
                 data-acao="busca"
                 aria-label="Abrir a busca"
                 onClick={() => void navegacao.irPara("busca")}
-                className="bv-home-busca-acao"
+                className="bv-home-busca-acao min-h-11 min-w-11"
               >
                 <Icone nome="chevron_right" className="size-5" />
               </button>
