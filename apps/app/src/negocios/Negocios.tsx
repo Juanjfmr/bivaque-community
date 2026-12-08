@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react"
 import { HeartPulse, PartyPopper } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { Botao } from "@/components/bivaque/botao"
 import { CabecaDePagina } from "@/components/bivaque/cabeca-de-pagina"
 import { CartaoDeNegocio } from "@/components/bivaque/cartao-de-anuncio"
@@ -25,11 +25,7 @@ function rotuloDaCategoria(id: string, nome: string) {
 
 function IconeDaCategoria({ id, className = "" }: { id: string; className?: string }) {
   const IconeCategoria =
-    id === "saude_e_bem_estar"
-      ? HeartPulse
-      : id === "eventos_e_festas"
-        ? PartyPopper
-        : null
+    id === "saude_e_bem_estar" ? HeartPulse : id === "eventos_e_festas" ? PartyPopper : null
 
   return IconeCategoria === null ? null : (
     <IconeCategoria
@@ -164,41 +160,37 @@ export function Negocios() {
             data-segmento="sim"
             className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl bg-(--surface-low) p-1"
           >
-            <div
-              role="group"
-              aria-label="Categorias de negócios"
-              className="flex w-max min-w-full gap-1 pr-2"
-            >
-              {[{ id: "todas", nome: "Todas" }, ...dados.categorias].map((item) => {
-                const ativo = (categoria || "todas") === item.id
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    data-chip={item.id}
-                    data-estado={ativo ? "on" : "off"}
-                    aria-label={`Filtrar por ${rotuloDaCategoria(item.id, item.nome)}`}
-                    aria-pressed={ativo}
-                    onClick={() =>
-                      void navegacao.atualizar({
-                        filtros: { "categoria-negocio": item.id === "todas" ? "" : item.id },
-                      })
-                    }
-                    className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) ${
-                      ativo
-                        ? "bg-(--primary) text-(--primary-foreground)"
-                        : "bg-(--surface-lowest) text-(--foreground) ring-1 ring-(--outline-variant)"
-                    }`}
-                  >
-                    <IconeDaCategoria
-                      id={item.id}
-                      className={ativo ? "" : "text-(--primary)"}
-                    />
-                    {rotuloDaCategoria(item.id, item.nome)}
-                  </button>
-                )
-              })}
-            </div>
+            <fieldset className="m-0 min-w-0 max-w-full border-0 p-0">
+              <legend className="sr-only">Categorias de negócios</legend>
+              <div className="flex w-max min-w-full gap-1 pr-2">
+                {[{ id: "todas", nome: "Todas" }, ...dados.categorias].map((item) => {
+                  const ativo = (categoria || "todas") === item.id
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-chip={item.id}
+                      data-estado={ativo ? "on" : "off"}
+                      aria-label={`Filtrar por ${rotuloDaCategoria(item.id, item.nome)}`}
+                      aria-pressed={ativo}
+                      onClick={() =>
+                        void navegacao.atualizar({
+                          filtros: { "categoria-negocio": item.id === "todas" ? "" : item.id },
+                        })
+                      }
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) ${
+                        ativo
+                          ? "bg-(--primary) text-(--primary-foreground)"
+                          : "bg-(--surface-lowest) text-(--foreground) ring-1 ring-(--outline-variant)"
+                      }`}
+                    >
+                      <IconeDaCategoria id={item.id} className={ativo ? "" : "text-(--primary)"} />
+                      {rotuloDaCategoria(item.id, item.nome)}
+                    </button>
+                  )
+                })}
+              </div>
+            </fieldset>
           </div>
           {dados.negocios.length === 0 ? (
             <EstadoVazio
