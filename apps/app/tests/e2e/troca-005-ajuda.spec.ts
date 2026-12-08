@@ -1,8 +1,8 @@
 import { expect, type Page, test } from "@playwright/test"
 
 /**
- * TROCA-005 — a Ajuda do app: lista única com Meus chamados e Minhas denúncias,
- * a denúncia nova na Folha única e o acompanhamento no detalhe. O denunciante
+ * TROCA-005 — a Ajuda do app: Minhas denúncias, a denúncia nova na Folha única
+ * e o acompanhamento no detalhe. O denunciante
  * vê o próprio motivo e a própria explicação; nada identifica quem denunciou.
  * Roda no claro e no escuro.
  */
@@ -204,19 +204,15 @@ for (const tema of TEMAS) {
       ).toBeChecked()
     })
 
-    test("chamados e denúncias dividem a mesma lista, sem tela nova", async ({ page }) => {
+    test("mostra denúncias e contato; /app/chamados continua disponível", async ({ page }) => {
       await montarDenuncias(page)
       await ir(page, "/app/ajuda", tema)
-      await expect(page.getByRole("button", { name: "Meus chamados" })).toHaveAttribute(
-        "aria-current",
-        "page",
-      )
-      await page.getByRole("button", { name: "Minhas denúncias" }).click()
-      await expect(page).toHaveURL(/\/app\/ajuda\?aba=denuncias$/)
-      await expect(page.getByRole("button", { name: "Minhas denúncias" })).toHaveAttribute(
-        "aria-current",
-        "page",
-      )
+      await expect(page.getByRole("heading", { name: "Minhas denúncias" })).toBeVisible()
+      await expect(page.getByText("Fale com a gente", { exact: true })).toBeVisible()
+      await expect(page.getByText("Meus chamados", { exact: true })).toHaveCount(0)
+
+      await page.goto("/app/chamados")
+      await expect(page.getByRole("heading", { name: "Meus chamados" })).toBeVisible()
     })
   })
 }

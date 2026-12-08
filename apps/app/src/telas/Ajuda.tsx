@@ -31,21 +31,6 @@ import {
 } from "@/lib/navegacao/react"
 import { FalhaDaLeitura } from "@/src/negocios/FalhaDaLeitura"
 import { AreaDeTexto, Folha } from "@/src/pecas/pecas"
-import { Segmentos } from "@/src/pecas/segmentos"
-
-/**
- * Ajuda (onda 8 + TROCA-005). As perguntas da conta continuam aqui; o que o
- * site fazia em /denuncias entra como a segunda seção da MESMA tela: uma lista
- * com "Meus chamados" e "Minhas denúncias", a denúncia nova na Folha única do
- * NAV-001 e o acompanhamento em Folha. Nenhuma tela nova, nenhuma rota nova.
- */
-
-type AbaDaAjuda = "chamados" | "denuncias"
-
-const ABAS: readonly Readonly<{ id: AbaDaAjuda; rotulo: string }>[] = [
-  { id: "chamados", rotulo: "Meus chamados" },
-  { id: "denuncias", rotulo: "Minhas denúncias" },
-]
 
 const PERGUNTAS: readonly (readonly [pergunta: string, resposta: string])[] = [
   [
@@ -100,7 +85,6 @@ export function Ajuda() {
   const navegacao = useNavegacao()
   const busca = useBuscaDaRota()
   const trocarBusca = useTrocarBusca()
-  const aba: AbaDaAjuda = busca["aba"] === "denuncias" ? "denuncias" : "chamados"
 
   const [denuncias, setDenuncias] = useState<{
     denuncias: readonly Denuncia[]
@@ -122,9 +106,8 @@ export function Ajuda() {
   const jaAbriu = useRef(false)
   const jaAbriuNova = useRef(false)
   const novaPelaUrl = useRef<string | null>(null)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: aba e rodada comandam a leitura
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rodada comanda a leitura
   useEffect(() => {
-    if (aba !== "denuncias") return
     const controle = new AbortController()
     setDenuncias(null)
     setErroDasDenuncias(null)
@@ -138,7 +121,7 @@ export function Ajuda() {
         if (!controle.signal.aborted) setErroDasDenuncias(falha)
       })
     return () => controle.abort()
-  }, [aba, rodada])
+  }, [rodada])
 
   async function carregarMais() {
     if (denuncias === null || denuncias.proximo === null || mais) return
@@ -158,13 +141,7 @@ export function Ajuda() {
     }
   }
 
-  useRolagemEFoco(
-    useCargaDaLista(aba !== "denuncias" || denuncias !== null || erroDasDenuncias !== null),
-  )
-
-  const irParaAba = (destino: AbaDaAjuda) => {
-    void trocarBusca(destino === "chamados" ? {} : { aba: destino })
-  }
+  useRolagemEFoco(useCargaDaLista(denuncias !== null || erroDasDenuncias !== null))
 
   function abrirDetalhe(id: string) {
     setSelecionada(id)
@@ -225,97 +202,66 @@ export function Ajuda() {
 
   return (
     <section data-tela="ajuda" className="grid gap-2">
-      <CabecaDePagina titulo="Ajuda" subtitulo="Perguntas frequentes, contato e chamados." />
+      <CabecaDePagina titulo="Ajuda" subtitulo="Perguntas frequentes, contato." />
 
-      <Segmentos
-        itens={ABAS.map((item) => ({
-          id: item.id,
-          rotulo: item.rotulo,
-          contagem:
-            item.id === "denuncias" && denuncias?.proximo === null
-              ? denuncias.denuncias.length
-              : null,
-        }))}
-        valor={aba}
-        aoEscolher={(id) => irParaAba(id as AbaDaAjuda)}
-        rotulo="Seções da Ajuda"
-        grupo="ajuda"
-      />
-
-      {aba === "chamados" ? (
-        <Secao titulo="Meus chamados">
-          <div className="grid gap-2">
-            <EstadoVazio
-              titulo="Nenhum chamado aberto"
-              texto="Quando precisar, escreva para a gente — a resposta chega por e-mail."
-              icone="inbox"
-              acao={{
-                rotulo: "Fale com a gente",
-                aoAcionar: () => void navegacao.irPara("contato"),
-              }}
-            />
-          </div>
-        </Secao>
-      ) : (
-        <Secao
-          titulo="Minhas denúncias"
-          acoes={
-            <Botao icone="flag" onClick={() => nova.aoMudarAberto(true)}>
-              Nova denúncia
-            </Botao>
-          }
-        >
-          {erroDasDenuncias !== null ? (
-            <FalhaDaLeitura
-              falha={erroDasDenuncias}
-              aoTentar={() => setRodada((atual) => atual + 1)}
-            />
-          ) : denuncias === null ? (
-            <EsqueletoDeLista linhas={2} />
-          ) : denuncias.denuncias.length === 0 && denuncias.proximo === null ? (
-            <EstadoVazio
-              titulo="Nenhuma denúncia enviada"
-              texto="Se algo aqui na comunidade não estiver certo, conte para a gente. A equipe analisa e você acompanha por aqui."
-              icone="flag"
-              acao={{
-                rotulo: "Nova denúncia",
-                aoAcionar: () => nova.aoMudarAberto(true),
-              }}
-            />
-          ) : (
-            <>
-              <Lista>
-                {denuncias.denuncias.map((denuncia) => (
-                  <LinhaDeLista
-                    key={denuncia.id}
-                    icone="flag"
-                    titulo={denuncia.previaDeAlvo ?? denuncia.rotuloDoAlvo}
-                    subtitulo={`${denuncia.rotuloDoAlvo} · ${dataCurta(denuncia.criadaEm)}`}
-                    fim={
-                      <Etiqueta tom={denuncia.resolvida ? "neutro" : "info"}>
-                        {denuncia.resolvida ? "Resolvida" : "Em análise"}
-                      </Etiqueta>
-                    }
-                    onClick={() => abrirDetalhe(denuncia.id)}
-                  />
-                ))}
-              </Lista>
-              {erroMais ? (
-                <p role="alert" className="text-sm text-(--destructive)">
-                  Não foi possível carregar mais denúncias. As anteriores continuam aqui.
-                </p>
-              ) : null}
-              {denuncias.proximo === null ? null : (
-                <div className="flex justify-start">
-                  <Botao tom="contornado" disabled={mais} onClick={() => void carregarMais()}>
-                    {mais ? "Carregando…" : erroMais ? "Tentar de novo" : "Ver mais denúncias"}
-                  </Botao>
-                </div>
-              )}
-            </>
-          )}
-        </Secao>
-      )}
+      <Secao
+        titulo="Minhas denúncias"
+        acoes={
+          <Botao icone="flag" onClick={() => nova.aoMudarAberto(true)}>
+            Nova denúncia
+          </Botao>
+        }
+      >
+        {erroDasDenuncias !== null ? (
+          <FalhaDaLeitura
+            falha={erroDasDenuncias}
+            aoTentar={() => setRodada((atual) => atual + 1)}
+          />
+        ) : denuncias === null ? (
+          <EsqueletoDeLista linhas={2} />
+        ) : denuncias.denuncias.length === 0 && denuncias.proximo === null ? (
+          <EstadoVazio
+            titulo="Nenhuma denúncia enviada"
+            texto="Se algo aqui na comunidade não estiver certo, conte para a gente. A equipe analisa e você acompanha por aqui."
+            icone="flag"
+            acao={{
+              rotulo: "Nova denúncia",
+              aoAcionar: () => nova.aoMudarAberto(true),
+            }}
+          />
+        ) : (
+          <>
+            <Lista>
+              {denuncias.denuncias.map((denuncia) => (
+                <LinhaDeLista
+                  key={denuncia.id}
+                  icone="flag"
+                  titulo={denuncia.previaDeAlvo ?? denuncia.rotuloDoAlvo}
+                  subtitulo={`${denuncia.rotuloDoAlvo} · ${dataCurta(denuncia.criadaEm)}`}
+                  fim={
+                    <Etiqueta tom={denuncia.resolvida ? "neutro" : "info"}>
+                      {denuncia.resolvida ? "Resolvida" : "Em análise"}
+                    </Etiqueta>
+                  }
+                  onClick={() => abrirDetalhe(denuncia.id)}
+                />
+              ))}
+            </Lista>
+            {erroMais ? (
+              <p role="alert" className="text-sm text-(--destructive)">
+                Não foi possível carregar mais denúncias. As anteriores continuam aqui.
+              </p>
+            ) : null}
+            {denuncias.proximo === null ? null : (
+              <div className="flex justify-start">
+                <Botao tom="contornado" disabled={mais} onClick={() => void carregarMais()}>
+                  {mais ? "Carregando…" : erroMais ? "Tentar de novo" : "Ver mais denúncias"}
+                </Botao>
+              </div>
+            )}
+          </>
+        )}
+      </Secao>
 
       <Secao titulo="Conta e entrada">
         <div className="grid gap-3">
