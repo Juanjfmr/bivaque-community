@@ -50,6 +50,7 @@ const pedidoInicial = {
   distanciaMetros: null as number | null,
 }
 const categorias = [
+  { id: "casa_e_reformas", nome: "Casa e reformas" },
   { id: "assistencia_tecnica", nome: "Assistência técnica" },
   { id: "pets", nome: "Pets" },
 ]
@@ -124,7 +125,15 @@ for (const tema of ["light"] as const) {
       })
 
       await page.goto("/app/negocios")
-      await expect(page.locator('[data-cartao="negocio"]')).toContainText(resumo.nome)
+      const cartao = page.locator('[data-cartao="negocio"]')
+      await expect(cartao).toContainText(resumo.nome)
+      await expect(cartao).toContainText("Assistência técnica")
+      await expect(
+        page.getByRole("button", { name: "Filtrar por Casa e reformas", exact: true }),
+      ).toBeVisible()
+      await expect(
+        page.getByRole("button", { name: "Filtrar por Assistência técnica", exact: true }),
+      ).toBeVisible()
       await page.locator('[data-chip="assistencia_tecnica"]').click()
       await expect(page.locator('[data-chip="assistencia_tecnica"]')).toHaveAttribute(
         "data-state",
@@ -133,6 +142,7 @@ for (const tema of ["light"] as const) {
       await capturar(page, `${testInfo.project.name}-${tema}-01-negocios`)
       await page.getByRole("button", { name: `Ver negócio: ${resumo.nome}`, exact: true }).click()
       await expect(page.getByRole("heading", { level: 1, name: resumo.nome })).toBeVisible()
+      await expect(page.locator('[data-tela="negocio"]')).toContainText("Assistência técnica")
       await expect(page.getByText("Limpeza completa")).toBeVisible()
       await expect(page.getByRole("heading", { name: "Onde atende", exact: true })).toBeVisible()
       await capturar(page, `${testInfo.project.name}-${tema}-02-ficha`)
@@ -263,6 +273,10 @@ for (const tema of ["light"] as const) {
       page,
     }, testInfo) => {
       let falha = true
+      let liberarPets: (() => void) | undefined
+      const petsPendente = new Promise<void>((resolver) => {
+        liberarPets = resolver
+      })
       await page.route(/\/api\/app\/negocios(?:[/?]|$)/, async (rota) => {
         const url = new URL(rota.request().url())
         if (url.pathname.endsWith(ID)) {
@@ -270,7 +284,9 @@ for (const tema of ["light"] as const) {
         } else if (falha) {
           await rota.fulfill({ status: 503, json: { erro: "leitura-indisponivel" } })
         } else {
-          const negocios = url.searchParams.get("categoria") === "pets" ? [] : [resumo]
+          const categoria = url.searchParams.get("categoria")
+          if (categoria === "pets") await petsPendente
+          const negocios = categoria === "pets" ? [] : [resumo]
           await rota.fulfill({ json: { negocios, categorias, cidade: "Manaus", proximo: null } })
         }
       })
@@ -280,11 +296,22 @@ for (const tema of ["light"] as const) {
       falha = false
       await page.getByRole("button", { name: "Tentar de novo", exact: true }).click()
       await expect(page.locator('[data-cartao="negocio"]')).toBeVisible()
-      await page.locator('[data-chip="pets"]').click()
+      const pets = page.locator('[data-chip="pets"]')
+      await pets.focus()
+      await page.keyboard.press("Enter")
+      await expect(pets).toHaveAttribute("data-state", "on")
+      await expect(page.locator('[data-cartao="negocio"]')).toHaveCount(0)
+      await expect(pets).toBeFocused()
+      if (liberarPets === undefined) throw new Error("a resposta pendente da categoria não foi criada")
+      liberarPets()
       await expect(page.getByText("Ainda sem negócios cadastrados", { exact: true })).toBeVisible()
+      await expect(pets).toBeFocused()
       await capturar(page, `${testInfo.project.name}-${tema}-07-vazio`)
-      await page.locator('[data-chip="assistencia_tecnica"]').click()
+      const assistencia = page.locator('[data-chip="assistencia_tecnica"]')
+      await assistencia.focus()
+      await page.keyboard.press("Enter")
       await expect(page.locator('[data-cartao="negocio"]')).toBeVisible()
+      await expect(assistencia).toBeFocused()
       await page.getByRole("button", { name: `Ver negócio: ${resumo.nome}`, exact: true }).click()
       await expect(page.getByRole("heading", { level: 1, name: resumo.nome })).toBeVisible()
       await page.goBack()

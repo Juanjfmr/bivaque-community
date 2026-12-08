@@ -19,10 +19,10 @@ import { type ItemDeSegmento, Segmentos } from "@/src/pecas/segmentos"
 import { FalhaDaLeitura } from "./FalhaDaLeitura"
 import "./filtros.css"
 
-const ROTULO_CASA_REPAROS = new Set(["casa_e_reformas", "assistencia_tecnica"])
-
 function rotuloDaCategoria(id: string, nome: string) {
-  return ROTULO_CASA_REPAROS.has(id) ? "Casa e reparos" : nome
+  if (id === "casa_e_reformas") return "Casa e reformas"
+  if (id === "assistencia_tecnica") return "Assistência técnica"
+  return nome
 }
 
 function IconeDaCategoria({ id, className = "" }: { id: string; className?: string }) {
@@ -57,7 +57,10 @@ export function Negocios() {
   const entrada = useEntradaDaTela()
   const categoria = entrada.filtros["categoria-negocio"] ?? ""
   const [dados, setDados] = useState<ListaDeNegocios | null>(null)
+  const [categorias, setCategorias] = useState<ListaDeNegocios["categorias"]>([])
+  const [categoriaCarregada, setCategoriaCarregada] = useState<string | null>(null)
   const [erro, setErro] = useState<unknown>(null)
+  const [categoriaDoErro, setCategoriaDoErro] = useState<string | null>(null)
   const [rodada, setRodada] = useState(0)
   const [mais, setMais] = useState(false)
   const [erroMais, setErroMais] = useState(false)
@@ -66,7 +69,9 @@ export function Negocios() {
 
   // A lista só devolve a rolagem quando o dado chegou (NAV-001): voltar de um
   // negócio não restaura a posição sobre uma lista ainda vazia.
-  const carga = useCargaDaLista(dados !== null || erro !== null)
+  const dadosVisiveis = categoriaCarregada === categoria ? dados : null
+  const erroVisivel = categoriaDoErro === categoria ? erro : null
+  const carga = useCargaDaLista(dadosVisiveis !== null || erroVisivel !== null)
   useRolagemEFoco(carga)
   // biome-ignore lint/correctness/useExhaustiveDependencies: rodada repete a leitura por pedido da pessoa
   useEffect(() => {
@@ -78,10 +83,17 @@ export function Negocios() {
     setErroMais(false)
     void lerNegocios({ categoria, signal: leitura.signal })
       .then((lidos) => {
-        if (!leitura.signal.aborted) setDados(lidos)
+        if (!leitura.signal.aborted) {
+          setCategorias(lidos.categorias)
+          setCategoriaCarregada(categoria)
+          setDados(lidos)
+        }
       })
       .catch((falha: unknown) => {
-        if (!leitura.signal.aborted) setErro(falha)
+        if (!leitura.signal.aborted) {
+          setCategoriaDoErro(categoria)
+          setErro(falha)
+        }
       })
     return () => leitura.abort()
   }, [categoria, rodada])
@@ -130,9 +142,9 @@ export function Negocios() {
         className="rounded-2xl bg-(--surface-low) px-4"
         titulo={tituloDaRota("negocios")}
         subtitulo={
-          dados === null
+          dadosVisiveis === null
             ? "Serviços da sua cidade."
-            : `O que a comunidade de ${dados.cidade} está anunciando.`
+            : `O que a comunidade de ${dadosVisiveis.cidade} está anunciando.`
         }
         acao={
           <Botao tom="texto" onClick={() => void navegacao.irPara("pedidos")}>
@@ -152,11 +164,7 @@ export function Negocios() {
           </Botao>
         }
       />
-      {erro !== null ? (
-        <FalhaDaLeitura falha={erro} aoTentar={() => setRodada((atual) => atual + 1)} />
-      ) : dados === null ? (
-        <EsqueletoDeLista linhas={4} />
-      ) : (
+      {categorias.length === 0 ? null : (
         <>
           <div
             data-segmento="sim"
@@ -179,7 +187,7 @@ export function Negocios() {
                 aria-label="Categorias de negócios"
                 className="w-max min-w-full flex-nowrap pr-2"
               >
-                {[{ id: "todas", nome: "Todas" }, ...dados.categorias].map((item) => {
+                {[{ id: "todas", nome: "Todas" }, ...categorias].map((item) => {
                   const ativo = (categoria || "todas") === item.id
                   return (
                     <ToggleGroupItem
@@ -202,7 +210,18 @@ export function Negocios() {
               </ToggleGroup>
             </fieldset>
           </div>
-          {dados.negocios.length === 0 ? (
+        </>
+      )}
+      {erroVisivel !== null ? (
+        <FalhaDaLeitura
+          falha={erroVisivel}
+          aoTentar={() => setRodada((atual) => atual + 1)}
+        />
+      ) : dadosVisiveis === null ? (
+        <EsqueletoDeLista linhas={4} />
+      ) : (
+        <>
+          {dadosVisiveis.negocios.length === 0 ? (
             <EstadoVazio
               titulo="Ainda sem negócios cadastrados"
               texto="Quando um negócio desta categoria estiver disponível na sua cidade, ele aparece aqui."
@@ -212,11 +231,11 @@ export function Negocios() {
           ) : (
             <>
               <p className="text-sm text-(--on-surface-variant)">
-                {dados.negocios.length} {dados.negocios.length === 1 ? "negócio" : "negócios"} em{" "}
-                {dados.cidade}
+                {dadosVisiveis.negocios.length}{" "}
+                {dadosVisiveis.negocios.length === 1 ? "negócio" : "negócios"} em {dadosVisiveis.cidade}
               </p>
               <Grade formato="cartoes">
-                {dados.negocios.map((negocio) => {
+                {dadosVisiveis.negocios.map((negocio) => {
                   const temIcone = ["saude_e_bem_estar", "eventos_e_festas"].includes(
                     negocio.categoria,
                   )
@@ -227,7 +246,7 @@ export function Negocios() {
                           id: negocio.id,
                           nome: negocio.nome,
                           categoria: rotuloDaCategoria(negocio.categoria, negocio.categoriaNome),
-                          cidade: dados.cidade,
+                          cidade: dadosVisiveis.cidade,
                           salvo: salvos.has(negocio.id),
                         }}
                         aoAbrir={() =>
@@ -263,7 +282,7 @@ export function Negocios() {
               Não foi possível carregar mais negócios. Os anteriores continuam aqui.
             </p>
           ) : null}
-          {dados.proximo === null ? null : (
+          {dadosVisiveis.proximo === null ? null : (
             <Botao tom="contornado" disabled={mais} onClick={() => void carregarMais()}>
               {mais ? "Carregando…" : erroMais ? "Tentar de novo" : "Ver mais negócios"}
             </Botao>
