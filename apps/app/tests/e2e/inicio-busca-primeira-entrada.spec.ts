@@ -135,6 +135,9 @@ test.describe("estado de primeira entrada", () => {
     )
     await expect(page.locator('[data-explorar="categorias"]')).toBeVisible()
     await expect(page.locator('[data-busca="resumo-da-cidade"]')).toContainText("6 negócios")
+    await expect(page.locator('[data-busca="resumo-da-cidade"]')).toContainText(
+      "mostrados nesta amostra",
+    )
     await expect(page.locator('[data-busca="resumo-da-cidade"]')).toContainText("1 grupo")
     await expect(page.locator('[data-busca="resumo-da-cidade"]')).not.toContainText("1 grupos")
     await expect(page.getByRole("button", { name: "Abrir o Criar" })).toBeVisible()

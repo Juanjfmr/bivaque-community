@@ -226,25 +226,30 @@ export function Busca() {
   const anunciosDaCidade = explorar?.anuncios ?? []
   const perguntasDaCidade = explorar?.perguntas ?? []
   const gruposDaCidade = explorar?.grupos ?? []
-  const resumoDaCidade =
-    explorar?.proximo === null
-      ? [
-          negociosDaCidade.length === 0
-            ? null
-            : `${negociosDaCidade.length} ${negociosDaCidade.length === 1 ? "negócio" : "negócios"}`,
-          anunciosDaCidade.length === 0
-            ? null
-            : `${anunciosDaCidade.length} ${anunciosDaCidade.length === 1 ? "anúncio" : "anúncios"}`,
-          perguntasDaCidade.length === 0
-            ? null
-            : `${perguntasDaCidade.length} ${perguntasDaCidade.length === 1 ? "indicação" : "indicações"}`,
-          gruposDaCidade.length === 0
-            ? null
-            : `${gruposDaCidade.length} ${gruposDaCidade.length === 1 ? "grupo" : "grupos"}`,
-        ]
-          .filter((parte): parte is string => parte !== null)
-          .join(" · ")
-      : ""
+  const resumoDaCidade = [
+    negociosDaCidade.length === 0
+      ? null
+      : `${negociosDaCidade.length} ${
+          negociosDaCidade.length === 1 ? "negócio mostrado" : "negócios mostrados"
+        } nesta amostra`,
+    anunciosDaCidade.length === 0
+      ? null
+      : `${anunciosDaCidade.length} ${
+          anunciosDaCidade.length === 1 ? "anúncio mostrado" : "anúncios mostrados"
+        } nesta amostra`,
+    perguntasDaCidade.length === 0
+      ? null
+      : `${perguntasDaCidade.length} ${
+          perguntasDaCidade.length === 1 ? "indicação mostrada" : "indicações mostradas"
+        } nesta amostra`,
+    gruposDaCidade.length === 0
+      ? null
+      : `${gruposDaCidade.length} ${
+          gruposDaCidade.length === 1 ? "grupo mostrado" : "grupos mostrados"
+        } nesta amostra`,
+  ]
+    .filter((parte): parte is string => parte !== null)
+    .join(" · ")
   const bairrosDaCidade = [
     ...new Set(
       anunciosDaCidade.flatMap((anuncio) => (anuncio.bairro === null ? [] : [anuncio.bairro])),
@@ -424,18 +429,20 @@ export function Busca() {
               </div>
             </Secao>
 
-            <Secao titulo={`O que existe em ${cidade}`}>
-              {resumoDaCidade ? (
-                <p data-busca="resumo-da-cidade" className="text-sm text-(--on-surface-variant)">
-                  {resumoDaCidade}
-                </p>
-              ) : null}
-              {bairrosDaCidade.length === 0 ? null : (
-                <p className="text-sm text-(--on-surface-variant)">
-                  {`Com anúncios em ${bairrosDaCidade.join(", ")}.`}
-                </p>
-              )}
-            </Secao>
+            {resumoDaCidade || bairrosDaCidade.length > 0 ? (
+              <Secao titulo={`O que existe em ${cidade}`}>
+                {resumoDaCidade ? (
+                  <p data-busca="resumo-da-cidade" className="text-sm text-(--on-surface-variant)">
+                    {resumoDaCidade}
+                  </p>
+                ) : null}
+                {bairrosDaCidade.length === 0 ? null : (
+                  <p className="text-sm text-(--on-surface-variant)">
+                    {`Com anúncios em ${bairrosDaCidade.join(", ")}.`}
+                  </p>
+                )}
+              </Secao>
+            ) : null}
 
             <Secao titulo="Crie o que falta">
               <p className="text-sm text-(--on-surface-variant)">
