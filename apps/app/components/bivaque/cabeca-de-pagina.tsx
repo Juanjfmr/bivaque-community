@@ -31,7 +31,7 @@ export function CabecaDePagina({
       <div className="flex min-w-0 items-center gap-3">
         {antes}
         <div className="min-w-0">
-          <h1 id="titulo-da-tela" data-titulo-da-tela tabIndex={-1}>
+          <h1 id="titulo-da-tela" data-titulo-da-tela tabIndex={-1} className="break-words">
             {titulo}
           </h1>
           {subtitulo === undefined ? null : (

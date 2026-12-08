@@ -14,7 +14,7 @@ export type TomDaEtiqueta = "neutro" | "ok" | "aviso" | "patrocinado" | "info"
 
 const TONS: Record<TomDaEtiqueta, string> = {
   neutro: "bg-(--muted) text-(--foreground)",
-  ok: "bg-(--success) text-(--success-foreground)",
+  ok: "bg-(--bv-success-tint) text-(--bv-success)",
   aviso: "bg-(--secondary-container) text-(--on-secondary-container)",
   patrocinado: "bg-(--primary) text-(--primary-foreground)",
   info: "bg-(--surface-high) text-(--on-surface-variant)",
@@ -36,7 +36,7 @@ export function Etiqueta({
       variant="outline"
       data-tom={tom}
       className={cn(
-        "h-auto gap-1 rounded-lg border-transparent px-2.5 py-1 text-xs font-medium",
+        "inline-flex h-auto items-center gap-1.5 rounded-lg border-transparent px-2.5 py-1 text-xs font-medium",
         TONS[tom],
         className,
       )}
