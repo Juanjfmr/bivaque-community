@@ -1,0 +1,9 @@
+@media (max-width: 1023.98px) {
+  [data-tela="negocios"] [data-chip].bv-filtro-categoria {
+    max-width: none;
+    max-inline-size: none;
+    padding-inline: 0.75rem;
+    line-height: normal;
+    white-space: nowrap;
+  }
+}

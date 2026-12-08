@@ -17,6 +17,7 @@ import {
 import { tituloDaRota } from "@/lib/navegacao/rotas"
 import { type ItemDeSegmento, Segmentos } from "@/src/pecas/segmentos"
 import { FalhaDaLeitura } from "./FalhaDaLeitura"
+import "./filtros.css"
 
 const ROTULO_CASA_REPAROS = new Set(["casa_e_reformas", "assistencia_tecnica"])
 
@@ -187,7 +188,7 @@ export function Negocios() {
                       data-chip={item.id}
                       data-estado={ativo ? "on" : "off"}
                       aria-label={`Filtrar por ${rotuloDaCategoria(item.id, item.nome)}`}
-                      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl whitespace-nowrap px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) ${
+                      className={`bv-filtro-categoria inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl whitespace-nowrap px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) ${
                         ativo
                           ? "bg-(--primary) text-(--primary-foreground) data-[state=on]:bg-(--primary) data-[state=on]:text-(--primary-foreground)"
                           : "bg-(--surface-lowest) text-(--foreground) ring-1 ring-(--outline-variant)"
