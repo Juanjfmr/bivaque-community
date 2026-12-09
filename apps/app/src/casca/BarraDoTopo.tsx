@@ -54,7 +54,7 @@ export function BarraDoTopo({
               onClick={() => void navegacao.voltar()}
             />
           )}
-          <span data-titulo="topo">
+          <span data-titulo="topo" className="min-w-0 flex-1">
             {rota.nome === "conversa"
               ? "Conversas"
               : rota.nome === "guia"
@@ -63,7 +63,6 @@ export function BarraDoTopo({
                   : `Guia de ${rotuloDaCidade}`
                 : rota.titulo}
           </span>
-          <span className="grow" />
 
           {acoes.avisos ? (
             <BotaoDeIcone
@@ -96,7 +95,7 @@ export function BarraDoTopo({
             aria-haspopup="dialog"
             data-cidade-atual={rotuloDaCidade}
             onClick={() => void navegacao.abrir("cidade")}
-            className="inline-flex min-h-11 max-w-40 shrink-0 gap-1 rounded-full border border-(--outline-variant) bg-(--card) px-3 text-[13px] font-extrabold hover:bg-(--accent) active:bg-(--accent)"
+            className="inline-flex min-h-11 max-w-40 shrink-0 gap-1 rounded-full border border-(--outline-variant) bg-(--card) px-2 text-[13px] font-extrabold hover:bg-(--accent) active:bg-(--accent)"
           >
             <Icone nome="place" className="size-4 text-(--primary)" />
             <span className="truncate">{rotuloDaCidade}</span>
