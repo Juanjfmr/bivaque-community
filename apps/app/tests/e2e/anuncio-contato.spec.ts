@@ -88,6 +88,38 @@ test("Anúncio: resposta tardia após Esc mantém anúncio e registra conversa",
   expect(entradaFinal?.sobreposicao).toBeNull()
 })
 
+test("Anúncio: após voltar e avançar, é possível fechar a mesma folha novamente", async ({
+  page,
+}) => {
+  aplicarStubMercado(page)
+  await page.goto("/app/anuncio/i3")
+  await page.getByRole("button", { name: "Tenho interesse" }).click()
+  const folha = page.locator('[data-fluxo="rascunho-contato"]')
+  await expect(folha).toBeVisible()
+  const entradaAberta = await page.evaluate(() => {
+    const estado = window.history.state as {
+      bivaqueEntrada?: { chave: string; sobreposicao: string | null }
+    }
+    return estado.bivaqueEntrada ?? null
+  })
+
+  await page.keyboard.press("Escape")
+  await expect(folha).toHaveCount(0)
+  await page.goForward()
+  await expect(folha).toBeVisible()
+  const entradaAvancada = await page.evaluate(() => {
+    const estado = window.history.state as {
+      bivaqueEntrada?: { chave: string; sobreposicao: string | null }
+    }
+    return estado.bivaqueEntrada ?? null
+  })
+  expect(entradaAvancada?.chave).toBe(entradaAberta?.chave)
+  expect(entradaAvancada?.sobreposicao).toBe("contato-interesse")
+
+  await page.keyboard.press("Escape")
+  await expect(folha).toHaveCount(0)
+})
+
 test("Anúncio: sucesso tardio mantém aberta a folha reaberta pelo rascunho", async ({ page }) => {
   aplicarStubMercado(page)
   let liberarResposta: (() => void) | undefined

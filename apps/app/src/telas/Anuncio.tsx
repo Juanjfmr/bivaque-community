@@ -1,6 +1,7 @@
 "use client"
 
 import { useParams, useRouter } from "@tanstack/react-router"
+import { lerEntrada } from "@/lib/navegacao/entrada"
 import { useEffect, useRef, useState } from "react"
 
 import { Botao, BotaoDeIcone } from "@/components/bivaque/botao"
@@ -26,7 +27,6 @@ import {
   useRolagemEFoco,
   useSobreposicaoDaEntrada,
 } from "@/lib/navegacao/react"
-import { lerEntrada } from "@/lib/navegacao/entrada"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
 import { validarParametros } from "@/lib/navegacao/rotas"
 import { iniciais } from "@/lib/texto"
@@ -59,6 +59,7 @@ export function Anuncio() {
   const caminhoDaTela = router.history.location.pathname
   const navegacao = useNavegacao()
   const fechamentoIniciado = useRef<string | null>(null)
+  const geracaoInteresse = useRef(0)
   const [anuncio, setAnuncio] = useState<AnuncioDetalhado | null>(null)
   const [erro, setErro] = useState<"falhou" | "sessao" | "negado" | "sumiu" | null>(null)
   const [rodada, setRodada] = useState(0)
@@ -70,6 +71,16 @@ export function Anuncio() {
   const interesse = useSobreposicaoDaEntrada("contato-interesse")
   const oferta = useSobreposicaoDaEntrada("contato-oferta")
   const tipoContato = interesse.aberto ? "interesse" : oferta.aberto ? "oferta" : null
+  useEffect(
+    () =>
+      router.history.subscribe(({ location }) => {
+        if (lerEntrada(location.state).chave !== fechamentoIniciado.current) {
+          fechamentoIniciado.current = null
+          geracaoInteresse.current += 1
+        }
+      }),
+    [router],
+  )
   const fecharContato = (chaveEsperada?: string) => {
     if (router.history.location.pathname !== caminhoDaTela) return
     const entrada = lerEntrada(router.history.location.state)
@@ -82,6 +93,7 @@ export function Anuncio() {
       return
     }
     fechamentoIniciado.current = entrada.chave
+    geracaoInteresse.current += 1
     navegacao.fecharSobreposicao()
   }
   const setTipoContato = (tipo: "interesse" | "oferta" | null) => {
@@ -181,20 +193,20 @@ export function Anuncio() {
   async function enviarInteresse() {
     if (enviandoInteresse) return
     const caminhoDaRequisicao = router.history.location.pathname
-    const anuncioDaRequisicao = id
     const entradaDaRequisicao = lerEntrada(router.history.location.state)
     if (entradaDaRequisicao.sobreposicao !== "contato-interesse") return
+    const geracaoDaRequisicao = geracaoInteresse.current
     setEnviandoInteresse(true)
     setAvisoInteresse(null)
     try {
       const idDaConversa = await abrirInteresse(id, { signal: controle.signal })
       const entradaResolvida = lerEntrada(router.history.location.state)
-      if (router.history.location.pathname === caminhoDaRequisicao && id === anuncioDaRequisicao) {
+      if (router.history.location.pathname === caminhoDaRequisicao) {
         setConversaId(idDaConversa)
       }
       if (
         router.history.location.pathname === caminhoDaRequisicao &&
-        id === anuncioDaRequisicao &&
+        geracaoInteresse.current === geracaoDaRequisicao &&
         entradaResolvida.chave === entradaDaRequisicao.chave &&
         entradaResolvida.sobreposicao === "contato-interesse"
       ) {
@@ -205,7 +217,7 @@ export function Anuncio() {
       if (
         !foiAbortada(falha) &&
         router.history.location.pathname === caminhoDaRequisicao &&
-        id === anuncioDaRequisicao &&
+        geracaoInteresse.current === geracaoDaRequisicao &&
         entradaResolvida.chave === entradaDaRequisicao.chave &&
         entradaResolvida.sobreposicao === "contato-interesse" &&
         fechamentoIniciado.current !== entradaDaRequisicao.chave
