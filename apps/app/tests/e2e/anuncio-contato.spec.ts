@@ -88,14 +88,26 @@ test("Anúncio: resposta tardia após Esc mantém anúncio e registra conversa",
   expect(entradaFinal?.sobreposicao).toBeNull()
 })
 
-test("Anúncio: após voltar e avançar, é possível fechar a mesma folha novamente", async ({
-  page,
-}) => {
+test("Anúncio: resposta tardia após voltar e avançar mantém a folha fechável", async ({ page }) => {
   aplicarStubMercado(page)
+  let liberarResposta: (() => void) | undefined
+  const respostaPendente = new Promise<void>((resolver) => {
+    liberarResposta = resolver
+  })
+  await page.route(/\/api\/app\/mercado\/i3\/interesse$/, async (rota) => {
+    await respostaPendente
+    await rota.fulfill({ status: 201, json: { conversaId: "conversa-retardada" } })
+  })
   await page.goto("/app/anuncio/i3")
   await page.getByRole("button", { name: "Tenho interesse" }).click()
   const folha = page.locator('[data-fluxo="rascunho-contato"]')
   await expect(folha).toBeVisible()
+  const requisicao = page.waitForRequest(
+    (pedido) =>
+      pedido.method() === "POST" && pedido.url().endsWith("/api/app/mercado/i3/interesse"),
+  )
+  await folha.getByRole("button", { name: "Abrir conversa", exact: true }).click()
+  await requisicao
   const entradaAberta = await page.evaluate(() => {
     const estado = window.history.state as {
       bivaqueEntrada?: { chave: string; sobreposicao: string | null }
@@ -116,6 +128,10 @@ test("Anúncio: após voltar e avançar, é possível fechar a mesma folha novam
   expect(entradaAvancada?.chave).toBe(entradaAberta?.chave)
   expect(entradaAvancada?.sobreposicao).toBe("contato-interesse")
 
+  if (liberarResposta === undefined) throw new Error("a resposta retardada não foi armada")
+  liberarResposta()
+  await expect(page.locator('[data-estado="interesse-gravado"]')).toHaveCount(1)
+  await expect(folha).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(folha).toHaveCount(0)
 })
