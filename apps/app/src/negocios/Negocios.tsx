@@ -15,8 +15,8 @@ import {
   useRolagemEFoco,
 } from "@/lib/navegacao/react"
 import { tituloDaRota } from "@/lib/navegacao/rotas"
-import { type ItemDeSegmento, Segmentos } from "@/src/pecas/segmentos"
 import { capaDoNegocio } from "@/src/editorial/acervo"
+import { type ItemDeSegmento, Segmentos } from "@/src/pecas/segmentos"
 import { FalhaDaLeitura } from "./FalhaDaLeitura"
 import "./filtros.css"
 
@@ -160,7 +160,7 @@ export function Negocios() {
         grupo="mercado"
         aoEscolher={(secao) => void navegacao.irPara(secao, { replace: true })}
         acao={
-          <Botao tom="preenchido" icone="add" data-acao="anunciar-negocio" onClick={anunciar}>
+          <Botao tom="tonal" icone="add" data-acao="anunciar-negocio" onClick={anunciar}>
             Divulgar meu negócio
           </Botao>
         }

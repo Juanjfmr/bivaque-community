@@ -25,6 +25,7 @@ import {
   useRolagemEFoco,
   useSobreposicaoDaEntrada,
 } from "@/lib/navegacao/react"
+import { CAPAS_DE_AREA } from "@/src/editorial/acervo"
 import { useRolagemDaRaiz } from "@/src/casca/usar-rolagem-da-raiz"
 import { useCasca } from "@/src/contexto/casca"
 import { Perguntar } from "@/src/criar/Perguntar"
@@ -33,7 +34,6 @@ import { acessoNegado, foiAbortada, sessaoVencida } from "@/src/eventos/formular
 import { Diretorio } from "@/src/grupos/Diretorio"
 import { Vazio } from "@/src/pecas/pecas"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
-import { CAPAS_DE_AREA } from "@/src/editorial/acervo"
 
 /**
  * A Comunidade: as perguntas da cidade, do banco (F04 / ADR-20261105).

@@ -21,6 +21,7 @@ import {
 } from "@/lib/dados/mercado"
 import { moeda } from "@/lib/formato"
 import { iconeDeDado } from "@/lib/icones"
+import { capaDoAnuncio, capaDoNegocio } from "@/src/editorial/acervo"
 import {
   useCargaDaLista,
   useNavegacao,
@@ -47,7 +48,6 @@ import { type FiltrosDaUrl, lerFiltrosDaUrl, mudarFiltroNaUrl } from "@/src/merc
 import { mesDaMudancaPassou, mesesDaMudanca, rotuloDoMes } from "@/src/mercado/mudanca"
 import { Negocios } from "@/src/negocios/Negocios"
 import { Segmentos } from "@/src/pecas/segmentos"
-import { capaDoAnuncio } from "@/src/editorial/acervo"
 
 /**
  * O Mercado do app, do banco (LAN-F06, no molde do F05).
@@ -310,7 +310,7 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
             <Botao
               data-acao="anunciar-mudanca"
               icone="add"
-              tom="preenchido"
+              tom="tonal"
               onClick={() => setCriandoImovel(true)}
             >
               Anunciar mudança
@@ -368,6 +368,15 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
             rotulo="Coleções de desapego"
             grupo="colecao-desapegos"
           />
+          {emMudanca ? (
+            <img
+              src={`${import.meta.env.BASE_URL}${capaDoNegocio("mudanca_e_transporte").src.slice(1)}`}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="aspect-video w-full rounded-xl object-cover"
+            />
+          ) : null}
           {emMudanca ? (
             <div data-filtro-mudanca="mes" className="max-w-xs">
               <Selecao
@@ -547,11 +556,6 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
             ? { acao: { rotulo: "Limpar filtros", aoAcionar: limparFiltros } }
             : {})}
         />
-        {temFiltros || inicial !== "imoveis" ? null : (
-          <Botao tom="preenchido" onClick={() => setCriandoImovel(true)}>
-            Anunciar imóvel
-          </Botao>
-        )}
       ) : (
         <>
           {inicial === "imoveis" ? null : (

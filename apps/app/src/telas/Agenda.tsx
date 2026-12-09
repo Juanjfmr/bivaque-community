@@ -10,9 +10,9 @@ import { LinhaDeLista, Lista } from "@/components/bivaque/lista"
 import { type AgendaDaCidade, lerAgenda } from "@/lib/dados/eventos"
 import { useNavegacao, useRolagemEFoco } from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
+import { CAPAS_DE_AREA } from "@/src/editorial/acervo"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { FormularioDeEncontro } from "@/src/eventos/FormularioDeEncontro"
-import { CAPAS_DE_AREA } from "@/src/editorial/acervo"
 import { acessoNegado, foiAbortada, mensagemDaFalha, sessaoVencida } from "@/src/eventos/formulario"
 
 /**
