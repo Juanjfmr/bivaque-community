@@ -1,7 +1,6 @@
 "use client"
 
 import { useParams, useRouter } from "@tanstack/react-router"
-import { lerEntrada } from "@/lib/navegacao/entrada"
 import { useEffect, useRef, useState } from "react"
 
 import { Botao, BotaoDeIcone } from "@/components/bivaque/botao"
@@ -22,6 +21,7 @@ import {
   marcarSalvoAnuncio,
 } from "@/lib/dados/mercado"
 import { moeda } from "@/lib/formato"
+import { lerEntrada } from "@/lib/navegacao/entrada"
 import {
   useNavegacao,
   useRolagemEFoco,
@@ -71,16 +71,16 @@ export function Anuncio() {
   const interesse = useSobreposicaoDaEntrada("contato-interesse")
   const oferta = useSobreposicaoDaEntrada("contato-oferta")
   const tipoContato = interesse.aberto ? "interesse" : oferta.aberto ? "oferta" : null
-  useEffect(
-    () =>
-      router.history.subscribe(({ location }) => {
-        if (lerEntrada(location.state).chave !== fechamentoIniciado.current) {
-          fechamentoIniciado.current = null
-          geracaoInteresse.current += 1
-        }
-      }),
-    [router],
-  )
+  useEffect(() => {
+    let chaveAtiva = lerEntrada(router.history.location.state).chave
+    return router.history.subscribe(({ location }) => {
+      const chave = lerEntrada(location.state).chave
+      if (chave === chaveAtiva) return
+      chaveAtiva = chave
+      fechamentoIniciado.current = null
+      geracaoInteresse.current += 1
+    })
+  }, [router])
   const fecharContato = (chaveEsperada?: string) => {
     if (router.history.location.pathname !== caminhoDaTela) return
     const entrada = lerEntrada(router.history.location.state)
