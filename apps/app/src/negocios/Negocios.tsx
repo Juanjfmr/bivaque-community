@@ -16,6 +16,7 @@ import {
 } from "@/lib/navegacao/react"
 import { tituloDaRota } from "@/lib/navegacao/rotas"
 import { type ItemDeSegmento, Segmentos } from "@/src/pecas/segmentos"
+import { capaDoNegocio } from "@/src/editorial/acervo"
 import { FalhaDaLeitura } from "./FalhaDaLeitura"
 import "./filtros.css"
 
@@ -159,7 +160,7 @@ export function Negocios() {
         grupo="mercado"
         aoEscolher={(secao) => void navegacao.irPara(secao, { replace: true })}
         acao={
-          <Botao tom="tonal" icone="add" data-acao="anunciar-negocio" onClick={anunciar}>
+          <Botao tom="preenchido" icone="add" data-acao="anunciar-negocio" onClick={anunciar}>
             Divulgar meu negócio
           </Botao>
         }
@@ -244,6 +245,7 @@ export function Negocios() {
                           id: negocio.id,
                           nome: negocio.nome,
                           categoria: rotuloDaCategoria(negocio.categoria, negocio.categoriaNome),
+                          fonte: capaDoNegocio(negocio.categoria).src,
                           cidade: dadosVisiveis.cidade,
                           salvo: salvos.has(negocio.id),
                         }}

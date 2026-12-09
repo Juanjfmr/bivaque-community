@@ -47,6 +47,7 @@ import { type FiltrosDaUrl, lerFiltrosDaUrl, mudarFiltroNaUrl } from "@/src/merc
 import { mesDaMudancaPassou, mesesDaMudanca, rotuloDoMes } from "@/src/mercado/mudanca"
 import { Negocios } from "@/src/negocios/Negocios"
 import { Segmentos } from "@/src/pecas/segmentos"
+import { capaDoAnuncio } from "@/src/editorial/acervo"
 
 /**
  * O Mercado do app, do banco (LAN-F06, no molde do F05).
@@ -300,7 +301,7 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
             <Botao
               data-acao="anunciar-imovel"
               icone="add"
-              tom="tonal"
+              tom="preenchido"
               onClick={() => setCriandoImovel(true)}
             >
               Anunciar imóvel
@@ -309,7 +310,7 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
             <Botao
               data-acao="anunciar-mudanca"
               icone="add"
-              tom="tonal"
+              tom="preenchido"
               onClick={() => setCriandoImovel(true)}
             >
               Anunciar mudança
@@ -542,8 +543,15 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
                 : "Quando alguém publicar, o anúncio aparece aqui para toda a cidade."
           }
           icone="sell"
-          {...(temFiltros ? { acao: { rotulo: "Limpar filtros", aoAcionar: limparFiltros } } : {})}
+          {...(temFiltros
+            ? { acao: { rotulo: "Limpar filtros", aoAcionar: limparFiltros } }
+            : {})}
         />
+        {temFiltros || inicial !== "imoveis" ? null : (
+          <Botao tom="preenchido" onClick={() => setCriandoImovel(true)}>
+            Anunciar imóvel
+          </Botao>
+        )}
       ) : (
         <>
           {inicial === "imoveis" ? null : (
@@ -565,7 +573,9 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
                 anuncio={{
                   id: anuncio.id,
                   // A capa já sabe ficar sem imagem quando a fonte é nula.
-                  fonte: anuncio.foto ?? null,
+                  fonte:
+                    anuncio.foto ??
+                    capaDoAnuncio(ehImovel(anuncio) ? "property" : "item", anuncio.categoria).src,
                   rotulo: rotuloDaCapa(anuncio),
                   porMes: eAluguel(anuncio),
                   titulo: anuncio.titulo,

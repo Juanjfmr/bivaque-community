@@ -54,13 +54,29 @@ export function CartaoDeFoto({
           onClick={aoAbrir}
           className="block w-full overflow-hidden rounded-t-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-(--ring)"
         >
-          <Capa
-            fonte={anuncio.fonte}
-            alt={anuncio.titulo}
-            rotulo={anuncio.rotulo}
-            icone={anuncio.icone}
-            className="rounded-none"
-          />
+          {anuncio.fonte?.startsWith("/editorial/") ? (
+            <div className="aspect-video w-full overflow-hidden bg-(--surface-container)">
+              <img
+                src={`${import.meta.env.BASE_URL}${anuncio.fonte.slice(1)}`}
+                alt=""
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+              {anuncio.rotulo === undefined ? null : (
+                <span className="absolute top-2 left-2">
+                  <Etiqueta tom="neutro">{anuncio.rotulo}</Etiqueta>
+                </span>
+              )}
+            </div>
+          ) : (
+            <Capa
+              fonte={anuncio.fonte}
+              alt={anuncio.titulo}
+              rotulo={anuncio.rotulo}
+              icone={anuncio.icone}
+              className="rounded-none"
+            />
+          )}
         </button>
         <span className="absolute top-2 right-2">
           <BotaoDeIcone
@@ -160,13 +176,27 @@ export function CartaoDeNegocio({
           onClick={aoAbrir}
           className="block w-full overflow-hidden rounded-t-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-(--ring)"
         >
-          <Capa
-            fonte={negocio.fonte}
-            alt={negocio.nome}
-            rotulo={rotulo}
-            icone="storefront"
-            className="rounded-none"
-          />
+          {negocio.fonte?.startsWith("/editorial/") ? (
+            <div className="aspect-video w-full overflow-hidden bg-(--surface-container)">
+              <img
+                src={`${import.meta.env.BASE_URL}${negocio.fonte.slice(1)}`}
+                alt=""
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+              <span className="absolute top-2 left-2">
+                <Etiqueta tom="neutro">{rotulo}</Etiqueta>
+              </span>
+            </div>
+          ) : (
+            <Capa
+              fonte={negocio.fonte}
+              alt={negocio.nome}
+              rotulo={rotulo}
+              icone="storefront"
+              className="rounded-none"
+            />
+          )}
         </button>
         <span className="absolute top-2 right-2">
           <BotaoDeIcone
