@@ -176,15 +176,18 @@ test("a contagem de imóveis só aparece após carregar e não vira zero em erro
   })
 
   await page.goto("/app/imoveis")
-  await expect(page.getByText("1 disponível", { exact: true })).toHaveCount(0)
+  const contagem = page.locator('[data-tela="imoveis"]').getByText(/\b\d+ disponíveis?\b/)
+  await expect(contagem).toHaveCount(0)
+  await expect(page.locator('[data-filtros-imoveis="sim"]')).toBeVisible()
   if (liberarPrimeiraResposta === undefined) throw new Error("a consulta inicial não foi armada")
   liberarPrimeiraResposta()
   await expect(page.locator('[data-tela="imoveis"] [data-cartao="anuncio"]')).toHaveCount(1)
-  await expect(page.getByText("1 disponível", { exact: true })).toBeVisible()
+  await expect(contagem).toHaveText("1 disponível")
 
   await page.reload()
   await expect(page.locator('[data-estado="erro"]')).toBeVisible()
-  await expect(page.getByText("1 disponível", { exact: true })).toHaveCount(0)
+  await expect(page.locator('[data-tela="imoveis"]')).toBeVisible()
+  await expect(page.locator('[data-tela="imoveis"]').getByText(/\b\d+ disponíveis?\b/)).toHaveCount(0)
 })
 
 test("vazio com filtro é o vazio do servidor, com saída", async ({ page }) => {
