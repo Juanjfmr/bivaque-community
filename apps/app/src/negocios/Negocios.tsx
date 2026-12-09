@@ -1,11 +1,12 @@
+import { HeartPulse, PartyPopper } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Botao } from "@/components/bivaque/botao"
 import { CabecaDePagina } from "@/components/bivaque/cabeca-de-pagina"
 import { CartaoDeNegocio } from "@/components/bivaque/cartao-de-anuncio"
-import { ChipsDeFiltro } from "@/components/bivaque/chips-de-filtro"
 import { EsqueletoDeLista } from "@/components/bivaque/esqueleto"
 import { EstadoVazio } from "@/components/bivaque/estado-vazio"
 import { Grade } from "@/components/bivaque/grade"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { type ListaDeNegocios, lerNegocios } from "@/lib/dados/negocios"
 import {
   useCargaDaLista,
@@ -16,6 +17,26 @@ import {
 import { tituloDaRota } from "@/lib/navegacao/rotas"
 import { type ItemDeSegmento, Segmentos } from "@/src/pecas/segmentos"
 import { FalhaDaLeitura } from "./FalhaDaLeitura"
+import "./filtros.css"
+
+function rotuloDaCategoria(id: string, nome: string) {
+  if (id === "casa_e_reformas") return "Casa e reformas"
+  if (id === "assistencia_tecnica") return "Assistência técnica"
+  return nome
+}
+
+function IconeDaCategoria({ id, className = "" }: { id: string; className?: string }) {
+  const IconeCategoria =
+    id === "saude_e_bem_estar" ? HeartPulse : id === "eventos_e_festas" ? PartyPopper : null
+
+  return IconeCategoria === null ? null : (
+    <IconeCategoria
+      aria-hidden="true"
+      className={`size-4 shrink-0 ${className}`}
+      strokeWidth={1.75}
+    />
+  )
+}
 
 /**
  * A lista de negócios da cidade (F07), com as três seções do Mercado no topo.
@@ -36,7 +57,10 @@ export function Negocios() {
   const entrada = useEntradaDaTela()
   const categoria = entrada.filtros["categoria-negocio"] ?? ""
   const [dados, setDados] = useState<ListaDeNegocios | null>(null)
+  const [categorias, setCategorias] = useState<ListaDeNegocios["categorias"]>([])
+  const [categoriaCarregada, setCategoriaCarregada] = useState<string | null>(null)
   const [erro, setErro] = useState<unknown>(null)
+  const [categoriaDoErro, setCategoriaDoErro] = useState<string | null>(null)
   const [rodada, setRodada] = useState(0)
   const [mais, setMais] = useState(false)
   const [erroMais, setErroMais] = useState(false)
@@ -45,7 +69,9 @@ export function Negocios() {
 
   // A lista só devolve a rolagem quando o dado chegou (NAV-001): voltar de um
   // negócio não restaura a posição sobre uma lista ainda vazia.
-  const carga = useCargaDaLista(dados !== null || erro !== null)
+  const dadosVisiveis = categoriaCarregada === categoria ? dados : null
+  const erroVisivel = categoriaDoErro === categoria ? erro : null
+  const carga = useCargaDaLista(dadosVisiveis !== null || erroVisivel !== null)
   useRolagemEFoco(carga)
   // biome-ignore lint/correctness/useExhaustiveDependencies: rodada repete a leitura por pedido da pessoa
   useEffect(() => {
@@ -57,10 +83,17 @@ export function Negocios() {
     setErroMais(false)
     void lerNegocios({ categoria, signal: leitura.signal })
       .then((lidos) => {
-        if (!leitura.signal.aborted) setDados(lidos)
+        if (!leitura.signal.aborted) {
+          setCategorias(lidos.categorias)
+          setCategoriaCarregada(categoria)
+          setDados(lidos)
+        }
       })
       .catch((falha: unknown) => {
-        if (!leitura.signal.aborted) setErro(falha)
+        if (!leitura.signal.aborted) {
+          setCategoriaDoErro(categoria)
+          setErro(falha)
+        }
       })
     return () => leitura.abort()
   }, [categoria, rodada])
@@ -104,13 +137,14 @@ export function Negocios() {
   ]
 
   return (
-    <section data-tela="negocios" className="grid gap-2">
+    <section data-tela="negocios" className="grid min-w-0 gap-3">
       <CabecaDePagina
+        className="rounded-2xl bg-(--surface-low) px-4"
         titulo={tituloDaRota("negocios")}
         subtitulo={
-          dados === null
+          dadosVisiveis === null
             ? "Serviços da sua cidade."
-            : `O que a comunidade de ${dados.cidade} está anunciando.`
+            : `O que a comunidade de ${dadosVisiveis.cidade} está anunciando.`
         }
         acao={
           <Botao tom="texto" onClick={() => void navegacao.irPara("pedidos")}>
@@ -130,26 +164,61 @@ export function Negocios() {
           </Botao>
         }
       />
-      {erro !== null ? (
-        <FalhaDaLeitura falha={erro} aoTentar={() => setRodada((atual) => atual + 1)} />
-      ) : dados === null ? (
+      {categorias.length === 0 ? null : (
+        <>
+          <div
+            data-segmento="sim"
+            className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl bg-(--surface-low) p-1"
+          >
+            <fieldset className="m-0 min-w-0 max-w-full border-0 p-0">
+              <legend className="sr-only">Categorias de negócios</legend>
+              <ToggleGroup
+                type="single"
+                value={categoria || "todas"}
+                onValueChange={(novo) => {
+                  if (novo !== "") {
+                    void navegacao.atualizar({
+                      filtros: { "categoria-negocio": novo === "todas" ? "" : novo },
+                    })
+                  }
+                }}
+                variant="outline"
+                spacing={2}
+                aria-label="Categorias de negócios"
+                className="w-max min-w-full flex-nowrap pr-2"
+              >
+                {[{ id: "todas", nome: "Todas" }, ...categorias].map((item) => {
+                  const ativo = (categoria || "todas") === item.id
+                  return (
+                    <ToggleGroupItem
+                      key={item.id}
+                      value={item.id}
+                      data-chip={item.id}
+                      data-estado={ativo ? "on" : "off"}
+                      aria-label={`Filtrar por ${rotuloDaCategoria(item.id, item.nome)}`}
+                      className={`bv-filtro-categoria inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl whitespace-nowrap px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) ${
+                        ativo
+                          ? "bg-(--primary) text-(--primary-foreground) data-[state=on]:bg-(--primary) data-[state=on]:text-(--primary-foreground)"
+                          : "bg-(--surface-lowest) text-(--foreground) ring-1 ring-(--outline-variant)"
+                      }`}
+                    >
+                      <IconeDaCategoria id={item.id} className={ativo ? "" : "text-(--primary)"} />
+                      {rotuloDaCategoria(item.id, item.nome)}
+                    </ToggleGroupItem>
+                  )
+                })}
+              </ToggleGroup>
+            </fieldset>
+          </div>
+        </>
+      )}
+      {erroVisivel !== null ? (
+        <FalhaDaLeitura falha={erroVisivel} aoTentar={() => setRodada((atual) => atual + 1)} />
+      ) : dadosVisiveis === null ? (
         <EsqueletoDeLista linhas={4} />
       ) : (
         <>
-          <ChipsDeFiltro
-            rotulo="Categorias de negócios"
-            valor={categoria || "todas"}
-            itens={[
-              { id: "todas", rotulo: "Todas" },
-              ...dados.categorias.map((item) => ({ id: item.id, rotulo: item.nome })),
-            ]}
-            aoEscolher={(id) =>
-              void navegacao.atualizar({
-                filtros: { "categoria-negocio": id === "todas" ? "" : id },
-              })
-            }
-          />
-          {dados.negocios.length === 0 ? (
+          {dadosVisiveis.negocios.length === 0 ? (
             <EstadoVazio
               titulo="Ainda sem negócios cadastrados"
               texto="Quando um negócio desta categoria estiver disponível na sua cidade, ele aparece aqui."
@@ -159,33 +228,50 @@ export function Negocios() {
           ) : (
             <>
               <p className="text-sm text-(--on-surface-variant)">
-                {dados.negocios.length} {dados.negocios.length === 1 ? "negócio" : "negócios"} em{" "}
-                {dados.cidade}
+                {dadosVisiveis.negocios.length}{" "}
+                {dadosVisiveis.negocios.length === 1 ? "negócio" : "negócios"} em{" "}
+                {dadosVisiveis.cidade}
               </p>
               <Grade formato="cartoes">
-                {dados.negocios.map((negocio) => (
-                  <CartaoDeNegocio
-                    key={negocio.id}
-                    negocio={{
-                      id: negocio.id,
-                      nome: negocio.nome,
-                      categoria: negocio.categoriaNome,
-                      cidade: dados.cidade,
-                      salvo: salvos.has(negocio.id),
-                    }}
-                    aoAbrir={() =>
-                      void navegacao.irPara("negocio", { parametros: { id: negocio.id } })
-                    }
-                    aoSalvar={() =>
-                      setSalvos((atual) => {
-                        const proximos = new Set(atual)
-                        if (proximos.has(negocio.id)) proximos.delete(negocio.id)
-                        else proximos.add(negocio.id)
-                        return proximos
-                      })
-                    }
-                  />
-                ))}
+                {dadosVisiveis.negocios.map((negocio) => {
+                  const temIcone = ["saude_e_bem_estar", "eventos_e_festas"].includes(
+                    negocio.categoria,
+                  )
+                  return (
+                    <div key={negocio.id} className="relative">
+                      <CartaoDeNegocio
+                        negocio={{
+                          id: negocio.id,
+                          nome: negocio.nome,
+                          categoria: rotuloDaCategoria(negocio.categoria, negocio.categoriaNome),
+                          cidade: dadosVisiveis.cidade,
+                          salvo: salvos.has(negocio.id),
+                        }}
+                        aoAbrir={() =>
+                          void navegacao.irPara("negocio", { parametros: { id: negocio.id } })
+                        }
+                        aoSalvar={() =>
+                          setSalvos((atual) => {
+                            const proximos = new Set(atual)
+                            if (proximos.has(negocio.id)) proximos.delete(negocio.id)
+                            else proximos.add(negocio.id)
+                            return proximos
+                          })
+                        }
+                      />
+                      {temIcone ? (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-0 left-0 z-10 grid aspect-video w-full place-items-center"
+                        >
+                          <span className="grid size-11 place-items-center rounded-xl bg-(--surface-lowest) text-(--primary) ring-1 ring-(--outline-variant)">
+                            <IconeDaCategoria id={negocio.categoria} className="size-5" />
+                          </span>
+                        </span>
+                      ) : null}
+                    </div>
+                  )
+                })}
               </Grade>
             </>
           )}
@@ -194,7 +280,7 @@ export function Negocios() {
               Não foi possível carregar mais negócios. Os anteriores continuam aqui.
             </p>
           ) : null}
-          {dados.proximo === null ? null : (
+          {dadosVisiveis.proximo === null ? null : (
             <Botao tom="contornado" disabled={mais} onClick={() => void carregarMais()}>
               {mais ? "Carregando…" : erroMais ? "Tentar de novo" : "Ver mais negócios"}
             </Botao>

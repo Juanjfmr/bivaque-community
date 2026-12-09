@@ -136,7 +136,7 @@ export function Familia() {
 
       {familia.podeConvidar ? (
         <form
-          className="grid gap-2"
+          className="grid min-w-0 gap-2"
           onSubmit={(evento) => {
             evento.preventDefault()
             convidar()
@@ -149,6 +149,8 @@ export function Familia() {
             autoComplete="email"
             valor={email}
             aoMudar={setEmail}
+            className="min-w-0"
+            style={{ fontSize: "16px" }}
             disabled={enviando || revogando !== null}
             nota="O familiar recebe o código por e-mail e entra por ele. O convite vale 7 dias e a conta dele fica independente da sua."
           />

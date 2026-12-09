@@ -401,7 +401,7 @@ export function Conversa() {
                       ? undefined
                       : () => void navegacao.irPara("perfil", { parametros: { id: outroId } })
                   }
-                  className="truncate text-[19px] leading-6"
+                  className="min-h-11 min-w-11 truncate text-[19px] leading-6"
                 />
               </h1>
             </span>
@@ -471,7 +471,7 @@ export function Conversa() {
               type="button"
               aria-expanded={mostrarSeguranca}
               aria-controls="orientacoes-conversa"
-              className="flex min-h-10 w-full items-center gap-2 text-left font-medium"
+              className="flex min-h-11 w-full items-center gap-2 text-left font-medium"
               onClick={() => setMostrarSeguranca((atual) => !atual)}
             >
               <Icone nome="verified_user" className="size-5 shrink-0" />
@@ -632,7 +632,7 @@ export function Conversa() {
                       disabled={enviando}
                       onChange={(evento) => setRascunho(evento.target.value)}
                       placeholder="Escreva uma mensagem..."
-                      className="min-h-12 max-h-32 resize-none rounded-3xl"
+                      className="min-h-12 max-h-32 resize-none rounded-3xl text-base"
                     />
                   </div>
                   <BotaoDeIcone
@@ -779,7 +779,10 @@ export function Conversa() {
 
 function HoraDaMensagem({ criadaEm }: { criadaEm: string }) {
   return (
-    <time dateTime={criadaEm} className="mt-1 block text-right text-xs opacity-70">
+    <time
+      dateTime={criadaEm}
+      className="mt-1 block text-right text-[11px] leading-4 text-(--on-surface-variant)"
+    >
       {new Date(criadaEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
     </time>
   )

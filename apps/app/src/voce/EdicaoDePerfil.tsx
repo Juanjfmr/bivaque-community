@@ -50,19 +50,28 @@ export function EdicaoDePerfil({
   return (
     <Secao titulo="Editar perfil">
       <form
-        className="grid gap-3"
+        className="grid min-w-0 gap-3"
         onSubmit={(evento) => {
           evento.preventDefault()
           aoSalvar({ nome, bio, cep: digitosDoCep(cep) })
         }}
       >
-        <Campo id="perfil-nome" rotulo="Nome" valor={nome} aoMudar={setNome} autoComplete="name" />
+        <Campo
+          id="perfil-nome"
+          rotulo="Nome"
+          valor={nome}
+          aoMudar={setNome}
+          autoComplete="name"
+          className="min-w-0"
+          style={{ fontSize: "16px" }}
+        />
         <Campo
           id="perfil-bio"
           rotulo="Apresentação"
           valor={bio}
           aoMudar={setBio}
           area
+          className="min-w-0 [&>textarea]:text-base md:[&>textarea]:text-base"
           nota="Até 300 caracteres. Esvaziar apaga a apresentação."
         />
         <Campo
@@ -70,6 +79,8 @@ export function EdicaoDePerfil({
           rotulo="CEP"
           valor={cep}
           aoMudar={(texto) => setCep(mascararCep(texto))}
+          className="min-w-0"
+          style={{ fontSize: "16px" }}
           inputMode="numeric"
           autoComplete="postal-code"
           maxLength={9}

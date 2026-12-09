@@ -1,7 +1,7 @@
 "use client"
 
-import { useParams } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { useParams, useRouter } from "@tanstack/react-router"
+import { useEffect, useRef, useState } from "react"
 
 import { Botao, BotaoDeIcone } from "@/components/bivaque/botao"
 import { Campo } from "@/components/bivaque/campos"
@@ -21,6 +21,7 @@ import {
   marcarSalvoAnuncio,
 } from "@/lib/dados/mercado"
 import { moeda } from "@/lib/formato"
+import { lerEntrada } from "@/lib/navegacao/entrada"
 import { useNavegacao, useRolagemEFoco, useSobreposicaoDaEntrada } from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
 import { validarParametros } from "@/lib/navegacao/rotas"
@@ -28,6 +29,7 @@ import { iniciais } from "@/lib/texto"
 import { useCasca } from "@/src/contexto/casca"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { acessoNegado, foiAbortada, sessaoVencida } from "@/src/eventos/formulario"
+import { atributosDoImovel, complementoDoImovel } from "@/src/mercado/cartao"
 import { anuncioSumiu, mensagemDaFalha } from "@/src/mercado/falha"
 import { Aviso, useAviso } from "@/src/pecas/pecas"
 import { TelaIndisponivel } from "@/src/telas/TelaIndisponivel"
@@ -49,7 +51,11 @@ export function Anuncio() {
   const parametros = useParams({ strict: false }) as Record<string, string | undefined>
   const id = parametros["id"] ?? ""
   const casca = useCasca()
+  const router = useRouter()
+  const caminhoDaTela = router.history.location.pathname
   const navegacao = useNavegacao()
+  const fechamentoIniciado = useRef<string | null>(null)
+  const geracaoInteresse = useRef(0)
   const [anuncio, setAnuncio] = useState<AnuncioDetalhado | null>(null)
   const [erro, setErro] = useState<"falhou" | "sessao" | "negado" | "sumiu" | null>(null)
   const [rodada, setRodada] = useState(0)
@@ -61,10 +67,34 @@ export function Anuncio() {
   const interesse = useSobreposicaoDaEntrada("contato-interesse")
   const oferta = useSobreposicaoDaEntrada("contato-oferta")
   const tipoContato = interesse.aberto ? "interesse" : oferta.aberto ? "oferta" : null
+  useEffect(() => {
+    let chaveAtiva = lerEntrada(router.history.location.state).chave
+    return router.history.subscribe(() => {
+      const chave = lerEntrada(router.history.location.state).chave
+      if (chave === chaveAtiva) return
+      chaveAtiva = chave
+      fechamentoIniciado.current = null
+      geracaoInteresse.current += 1
+    })
+  }, [router])
+  const fecharContato = (chaveEsperada?: string) => {
+    if (router.history.location.pathname !== caminhoDaTela) return
+    const entrada = lerEntrada(router.history.location.state)
+    if (
+      (entrada.sobreposicao !== "contato-interesse" && entrada.sobreposicao !== "contato-oferta") ||
+      (chaveEsperada !== undefined && entrada.chave !== chaveEsperada) ||
+      fechamentoIniciado.current === entrada.chave
+    ) {
+      return
+    }
+    fechamentoIniciado.current = entrada.chave
+    geracaoInteresse.current += 1
+    navegacao.fecharSobreposicao()
+  }
   const setTipoContato = (tipo: "interesse" | "oferta" | null) => {
     if (tipo === "interesse") interesse.aoMudarAberto(true)
     else if (tipo === "oferta") oferta.aoMudarAberto(true)
-    else if (tipoContato !== null) navegacao.fecharSobreposicao()
+    else fecharContato()
   }
   const [mensagem, setMensagem] = useState("")
   const [valorOferta, setValorOferta] = useState("")
@@ -157,13 +187,38 @@ export function Anuncio() {
   /** Grava o interesse no servidor; nada muda na tela antes da resposta. */
   async function enviarInteresse() {
     if (enviandoInteresse) return
+    const caminhoDaRequisicao = router.history.location.pathname
+    const entradaDaRequisicao = lerEntrada(router.history.location.state)
+    if (entradaDaRequisicao.sobreposicao !== "contato-interesse") return
+    const geracaoDaRequisicao = geracaoInteresse.current
     setEnviandoInteresse(true)
     setAvisoInteresse(null)
     try {
-      setConversaId(await abrirInteresse(id, { signal: controle.signal }))
-      setTipoContato(null)
+      const idDaConversa = await abrirInteresse(id, { signal: controle.signal })
+      const entradaResolvida = lerEntrada(router.history.location.state)
+      if (router.history.location.pathname === caminhoDaRequisicao) {
+        setConversaId(idDaConversa)
+      }
+      if (
+        router.history.location.pathname === caminhoDaRequisicao &&
+        geracaoInteresse.current === geracaoDaRequisicao &&
+        entradaResolvida.chave === entradaDaRequisicao.chave &&
+        entradaResolvida.sobreposicao === "contato-interesse"
+      ) {
+        fecharContato(entradaDaRequisicao.chave)
+      }
     } catch (falha: unknown) {
-      if (!foiAbortada(falha)) setAvisoInteresse(mensagemDaFalha(falha, "interesse"))
+      const entradaResolvida = lerEntrada(router.history.location.state)
+      if (
+        !foiAbortada(falha) &&
+        router.history.location.pathname === caminhoDaRequisicao &&
+        geracaoInteresse.current === geracaoDaRequisicao &&
+        entradaResolvida.chave === entradaDaRequisicao.chave &&
+        entradaResolvida.sobreposicao === "contato-interesse" &&
+        fechamentoIniciado.current !== entradaDaRequisicao.chave
+      ) {
+        setAvisoInteresse(mensagemDaFalha(falha, "interesse"))
+      }
     } finally {
       setEnviandoInteresse(false)
     }
@@ -238,12 +293,14 @@ export function Anuncio() {
     anuncio.bairro === null ? cidadeDoAnuncio : `${anuncio.bairro} · ${cidadeDoAnuncio}`
   const localizacaoAproximada =
     anuncio.bairro === null ? cidadeDoAnuncio : `${anuncio.bairro}, ${cidadeDoAnuncio}`
+  const detalhesDoImovel = imovel ? atributosDoImovel(anuncio) : []
+  const complementoImovel = imovel ? complementoDoImovel(anuncio) : undefined
   const vendedor = anuncio.donoNome ?? "Membro da comunidade"
   // Sem nome legível não há perfil a abrir: o link não promete o que não existe.
   const donoId = anuncio.meu || anuncio.donoNome === null ? null : anuncio.donoId
 
   return (
-    <section data-tela="anuncio" className="grid gap-2">
+    <section data-tela="anuncio" className="grid min-w-0 gap-2">
       <div className="relative">
         <Capa
           fonte={anuncio.foto ?? anuncio.fotos[0] ?? null}
@@ -273,21 +330,46 @@ export function Anuncio() {
         </p>
       )}
 
-      <div className="grid gap-1 px-1">
+      <div className="grid min-w-0 gap-2 rounded-2xl bg-(--surface-low) p-4">
         {preco === null ? null : <b className="text-[22px]">{moeda(preco)}</b>}
-        <h1 id="titulo-da-tela" data-titulo-da-tela tabIndex={-1} className="text-[24px] leading-8">
+        <h1
+          id="titulo-da-tela"
+          data-titulo-da-tela
+          tabIndex={-1}
+          className="break-words text-[24px] leading-8"
+        >
           {anuncio.titulo}
         </h1>
-        <p className="text-sm text-(--on-surface-variant)">{localizacao}</p>
+        <p className="min-w-0 break-words text-sm text-(--on-surface-variant)">{localizacao}</p>
+        {detalhesDoImovel.length === 0 ? null : (
+          <ul data-detalhes-imovel="sim" className="flex min-w-0 flex-wrap gap-2">
+            {detalhesDoImovel.map((detalhe) => (
+              <li
+                key={detalhe}
+                className="max-w-full rounded-full bg-(--surface-lowest) px-3 py-1 text-sm leading-5 break-words ring-1 ring-(--outline-variant)"
+              >
+                {detalhe}
+              </li>
+            ))}
+          </ul>
+        )}
+        {complementoImovel === undefined ? null : (
+          <p
+            data-complemento-imovel="sim"
+            className="min-w-0 break-words border-t border-(--outline-variant) pt-3 text-sm text-(--on-surface-variant)"
+          >
+            {complementoImovel}
+          </p>
+        )}
       </div>
 
       <Secao titulo="Sobre o anúncio">
         {anuncio.descricao === null ? (
-          <p className="text-[15px] leading-6 text-(--on-surface-variant)">
+          <p className="min-w-0 break-words text-[15px] leading-6 text-(--on-surface-variant)">
             Quem anunciou não escreveu uma descrição.
           </p>
         ) : (
-          <p className="text-[15px] leading-6">{anuncio.descricao}</p>
+          <p className="min-w-0 break-words text-[15px] leading-6">{anuncio.descricao}</p>
         )}
       </Secao>
 
@@ -296,13 +378,13 @@ export function Anuncio() {
       >
         <div className="flex items-center gap-3 rounded-2xl bg-(--surface-lowest) px-4 py-3 ring-1 ring-(--outline-variant)">
           <Icone nome="location_on" className="size-6 shrink-0 text-(--primary)" />
-          <span className="grid gap-0.5">
+          <span className="grid min-w-0 gap-0.5">
             <b className="text-[15px]">
               {anuncio.localizacaoPublica === "exata" && anuncio.endereco !== null
                 ? anuncio.endereco
                 : localizacaoAproximada}
             </b>
-            <small className="text-(--on-surface-variant)">
+            <small className="min-w-0 break-words text-sm leading-5 text-(--on-surface-variant)">
               {anuncio.localizacaoPublica === "exata" && anuncio.endereco !== null
                 ? localizacaoAproximada
                 : "Local aproximado, sem o endereço exato."}
@@ -324,19 +406,20 @@ export function Anuncio() {
                   ? undefined
                   : () => void navegacao.irPara("perfil", { parametros: { id: donoId } })
               }
-              className="text-[15px]"
+              className={donoId === null ? "text-[15px]" : "min-h-11 min-w-11 text-[15px]"}
             />
             {anuncio.donoNome === null ? null : (
               <small className="text-(--on-surface-variant)">Membro da comunidade</small>
             )}
           </span>
         </div>
-        <div data-acoes-anuncio="sim" className="bv-anuncio-acoes flex flex-wrap gap-2">
+        <div data-acoes-anuncio="sim" className="bv-anuncio-acoes flex min-w-0 flex-wrap gap-2">
           {conversaId === null ? (
             <Botao
               data-acao="contato-interesse"
               icone="chat_bubble"
               disabled={!ativo || enviandoInteresse}
+              className="min-w-0 max-w-full whitespace-normal"
               onClick={() => abrirContato("interesse")}
             >
               {enviandoInteresse ? "Enviando…" : "Tenho interesse"}
@@ -351,6 +434,7 @@ export function Anuncio() {
             tom="contornado"
             icone="sell"
             disabled={!ativo}
+            className="min-w-0 max-w-full whitespace-normal"
             onClick={() => abrirContato("oferta")}
           >
             Fazer uma oferta
@@ -408,16 +492,16 @@ export function Anuncio() {
           <DialogContent
             unstyled
             data-fluxo="rascunho-contato"
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto grid max-h-[90svh] w-full max-w-xl gap-3 overflow-y-auto rounded-t-2xl border border-(--outline-variant) bg-(--surface-lowest) p-5 shadow-xl sm:inset-x-4 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 sm:rounded-2xl"
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto grid min-w-0 max-h-[90svh] w-full max-w-xl gap-3 overflow-y-auto rounded-t-2xl border border-(--outline-variant) bg-(--surface-lowest) p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:inset-x-4 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 sm:rounded-2xl"
           >
-            <DialogTitle className="pr-12 text-xl">
+            <DialogTitle className="min-w-0 break-words pr-12 text-xl">
               {tipoContato === "oferta" ? "Preparar oferta" : "Preparar mensagem"}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="min-w-0 break-words">
               Para {vendedor}. Esta mensagem ficará somente no navegador e não será enviada.
             </DialogDescription>
             <form
-              className="grid gap-3"
+              className="grid min-w-0 gap-3"
               onSubmit={(evento) => {
                 evento.preventDefault()
                 guardarContato()
@@ -452,11 +536,20 @@ export function Anuncio() {
                   {avisoInteresse}
                 </p>
               )}
-              <div className="flex justify-end gap-2">
-                <Botao type="button" tom="texto" onClick={() => setTipoContato(null)}>
+              <div className="flex min-w-0 flex-wrap justify-end gap-2">
+                <Botao
+                  type="button"
+                  tom="texto"
+                  className="min-w-0 max-w-full whitespace-normal"
+                  onClick={() => setTipoContato(null)}
+                >
                   Cancelar
                 </Botao>
-                <Botao type="submit" data-acao="guardar-contato">
+                <Botao
+                  type="submit"
+                  data-acao="guardar-contato"
+                  className="min-w-0 max-w-full whitespace-normal"
+                >
                   Guardar sem enviar
                 </Botao>
                 {tipoContato === "interesse" ? (
@@ -464,6 +557,7 @@ export function Anuncio() {
                     type="button"
                     tom="contornado"
                     disabled={enviandoInteresse}
+                    className="min-w-0 max-w-full whitespace-normal"
                     onClick={() => void enviarInteresse()}
                   >
                     {enviandoInteresse ? "Abrindo…" : "Abrir conversa"}

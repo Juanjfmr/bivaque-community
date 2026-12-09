@@ -30,7 +30,7 @@ import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
 import { dataLegivel, destinoDoEndereco, mensagemDaMudanca } from "@/lib/voce/cidade"
 import { PreferenciasDeAvisos } from "@/src/avisos/PreferenciasDeAvisos"
 import { useCasca } from "@/src/contexto/casca"
-import { Avatar } from "@/src/pecas/pecas"
+import { Avatar, Ilustracao } from "@/src/pecas/pecas"
 import { Cidade, type PedidoDeMudanca } from "@/src/voce/Cidade"
 import { digitosDoCep, EdicaoDePerfil } from "@/src/voce/EdicaoDePerfil"
 import { Familia } from "@/src/voce/Familia"
@@ -280,33 +280,42 @@ export function Voce() {
           </Botao>
         </div>
       ) : perfil === null ? null : (
-        <div className="flex items-center gap-3 rounded-2xl bg-(--surface-lowest) p-4 ring-1 ring-(--outline-variant)">
-          <Avatar nome={perfil.nome} tamanho={56} />
-          <div className="grid min-w-0 grow gap-0.5">
-            <b className="text-[17px]">{perfil.nome}</b>
+        <div className="overflow-hidden rounded-2xl bg-(--surface-lowest) shadow-sm ring-1 ring-(--outline-variant)">
+          <div className="relative h-24 overflow-hidden bg-(--primary)">
+            <Ilustracao
+              nome="cidade"
+              className="absolute bottom-0 right-2 h-24 w-40 [&>img]:object-contain"
+            />
+          </div>
+          <div className="relative grid min-w-0 gap-1 px-4 pb-4 pt-8">
+            <span className="absolute -top-7 left-4 rounded-full border-4 border-(--surface-lowest)">
+              <Avatar nome={perfil.nome} tamanho={40} />
+            </span>
+            <Botao
+              tom="contornado"
+              icone="edit"
+              className="absolute -top-4 right-3"
+              onClick={() => {
+                setMensagem(null)
+                setEditando((aberto) => !aberto)
+              }}
+            >
+              Editar perfil
+            </Botao>
+            <b className="min-w-0 break-words font-serif text-[22px] leading-tight">
+              {perfil.nome}
+            </b>
             {cidadeAberta ? null : (
-              <p className="text-sm text-(--on-surface-variant)">
+              <p className="min-w-0 break-words text-sm text-(--on-surface-variant)">
                 Sua cidade é <b>{perfil.cidade.nome}</b>.
               </p>
             )}
             {perfil.bio === null || perfil.bio === undefined ? null : (
-              <small className="text-(--on-surface-variant)">{perfil.bio}</small>
+              <p className="min-w-0 break-words text-sm text-(--on-surface-variant)">
+                {perfil.bio}
+              </p>
             )}
           </div>
-          <Botao
-            tom="texto"
-            icone="edit"
-            className="shrink-0"
-            onClick={() => {
-              setMensagem(null)
-              setEditando((aberto) => !aberto)
-            }}
-          >
-            {/* Em telas estreitas o rótulo visual sai e sobra o lápis (revisão
-                às cegas, 12): nome e bio usam a largura; o nome acessível
-                continua "Editar". */}
-            <span className="max-md:sr-only">Editar</span>
-          </Botao>
         </div>
       )}
 

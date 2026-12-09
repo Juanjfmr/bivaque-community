@@ -1,6 +1,7 @@
 "use client"
 
 import { useLocation } from "@tanstack/react-router"
+import { HeartPulse, UtensilsCrossed } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { Botao } from "@/components/bivaque/botao"
@@ -228,16 +229,24 @@ export function Busca() {
   const resumoDaCidade = [
     negociosDaCidade.length === 0
       ? null
-      : `${negociosDaCidade.length} ${negociosDaCidade.length === 1 ? "negócio" : "negócios"}`,
+      : `${negociosDaCidade.length} ${
+          negociosDaCidade.length === 1 ? "negócio mostrado" : "negócios mostrados"
+        } nesta amostra`,
     anunciosDaCidade.length === 0
       ? null
-      : `${anunciosDaCidade.length} ${anunciosDaCidade.length === 1 ? "anúncio" : "anúncios"}`,
+      : `${anunciosDaCidade.length} ${
+          anunciosDaCidade.length === 1 ? "anúncio mostrado" : "anúncios mostrados"
+        } nesta amostra`,
     perguntasDaCidade.length === 0
       ? null
-      : `${perguntasDaCidade.length} ${perguntasDaCidade.length === 1 ? "indicação" : "indicações"}`,
+      : `${perguntasDaCidade.length} ${
+          perguntasDaCidade.length === 1 ? "indicação mostrada" : "indicações mostradas"
+        } nesta amostra`,
     gruposDaCidade.length === 0
       ? null
-      : `${gruposDaCidade.length} ${gruposDaCidade.length === 1 ? "grupo" : "grupos"}`,
+      : `${gruposDaCidade.length} ${
+          gruposDaCidade.length === 1 ? "grupo mostrado" : "grupos mostrados"
+        } nesta amostra`,
   ]
     .filter((parte): parte is string => parte !== null)
     .join(" · ")
@@ -329,7 +338,7 @@ export function Busca() {
           </Secao>
         ) : (
           <>
-            <div data-busca="primeira-entrada" className="mt-3 grid gap-1">
+            <div data-busca="primeira-entrada" className="mt-3 grid min-w-0 gap-1">
               <h2 className="text-lg font-semibold">O que você precisa em {cidade}?</h2>
               <p className="text-sm text-(--on-surface-variant)">
                 Digite acima para procurar serviços, oportunidades e respostas — ou comece por um
@@ -352,7 +361,7 @@ export function Busca() {
               </Secao>
             )}
 
-            <Secao titulo={`Explorar em ${cidade}`}>
+            <Secao titulo={`Explorar em ${cidade}`} className="mt-2">
               <div data-explorar="categorias" className="grid grid-cols-2 gap-2">
                 {EXPLORAR.filter((item) =>
                   negociosDaCidade.some((negocio) => negocioDoGrupo(item.id, negocio.categoria)),
@@ -367,11 +376,21 @@ export function Busca() {
                         onClick={() => guardarExplorar(item.id)}
                         className="bv-press flex min-h-20 items-center gap-2 rounded-xl bg-(--surface-lowest) px-3 text-left ring-1 ring-(--outline-variant) hover:bg-(--muted)"
                       >
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-(--secondary-container)">
-                          <Icone nome={iconeDeDado(item.icone)} className="size-6" />
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-(--outline-variant) bg-(--surface) text-(--on-surface)">
+                          {item.id === "saude" ? (
+                            <HeartPulse aria-hidden="true" className="size-6" strokeWidth={1.75} />
+                          ) : item.id === "comida" ? (
+                            <UtensilsCrossed
+                              aria-hidden="true"
+                              className="size-6"
+                              strokeWidth={1.75}
+                            />
+                          ) : (
+                            <Icone nome={iconeDeDado(item.icone)} className="size-6" />
+                          )}
                         </span>
                         <span className="grid min-w-0 gap-0.5">
-                          <b className="text-[13px] leading-4">{item.rotulo}</b>
+                          <b className="min-w-0 text-[13px] leading-4">{item.rotulo}</b>
                         </span>
                       </button>
                     )
@@ -387,39 +406,43 @@ export function Busca() {
                     rotulo: "Desapegos",
                     icone: "sell",
                   },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    data-explorar-categoria={item.id}
-                    onClick={() =>
-                      void navegacao.irPara("mercado", { aba: item.id as SubAbaDoMercado })
-                    }
-                    className="bv-press flex min-h-20 items-center gap-2 rounded-xl bg-(--surface-lowest) px-3 text-left ring-1 ring-(--outline-variant) hover:bg-(--muted)"
-                  >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-(--secondary-container)">
-                      <Icone nome={iconeDeDado(item.icone)} className="size-6" />
-                    </span>
-                    <span className="grid min-w-0 gap-0.5">
-                      <b className="text-[13px] leading-4">{item.rotulo}</b>
-                    </span>
-                  </button>
-                ))}
+                ].map((item) => {
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-explorar-categoria={item.id}
+                      onClick={() =>
+                        void navegacao.irPara("mercado", { aba: item.id as SubAbaDoMercado })
+                      }
+                      className="bv-press flex min-h-20 items-center gap-2 rounded-xl bg-(--surface-lowest) px-3 text-left ring-1 ring-(--outline-variant) hover:bg-(--muted)"
+                    >
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-(--outline-variant) bg-(--surface)">
+                        <Icone nome={iconeDeDado(item.icone)} className="size-6" />
+                      </span>
+                      <span className="grid min-w-0 gap-0.5">
+                        <b className="text-[13px] leading-4">{item.rotulo}</b>
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
             </Secao>
 
-            <Secao titulo={`O que existe em ${cidade}`}>
-              {resumoDaCidade ? (
-                <p data-busca="resumo-da-cidade" className="text-sm text-(--on-surface-variant)">
-                  {resumoDaCidade}
-                </p>
-              ) : null}
-              {bairrosDaCidade.length === 0 ? null : (
-                <p className="text-sm text-(--on-surface-variant)">
-                  {`Com anúncios em ${bairrosDaCidade.join(", ")}.`}
-                </p>
-              )}
-            </Secao>
+            {resumoDaCidade || bairrosDaCidade.length > 0 ? (
+              <Secao titulo={`O que existe em ${cidade}`}>
+                {resumoDaCidade ? (
+                  <p data-busca="resumo-da-cidade" className="text-sm text-(--on-surface-variant)">
+                    {resumoDaCidade}
+                  </p>
+                ) : null}
+                {bairrosDaCidade.length === 0 ? null : (
+                  <p className="text-sm text-(--on-surface-variant)">
+                    {`Com anúncios em ${bairrosDaCidade.join(", ")}.`}
+                  </p>
+                )}
+              </Secao>
+            ) : null}
 
             <Secao titulo="Crie o que falta">
               <p className="text-sm text-(--on-surface-variant)">
