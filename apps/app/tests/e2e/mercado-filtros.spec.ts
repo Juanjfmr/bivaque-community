@@ -190,9 +190,7 @@ test("a contagem de imóveis só aparece após carregar e não vira zero em erro
   await expect(page.locator('[data-estado="erro"]')).toBeVisible()
   await expect(page.locator('[data-tela="imoveis"]')).toBeVisible()
   await expect(
-    page
-      .locator('[data-tela="imoveis"]')
-      .getByText(/\b\d+ (?:disponível|disponíveis)\b/),
+    page.locator('[data-tela="imoveis"]').getByText(/\b\d+ (?:disponível|disponíveis)\b/),
   ).toHaveCount(0)
 })
 
