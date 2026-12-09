@@ -91,8 +91,10 @@ for (const tema of ["light"] as const) {
     }, testInfo) => {
       let pedido: typeof pedidoInicial | null = null
       const chaves: unknown[] = []
+      const categoriasConsultadas: string[] = []
       await page.route(/\/api\/app\/negocios(?:[/?]|$)/, async (rota) => {
-        const caminho = new URL(rota.request().url()).pathname
+        const url = new URL(rota.request().url())
+        const caminho = url.pathname
         if (caminho.endsWith("/pedidos")) {
           const corpo = rota.request().postDataJSON() as Record<string, unknown>
           chaves.push(corpo["chave"])
@@ -112,6 +114,8 @@ for (const tema of ["light"] as const) {
         } else if (caminho.endsWith(ID)) {
           await rota.fulfill({ json: { negocio: ficha } })
         } else {
+          const categoria = url.searchParams.get("categoria")
+          if (categoria !== null) categoriasConsultadas.push(categoria)
           await rota.fulfill({
             json: { negocios: [resumo], categorias, cidade: "Manaus", proximo: null },
           })
@@ -128,17 +132,24 @@ for (const tema of ["light"] as const) {
       const cartao = page.locator('[data-cartao="negocio"]')
       await expect(cartao).toContainText(resumo.nome)
       await expect(cartao).toContainText("Assistência técnica")
-      await expect(
-        page.getByRole("button", { name: "Filtrar por Casa e reformas", exact: true }),
-      ).toBeVisible()
-      await expect(
-        page.getByRole("button", { name: "Filtrar por Assistência técnica", exact: true }),
-      ).toBeVisible()
-      await page.locator('[data-chip="assistencia_tecnica"]').click()
-      await expect(page.locator('[data-chip="assistencia_tecnica"]')).toHaveAttribute(
-        "data-state",
-        "on",
-      )
+      const casa = page.getByRole("radio", { name: "Filtrar por Casa e reformas", exact: true })
+      const assistencia = page.getByRole("radio", {
+        name: "Filtrar por Assistência técnica",
+        exact: true,
+      })
+      await expect(casa).toBeVisible()
+      await expect(assistencia).toBeVisible()
+      await casa.focus()
+      await page.keyboard.press("Enter")
+      await expect(casa).toHaveAttribute("data-state", "on")
+      await expect.poll(() => categoriasConsultadas.at(-1)).toBe("casa_e_reformas")
+      await expect(casa).toBeFocused()
+      await assistencia.focus()
+      await page.keyboard.press("Enter")
+      await expect(assistencia).toHaveAttribute("data-state", "on")
+      await expect.poll(() => categoriasConsultadas.at(-1)).toBe("assistencia_tecnica")
+      await expect(cartao).toBeVisible()
+      await expect(assistencia).toBeFocused()
       await capturar(page, `${testInfo.project.name}-${tema}-01-negocios`)
       await page.getByRole("button", { name: `Ver negócio: ${resumo.nome}`, exact: true }).click()
       await expect(page.getByRole("heading", { level: 1, name: resumo.nome })).toBeVisible()
@@ -296,7 +307,7 @@ for (const tema of ["light"] as const) {
       falha = false
       await page.getByRole("button", { name: "Tentar de novo", exact: true }).click()
       await expect(page.locator('[data-cartao="negocio"]')).toBeVisible()
-      const pets = page.locator('[data-chip="pets"]')
+      const pets = page.getByRole("radio", { name: "Filtrar por Pets", exact: true })
       await pets.focus()
       await page.keyboard.press("Enter")
       await expect(pets).toHaveAttribute("data-state", "on")
@@ -308,7 +319,10 @@ for (const tema of ["light"] as const) {
       await expect(page.getByText("Ainda sem negócios cadastrados", { exact: true })).toBeVisible()
       await expect(pets).toBeFocused()
       await capturar(page, `${testInfo.project.name}-${tema}-07-vazio`)
-      const assistencia = page.locator('[data-chip="assistencia_tecnica"]')
+      const assistencia = page.getByRole("radio", {
+        name: "Filtrar por Assistência técnica",
+        exact: true,
+      })
       await assistencia.focus()
       await page.keyboard.press("Enter")
       await expect(page.locator('[data-cartao="negocio"]')).toBeVisible()
