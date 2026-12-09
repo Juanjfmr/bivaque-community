@@ -22,11 +22,7 @@ import {
 } from "@/lib/dados/mercado"
 import { moeda } from "@/lib/formato"
 import { lerEntrada } from "@/lib/navegacao/entrada"
-import {
-  useNavegacao,
-  useRolagemEFoco,
-  useSobreposicaoDaEntrada,
-} from "@/lib/navegacao/react"
+import { useNavegacao, useRolagemEFoco, useSobreposicaoDaEntrada } from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
 import { validarParametros } from "@/lib/navegacao/rotas"
 import { iniciais } from "@/lib/texto"
@@ -73,8 +69,8 @@ export function Anuncio() {
   const tipoContato = interesse.aberto ? "interesse" : oferta.aberto ? "oferta" : null
   useEffect(() => {
     let chaveAtiva = lerEntrada(router.history.location.state).chave
-    return router.history.subscribe(({ location }) => {
-      const chave = lerEntrada(location.state).chave
+    return router.history.subscribe(() => {
+      const chave = lerEntrada(router.history.location.state).chave
       if (chave === chaveAtiva) return
       chaveAtiva = chave
       fechamentoIniciado.current = null
@@ -85,8 +81,7 @@ export function Anuncio() {
     if (router.history.location.pathname !== caminhoDaTela) return
     const entrada = lerEntrada(router.history.location.state)
     if (
-      (entrada.sobreposicao !== "contato-interesse" &&
-        entrada.sobreposicao !== "contato-oferta") ||
+      (entrada.sobreposicao !== "contato-interesse" && entrada.sobreposicao !== "contato-oferta") ||
       (chaveEsperada !== undefined && entrada.chave !== chaveEsperada) ||
       fechamentoIniciado.current === entrada.chave
     ) {
