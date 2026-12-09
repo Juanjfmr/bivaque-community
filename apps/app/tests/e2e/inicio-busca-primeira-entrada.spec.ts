@@ -128,18 +128,35 @@ test.describe("estado de primeira entrada", () => {
     page,
   }) => {
     await simularInicio(page)
+    // Rota local exclusiva deste caso: o cursor não depende de API nem alcança outros specs.
+    await page.route(/\/api\/app\/inicio(?:\?|$)/, (rota) =>
+      rota.fulfill({
+        json: {
+          cidade: "Manaus",
+          perguntas: [],
+          eventos: [],
+          anuncios: [],
+          negocios: [
+            { id: "b9", display_name: "Clínica de saúde", category: "saude_e_bem_estar" },
+            { id: "b5", display_name: "Aulas de matemática", category: "educacao_e_aulas" },
+          ],
+          grupos: [{ id: "g-cmm", name: "Turma Manaus 2027", members: 3 }],
+          proximo: 2,
+        },
+      }),
+    )
     await page.goto("/app/busca")
 
     await expect(page.locator('[data-busca="primeira-entrada"]')).toContainText(
       "O que você precisa em Manaus?",
     )
     await expect(page.locator('[data-explorar="categorias"]')).toBeVisible()
-    await expect(page.locator('[data-busca="resumo-da-cidade"]')).toContainText("6 negócios")
     await expect(page.locator('[data-busca="resumo-da-cidade"]')).toContainText(
-      "mostrados nesta amostra",
+      "2 negócios mostrados nesta amostra",
     )
-    await expect(page.locator('[data-busca="resumo-da-cidade"]')).toContainText("1 grupo")
-    await expect(page.locator('[data-busca="resumo-da-cidade"]')).not.toContainText("1 grupos")
+    await expect(page.locator('[data-busca="resumo-da-cidade"]')).toContainText(
+      "1 grupo mostrado nesta amostra",
+    )
     await expect(page.getByRole("button", { name: "Abrir o Criar" })).toBeVisible()
     // Sem busca de verdade, não existe "recente".
     await expect(page.getByText("Buscas recentes")).toHaveCount(0)
