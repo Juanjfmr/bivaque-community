@@ -1,9 +1,15 @@
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { CAPAS_DE_AREA, capaDaCidade, capaDoAnuncio, capaDoNegocio } from "../src/editorial/acervo"
 
 const PUBLIC = join(import.meta.dirname, "..", "public")
+const GERADO = join(import.meta.dirname, "..", "..", "..", "supabase", "database.generated.ts")
+const categoriasDoBanco = () => {
+  const fonte = readFileSync(GERADO, "utf8")
+  const bloco = /provider_category: \[([\s\S]*?)\]/.exec(fonte)?.[1] ?? ""
+  return [...bloco.matchAll(/"([a-z0-9_]+)"/g)].map((resultado) => resultado[1] ?? "")
+}
 const assetExists = (src: string) => existsSync(join(PUBLIC, src.replace(/^\//, "")))
 
 const CATEGORIAS_DE_NEGOCIO = [
@@ -33,6 +39,7 @@ const CATEGORIAS_DE_DESAPEGO = [
 describe("acervo editorial", () => {
   it("tem uma capa WebP existente para cada categoria do enum de negócios", () => {
     expect(CATEGORIAS_DE_NEGOCIO).toHaveLength(12)
+    expect([...CATEGORIAS_DE_NEGOCIO].sort()).toEqual(categoriasDoBanco().sort())
     for (const id of CATEGORIAS_DE_NEGOCIO) {
       const capa = capaDoNegocio(id)
       expect(capa.src).toBe(`/editorial/negocios/${id}.webp`)
@@ -57,8 +64,8 @@ describe("acervo editorial", () => {
     }
   })
 
-  it("mantém em disco as quatro cenas usadas na entrada", () => {
-    for (const id of ["chegando", "morando", "saindo", "cidade"]) {
+  it("mantém em disco as quatro cenas solicitadas para a entrada", () => {
+    for (const id of ["conta", "vinculo", "cidade", "encontro"]) {
       const src = `/ilustracoes/${id}.webp`
       expect(assetExists(src), id).toBe(true)
     }
