@@ -15,6 +15,7 @@ import {
   useRolagemEFoco,
 } from "@/lib/navegacao/react"
 import { tituloDaRota } from "@/lib/navegacao/rotas"
+import { capaDoNegocio } from "@/src/editorial/acervo"
 import { type ItemDeSegmento, Segmentos } from "@/src/pecas/segmentos"
 import { FalhaDaLeitura } from "./FalhaDaLeitura"
 import "./filtros.css"
@@ -244,6 +245,7 @@ export function Negocios() {
                           id: negocio.id,
                           nome: negocio.nome,
                           categoria: rotuloDaCategoria(negocio.categoria, negocio.categoriaNome),
+                          fonte: capaDoNegocio(negocio.categoria).src,
                           cidade: dadosVisiveis.cidade,
                           salvo: salvos.has(negocio.id),
                         }}

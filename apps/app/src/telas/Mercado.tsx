@@ -31,6 +31,7 @@ import {
 import { lerAbaDaUrl, type SubAbaDoMercado } from "@/lib/navegacao/rotas"
 import { useRolagemDaRaiz } from "@/src/casca/usar-rolagem-da-raiz"
 import { useCasca } from "@/src/contexto/casca"
+import { capaDoAnuncio, capaDoNegocio } from "@/src/editorial/acervo"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { acessoNegado, foiAbortada, sessaoVencida } from "@/src/eventos/formulario"
 import {
@@ -300,7 +301,7 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
             <Botao
               data-acao="anunciar-imovel"
               icone="add"
-              tom="tonal"
+              tom="preenchido"
               onClick={() => setCriandoImovel(true)}
             >
               Anunciar imóvel
@@ -367,6 +368,15 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
             rotulo="Coleções de desapego"
             grupo="colecao-desapegos"
           />
+          {emMudanca ? (
+            <img
+              src={`${import.meta.env.BASE_URL}${capaDoNegocio("mudanca_e_transporte").src.slice(1)}`}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="aspect-video w-full rounded-xl object-cover"
+            />
+          ) : null}
           {emMudanca ? (
             <div data-filtro-mudanca="mes" className="max-w-xs">
               <Selecao
@@ -565,7 +575,9 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
                 anuncio={{
                   id: anuncio.id,
                   // A capa já sabe ficar sem imagem quando a fonte é nula.
-                  fonte: anuncio.foto ?? null,
+                  fonte:
+                    anuncio.foto ??
+                    capaDoAnuncio(ehImovel(anuncio) ? "property" : "item", anuncio.categoria).src,
                   rotulo: rotuloDaCapa(anuncio),
                   porMes: eAluguel(anuncio),
                   titulo: anuncio.titulo,

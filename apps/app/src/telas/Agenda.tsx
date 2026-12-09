@@ -10,6 +10,7 @@ import { LinhaDeLista, Lista } from "@/components/bivaque/lista"
 import { type AgendaDaCidade, lerAgenda } from "@/lib/dados/eventos"
 import { useNavegacao, useRolagemEFoco } from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
+import { CAPAS_DE_AREA } from "@/src/editorial/acervo"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { FormularioDeEncontro } from "@/src/eventos/FormularioDeEncontro"
 import { acessoNegado, foiAbortada, mensagemDaFalha, sessaoVencida } from "@/src/eventos/formulario"
@@ -99,11 +100,18 @@ export function Agenda() {
         }
         acao={
           carregando ? undefined : (
-            <Botao tom="tonal" icone="add" onClick={() => setCriando(true)}>
+            <Botao tom="preenchido" icone="add" onClick={() => setCriando(true)}>
               Criar encontro
             </Botao>
           )
         }
+      />
+
+      <img
+        src={`${import.meta.env.BASE_URL}${CAPAS_DE_AREA.encontros.src.slice(1)}`}
+        alt={CAPAS_DE_AREA.encontros.alt}
+        loading="lazy"
+        className="h-36 w-full rounded-2xl object-cover"
       />
 
       {erro === "sessao" ? (

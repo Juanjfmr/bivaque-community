@@ -87,7 +87,7 @@ export function ChipsDeFiltro({
         aria-hidden="true"
         data-indicador="segmento"
         className={cn(
-          "bv-indicador absolute top-0 left-0 z-0 rounded-xl bg-(--secondary-container)",
+          "bv-indicador absolute top-0 left-0 z-0 rounded-xl bg-(--bv-forest-tint) ring-1 ring-(--bv-forest)/20",
           indicador.pronto ? "opacity-100" : "opacity-0",
         )}
         style={{
@@ -114,7 +114,7 @@ export function ChipsDeFiltro({
             data-chip={item.id}
             data-estado={valor === item.id ? "on" : "off"}
             aria-label={`Filtrar por ${item.rotulo}`}
-            className="min-h-11 shrink-0 whitespace-nowrap rounded-xl border-transparent px-4 text-(--foreground) data-[state=on]:bg-transparent data-[state=on]:text-(--on-secondary-container)"
+            className="min-h-11 shrink-0 whitespace-nowrap rounded-xl border-transparent px-4 text-(--foreground) data-[state=on]:bg-transparent data-[state=on]:text-(--bv-forest) data-[state=on]:font-semibold"
           >
             {item.rotulo}
           </ToggleGroupItem>

@@ -19,6 +19,7 @@ import {
 } from "@/lib/dados/guia"
 import { useNavegacao, useRolagemEFoco } from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
+import { capaDaCidade } from "@/src/editorial/acervo"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import {
   acessoNegado,
@@ -206,9 +207,17 @@ export function Guia() {
   const carregando = dados === null && erro === null
   const filtrando = busca.trim() !== "" || categoria !== null
   const cidade = dados?.cidade ?? ""
+  const capa = capaDaCidade(cidade, "guia")
 
   return (
     <section ref={tela} data-tela="guia" className="grid gap-7 pb-6">
+      <div className="h-32 overflow-hidden rounded-2xl ring-1 ring-(--outline-variant) sm:h-44">
+        <img
+          src={`${import.meta.env.BASE_URL}${capa.src.slice(1)}`}
+          alt={capa.alt}
+          className="size-full object-cover object-[center_58%]"
+        />
+      </div>
       <CabecalhoDoGuia cidade={cidade} />
 
       {SECOES.map((secao) => (

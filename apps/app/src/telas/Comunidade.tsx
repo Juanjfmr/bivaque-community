@@ -28,6 +28,7 @@ import {
 import { useRolagemDaRaiz } from "@/src/casca/usar-rolagem-da-raiz"
 import { useCasca } from "@/src/contexto/casca"
 import { Perguntar } from "@/src/criar/Perguntar"
+import { CAPAS_DE_AREA } from "@/src/editorial/acervo"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { acessoNegado, foiAbortada, sessaoVencida } from "@/src/eventos/formulario"
 import { Diretorio } from "@/src/grupos/Diretorio"
@@ -212,13 +213,20 @@ export function Comunidade() {
             <Botao
               data-acao="perguntar"
               icone="edit_square"
-              tom="tonal"
+              tom="preenchido"
               onClick={() => setCriandoPergunta(true)}
             >
               Perguntar
             </Botao>
           ) : undefined
         }
+      />
+
+      <img
+        src={`${import.meta.env.BASE_URL}${CAPAS_DE_AREA[aba === "grp" ? "grupos" : "indicacoes"].src.slice(1)}`}
+        alt={CAPAS_DE_AREA[aba === "grp" ? "grupos" : "indicacoes"].alt}
+        loading="lazy"
+        className="h-36 w-full rounded-2xl object-cover"
       />
 
       <div className="flex min-w-0 items-center justify-between gap-2">
@@ -332,7 +340,7 @@ export function Comunidade() {
                 }
                 acao={
                   <Botao
-                    tom="tonal"
+                    tom="preenchido"
                     data-acao="acao-do-vazio"
                     onClick={() => setCriandoPergunta(true)}
                   >
