@@ -157,10 +157,7 @@ export function capaDoNegocio(categoria: string | null | undefined): ArteEditori
 }
 
 /** Fallback ilustrado para anúncios do Mercado (Desapegos por categoria ou Imóveis). */
-export function capaDoAnuncio(
-  tipo: "item" | "property",
-  categoria?: string | null,
-): ArteEditorial {
+export function capaDoAnuncio(tipo: "item" | "property", categoria?: string | null): ArteEditorial {
   if (tipo === "property") return CAPAS_DE_NEGOCIO.imoveis
   const chave = normalizarChave(categoria)
   return CAPAS_DE_DESAPEGO[chave] ?? CAPAS_DE_DESAPEGO.outros

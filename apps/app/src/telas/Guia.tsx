@@ -19,6 +19,7 @@ import {
 } from "@/lib/dados/guia"
 import { useNavegacao, useRolagemEFoco } from "@/lib/navegacao/react"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
+import { capaDaCidade } from "@/src/editorial/acervo"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import {
   acessoNegado,
@@ -28,7 +29,6 @@ import {
   ROTULO_DA_CATEGORIA,
   sessaoVencida,
 } from "@/src/guia/comum"
-import { capaDaCidade } from "@/src/editorial/acervo"
 import {
   CabecalhoDoGuia,
   CORPO_DO_GUIA,

@@ -21,7 +21,6 @@ import {
 } from "@/lib/dados/mercado"
 import { moeda } from "@/lib/formato"
 import { iconeDeDado } from "@/lib/icones"
-import { capaDoAnuncio, capaDoNegocio } from "@/src/editorial/acervo"
 import {
   useCargaDaLista,
   useNavegacao,
@@ -32,6 +31,7 @@ import {
 import { lerAbaDaUrl, type SubAbaDoMercado } from "@/lib/navegacao/rotas"
 import { useRolagemDaRaiz } from "@/src/casca/usar-rolagem-da-raiz"
 import { useCasca } from "@/src/contexto/casca"
+import { capaDoAnuncio, capaDoNegocio } from "@/src/editorial/acervo"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { acessoNegado, foiAbortada, sessaoVencida } from "@/src/eventos/formulario"
 import {
@@ -552,9 +552,7 @@ export function ListaDeMercado({ inicial }: { inicial: AbaDoMercado }) {
                 : "Quando alguém publicar, o anúncio aparece aqui para toda a cidade."
           }
           icone="sell"
-          {...(temFiltros
-            ? { acao: { rotulo: "Limpar filtros", aoAcionar: limparFiltros } }
-            : {})}
+          {...(temFiltros ? { acao: { rotulo: "Limpar filtros", aoAcionar: limparFiltros } } : {})}
         />
       ) : (
         <>

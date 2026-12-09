@@ -25,10 +25,10 @@ import {
   useRolagemEFoco,
   useSobreposicaoDaEntrada,
 } from "@/lib/navegacao/react"
-import { CAPAS_DE_AREA } from "@/src/editorial/acervo"
 import { useRolagemDaRaiz } from "@/src/casca/usar-rolagem-da-raiz"
 import { useCasca } from "@/src/contexto/casca"
 import { Perguntar } from "@/src/criar/Perguntar"
+import { CAPAS_DE_AREA } from "@/src/editorial/acervo"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { acessoNegado, foiAbortada, sessaoVencida } from "@/src/eventos/formulario"
 import { Diretorio } from "@/src/grupos/Diretorio"
