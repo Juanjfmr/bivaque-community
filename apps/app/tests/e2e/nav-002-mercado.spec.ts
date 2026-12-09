@@ -69,19 +69,35 @@ async function servirImoveis(page: Page): Promise<void> {
   })
 }
 
-/** Um cartão atravessado pelo meio da janela: o clique não rola a lista. */
+/**
+ * Um ponto dentro da janela, sobre um cartão visível: o clique não rola a lista.
+ *
+ * O meio da janela pode cair no vão entre dois cartões (o espaçamento da lista
+ * não garante um cartão ali), então não se exige um cartão que o atravesse. Entre
+ * os cartões com parte visível na janela, escolhe-se o de centro visível mais
+ * perto do meio, e o clique vai para o centro dessa parte visível.
+ */
 async function pontoNoMeioDaLista(page: Page): Promise<{ x: number; y: number }> {
   const ponto = await page.evaluate(() => {
-    const meio = window.innerHeight / 2
-    const cartao = [
-      ...document.querySelectorAll('[data-tela="imoveis"] [data-cartao="anuncio"]'),
-    ].find((item) => {
-      const caixa = item.getBoundingClientRect()
-      return caixa.top <= meio && caixa.bottom >= meio
-    })
-    if (!cartao) return null
-    const caixa = cartao.getBoundingClientRect()
-    return { x: caixa.left + caixa.width / 2, y: meio }
+    const altura = window.innerHeight
+    const meio = altura / 2
+    let melhor: { x: number; y: number } | null = null
+    let melhorDistancia = Infinity
+    for (const cartao of document.querySelectorAll(
+      '[data-tela="imoveis"] [data-cartao="anuncio"]',
+    )) {
+      const caixa = cartao.getBoundingClientRect()
+      if (!(caixa.bottom > 0 && caixa.top < altura)) continue
+      const topoVisivel = Math.max(caixa.top, 0)
+      const baseVisivel = Math.min(caixa.bottom, altura)
+      const y = (topoVisivel + baseVisivel) / 2
+      const distancia = Math.abs(y - meio)
+      if (distancia < melhorDistancia) {
+        melhorDistancia = distancia
+        melhor = { x: caixa.left + caixa.width / 2, y }
+      }
+    }
+    return melhor
   })
   expect(ponto).not.toBeNull()
   return ponto ?? { x: 0, y: 0 }
