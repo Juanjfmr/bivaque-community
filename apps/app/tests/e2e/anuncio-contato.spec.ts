@@ -33,7 +33,7 @@ test("Anúncio: interesse abre editor e guarda rascunho sem enviar", async ({ pa
   await page.getByRole("button", { name: "Ver conversa" }).click()
 })
 
-test("Anúncio: resposta tardia não fecha uma folha de contato reaberta", async ({ page }) => {
+test("Anúncio: resposta tardia após Esc mantém anúncio e registra conversa", async ({ page }) => {
   aplicarStubMercado(page)
   let liberarResposta: (() => void) | undefined
   const respostaPendente = new Promise<void>((resolver) => {
@@ -74,8 +74,57 @@ test("Anúncio: resposta tardia não fecha uma folha de contato reaberta", async
   expect(entradaFechada?.sobreposicao).toBeNull()
   expect(entradaFechada?.chave).not.toBe(entradaAberta?.chave)
 
+  if (liberarResposta === undefined) throw new Error("a resposta retardada não foi armada")
+  liberarResposta()
+  await expect(page.getByRole("button", { name: "Conversa aberta" })).toBeVisible()
+  await expect(folha).toHaveCount(0)
+  const entradaFinal = await page.evaluate(() => {
+    const estado = window.history.state as {
+      bivaqueEntrada?: { chave: string; sobreposicao: string | null }
+    }
+    return estado.bivaqueEntrada ?? null
+  })
+  expect(entradaFinal?.chave).toBe(entradaFechada?.chave)
+  expect(entradaFinal?.sobreposicao).toBeNull()
+})
+
+test("Anúncio: sucesso tardio mantém aberta a folha reaberta pelo rascunho", async ({ page }) => {
+  aplicarStubMercado(page)
+  let liberarResposta: (() => void) | undefined
+  const respostaPendente = new Promise<void>((resolver) => {
+    liberarResposta = resolver
+  })
+  await page.route(/\/api\/app\/mercado\/i3\/interesse$/, async (rota) => {
+    await respostaPendente
+    await rota.fulfill({ status: 201, json: { conversaId: "conversa-retardada" } })
+  })
+  await page.goto("/app/anuncio/i3")
   await page.getByRole("button", { name: "Tenho interesse" }).click()
-  await expect(folha).toBeVisible()
+  const folha = page.locator('[data-fluxo="rascunho-contato"]')
+  const rascunho = "Olá! Quero combinar a retirada do berço amanhã."
+  await folha.locator("#mensagem-contato").fill(rascunho)
+  await folha.locator('[data-acao="guardar-contato"]').click()
+  await expect(folha).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Editar" }).click()
+  await expect(folha.locator("#mensagem-contato")).toHaveValue(rascunho)
+  const requisicao = page.waitForRequest(
+    (pedido) =>
+      pedido.method() === "POST" && pedido.url().endsWith("/api/app/mercado/i3/interesse"),
+  )
+  await folha.getByRole("button", { name: "Abrir conversa", exact: true }).click()
+  await requisicao
+  const entradaOriginal = await page.evaluate(() => {
+    const estado = window.history.state as {
+      bivaqueEntrada?: { chave: string; sobreposicao: string | null }
+    }
+    return estado.bivaqueEntrada ?? null
+  })
+  await page.keyboard.press("Escape")
+  await expect(folha).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Editar" }).click()
+  await expect(folha.locator("#mensagem-contato")).toHaveValue(rascunho)
   const entradaReaberta = await page.evaluate(() => {
     const estado = window.history.state as {
       bivaqueEntrada?: { chave: string; sobreposicao: string | null }
@@ -83,11 +132,11 @@ test("Anúncio: resposta tardia não fecha uma folha de contato reaberta", async
     return estado.bivaqueEntrada ?? null
   })
   expect(entradaReaberta?.sobreposicao).toBe("contato-interesse")
-  expect(entradaReaberta?.chave).not.toBe(entradaAberta?.chave)
+  expect(entradaReaberta?.chave).not.toBe(entradaOriginal?.chave)
 
   if (liberarResposta === undefined) throw new Error("a resposta retardada não foi armada")
   liberarResposta()
-  await expect(page.getByRole("button", { name: "Conversa aberta" })).toBeVisible()
+  await expect(page.locator('[data-estado="interesse-gravado"]')).toHaveCount(1)
   await expect(folha).toBeVisible()
   const entradaFinal = await page.evaluate(() => {
     const estado = window.history.state as {

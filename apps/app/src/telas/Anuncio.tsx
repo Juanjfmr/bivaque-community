@@ -1,7 +1,7 @@
 "use client"
 
-import { useParams } from "@tanstack/react-router"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useParams, useRouter } from "@tanstack/react-router"
+import { useEffect, useRef, useState } from "react"
 
 import { Botao, BotaoDeIcone } from "@/components/bivaque/botao"
 import { Campo } from "@/components/bivaque/campos"
@@ -22,11 +22,11 @@ import {
 } from "@/lib/dados/mercado"
 import { moeda } from "@/lib/formato"
 import {
-  useEntradaDaTela,
   useNavegacao,
   useRolagemEFoco,
   useSobreposicaoDaEntrada,
 } from "@/lib/navegacao/react"
+import { lerEntrada } from "@/lib/navegacao/entrada"
 import { CARGA_CONCLUIDA } from "@/lib/navegacao/restauracao"
 import { validarParametros } from "@/lib/navegacao/rotas"
 import { iniciais } from "@/lib/texto"
@@ -55,9 +55,10 @@ export function Anuncio() {
   const parametros = useParams({ strict: false }) as Record<string, string | undefined>
   const id = parametros["id"] ?? ""
   const casca = useCasca()
+  const router = useRouter()
+  const caminhoDaTela = router.history.location.pathname
   const navegacao = useNavegacao()
-  const entradaDaTela = useEntradaDaTela()
-  const entradaAtual = useRef(entradaDaTela)
+  const fechamentoIniciado = useRef<string | null>(null)
   const [anuncio, setAnuncio] = useState<AnuncioDetalhado | null>(null)
   const [erro, setErro] = useState<"falhou" | "sessao" | "negado" | "sumiu" | null>(null)
   const [rodada, setRodada] = useState(0)
@@ -69,10 +70,24 @@ export function Anuncio() {
   const interesse = useSobreposicaoDaEntrada("contato-interesse")
   const oferta = useSobreposicaoDaEntrada("contato-oferta")
   const tipoContato = interesse.aberto ? "interesse" : oferta.aberto ? "oferta" : null
+  const fecharContato = (chaveEsperada?: string) => {
+    if (router.history.location.pathname !== caminhoDaTela) return
+    const entrada = lerEntrada(router.history.location.state)
+    if (
+      (entrada.sobreposicao !== "contato-interesse" &&
+        entrada.sobreposicao !== "contato-oferta") ||
+      (chaveEsperada !== undefined && entrada.chave !== chaveEsperada) ||
+      fechamentoIniciado.current === entrada.chave
+    ) {
+      return
+    }
+    fechamentoIniciado.current = entrada.chave
+    navegacao.fecharSobreposicao()
+  }
   const setTipoContato = (tipo: "interesse" | "oferta" | null) => {
     if (tipo === "interesse") interesse.aoMudarAberto(true)
     else if (tipo === "oferta") oferta.aoMudarAberto(true)
-    else if (tipoContato !== null) navegacao.fecharSobreposicao()
+    else fecharContato()
   }
   const [mensagem, setMensagem] = useState("")
   const [valorOferta, setValorOferta] = useState("")
@@ -81,10 +96,6 @@ export function Anuncio() {
   const [enviandoInteresse, setEnviandoInteresse] = useState(false)
   const [avisoInteresse, setAvisoInteresse] = useState<string | null>(null)
   const [conversaId, setConversaId] = useState<string | null>(null)
-
-  useLayoutEffect(() => {
-    entradaAtual.current = entradaDaTela
-  }, [entradaDaTela])
 
   useRolagemEFoco(CARGA_CONCLUIDA)
 
@@ -169,25 +180,35 @@ export function Anuncio() {
   /** Grava o interesse no servidor; nada muda na tela antes da resposta. */
   async function enviarInteresse() {
     if (enviandoInteresse) return
-    const entradaDaRequisicao = entradaAtual.current
+    const caminhoDaRequisicao = router.history.location.pathname
+    const anuncioDaRequisicao = id
+    const entradaDaRequisicao = lerEntrada(router.history.location.state)
     if (entradaDaRequisicao.sobreposicao !== "contato-interesse") return
     setEnviandoInteresse(true)
     setAvisoInteresse(null)
     try {
-      setConversaId(await abrirInteresse(id, { signal: controle.signal }))
-      const entradaResolvida = entradaAtual.current
+      const idDaConversa = await abrirInteresse(id, { signal: controle.signal })
+      const entradaResolvida = lerEntrada(router.history.location.state)
+      if (router.history.location.pathname === caminhoDaRequisicao && id === anuncioDaRequisicao) {
+        setConversaId(idDaConversa)
+      }
       if (
+        router.history.location.pathname === caminhoDaRequisicao &&
+        id === anuncioDaRequisicao &&
         entradaResolvida.chave === entradaDaRequisicao.chave &&
         entradaResolvida.sobreposicao === "contato-interesse"
       ) {
-        navegacao.fecharSobreposicao()
+        fecharContato(entradaDaRequisicao.chave)
       }
     } catch (falha: unknown) {
-      const entradaResolvida = entradaAtual.current
+      const entradaResolvida = lerEntrada(router.history.location.state)
       if (
         !foiAbortada(falha) &&
+        router.history.location.pathname === caminhoDaRequisicao &&
+        id === anuncioDaRequisicao &&
         entradaResolvida.chave === entradaDaRequisicao.chave &&
-        entradaResolvida.sobreposicao === "contato-interesse"
+        entradaResolvida.sobreposicao === "contato-interesse" &&
+        fechamentoIniciado.current !== entradaDaRequisicao.chave
       ) {
         setAvisoInteresse(mensagemDaFalha(falha, "interesse"))
       }
