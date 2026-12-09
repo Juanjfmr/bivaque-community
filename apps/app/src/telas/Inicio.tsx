@@ -38,6 +38,7 @@ import { useCasca } from "@/src/contexto/casca"
 import { EstadoDeSessaoVencida, EstadoNegado } from "@/src/eventos/EstadosDeAcesso"
 import { foiAbortada } from "@/src/eventos/formulario"
 import { type TipoDeFalha, tipoDeFalha } from "@/src/eventos/tipo-de-falha"
+import { capaDaCidade } from "@/src/editorial/acervo"
 import { CartaoDaPublicacao } from "@/src/inicio/CartaoDaPublicacao"
 import { CartaoDeChegada } from "@/src/inicio/CartaoDeChegada"
 import { ComeceNoBivaque } from "@/src/inicio/ComeceNoBivaque"
@@ -256,6 +257,7 @@ export function Inicio() {
   // O conteúdo é o da cidade da sessão, que é o que a consulta confirmou; a
   // cidade escolhida no chip fica só na faixa de visita.
   const cidade = cidadeDoConteudo(dados?.cidade ?? null, casca)
+  const capa = capaDaCidade(cidade, "inicio")
   const negocios = dados?.negocios.slice(0, 4) ?? []
   const anuncios = dados?.anuncios.slice(0, 4) ?? []
   const grupos = dados?.grupos.slice(0, 2) ?? []
@@ -277,10 +279,17 @@ export function Inicio() {
       <ComeceNoBivaque />
       <header data-home="abertura" className="bv-home-intro">
         <div data-home="apresentacao">
+          <div className="mb-4 h-32 overflow-hidden rounded-2xl ring-1 ring-(--outline-variant) sm:h-44">
+            <img
+              src={`${import.meta.env.BASE_URL}${capa.src.slice(1)}`}
+              alt={capa.alt}
+              className="size-full object-cover object-[center_58%]"
+            />
+          </div>
           <CabecaDePagina
             className="bv-home-heading"
             titulo={cidade === "sua cidade" ? "Sua rede na cidade" : `Sua rede em ${cidade}`}
-            subtitulo="Moradia, serviços e boas indicações da comunidade militar."
+            subtitulo="Moradia, serviços e boas indicações de famílias na sua cidade."
           />
         </div>
         <div data-home="ferramentas" className="bv-home-ferramentas">
