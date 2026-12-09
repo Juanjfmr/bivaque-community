@@ -72,7 +72,7 @@ export const CAPAS_DE_AREA = {
   },
 } as const satisfies Record<string, ArteEditorial>
 
-const CAPAS_DE_NEGOCIO: Readonly<Record<string, ArteEditorial>> = {
+const CAPAS_DE_NEGOCIO: Readonly<Record<string, ArteEditorial> & { imoveis: ArteEditorial }> = {
   alimentacao: {
     src: "/editorial/negocios/alimentacao.webp",
     alt: "Balcão acolhedor de padaria e comida caseira brasileira",
@@ -123,7 +123,7 @@ const CAPAS_DE_NEGOCIO: Readonly<Record<string, ArteEditorial>> = {
   },
 }
 
-const CAPAS_DE_DESAPEGO: Readonly<Record<string, ArteEditorial>> = {
+const CAPAS_DE_DESAPEGO: Readonly<Record<string, ArteEditorial> & { outros: ArteEditorial }> = {
   casa_moveis: {
     src: "/editorial/desapegos/casa_moveis.webp",
     alt: "Poltrona de madeira, abajur e móveis bem cuidados em sala iluminada",
@@ -153,12 +153,15 @@ const CAPAS_DE_DESAPEGO: Readonly<Record<string, ArteEditorial>> = {
 /** Fallback ilustrado para negócios sem foto real (cobre todas as 12 categorias do banco). */
 export function capaDoNegocio(categoria: string | null | undefined): ArteEditorial {
   const chave = normalizarChave(categoria)
-  return CAPAS_DE_NEGOCIO[chave] ?? CAPA_NACIONAL
+  return (Object.hasOwn(CAPAS_DE_NEGOCIO, chave) ? CAPAS_DE_NEGOCIO[chave] : null) ?? CAPA_NACIONAL
 }
 
 /** Fallback ilustrado para anúncios do Mercado (Desapegos por categoria ou Imóveis). */
 export function capaDoAnuncio(tipo: "item" | "property", categoria?: string | null): ArteEditorial {
   if (tipo === "property") return CAPAS_DE_NEGOCIO.imoveis
   const chave = normalizarChave(categoria)
-  return CAPAS_DE_DESAPEGO[chave] ?? CAPAS_DE_DESAPEGO.outros
+  return (
+    (Object.hasOwn(CAPAS_DE_DESAPEGO, chave) ? CAPAS_DE_DESAPEGO[chave] : null) ??
+    CAPAS_DE_DESAPEGO.outros
+  )
 }

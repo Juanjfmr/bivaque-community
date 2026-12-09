@@ -79,6 +79,14 @@ describe("acervo editorial", () => {
     }
   })
 
+  it("usa as capas de reserva para categorias ausentes ou desconhecidas", () => {
+    for (const categoria of [null, "não cadastrada", "constructor"]) {
+      expect(capaDoNegocio(categoria).src).toBe("/editorial/cidades/nacional.webp")
+      expect(capaDoAnuncio("item", categoria).src).toBe("/editorial/desapegos/outros.webp")
+      expect(capaDoAnuncio("property", categoria).src).toBe("/editorial/negocios/imoveis.webp")
+    }
+  })
+
   it("usa a arte própria de Manaus no Início e no Guia", () => {
     const inicio = capaDaCidade("Manaus", "inicio")
     const guia = capaDaCidade("Manaus", "guia")
