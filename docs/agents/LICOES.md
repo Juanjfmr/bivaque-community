@@ -93,8 +93,8 @@ Onde o repositório já tem um exemplo, o caminho aparece em `código`.
 
 - **Faça o merge sempre por `node scripts/agents/merge-seguro.mjs <numero-do-PR>`**, nunca à mão
   com `gh pr merge`: o script confere pela API que o SHA do head tem o PR CI completo (job
-  `ci-core`) e o Visual Smoke verdes — ou o Visual pulado por paths, quando o PR não toca
-  `apps/app` — e só então mergeia por squash amarrado ao SHA completo. O rito do ADR-20261114
+  `ci-core`) e o agregador verdes e só então mergeia por squash amarrado ao SHA completo.
+  (O check visual saiu do rito com o workflow, na limpeza.) O rito do ADR-20261114
   segue valendo (aplicar `ci:full`), mas a conferência deixou de ser memória: os 4 merges com
   Visual vermelho da janela de 16/11 (#240, #241, #244, #245) passaram justamente onde havia só
   rito.
