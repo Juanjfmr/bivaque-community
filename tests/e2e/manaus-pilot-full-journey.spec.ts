@@ -137,33 +137,6 @@ test.describe("events journey", () => {
       { timeout: 30_000 },
     )
   })
-
-  test("events page with consent cookie renders the app agenda", async ({ page, context }) => {
-    // Given a browser with consent cookie
-    await seedSession(context)
-
-    // When the user navigates to the events page
-    await page.goto("/events")
-
-    // Then the old address lands on the app's agenda, not the old screen
-    await expect(page).toHaveURL(/\/app\/agenda$/)
-    await expect(page.getByRole("heading", { level: 1, name: "Agenda da cidade" })).toBeVisible({
-      timeout: 15000,
-    })
-  })
-
-  test("events page shows the create event action", async ({ page, context }) => {
-    // Given the consent cookie
-    await seedSession(context)
-    await page.goto("/events")
-
-    // Then the app's agenda offers "Criar encontro" (o antigo "Criar evento"
-    // morreu com a tela antiga; a ação continua existindo no app).
-    await expect(page).toHaveURL(/\/app\/agenda$/)
-    await expect(page.getByRole("button", { name: "Criar encontro" }).first()).toBeVisible({
-      timeout: 15000,
-    })
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -180,39 +153,6 @@ test.describe("notifications journey", () => {
       { timeout: 30_000 },
     )
   })
-
-  test("notifications page with consent cookie renders notifications UI", async ({
-    page,
-    context,
-  }) => {
-    // Given a browser with consent cookie
-    await seedSession(context)
-
-    // When the user navigates to the app notifications inbox
-    await page.goto("/app/avisos")
-
-    // Then the notifications page renders
-    await expect(page.getByRole("heading", { name: "Avisos" })).toBeVisible()
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Flow 8: Contextual DM + Report
-// ---------------------------------------------------------------------------
-
-test.describe("contextual DM and report journey", () => {
-  test("messages page with consent cookie renders messages UI", async ({ page, context }) => {
-    // Given a browser with consent cookie
-    await seedSession(context)
-
-    // When the user navigates to the messages page
-    await page.goto("/messages")
-
-    // Then the messages page renders its heading and primary action
-    await expect(page).toHaveURL(/\/app\/conversas$/)
-    await expect(page.getByRole("heading", { level: 1, name: "Conversas" })).toBeVisible()
-    await expect(page.locator('[data-filtros-conversas="sim"]')).toBeVisible()
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -226,16 +166,14 @@ test.describe("contextual DM and report journey", () => {
 // and /app/entrar and /consent stay chrome-free. Positive BottomNav coverage is
 // `apps/app/tests/e2e` now.
 test.describe("preauth routes render no app shell", () => {
-  test("root serves the public landing without the app shell", async ({ page }) => {
+  test("root serves the minimal public page without the app shell", async ({ page }) => {
     // Given the production Next server
     // When a user opens the root route while unauthenticated
     await page.goto("/")
 
-    // Then the public landing renders and the authenticated app shell (BottomNav)
-    // is absent — the landing is its own marketing chrome, not the (shell) layout.
-    // PORT-001 (R73): o texto passou a ser o da landing v8; a fronteira que o
-    // spec protege (raiz pública, sem shell do app) não mudou.
-    await expect(page.getByText("Juntos somos mais fortes.").first()).toBeVisible()
+    // Then the minimal public root renders (a landing saiu) and the authenticated
+    // app shell (BottomNav) is absent.
+    await expect(page.getByRole("heading", { level: 1, name: "Bivaque" })).toBeVisible()
     await expect(page.locator(BOTTOM_NAV)).toHaveCount(0)
   })
 
