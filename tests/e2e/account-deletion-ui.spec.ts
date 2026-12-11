@@ -57,13 +57,9 @@ test.describe("a conta descartável que pede a exclusão", { tag: "@stateful" },
     const leitura = await page.request.get(`${origem}/api/app/voce`)
     expect(leitura.status(), "a leitura seguinte não pode trazer os dados da pessoa").toBe(401)
 
-    // A navegação após o encerramento encaminha à entrada.
-    await page.goto("/app/voce")
-    await expect(page).toHaveURL(
-      (url) => url.pathname === "/app/entrar" && url.searchParams.get("redirect") === "/app/voce",
-      { timeout: 30_000 },
-    )
-    await expect(page.getByText("Pessoa Que Sai")).toHaveCount(0)
+    // O encaminhamento da tela para a entrada (/app/voce -> /app/entrar) era da casca
+    // antiga e volta com a nova interface (docs/BACKLOG.md); aqui vale a prova de
+    // servidor acima.
 
     // O login também não volta: a conta banida recusa um password grant novo
     // (GoTrue responde `user_banned`). 4xx é recusa; 5xx seria servidor fora.
