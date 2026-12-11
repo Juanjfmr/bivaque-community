@@ -17,6 +17,7 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 - `packages/contracts` e `packages/domain`: contratos e regras compartilhados.
 - `packages/tokens`: vazio até os tokens do Design System.
 - Aparência: só o Design System Bivaque.
+- HeroUI: só no painel do operador (legado congelado); as travas em tests/scope reprovam biblioteca de interface nova e valor visual solto.
 
 ## Segurança e dados
 

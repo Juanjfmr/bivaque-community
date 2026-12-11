@@ -134,3 +134,4 @@ Nenhum card.
 - **Guarda da entrada**: recriar "o caminho real da entrada não importa o servidor simulado" (antigo `tests/scope/entrada-sem-simulado.test.mjs`).
 - **BLOCK-AFFILIATION na interface**: recriar a checagem de interface (Força e OM nunca visíveis a outros membros) nos E2E da nova interface.
 - **Portão de sessão da casca**: `/app/*` sem sessão encaminha para a entrada com `?redirect=` (antes provado em `tests/e2e/account-deletion-ui.spec.ts`, depois da exclusão de conta).
+- **Painel do operador no Design System (Base UI)**: ao terminar, a catraca (`tests/scope/catraca-do-legado.test.mjs`) chega a zero e HeroUI e lucide-react saem.
