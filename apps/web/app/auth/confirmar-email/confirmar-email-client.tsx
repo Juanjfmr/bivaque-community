@@ -1,8 +1,6 @@
 "use client"
 
 import { CONSENT_VERSION } from "@bivaque/domain"
-import { Button } from "@heroui/react"
-import { Mail } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -233,10 +231,6 @@ export function ConfirmarEmailClient() {
 
       <section>
         <section aria-labelledby="confirmar-title">
-          <span aria-hidden="true">
-            <Mail />
-          </span>
-
           <h1 id="confirmar-title">Confira seu e-mail</h1>
 
           <p>
@@ -255,13 +249,13 @@ export function ConfirmarEmailClient() {
                 variant="warning"
                 description="Este link expirou ou já foi usado. Peça um novo para continuar."
               />
-              <Button variant="primary" onPress={handleResend} isDisabled={sending || cooldown > 0}>
+              <button type="button" onClick={handleResend} disabled={sending || cooldown > 0}>
                 {sending
                   ? "Enviando..."
                   : cooldown > 0
                     ? `Aguarde ${formatCountdown(cooldown)}`
                     : resendLabel}
-              </Button>
+              </button>
               <div aria-hidden="true" />
               <Link href="/recuperar-senha">Preciso de ajuda</Link>
             </>
@@ -276,13 +270,13 @@ export function ConfirmarEmailClient() {
 
               {/* O rodapé da prancha ("Reenviar em 00:28") mora aqui: um único
                   controle, com o número ecoando o limite do servidor. */}
-              <Button variant="primary" onPress={handleResend} isDisabled={sending || cooldown > 0}>
+              <button type="button" onClick={handleResend} disabled={sending || cooldown > 0}>
                 {sending
                   ? "Enviando..."
                   : cooldown > 0
                     ? `Reenviar em ${formatCountdown(cooldown)}`
                     : resendLabel}
-              </Button>
+              </button>
             </>
           )}
 

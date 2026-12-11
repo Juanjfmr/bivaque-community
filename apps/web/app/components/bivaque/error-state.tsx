@@ -1,6 +1,5 @@
 "use client"
 
-import { Button } from "@heroui/react"
 import { FeedbackAlert } from "./feedback-alert"
 
 interface ErrorStateProps {
@@ -21,9 +20,13 @@ export function ErrorState({ message, onRetry, className = "" }: ErrorStateProps
       className={className}
       actions={
         onRetry ? (
-          <Button variant="tertiary" size="sm" onPress={onRetry}>
+          <button
+            type="button"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border px-3 text-sm font-medium"
+            onClick={onRetry}
+          >
             Tentar novamente
-          </Button>
+          </button>
         ) : undefined
       }
     />
@@ -57,9 +60,13 @@ export function ConnectionLostState({
       description={description}
       className={className}
       actions={
-        <Button variant="tertiary" size="sm" onPress={handleRetry}>
+        <button
+          type="button"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border px-3 text-sm font-medium"
+          onClick={handleRetry}
+        >
           {retryLabel}
-        </Button>
+        </button>
       }
     />
   )

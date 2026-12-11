@@ -1,18 +1,16 @@
-import { Skeleton as HeroSkeleton } from "@heroui/react"
-
 interface SkeletonProps {
   className?: string
 }
 
-// Token-driven loading placeholder. Base fill is --surface-sunken with a
-// shimmer sweep (DESIGN_SPEC §2). Skeletons must mirror the real component's
+// Token-driven loading placeholder. Base fill is --semantic-surface-sunken
+// com pulso (HTML puro, sem biblioteca de interface). Skeletons must mirror the real component's
 // box so nothing reflows on load — pass the same width/height classes used
 // by the loaded element.
 export function Skeleton({ className = "" }: SkeletonProps) {
   return (
-    <HeroSkeleton
-      animationType="shimmer"
-      className={`bg-[var(--semantic-surface-sunken)] ${className}`}
+    <div
+      aria-hidden="true"
+      className={`animate-pulse rounded-md bg-[var(--semantic-surface-sunken)] ${className}`}
     />
   )
 }

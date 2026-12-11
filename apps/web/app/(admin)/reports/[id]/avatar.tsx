@@ -7,7 +7,7 @@
 // O gate nao roda build — foi o E2E que encontrou.
 import { Avatar } from "@heroui/react"
 import { useState } from "react"
-import { type AvatarImageStatus, avatarFallbackVisible } from "../../api/avatar/avatar-fallback"
+import { type AvatarImageStatus, avatarFallbackVisible } from "../../../api/avatar/avatar-fallback"
 
 interface MemberAvatarProps {
   name: string | null | undefined

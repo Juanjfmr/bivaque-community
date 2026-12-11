@@ -1,6 +1,6 @@
 "use client"
 
-import { Link } from "@heroui/react"
+import Link from "next/link"
 import { EmptyState } from "./empty-state"
 import { ErrorState } from "./error-state"
 import { FeedCardSkeleton } from "./skeleton"
