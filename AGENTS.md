@@ -4,18 +4,19 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 
 ## Fontes
 
-- [Guia visual](docs/GUIA-VISUAL.md): peças, identidade e acessibilidade do app.
 - [Lançamento](docs/LANCAMENTO.md): escopo e definição de pronto.
 - [Backlog](docs/BACKLOG.md): pendências abertas.
 - [Decisões](docs/decisions/): contratos técnicos e de segurança ativos.
+- [Legado](docs/LEGADO.md): o que saiu na limpeza e onde recuperar no histórico.
 
 ## Arquitetura
 
-- `apps/app`: SPA React do app logado em `/app`; Capacitor 8 usa o mesmo build.
-- `apps/web`: servidor Next.js, autenticação, API, landing, mídia e administração.
+- `apps/app`: casca mínima "Bivaque — em reconstrução" em `/app`, mais Capacitor 8 (mesmo build).
+- `apps/web`: Next.js com servidor, autenticação, API, administração e páginas legais.
 - `supabase/`: banco, RLS, migrations e testes de banco.
-- Navegação V1: Início · Comunidade · [Criar] · Mercado · Você; Conversas no topo.
-- Lançamento somente no tema claro. Veja o guia visual para as regras de interface.
+- `packages/contracts` e `packages/domain`: contratos e regras compartilhados.
+- `packages/tokens`: vazio até os tokens do Design System.
+- Aparência: só o Design System Bivaque.
 
 ## Segurança e dados
 
@@ -43,3 +44,5 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 - `npx pnpm@11.18.0 --filter @bivaque/app test:e2e` — E2E do app.
 - Não resete banco compartilhado ou remoto; comandos de banco usam somente stack local.
 - Inclua testes positivos e negativos para permissões e caminhos de falha relevantes.
+
+Na dúvida, pergunte.

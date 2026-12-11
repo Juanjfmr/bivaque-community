@@ -43,7 +43,7 @@ npx pnpm@11.18.0 db:lint
 
 **Prova:** quem vê o quê. RLS, grants, fronteira do schema `private`.
 **Exige:** teste **positivo e negativo** por via de permissão. Só o positivo não prova nada.
-**Armadilha:** nenhum dev server e nenhuma captura visual entre o `db:reset` e o `test:db`.
+**Armadilha:** nenhum dev server entre o `db:reset` e o `test:db`.
 **Não prova:** que a tela usa a policy corretamente.
 
 ## E2E (Playwright)
@@ -57,22 +57,3 @@ npx pnpm@11.18.0 test:e2e
 **Estado mutuamente exclusivo com o pgTAP.** Credencial vem do ambiente, nunca inline.
 **Armadilha:** specs são transpilados para CJS — `import.meta` não existe neles; resolva
 caminho a partir de `process.cwd()`, senão a suíte inteira aborta com `0 tests in 0 files`.
-
-## Visual
-
-Use os testes visuais Playwright da jornada contra o checkout isolado.
-
-**Prova:** alvo de toque, contraste, overflow, presença de movimento, disciplina de token,
-em 375/768/1440. Artefatos em `.visual/<run>/`.
-**Não prova:** correção funcional.
-**Nunca** execute capturas durante a janela de reset e testes de banco.
-
-## Contrato de tarefa
-
-```sh
-npx pnpm@11.18.0 gate
-```
-
-**Prova:** que a tarefa tem contrato completo, com fronteira, prova executável e nível de
-risco coerente com o que ela toca.
-**Não prova:** que o contrato é uma boa ideia.

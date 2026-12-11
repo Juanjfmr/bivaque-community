@@ -53,29 +53,21 @@ export const CHECK_AGREGADO = "Install, test, and build"
 export const CHECK_RAPIDO = "Fast checks"
 export const CHECK_VISUAL = "App mobile-first / 320-360-375-430-768-1440"
 
-// Os `paths` de pull_request do bivaque-app-visual-smoke.yml (emenda de 29/11,
-// HRN-009): o Visual só roda no PR que toca tela, componente visual, estilo,
-// recurso estático, config visual do app, spec visual, tokens, o próprio
-// workflow ou o lockfile. A lista é a mesma do workflow, na mesma ordem; o
-// guard de escopo tests/scope/workflows-ci.test.mjs recusa se divergirem.
+// Os `paths` de pull_request do antigo bivaque-app-visual-smoke.yml (emenda de
+// 29/11, HRN-009): o Visual só roda no PR que toca tela, componente visual,
+// estilo, recurso estático, config do app, spec, tokens ou o lockfile. Os
+// caminhos que deixaram de existir na limpeza saíram da lista.
 export const GLOBS_DO_VISUAL = [
   "apps/app/src/**/*.tsx",
   "apps/app/src/**/*.css",
   "apps/app/components/**",
   "apps/app/lib/**/*.tsx",
-  "apps/app/lib/movimento.ts",
   "apps/app/lib/assets.ts",
-  "apps/app/lib/icones.ts",
   "apps/app/public/**",
   "apps/app/index.html",
   "apps/app/vite.config.ts",
-  "apps/app/components.json",
-  "apps/app/playwright.config.ts",
   "apps/app/tests/e2e/**",
   "packages/tokens/**",
-  ".github/workflows/bivaque-app-visual-smoke.yml",
-  "scripts/ci/visual-enxuto.mjs",
-  "scripts/ci/visual-tempos.json",
   "pnpm-lock.yaml",
 ]
 

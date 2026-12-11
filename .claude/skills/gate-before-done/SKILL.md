@@ -27,12 +27,8 @@ npx pnpm@11.18.0 gate --fast   # lint + typecheck; loop de edição
 ## Vermelho: classifique antes de consertar
 
 Antes de atribuir a falha ao seu diff, confirme que ela reproduz num estado limpo.
-Três armadilhas conhecidas deste repo se parecem exatamente com regressão real:
+Duas armadilhas conhecidas deste repo se parecem exatamente com regressão real:
 
-- **Perfil fantasma "Visual Capture"** — dev server ou captura visual entre `db:reset` e
-  `test:db` quebra seis asserts de pgTAP (`locality-profile-access`, `authz-*-matrix`,
-  `full-regression`). `.visual/` é gitignored, então grep no repo não acha nada.
-  **Correção:** `db:reset` de novo, sem dev server e sem captura, depois `test:db`.
 - **`dev-server.pid` / `dev-server.log` velhos** — apague e tente de novo.
 - **Docker parado** — comando Supabase exige `supabase start` antes.
 
@@ -41,6 +37,6 @@ Consertar o que não está quebrado é o modo de falha mais caro de um agente au
 
 ## O que o gate não cobre
 
-`test:db`, `test:e2e` e o loop visual **não** estão no gate (exigem Docker, banco em estado
-específico, browser). Se o contrato pede prova de banco ou de tela, o gate verde é
+`test:db` e `test:e2e` **não** estão no gate (exigem Docker, banco em estado
+específico, browser). Se a tarefa pede prova de banco ou de fluxo, o gate verde é
 necessário e insuficiente — veja a skill `runtime-proof`.

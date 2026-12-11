@@ -8,6 +8,9 @@ A aparência nova vem só do Design System Bivaque.
 
 | Caminho | Arquivos | Último commit | Motivo |
 |---|---|---|---|
+| `.claude/agents/implementer.md` | 1 | `adb8939` | depende de contrato e de allowed_paths/forbidden como fronteira dura (implementer.md:7, :22-23, :30, :38 baseline/retry_budget); chama a ski… |
+| `.claude/skills/execute-task/` | 1 | `adb8939` | unico chamador e .claude/agents/implementer.md:18 (sai na mesma mudanca); texto generico sem uso proprio |
+| `.claude/skills/plan-execution/` | 1 | `adb8939` | executa fases de docs/LANCAMENTO.md em lotes: :37-39 'loop visual unico' e serial no banco; :43-45 criterios com captura 375/768/1440 e 'rev… |
 | `.github/workflows/bivaque-app-visual-smoke.yml` | 1 | `adb8939` | PROMPT Frente A: workflow da captura visual. |
 | `ANIMATION.md` | 1 | `adb8939` | Guia de animação do legado visual (ANIMATION.md:1 "# ANIMATION.md — regra animation"); citado só por ADR-20261122-entrada-enxuta.md:37 (DÚVI… |
 | `apps/app/components.json` | 1 | `adb8939` | configuração do shadcn; só serve a apps/app/components/ui (removido); sem importador em apps/app; citado fora: .github/workflows/bivaque-app… |
@@ -259,6 +262,8 @@ A aparência nova vem só do Design System Bivaque.
 | `docs/decisions/superseded/` | 6 | `adb8939` | Camada visual antiga (vários motivos; ver o plano de limpeza). |
 | `packages/tokens/src/` | 3 | `adb8939` | packages/tokens/package.json |
 | `packages/tokens/tsconfig.json` | 1 | `adb8939` | packages/tokens/package.json |
+| `scripts/agents/prova-fila.mjs` | 1 | `adb8939` | serializa banco local e porta 3000 entre frentes paralelas (prova-fila.mjs:1-19); chamadores: .opencode/opencode.json:11-12, scripts/agents/… |
+| `scripts/agents/prova-sequencia.mjs` | 1 | `adb8939` | so roda dentro da fila (prova-sequencia.mjs:11-12; docs/agents/LICOES.md:144-145); existe para ordenar reset e pgTAP entre frentes paralelas… |
 | `scripts/app/` | 4 | `adb8939` | tests/scope/app-instrumentos.test.mjs:9 |
 | `scripts/captura-beta.mjs` | 1 | `adb8939` | docs/CONTRATO-VISUAL-UI.md:8 |
 | `scripts/ci/visual-enxuto.mjs` | 1 | `adb8939` | .github/workflows/bivaque-app-visual-smoke.yml:33 |
@@ -328,6 +333,7 @@ A aparência nova vem só do Design System Bivaque.
 | `tests/scope/entrada-sem-simulado.test.mjs` | 1 | `adb8939` | Invariante 3: tirar só os casos que testam o que sai, na mesma mudança e com o motivo no commit; o resto fica. |
 | `tests/scope/entrada-skin.test.mjs` | 1 | `adb8939` | Invariante 3: testa só o que sai; sai na mesma mudança, com o motivo no commit. |
 | `tests/scope/landing-no-js.test.mjs` | 1 | `adb8939` | Invariante 3: testa só o que sai; sai na mesma mudança, com o motivo no commit. |
+| `tests/scope/prova-fila.test.mjs` | 1 | `adb8939` | Invariante 3: testa só o que sai; sai na mesma mudança, com o motivo no commit. |
 | `tests/scope/visual-dispatch.test.mjs` | 1 | `adb8939` | Invariante 3: testa só o que sai; sai na mesma mudança, com o motivo no commit. |
 | `tests/unit/landing/` | 1 | `adb8939` | a landing sai. |
 | `tests/unit/ui/cidade-consulta.test.ts` | 1 | `adb8939` | testa interface que sai. |

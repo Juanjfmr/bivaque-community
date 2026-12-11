@@ -14,7 +14,6 @@ Esta é a classe de bug que já chegou em produção neste repositório.
 | Server Action | formulário que a chama | estado de erro renderizado, não engolido |
 | máquina de estado | mutações que a movem | todo estado alcançável tem UI; nenhum estado é órfão |
 | tipo gerado (`database.generated.ts`) | código que o importa | regenerado depois da migration, só schema `public` |
-| token de design | componente que o usa | valor cru não substitui token |
 
 ## Dois casos reais deste repo
 
