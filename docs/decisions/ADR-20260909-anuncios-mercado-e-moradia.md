@@ -119,7 +119,7 @@ e sem assinatura; `BLOCK-ASAAS` não é dependência deste Mercado.
 
 ## Evidence and sources
 
-- Leitura das pranchas em [`PRANCHAS-WEB-RESTANTES.md`](../historico/agents/PRANCHAS-WEB-RESTANTES.md).
+- Leitura das pranchas em `PRANCHAS-WEB-RESTANTES.md`.
 - §4.7 R48–R55 e §6 da especificação de 08/09.
 - `reviewNotes` do manifesto para 13, 19 e 65.
 - Inventário de tabelas: não há `listings` em `supabase/migrations/`.
@@ -158,7 +158,7 @@ D3 e D4 mudam e este ADR é reaberto.
 
 Aprovado em 09/09/2026 pelo dono do produto (Juan), por autorização explícita na sessão de
 Claude Code que redigiu este ADR: "Aprovo as adr", referindo-se aos seis ADRs de 09/09/2026
-listados em [RECON-WEB-EXECUCAO.md](../historico/agents/RECON-WEB-EXECUCAO.md).
+listados em RECON-WEB-EXECUCAO.md.
 
 Destrava os contratos RECON-025, RECON-026, RECON-027 e RECON-028.
 

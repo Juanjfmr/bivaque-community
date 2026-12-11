@@ -27,15 +27,13 @@ Todos os itens, sem exceção:
 
 1. **Inteira.** Entrada, ação, gravação, retorno visível, acompanhamento e o caminho de falha
    principal funcionam no app integrado, com dados reais do banco local.
-2. **Interface clara e consistente.** A tela segue o [guia visual](GUIA-VISUAL.md), com hierarquia,
-   legibilidade e comportamento adequados à jornada.
+2. **Interface clara e consistente.** A tela segue o Design System Bivaque (fonte única da aparência), com
+   hierarquia, legibilidade e comportamento adequados à jornada.
 3. **Provada.** E2E em 375, 768 e 1440 px, no tema claro (o escuro saiu do escopo em 14/11); teste de banco com caso positivo e
-   negativo em toda permissão; capturas em `.visual/`; gate completo verde na revisão integrada.
+   negativo em toda permissão; gate completo verde na revisão integrada.
 4. **Segura e privada.** Rotas no contrato do ADR do app (§5), RLS forçada, nada de CPF cru, payload
    do Portal ou dado proibido gravado; `security-auditor` sem CRITICAL/HIGH nos lotes R3.
 5. **Acessível.** Teclado, leitor de tela, contraste AA, alvos de 44 px, movimento reduzido.
-6. **Trocada.** A tela antiga do `apps/web` saiu no mesmo lote que fechou a jornada, com
-   redirecionamento e portão do proxy ajustados. A troca acontece jornada por jornada, não no fim.
 
 ## As jornadas
 
@@ -54,9 +52,6 @@ Todos os itens, sem exceção:
 
 ## O que vale para o app inteiro
 
-- **Identidade.** Uma biblioteca de peças, a casca (barra de baixo no celular e coluna no
-  computador) em todas as telas e a mesma cara em todas as jornadas. Paleta revisada (autorizada em
-  02/11), registrada no ADR de identidade.
 - **Operação (OP).** O painel do operador continua no `apps/web` (ferramenta interna, fora do
   app do membro) e fecha pelos mesmos critérios 1 a 5, nestes ciclos: fila de verificação manual
   (documento → decisão → aviso ao membro → descarte); denúncia (conteúdo → decisão → efeito →
@@ -83,19 +78,19 @@ Todos os itens, sem exceção:
 | Fase | O quê | Fecha com |
 |---|---|---|
 | 0 | Instruções sem ruído; deploy separado do merge; linha do `apps/app` integrada na main | main com o app, CI verde, nada publicado |
-| 1 | Identidade final: paleta, casca e peças compartilhadas | telas-modelo alinhadas ao [guia visual](GUIA-VISUAL.md) no tema claro |
-| 2 | F01 ligado ao banco (ADR de entrada aceito por delegação) | F01 pronto pelos seis critérios |
+| 1 | Aparência pelo Design System Bivaque | telas-modelo alinhadas ao Design System no tema claro |
+| 2 | F01 ligado ao banco (ADR de entrada aceito por delegação) | F01 pronto pelos cinco critérios |
 | 3 | F04 ligado, com o redesenho da Comunidade (RED-003) provado | F04 pronto |
 | 4 | F02, F03, F09 e F10; operação (OP) | cada uma pronta |
 | 5 | F06, F07, F05 e F08 | cada uma pronta |
-| 6 | Varredura da troca: resíduos das telas antigas, rotas sem dono, ferramentas de setembro que leem `docs/historico` | nenhuma rota de membro no `apps/web` servindo tela; só landing, servidor e painel do operador |
+| 6 | Varredura: rotas sem dono | nenhuma rota de membro no `apps/web` servindo tela; só a página mínima da raiz, servidor e painel do operador |
 | 7 | App de loja e prova final: e2e completo, segurança, desempenho, acessibilidade, ensaio de deploy | relatório final e lista de ratificação |
 
 ## Marcos com o dono
 
 O dono é chamado só nestes pontos, com tudo pronto para olhar no celular:
 
-1. Fim da fase 1 — a cara final do app.
+1. Fim da fase 1 — o app com a aparência do Design System.
 2. Fim da fase 3 — entrada e comunidade de verdade, num ensaio publicado se o dono quiser.
 3. Fim da fase 7 — o lançamento inteiro e a [lista de ratificação](decisions/RATIFICACAO.md).
 

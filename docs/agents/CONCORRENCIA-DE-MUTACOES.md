@@ -1,6 +1,6 @@
 # Contrato de concorrência: conversas, grupos e família
 
-Escopo: estado transitório dos componentes em `apps/app`. **Não** altera o
+Escopo: estado transitório do cliente em `apps/app` (módulos de domínio em `apps/app/src` e `apps/app/lib/dados`; a interface é a do Design System Bivaque). **Não** altera o
 estado canônico no banco, políticas RLS, payloads nem rotas da API.
 
 ## Invariantes
@@ -36,9 +36,9 @@ desses fluxos vale somente na mesma montagem da tela.
 
 ## Regressão exigida
 
-- `apps/app/tests/e2e/mutacoes-concorrentes.spec.ts`: dois eventos no mesmo
-  quadro com resposta da API retida; somente uma mutação observada.
-- `apps/app/tests/e2e/conversas-paginacao.spec.ts`: cursor retido, erro e nova tentativa sem perder o histórico.
+- Dois eventos no mesmo quadro com resposta da API retida: somente uma mutação observada.
+- Cursor retido, erro e nova tentativa sem perder o histórico.
+  Os specs que provavam isso (`mutacoes-concorrentes` e `conversas-paginacao`) saíram com as telas antigas (ver [LEGADO](../LEGADO.md)); a interface nova deve trazer a prova equivalente.
 - Suítes existentes de conversa, grupos e família: sucesso, erro e retry.
 - Gates: lint, typecheck, unidade, build, Playwright nos seis tamanhos,
   e testes API/RLS negativos no CI antes de merge.
