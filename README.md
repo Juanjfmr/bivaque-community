@@ -18,13 +18,12 @@ Este README é um roteador. Nada de produto vive aqui.
 | o que entra no lançamento, o que é pronto, a ordem | [`docs/LANCAMENTO.md`](docs/LANCAMENTO.md) |
 | regras para quem trabalha no repositório: comandos, fronteiras, evidência | [`AGENTS.md`](AGENTS.md) |
 | como cada coisa funciona e por quê; a régua de risco | [`docs/decisions/`](docs/decisions/) |
-| a régua visual e a identidade das peças | [`docs/GUIA-VISUAL.md`](docs/GUIA-VISUAL.md) |
+| aparência: telas, componentes e identidade | Design System Bivaque (fonte única da aparência) |
 | pendências | [`docs/BACKLOG.md`](docs/BACKLOG.md) |
 | o banco: ambientes, migrations, RLS | [`supabase/README.md`](supabase/README.md) |
 | textos que o membro aceita | [`docs/legal/`](docs/legal/) |
-| marca | [`docs/GUIA-VISUAL.md`](docs/GUIA-VISUAL.md) |
 | como relatar vulnerabilidade | [`SECURITY.md`](SECURITY.md) |
-| documentos que já foram autoridade | [`docs/historico/`](docs/historico/) — registro, não instrução |
+| o que saiu na limpeza e como recuperar | [`docs/LEGADO.md`](docs/LEGADO.md) |
 
 ## Rodar
 
@@ -45,7 +44,7 @@ Para o banco é preciso Docker e a stack local de pé:
 npx pnpm@11.18.0 exec supabase start
 ```
 
-O conjunto completo de comandos, incluindo os do banco e os do loop visual, está no
+O conjunto completo de comandos, incluindo os do banco, está no
 [`AGENTS.md`](AGENTS.md). Ele também lista as armadilhas de ambiente que fazem teste falhar
 sem relação com a mudança em curso — leia antes de investigar suíte vermelha.
 

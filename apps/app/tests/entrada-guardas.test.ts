@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
   ESTADOS_ANTIGOS_DA_ENTRADA,
@@ -18,11 +16,6 @@ import {
   registrarEnvioDeCodigo,
   registrarResultadoDoCodigo,
 } from "@/src/entrada/guardas-da-entrada"
-
-const raiz = join(import.meta.dirname, "..")
-const ler = (caminho: string) => readFileSync(join(raiz, caminho), "utf8")
-const tela = ler(join("src", "entrada", "TelaDeEntrada.tsx"))
-const etapas = ler(join("src", "entrada", "etapas-enxutas.tsx"))
 
 describe("entrada — fechamento pelo DELETE /notices", () => {
   it("novo cadastro: só chega à Início depois do 200", () => {
@@ -58,13 +51,6 @@ describe("entrada — fechamento pelo DELETE /notices", () => {
     expect(iniciarEncerramento(falhou)).toBe("em-curso")
     expect(concluirEncerramento(iniciarEncerramento(falhou))).toBe("feito")
   })
-
-  it("a tela usa a guarda antes de avançar", () => {
-    expect(tela).toContain("iniciarEncerramento")
-    expect(tela).toContain("podeAvancarAposEncerramento")
-    expect(tela).toContain("falharEncerramento")
-    expect(tela).toContain('etapa === "grupos"')
-  })
 })
 
 describe("entrada — código de seis casas", () => {
@@ -85,14 +71,6 @@ describe("entrada — código de seis casas", () => {
     expect(deveEnviarCodigo("idle", "12345", null)).toBe(false)
     expect(deveEnviarCodigo("idle", "", null)).toBe(false)
   })
-
-  it("a Conta usa a guarda síncrona no autoenvio e no botão", () => {
-    expect(etapas).toContain("deveEnviarCodigo")
-    expect(etapas).toContain("ultimoCodigo.current = digitos")
-    // Depois de falha, o mesmo código pode ser tentado de novo (não é travado).
-    expect(etapas).toContain("ultimoCodigo.current = null")
-    expect(etapas).toContain("if (digitos.length === 6) void conferir(digitos)")
-  })
 })
 
 describe("entrada — retorno OAuth e documentos", () => {
@@ -108,20 +86,7 @@ describe("entrada — retorno OAuth e documentos", () => {
     expect(caminho(progresso)).not.toContain("cpf")
   })
 
-  it("aceite explícito em Conta sai antes de qualquer chamada de vínculo", () => {
-    expect(tela).toContain('atual.etapa === "conta"')
-    expect(tela).toContain("mudancas?.aceitePendente === false")
-    expect(tela).toContain("await aceitarTermos()")
-    expect(tela).toContain("await registrarCombinado")
-    const indiceAceite = tela.indexOf("await aceitarTermos()")
-    const indiceCidade = tela.indexOf('atual.etapa === "cidade"')
-    expect(indiceAceite).toBeLessThan(indiceCidade)
-  })
-
   it("análise e documento mantêm a tela de estado e não pintam vínculo confirmado", () => {
-    expect(etapas).toContain("documento-em-analise")
-    expect(etapas).toContain("precisaDocumento")
-    expect(etapas).toContain('etapa: "inicio" as const')
     const analise = concluir(progressoInicial(), {
       verificacao: "documento-em-analise",
       etapa: "inicio",

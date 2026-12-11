@@ -2,11 +2,9 @@
 // Estes testes leem os YAML dos workflows e travam as quatro medidas do HRN-005
 // (ADR-20261114, emenda de 16/11): cancelamento por PR, Claude só sob demanda,
 // label ci:full removida no merge e caches com fallback. E as do HRN-008 (emenda
-// de 29/11): CI completo em todo PR não leve sem depender de label, Visual de PR
-// enxuto (3 shards, 2 projetos) com o completo guardado para main/dispatch/label
-// e Provas do app de loja fora do pull_request. E a do HRN-009 (emenda de
-// 29/11): o Visual de PR só dispara nos paths visuais, a mesma lista que a
-// trava de merge usa para legitimar a ausência do check. Sem eles, apagar um
+// de 29/11): CI completo em todo PR não leve sem depender de label e Provas do
+// app de loja fora do pull_request. (O workflow Visual do app e os casos dele
+// saíram com a camada visual, na limpeza.) Sem eles, apagar um
 // `concurrency:` ou trocar o cache por um download silencioso não faz nada falhar
 // até o próximo fechamento caro.
 
@@ -15,7 +13,6 @@ import { spawnSync } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import test from "node:test"
-import { GLOBS_DO_VISUAL } from "../../scripts/agents/merge-seguro.mjs"
 
 const root = join(import.meta.dirname, "..", "..")
 const workflows = join(root, ".github", "workflows")
@@ -24,7 +21,7 @@ const ler = (nome) => readFileSync(join(workflows, nome), "utf8")
 const lerPacote = () => JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
 const pinDoPlaywright = () => lerPacote().devDependencies["@playwright/test"]
 
-const COM_CANCELAMENTO = ["pull-request-ci.yml", "bivaque-app-visual-smoke.yml"]
+const COM_CANCELAMENTO = ["pull-request-ci.yml"]
 
 test("todo workflow de PR cancela o run anterior, e só em pull_request", () => {
   for (const nome of COM_CANCELAMENTO) {
@@ -69,7 +66,6 @@ test("os navegadores vêm de cache com fallback no cache miss", () => {
 
   for (const [nome, blocos] of [
     ["pull-request-ci.yml", 2], // ci-core e o matrix e2e-stateful
-    ["bivaque-app-visual-smoke.yml", 2], // lote completo e lote enxuto do PR
   ]) {
     // Given a workflow that installs Playwright Chromium
     const workflow = ler(nome)
@@ -142,7 +138,7 @@ test("matriz stateful escolhe mobile no PR comum e os três projetos no completo
 })
 
 test("cada passo de E2E é seguido da anotação de flake, que nunca muda o exit code", () => {
-  for (const nome of ["pull-request-ci.yml", "bivaque-app-visual-smoke.yml"]) {
+  for (const nome of ["pull-request-ci.yml"]) {
     // Given a workflow with E2E steps
     const workflow = ler(nome)
     const passos =
@@ -255,70 +251,6 @@ test("agregador recusa jobs faltantes quando o CI completo é exigido", (t) => {
     execute({ leve: "true", full: "false", core: "skipped", stateful: "skipped", fast: "failure" }),
     1,
   )
-})
-
-test("Visual de PR roda o lote enxuto; o completo fica para main, dispatch e label", () => {
-  // Given the visual smoke workflow with its two batches
-  const workflow = ler("bivaque-app-visual-smoke.yml")
-
-  // Then a PR without the label runs the lean batch: the whole suite restricted
-  // to the two guard projects, in three shards
-  assert.match(
-    workflow,
-    /visual-enxuto:\n {4}name: Visual enxuto \/ shard \$\{\{ matrix\.shard \}\}/,
-  )
-  assert.match(
-    workflow,
-    /if: github\.event_name == 'pull_request' && !contains\(github\.event\.pull_request\.labels\.\*\.name, 'ci:full'\)/,
-  )
-  assert.match(workflow, /shard: \[1, 2, 3\]/)
-  assert.match(workflow, /run: node scripts\/ci\/visual-enxuto\.mjs \$\{\{ matrix\.shard \}\}/)
-
-  // And the full batch keeps all seven shards with every project, gated to
-  // push on main, dispatch or the label
-  assert.match(workflow, /shard: \[1, 2, 3, 4, 5, 6, 7\]/)
-  assert.match(
-    workflow,
-    /if: github\.event_name != 'pull_request' \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'ci:full'\)/,
-  )
-  assert.match(
-    workflow,
-    /run: pnpm --filter @bivaque\/app test:e2e --shard=\$\{\{ matrix\.shard \}\}\/7 /,
-  )
-
-  // Negative: the lean command is not the whole suite and the full command has
-  // no project cut — the batches can never trade places
-  assert.doesNotMatch(
-    workflow,
-    /test:e2e --project=mobile-375 --project=desktop-1440 --shard=\$\{\{ matrix\.shard \}\}\/7/,
-  )
-  assert.doesNotMatch(workflow, /--shard=\$\{\{ matrix\.shard \}\}\/7 --project/)
-
-  // And the gate check keeps its name, aggregates both batches and fails when
-  // any executed shard failed
-  assert.match(workflow, /name: App mobile-first \/ 320-360-375-430-768-1440/)
-  assert.match(workflow, /needs: \[visual, visual-enxuto\]/)
-  assert.match(workflow, /for r in "\$cheio" "\$enxuto"; do/)
-})
-
-test("Visual de PR só dispara nos paths visuais, a mesma lista da trava de merge", () => {
-  // Given the visual smoke workflow and the merge gate that legitimizes a
-  // missing visual from the same list of paths
-  const workflow = ler("bivaque-app-visual-smoke.yml")
-
-  // Then the pull_request paths are exactly the visual list of HRN-009, in the
-  // same order — the workflow and merge-seguro are one list, and any
-  // divergence (path a mais, a menos, ou renomeado só num lado) fails here
-  const bloco = workflow.slice(
-    workflow.indexOf("  pull_request:"),
-    workflow.indexOf("  workflow_dispatch:"),
-  )
-  const paths = [...bloco.slice(bloco.indexOf("paths:")).matchAll(/- '([^']+)'/g)].map((m) => m[1])
-  assert.deepEqual(paths, GLOBS_DO_VISUAL)
-
-  // Negative: push on main and workflow_dispatch stay unfiltered — the only
-  // `paths:` of the file is the pull_request one above
-  assert.equal((workflow.match(/\n {4}paths:/g) ?? []).length, 1)
 })
 
 test("Provas do app de loja não roda em pull_request; só por dispatch", () => {

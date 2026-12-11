@@ -4,7 +4,6 @@ import type { Route } from "next"
 import Link from "next/link"
 import { requireOperatorId } from "../../../../lib/admin/operator"
 import { createServerClient as createServiceClient } from "../../../../lib/supabase/server"
-import { MemberAvatar } from "../../../components/bivaque/avatar"
 import { EmptyState } from "../../../components/bivaque/empty-state"
 import { QueryError } from "../../admissions/query-error"
 import { resolveReport } from "../actions"
@@ -17,6 +16,7 @@ import {
   shortLabel,
   TARGET_LABELS,
 } from "../targets"
+import { MemberAvatar } from "./avatar"
 import { DecisionForm, type DecisionState } from "./decision-form"
 
 // A análise lê pelo service_role com conferência própria; sem dynamic o build

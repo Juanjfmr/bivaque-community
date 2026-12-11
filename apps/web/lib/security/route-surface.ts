@@ -9,14 +9,13 @@
  * Modos:
  * - `exata`: o caminho e a variante com barra final.
  * - `pasta`: o caminho e a subárvore (`/api` e `/api/qualquer`, nunca `/apiario`).
- * - `ativos`: só a subárvore (`/landing/hero.webp`, nunca `/landing`); é o
+ * - `ativos`: só a subárvore (`/_next/chunk.js`, nunca `/_next`); é o
  *   espaço de assets, não de páginas.
  *
- * `/landing` é o caso que motivou o modo `ativos`: não existe página em
- * `apps/web/app/landing/`, mas `apps/web/public/landing/` guarda os assets da
- * landing anônima (`apps/web/app/landing/landing.tsx`). O
- * caminho exato `/landing` é redirecionado para `/` em `apps/web/next.config.ts`;
- * os assets continuam públicos e em 200.
+ * `/landing` saiu: a landing foi removida na limpeza, nem a página nem os assets
+ * existem mais, e `/` é uma página mínima. O caminho exato `/landing` segue
+ * redirecionado para `/` em `apps/web/next.config.ts` e nada sob `/landing/` é
+ * público.
  *
  * Decisão: `docs/decisions/ADR-20261110-superficie-publica-do-proxy.md`.
  */
@@ -71,11 +70,6 @@ export const PUBLIC_SURFACE: readonly EntradaDaSuperficie[] = [
     caminho: "/_next",
     modo: "ativos",
     motivo: "assets do Next; o matcher já exclui _next/static e _next/image",
-  },
-  {
-    caminho: "/landing",
-    modo: "ativos",
-    motivo: "assets de public/landing; /landing exato redireciona para / no next.config.ts",
   },
   {
     caminho: "/conta-apagada",

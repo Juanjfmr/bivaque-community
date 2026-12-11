@@ -7,7 +7,7 @@ conferir antes, a ordem dos passos e o que fica sem funcionar.
 ## Onde está a produção hoje
 
 - O bivaque.app serve o deploy de **01/11/2026** (`3194fcf1`), **1.032 commits atrás da `main`**.
-  Por isso `/inicio` ainda mostra a tela antiga: na `main` ele já redireciona para `/app/inicio`.
+  Por isso `/inicio` ainda mostra a tela antiga: na `main` ele já redireciona para `/app/inicio`, que hoje é a casca mínima ("Bivaque — em reconstrução").
 - Desde a fase 0 o merge na `main` não publica (`vercel.json`: `deploymentEnabled.main: false`).
   A publicação passa pela branch `producao`, que **ainda não existe** no GitHub.
 - O banco de produção recebeu migrações pela última vez em 01/11 (workflow *Deploy migrations*,
@@ -67,8 +67,8 @@ em Production.
    no código de 01/11 e o erro volta para o agente.
 5. Na Vercel, trocar a **Production Branch** de `main` para `producao` e promover o deploy de
    `producao`. Fazer o passo 5 depois do 4 evita código novo rodando contra o banco antigo.
-6. Teste no celular (marco do dono): entrar por código, abrir `/inicio` (deve cair em `/app/inicio`),
-   publicar uma pergunta, abrir Mercado e Conversas.
+6. Teste no celular (marco do dono): entrar por código, abrir `/inicio` (deve cair em `/app/inicio`, a casca mínima),
+   e, quando a interface nova existir, publicar uma pergunta, abrir Mercado e Conversas.
 
 Entre os passos 4 e 5 o código de 01/11 roda sobre o banco já migrado. As migrações são aditivas,
 mas funções foram substituídas; fazer o ensaio num horário de pouco uso.

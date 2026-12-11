@@ -103,7 +103,7 @@ fórum com placar.
 
 ## Evidence and sources
 
-- Prancha 15 e a leitura em [`PRANCHAS-WEB-RESTANTES.md`](../historico/agents/PRANCHAS-WEB-RESTANTES.md),
+- Prancha 15 e a leitura em `PRANCHAS-WEB-RESTANTES.md`,
   seção 15-web-conversa, com a conferência de colunas de 09/09/2026.
 - `supabase/migrations/20260821000011_recommendation_reply_notify.sql` — origem de
   `resolved_by` e `resolved_at`.

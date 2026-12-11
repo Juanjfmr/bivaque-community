@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 //
 // SEC-010: o bypass `BIVAQUE_AUTH_BYPASS` só pode valer em development; fora
 // dele o portão fecha com 503 (nunca `NextResponse.next()`), e `/landing` deixa
-// de ser entrada de página — só os assets de `/landing/…` seguem públicos.
+// de ser entrada de página; com a landing removida, os assets de `/landing/…` também fecharam.
 
 vi.mock("@supabase/ssr", () => ({
   createServerClient: vi.fn(() => ({
@@ -92,7 +92,7 @@ describe("portão do proxy para /app", () => {
   })
 })
 
-describe("/landing é espaço de assets, não de páginas", () => {
+describe("/landing saiu: nem página nem asset é público", () => {
   let proxy: Proxy
 
   beforeEach(async () => {
@@ -100,9 +100,11 @@ describe("/landing é espaço de assets, não de páginas", () => {
   })
 
   it.each(["/landing/hero-bivaque-arrival.webp", "/landing/v8/hero.webp", "/landing/qualquer"])(
-    "%s é asset: passa sem sessão",
+    "%s não é mais público: sem sessão vai à entrada do app",
     async (caminho) => {
-      expect(passou(await pedir(proxy, caminho))).toBe(true)
+      const resposta = await pedir(proxy, caminho)
+      expect(passou(resposta)).toBe(false)
+      expect(foiParaEntrada(resposta)).toBe(true)
     },
   )
 

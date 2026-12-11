@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { stubVerificationStatus } from "./helpers/onboarding-status"
+import { abreRotaAntiga, afirmaRedirectAntigo } from "./helpers/rota-antiga"
 import { BOTTOM_NAV, seedSession } from "./helpers/session"
 
 // ---------------------------------------------------------------------------
@@ -11,17 +12,15 @@ import { BOTTOM_NAV, seedSession } from "./helpers/session"
 // ---------------------------------------------------------------------------
 
 test.describe("holder onboarding journey", () => {
-  test("unauthenticated user sees the public landing at root", async ({ page }) => {
+  test("unauthenticated user sees the minimal public page at root", async ({ page }) => {
     // Given the production Next server at the mobile-375 viewport
     // When a browser opens the root route
     await page.goto("/")
 
-    // Then the public marketing landing is served — anonymous visitors are not
-    // redirected to /login (the landing is the acquisition entry point).
-    // PORT-001 (R73): o texto da landing v8 é "Juntos somos mais fortes."; o
-    // que o spec protege continua sendo a raiz pública, sem redirecionamento.
+    // Then the public root is served — anonymous visitors are not redirected to
+    // /login. A landing saiu: a raiz traz só o nome e o link para entrar.
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByText("Juntos somos mais fortes.").first()).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Bivaque" })).toBeVisible()
   })
 
   test("consent page shows terms and accept button", async ({ page }) => {
@@ -83,9 +82,7 @@ test.describe("family invite journey", () => {
 
     // Then the app entry opens, without a password field
     await expect(page).toHaveURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { level: 1, name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
     await expect(page.locator('input[type="password"]')).toHaveCount(0)
   })
 })
@@ -95,16 +92,13 @@ test.describe("family invite journey", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("community feed", () => {
-  test("feed page refuses an anonymous visitor into the app entry", async ({ page }) => {
+  test("feed page sends an anonymous visitor to the app, with no feed", async ({ page }) => {
     // Given an unauthenticated browser without consent
     // When the user navigates directly to /community
-    await page.goto("/community")
-
-    // A rota antiga redireciona ao app, que encaminha o visitante à entrada.
-    await page.waitForURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible()
+    // A rota antiga redireciona ao app no servidor (307 para /app/comunidade); a
+    // casca sem portão de sessão mostra só o aviso de reconstrução.
+    await afirmaRedirectAntigo(page, "/community", "/app/comunidade")
+    await abreRotaAntiga(page, "/community", "/app/comunidade")
   })
 })
 
@@ -113,18 +107,13 @@ test.describe("community feed", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("recommendations journey", () => {
-  test("recommendations page refuses an anonymous visitor into the app entry", async ({ page }) => {
+  test("recommendations page sends an anonymous visitor to the app community", async ({ page }) => {
     // Given an unauthenticated browser
     // When the user navigates to /recommendations
-    await page.goto("/recommendations")
-
-    // Then the proxy refuses into the entry screen. ADR-20260907-consentimento-
-    // no-cadastro tirou o portão de consentimento do proxy; a recusa continua,
-    // o destino mudou.
-    await page.waitForURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible()
+    // Then the config redirect hands them to the app. ADR-20260907-consentimento-
+    // no-cadastro tirou o portão de consentimento do proxy.
+    await afirmaRedirectAntigo(page, "/recommendations", "/app/comunidade")
+    await abreRotaAntiga(page, "/recommendations", "/app/comunidade")
   })
 })
 
@@ -133,44 +122,16 @@ test.describe("recommendations journey", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("events journey", () => {
-  test("events page takes an anonymous visitor to the app agenda, which refuses the read", async ({
+  test("events page takes an anonymous visitor to the app agenda, whose read is refused", async ({
     page,
   }) => {
     // Given an unauthenticated browser
     // When the user navigates to /events
-    await page.goto("/events")
+    await afirmaRedirectAntigo(page, "/events", "/app/agenda")
+    await abreRotaAntiga(page, "/events", "/app/agenda")
 
-    await expect(page).toHaveURL(
-      (url) => url.pathname === "/app/entrar" && url.searchParams.get("redirect") === "/app/agenda",
-      { timeout: 30_000 },
-    )
-  })
-
-  test("events page with consent cookie renders the app agenda", async ({ page, context }) => {
-    // Given a browser with consent cookie
-    await seedSession(context)
-
-    // When the user navigates to the events page
-    await page.goto("/events")
-
-    // Then the old address lands on the app's agenda, not the old screen
-    await expect(page).toHaveURL(/\/app\/agenda$/)
-    await expect(page.getByRole("heading", { level: 1, name: "Agenda da cidade" })).toBeVisible({
-      timeout: 15000,
-    })
-  })
-
-  test("events page shows the create event action", async ({ page, context }) => {
-    // Given the consent cookie
-    await seedSession(context)
-    await page.goto("/events")
-
-    // Then the app's agenda offers "Criar encontro" (o antigo "Criar evento"
-    // morreu com a tela antiga; a ação continua existindo no app).
-    await expect(page).toHaveURL(/\/app\/agenda$/)
-    await expect(page.getByRole("button", { name: "Criar encontro" }).first()).toBeVisible({
-      timeout: 15000,
-    })
+    // Then the agenda read is refused without a session
+    expect((await page.request.get("/api/app/eventos")).status()).toBe(401)
   })
 })
 
@@ -179,47 +140,11 @@ test.describe("events journey", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("notifications journey", () => {
-  test("the old notifications URL sends an anonymous visitor to app access state", async ({
+  test("the old notifications URL sends an anonymous visitor to the app notices", async ({
     page,
   }) => {
-    await page.goto("/notifications")
-    await expect(page).toHaveURL(
-      (url) => url.pathname === "/app/entrar" && url.searchParams.get("redirect") === "/app/avisos",
-      { timeout: 30_000 },
-    )
-  })
-
-  test("notifications page with consent cookie renders notifications UI", async ({
-    page,
-    context,
-  }) => {
-    // Given a browser with consent cookie
-    await seedSession(context)
-
-    // When the user navigates to the app notifications inbox
-    await page.goto("/app/avisos")
-
-    // Then the notifications page renders
-    await expect(page.getByRole("heading", { name: "Avisos" })).toBeVisible()
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Flow 8: Contextual DM + Report
-// ---------------------------------------------------------------------------
-
-test.describe("contextual DM and report journey", () => {
-  test("messages page with consent cookie renders messages UI", async ({ page, context }) => {
-    // Given a browser with consent cookie
-    await seedSession(context)
-
-    // When the user navigates to the messages page
-    await page.goto("/messages")
-
-    // Then the messages page renders its heading and primary action
-    await expect(page).toHaveURL(/\/app\/conversas$/)
-    await expect(page.getByRole("heading", { level: 1, name: "Conversas" })).toBeVisible()
-    await expect(page.locator('[data-filtros-conversas="sim"]')).toBeVisible()
+    await afirmaRedirectAntigo(page, "/notifications", "/app/avisos")
+    await abreRotaAntiga(page, "/notifications", "/app/avisos")
   })
 })
 
@@ -234,16 +159,14 @@ test.describe("contextual DM and report journey", () => {
 // and /app/entrar and /consent stay chrome-free. Positive BottomNav coverage is
 // `apps/app/tests/e2e` now.
 test.describe("preauth routes render no app shell", () => {
-  test("root serves the public landing without the app shell", async ({ page }) => {
+  test("root serves the minimal public page without the app shell", async ({ page }) => {
     // Given the production Next server
     // When a user opens the root route while unauthenticated
     await page.goto("/")
 
-    // Then the public landing renders and the authenticated app shell (BottomNav)
-    // is absent — the landing is its own marketing chrome, not the (shell) layout.
-    // PORT-001 (R73): o texto passou a ser o da landing v8; a fronteira que o
-    // spec protege (raiz pública, sem shell do app) não mudou.
-    await expect(page.getByText("Juntos somos mais fortes.").first()).toBeVisible()
+    // Then the minimal public root renders (a landing saiu) and the authenticated
+    // app shell (BottomNav) is absent.
+    await expect(page.getByRole("heading", { level: 1, name: "Bivaque" })).toBeVisible()
     await expect(page.locator(BOTTOM_NAV)).toHaveCount(0)
   })
 

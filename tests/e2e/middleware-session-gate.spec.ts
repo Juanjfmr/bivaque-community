@@ -77,22 +77,13 @@ test.describe("anônimo", () => {
     }
   })
 
-  test("/landing exato vai para /, /landing/* entrega asset e /landing/qualquer é 404", async ({
-    page,
-  }) => {
+  test("/landing exato vai para /", async ({ page }) => {
     const exato = await pedir("/landing")
     expect(exato.status).toBe(307)
     expect(localizacao(exato).pathname).toBe("/")
 
     await page.goto("/landing")
     await expect(page).toHaveURL("http://127.0.0.1:3000/")
-
-    const asset = await pedir("/landing/hero-bivaque-arrival.webp")
-    expect(asset.status).toBe(200)
-    expect(asset.headers.get("content-type") ?? "").toContain("image/")
-
-    const inexistente = await pedir("/landing/qualquer")
-    expect(inexistente.status).toBe(404)
   })
 
   test("/api/health still returns the health contract (middleware bypass)", async ({ request }) => {

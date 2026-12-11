@@ -2,8 +2,6 @@ import { scrubReportReason } from "@bivaque/domain"
 import { UUID_RE } from "../admin/operator"
 import { log } from "../logger"
 import type { createServerClient } from "../supabase/server"
-
-export type ReportAction = "dismiss" | "hide" | "remove"
 export type ResolveResult = { ok: boolean; error?: string }
 
 export async function applyReportDecision(

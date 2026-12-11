@@ -28,8 +28,6 @@ const PUBLICOS = [
   "/app/assets/index-abc.js",
   "/_next/static/css/app.css",
   "/_next/image",
-  "/landing/hero-bivaque-arrival.webp",
-  "/landing/v8/hero.webp",
 ]
 
 const NAO_PUBLICOS = [
@@ -49,6 +47,7 @@ const NAO_PUBLICOS = [
   "/prestador-convitex",
   "/landing",
   "/landing/",
+  "/landing/hero-bivaque-arrival.webp",
   "/onboarding/statusx",
   "/auth/confirmar-email",
   "/community",

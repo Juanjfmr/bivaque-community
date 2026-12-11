@@ -22,16 +22,8 @@ export interface ListingFilters {
 
 export type RawSearchParams = Record<string, string | string[] | undefined>
 
-export const MAX_VALUE_OPTIONS = [1500, 2500, 4000, 6000] as const
-export const BEDROOM_OPTIONS = [1, 2, 3, 4] as const
-
-export const DEAL_OPTIONS: readonly ListingDeal[] = ["rent", "sale"]
-export const PROPERTY_TYPE_OPTIONS: readonly PropertyType[] = [
-  "apartment",
-  "house",
-  "studio",
-  "room",
-]
+const DEAL_OPTIONS: readonly ListingDeal[] = ["rent", "sale"]
+const PROPERTY_TYPE_OPTIONS: readonly PropertyType[] = ["apartment", "house", "studio", "room"]
 
 function firstValue(raw: string | string[] | undefined): string | null {
   if (Array.isArray(raw)) {
@@ -94,10 +86,4 @@ export function filtersToQuery(filters: ListingFilters): string {
   if (filters.sort !== "recent") params.set("sort", filters.sort)
   const query = params.toString()
   return query.length > 0 ? `?${query}` : ""
-}
-
-// Um resultado vazio não é erro; um erro de leitura é. Esta função separa os
-// dois para a tela não confundir um com o outro.
-export function isTrueEmptyState(count: number): boolean {
-  return count === 0
 }

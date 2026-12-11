@@ -6,7 +6,7 @@
 // rodar. Aqui cada foto vira uma chamada própria — a mesma forma que o Mercado
 // já usava — e o envio de uma foto nunca derruba as seguintes.
 
-export interface PhotoUploadFailure {
+interface PhotoUploadFailure {
   index: number
   message: string
   /** O envio pode ter sido concluído; os bytes foram preservados. */

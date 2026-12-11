@@ -8,20 +8,6 @@ export type ListingDeal = "rent" | "sale"
 export type PropertyType = "apartment" | "house" | "studio" | "room" | "land" | "commercial"
 export type ListingCondition = "new" | "used"
 
-export const LISTING_KIND_LABELS: Record<ListingKind, string> = {
-  item: "Produto",
-  property: "Imóvel",
-}
-
-export const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
-  draft: "Rascunho",
-  active: "Ativo",
-  paused: "Pausado",
-  reserved: "Reservado",
-  sold: "Vendido",
-  closed: "Encerrado",
-}
-
 export const LISTING_DEAL_LABELS: Record<ListingDeal, string> = {
   rent: "Aluguel",
   sale: "Venda",
@@ -35,22 +21,6 @@ export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   land: "Terreno",
   commercial: "Comercial",
 }
-
-export const LISTING_CONDITION_LABELS: Record<ListingCondition, string> = {
-  new: "Novo",
-  used: "Usado",
-}
-
-export const PROPERTY_AMENITIES = [
-  "Piscina",
-  "Academia",
-  "Salão de festas",
-  "Portaria 24h",
-  "Churrasqueira",
-  "Playground",
-  "Elevador",
-  "Aceita pets",
-] as const
 
 // Espelha o check de `listings.title` na migration.
 export const TITLE_MIN = 2

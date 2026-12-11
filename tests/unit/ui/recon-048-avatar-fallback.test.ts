@@ -16,7 +16,7 @@ import { avatarFallbackVisible } from "web/app/api/avatar/avatar-fallback"
 // visivel, e o wrapper tem de decidir o recuo por esse status — nunca pelo
 // evento de erro que a biblioteca nao repassa.
 const root = join(import.meta.dirname, "..", "..", "..")
-const avatarFile = join(root, "apps", "web", "app", "components", "bivaque", "avatar.tsx")
+const avatarFile = join(root, "apps", "web", "app", "(admin)", "reports", "[id]", "avatar.tsx")
 
 describe("RECON-048 — recuo do avatar quando a origem falha", () => {
   it("o status de erro da foto mantem a inicial visivel", () => {

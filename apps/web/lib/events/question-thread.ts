@@ -22,13 +22,6 @@ export function friendlyQuestionError(message: string | undefined): string {
   return QUESTION_SEND_FAILURE_COPY
 }
 
-export type QuestionMessage = {
-  id: string
-  senderId: string
-  content: string
-  createdAt: string
-}
-
 export type ConversationContextRow = {
   id: string
   contextType: string
@@ -92,12 +85,6 @@ export function destinationNotice(organizerName: string | null | undefined): str
   return name
     ? `Sua pergunta será enviada a ${name}, que organiza este evento.`
     : "Sua pergunta será enviada a quem organiza este evento."
-}
-
-/** O rail abre com o nome da pessoa já no aviso; o rótulo curto repete o destino. */
-export function destinationShortLabel(organizerName: string | null | undefined): string {
-  const name = organizerName?.trim()
-  return name ? `Para ${name}` : "Para quem organiza"
 }
 
 export type EventComparable = {

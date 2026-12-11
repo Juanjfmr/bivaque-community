@@ -5,7 +5,6 @@ import {
   CHECK_AGREGADO,
   CHECK_COMPLETO,
   CHECK_RAPIDO,
-  CHECK_VISUAL,
   mergeSeguro,
   obterToken,
 } from "../../scripts/agents/merge-seguro.mjs"
@@ -103,11 +102,11 @@ const rodar = (opcoes) => {
   }).then((veredito) => ({ veredito, api }))
 }
 
-test("verde no completo e no visual: mergeia por squash no SHA completo conferido", async () => {
+test("verde no completo e no agregador: mergeia por squash no SHA completo conferido", async () => {
   // Given a PR whose head SHA has both required checks green
   const { veredito, api } = await rodar({
     arquivos: ["apps/app/src/main.tsx"],
-    checkRuns: [check(CHECK_COMPLETO), check(CHECK_AGREGADO), check(CHECK_VISUAL)],
+    checkRuns: [check(CHECK_COMPLETO), check(CHECK_AGREGADO)],
   })
 
   // Then the merge goes through, pinned to that SHA, by squash
@@ -126,7 +125,6 @@ test("completo vermelho: recusa e não tenta o merge", async () => {
     checkRuns: [
       check(CHECK_COMPLETO, { conclusion: "failure" }),
       check(CHECK_AGREGADO, { conclusion: "failure" }),
-      check(CHECK_VISUAL),
     ],
   })
 
@@ -141,11 +139,7 @@ test("stateful vermelho: o agregador reprova mesmo com o ci-core verde", async (
   // Given ci-core green but the aggregator red (an e2e-stateful viewport failed)
   const { veredito, api } = await rodar({
     arquivos: ["apps/app/src/main.tsx"],
-    checkRuns: [
-      check(CHECK_COMPLETO),
-      check(CHECK_AGREGADO, { conclusion: "failure" }),
-      check(CHECK_VISUAL),
-    ],
+    checkRuns: [check(CHECK_COMPLETO), check(CHECK_AGREGADO, { conclusion: "failure" })],
   })
 
   // Then the merge is refused, naming the incompleteness instead of trusting ci-core
@@ -159,10 +153,7 @@ test("completo pendente: recusa esperando o run terminar", async () => {
   // Given the full PR CI is still running
   const { veredito, api } = await rodar({
     arquivos: ["apps/app/src/main.tsx"],
-    checkRuns: [
-      check(CHECK_COMPLETO, { status: "in_progress", conclusion: null }),
-      check(CHECK_VISUAL),
-    ],
+    checkRuns: [check(CHECK_COMPLETO, { status: "in_progress", conclusion: null })],
   })
 
   // Then it is refused as pending, not as failure
@@ -172,8 +163,8 @@ test("completo pendente: recusa esperando o run terminar", async () => {
 })
 
 test("completo ausente: recusa apontando o push que dispara o run", async () => {
-  // Given a PR whose checks only include the visual
-  const { veredito } = await rodar({ checkRuns: [check(CHECK_VISUAL)] })
+  // Given a PR with no PR CI check at all
+  const { veredito } = await rodar({ checkRuns: [] })
 
   // Then the refusal names the missing job and the act that makes it run: a new
   // push — never the label, which stopped being a PR CI condition (HRN-008)
@@ -183,102 +174,46 @@ test("completo ausente: recusa apontando o push que dispara o run", async () => 
   assert.doesNotMatch(veredito.motivo, /ci:full/)
 })
 
-test("visual ausente por paths, com o PR fora de apps/app: mergeia", async () => {
-  // Given a PR outside apps/app (web and database), where the visual workflow's paths filter never fires
+test("PR fora de apps/app, só com completo e agregador verdes: mergeia", async () => {
+  // Given a PR outside apps/app (web and database)
   const { veredito, api } = await rodar({
     arquivos: ["apps/web/lib/exemplo.ts", "supabase/migrations/exemplo.sql"],
     checkRuns: [check(CHECK_COMPLETO), check(CHECK_AGREGADO)],
   })
 
-  // Then the absence is accepted as a legitimate skip
+  // Then the merge goes through
   assert.equal(veredito.ok, true)
   assert.equal(veredito.merged, true)
-  assert.match(veredito.motivo, /pulado por paths/)
+  assert.match(veredito.motivo, /PR CI completo e agregador verdes/)
   assert.equal(api.merges().length, 1)
 })
 
-test("visual ausente num PR que toca um path visual: recusa e não tenta o merge", async () => {
-  // Given a PR that changes a visual screen (.tsx under apps/app/src)
+// O check visual saiu do rito (o workflow foi removido na limpeza): PR que toca
+// tela, estilo, tokens ou E2E do app não pode mais ser recusado por falta dele.
+test("PR que toca tela, estilo, tokens e E2E do app: mergeia só com completo e agregador verdes", async () => {
+  // Given a PR touching paths that used to require the visual check
   const { veredito, api } = await rodar({
-    arquivos: ["apps/app/src/routes/inicio.tsx"],
-    checkRuns: [check(CHECK_COMPLETO), check(CHECK_AGREGADO)],
-  })
-
-  // Then a missing visual is a missing proof, not a skip
-  assert.equal(veredito.ok, false)
-  assert.match(veredito.motivo, /deveria ter rodado/)
-  assert.equal(api.merges().length, 0)
-})
-
-// Emenda de 29/11 (HRN-009): o Visual só roda no PR que toca os paths visuais
-// (GLOBS_DO_VISUAL, a mesma lista do workflow). Lógica do app, teste de unidade
-// e docs não sobem o Visual — a ausência do check é legítima, e a recusa
-// consiste exatamente nos mesmos casos em que o workflow não dispara.
-test("visual ausente num PR de só lógica, teste de unidade e docs: mergeia", async () => {
-  // Given a PR inside apps/app that touches no visual path
-  const { veredito, api } = await rodar({
-    arquivos: ["apps/app/lib/api/cliente.ts", "apps/app/tests/casca-cidade.test.ts", "docs/x.md"],
-    checkRuns: [check(CHECK_COMPLETO), check(CHECK_AGREGADO)],
-  })
-
-  // Then the PR CI completo (which did run) green is enough: the missing visual
-  // is a legitimate path skip, not a missing proof
-  assert.equal(veredito.ok, true)
-  assert.equal(veredito.merged, true)
-  assert.match(veredito.motivo, /pulado por paths/)
-  assert.equal(api.merges().length, 1)
-})
-
-test("visual ausente recusa em cada path visual do contrato, um a um", () => {
-  // Given the four visual shapes of the HRN-009 contract, each alone in a PR
-  for (const caminho of [
-    "apps/app/src/inicio/x.tsx",
-    "apps/app/src/styles.css",
-    "packages/tokens/x.ts",
-    "apps/app/tests/e2e/x.spec.ts",
-  ]) {
-    const veredito = avaliar({
-      headSha: SHA,
-      estado: "open",
-      arquivos: [caminho],
-      checkRuns: [check(CHECK_COMPLETO), check(CHECK_AGREGADO)],
-    })
-
-    // Then each one should have run the visual, and its absence refuses
-    assert.equal(veredito.ok, false, caminho)
-    assert.match(veredito.motivo, /deveria ter rodado/, caminho)
-    assert.match(
-      veredito.motivo,
-      new RegExp(caminho.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
-      caminho,
-    )
-  }
-})
-
-test("visual vermelho: recusa mesmo com o completo verde", async () => {
-  // Given the full CI green and the visual red on the same SHA
-  const { veredito } = await rodar({
-    arquivos: ["apps/app/src/main.tsx"],
-    checkRuns: [
-      check(CHECK_COMPLETO),
-      check(CHECK_AGREGADO),
-      check(CHECK_VISUAL, { conclusion: "failure" }),
+    arquivos: [
+      "apps/app/src/inicio/x.tsx",
+      "apps/app/src/styles.css",
+      "packages/tokens/x.ts",
+      "apps/app/tests/e2e/x.spec.ts",
     ],
+    checkRuns: [check(CHECK_COMPLETO), check(CHECK_AGREGADO)],
   })
 
-  // Then the merge does not happen
-  assert.equal(veredito.ok, false)
-  assert.match(veredito.motivo, /Visual Smoke está "failure"/)
+  // Then the PR CI completo and the aggregator green are enough
+  assert.equal(veredito.ok, true)
+  assert.equal(veredito.merged, true)
+  assert.match(veredito.motivo, /PR CI completo e agregador verdes/)
+  assert.equal(api.merges().length, 1)
 })
 
 test("check de outro SHA: recusa por divergência", async () => {
   // Given checks that belong to a different commit than the PR head
   const { veredito, api } = await rodar({
     arquivos: ["apps/app/src/main.tsx"],
-    checkRuns: [
-      check(CHECK_COMPLETO, { headSha: OUTRO_SHA }),
-      check(CHECK_VISUAL, { headSha: OUTRO_SHA }),
-    ],
+    checkRuns: [check(CHECK_COMPLETO, { headSha: OUTRO_SHA })],
   })
 
   // Then the verdict names the divergence instead of trusting an old green
@@ -329,7 +264,7 @@ test("run verde vence run pulado independentemente da ordem da API", () => {
     const veredito = avaliar({
       headSha: SHA,
       estado: "open",
-      checkRuns: [...duplicatas, check(CHECK_AGREGADO), check(CHECK_VISUAL)],
+      checkRuns: [...duplicatas, check(CHECK_AGREGADO)],
     })
     assert.equal(veredito.ok, true)
     assert.match(veredito.motivo, /runs 11/)
@@ -344,7 +279,6 @@ test("run vermelho mais recente vence run verde antigo e recusa", () => {
       run(CHECK_COMPLETO, 20, "success", "2026-11-17T09:00:00Z"),
       run(CHECK_COMPLETO, 21, "failure", "2026-11-17T10:00:00Z"),
       check(CHECK_AGREGADO),
-      check(CHECK_VISUAL),
     ],
   })
   assert.equal(veredito.ok, false)
@@ -355,11 +289,7 @@ test("somente run pulado não prova o completo", () => {
   const veredito = avaliar({
     headSha: SHA,
     estado: "open",
-    checkRuns: [
-      run(CHECK_COMPLETO, 30, "skipped", "2026-11-17T10:00:00Z"),
-      check(CHECK_AGREGADO),
-      check(CHECK_VISUAL),
-    ],
+    checkRuns: [run(CHECK_COMPLETO, 30, "skipped", "2026-11-17T10:00:00Z"), check(CHECK_AGREGADO)],
   })
   assert.equal(veredito.ok, false)
   assert.match(veredito.motivo, /skipped.*run 30/)
@@ -407,7 +337,6 @@ test("execução mais recente com o ci-core em andamento recusa, mesmo com outra
     checkRuns: [
       emSuite(CHECK_COMPLETO, "100", { id: 1010 }),
       emSuite(CHECK_AGREGADO, "100", { id: 1011 }),
-      emSuite(CHECK_VISUAL, "900", { id: 9010 }),
       emSuite(CHECK_COMPLETO, "200", { id: 2020, status: "in_progress", conclusion: null }),
       emSuite(CHECK_AGREGADO, "200", { id: 2021, status: "queued", conclusion: null }),
     ],
@@ -426,7 +355,6 @@ test("execução mais recente com o agregador em andamento recusa, mesmo com o c
     checkRuns: [
       emSuite(CHECK_COMPLETO, "100", { id: 1010 }),
       emSuite(CHECK_AGREGADO, "100", { id: 1011 }),
-      emSuite(CHECK_VISUAL, "900", { id: 9010 }),
       emSuite(CHECK_COMPLETO, "200", { id: 2020 }),
       emSuite(CHECK_AGREGADO, "200", { id: 2021, status: "in_progress", conclusion: null }),
     ],
@@ -435,23 +363,6 @@ test("execução mais recente com o agregador em andamento recusa, mesmo com o c
   assert.match(veredito.motivo, /execução em andamento/)
   assert.match(veredito.motivo, /suíte 200/)
   assert.match(veredito.motivo, /run 2021/)
-})
-
-test("Visual Smoke em andamento recusa, mesmo com outro Visual verde", () => {
-  const veredito = avaliar({
-    headSha: SHA,
-    estado: "open",
-    arquivos: ["apps/app/src/main.tsx"],
-    checkRuns: [
-      emSuite(CHECK_COMPLETO, "100", { id: 1010 }),
-      emSuite(CHECK_AGREGADO, "100", { id: 1011 }),
-      emSuite(CHECK_VISUAL, "900", { id: 9010 }),
-      emSuite(CHECK_VISUAL, "901", { id: 9011, status: "in_progress", conclusion: null }),
-    ],
-  })
-  assert.equal(veredito.ok, false)
-  assert.match(veredito.motivo, /Visual Smoke ainda está "in_progress"/)
-  assert.match(veredito.motivo, /run 9011/)
 })
 
 test("run cancelado ou expirado mais recente, sem completed_at, vence o verde antigo e recusa", () => {
@@ -464,7 +375,6 @@ test("run cancelado ou expirado mais recente, sem completed_at, vence o verde an
         // verde antigo, com data de conclusão
         emSuite(CHECK_COMPLETO, "100", { id: 1010, completedAt: "2026-11-17T09:00:00Z" }),
         emSuite(CHECK_AGREGADO, "100", { id: 1011, completedAt: "2026-11-17T09:05:00Z" }),
-        emSuite(CHECK_VISUAL, "900", { id: 9010, completedAt: "2026-11-17T09:06:00Z" }),
         // execução mais nova, sem data: não pode perder para o verde velho
         emSuite(CHECK_COMPLETO, "200", { id: 2020, conclusion: conclusao }),
         emSuite(CHECK_AGREGADO, "200", { id: 2021 }),
@@ -487,7 +397,6 @@ test("ci-core de uma execução não se combina com o agregador de outra", () =>
       // execução B: ci-core pulado, agregador verde — não roda o rito
       emSuite(CHECK_COMPLETO, "50", { id: 510, conclusion: "skipped" }),
       emSuite(CHECK_AGREGADO, "50", { id: 511 }),
-      emSuite(CHECK_VISUAL, "900", { id: 9010 }),
     ],
   })
   assert.equal(veredito.ok, false)
@@ -511,7 +420,6 @@ test("id de suíte acima de 2^53 decide pelo mais recente, como BigInt", () => {
     checkRuns: [
       ...base("9007199254740992", { id: 1 }),
       ...base("9007199254740993", { id: 3, conclusion: "failure" }),
-      emSuite(CHECK_VISUAL, "9007199254740994", { id: 9 }),
     ],
   })
   assert.equal(recusa.ok, false)
@@ -527,7 +435,6 @@ test("id de suíte acima de 2^53 decide pelo mais recente, como BigInt", () => {
     checkRuns: [
       ...base("9007199254740992", { id: 1, conclusion: "failure" }),
       ...base("9007199254740993", { id: 3 }),
-      emSuite(CHECK_VISUAL, "9007199254740994", { id: 9 }),
     ],
   })
   assert.equal(passa.ok, true)
@@ -604,7 +511,6 @@ test("execução mais nova com ci-core pulado e agregador verde recusa, ainda qu
     checkRuns: [
       emSuite(CHECK_COMPLETO, "100", { id: 1010 }),
       emSuite(CHECK_AGREGADO, "100", { id: 1011 }),
-      emSuite(CHECK_VISUAL, "900", { id: 9010 }),
       emSuite(CHECK_COMPLETO, "200", { id: 2020, conclusion: "skipped" }),
       emSuite(CHECK_AGREGADO, "200", { id: 2021 }),
     ],
@@ -685,20 +591,7 @@ test("paginação esgotada com a última página cheia recusa em vez de decidir 
   assert.equal(api.merges().length, 0)
 })
 
-test("veredito do Visual nomeia a suíte e o run do Visual, na recusa e no sucesso", () => {
-  const recusa = avaliar({
-    headSha: SHA,
-    estado: "open",
-    arquivos: ["apps/app/src/main.tsx"],
-    checkRuns: [
-      emSuite(CHECK_COMPLETO, "100", { id: 1010 }),
-      emSuite(CHECK_AGREGADO, "100", { id: 1011 }),
-      emSuite(CHECK_VISUAL, "900", { id: 9010, conclusion: "failure" }),
-    ],
-  })
-  assert.equal(recusa.ok, false)
-  assert.match(recusa.motivo, /suíte 900, run 9010/)
-
+test("veredito de sucesso nomeia a suíte e os runs do completo e do agregador", () => {
   const sucesso = avaliar({
     headSha: SHA,
     estado: "open",
@@ -706,12 +599,10 @@ test("veredito do Visual nomeia a suíte e o run do Visual, na recusa e no suces
     checkRuns: [
       emSuite(CHECK_COMPLETO, "100", { id: 1010 }),
       emSuite(CHECK_AGREGADO, "100", { id: 1011 }),
-      emSuite(CHECK_VISUAL, "900", { id: 9010 }),
     ],
   })
   assert.equal(sucesso.ok, true)
   assert.match(sucesso.motivo, /suíte 100, runs 1010, 1011/)
-  assert.match(sucesso.motivo, /Visual suíte 900, run 9010/)
 })
 
 test("paginação cheia continua na página seguinte até achar o fim", async () => {

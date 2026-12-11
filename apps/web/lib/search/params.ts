@@ -4,7 +4,7 @@
 // as the old alias, never as a second meaning. When both are present `q` wins:
 // one parameter, one meaning, no silent merge.
 
-export function termoValido(valor: string): boolean {
+function termoValido(valor: string): boolean {
   return (
     valor.length > 0 &&
     valor.length <= 100 &&

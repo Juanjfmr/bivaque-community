@@ -13,10 +13,7 @@
 
 ## Tests
 <!-- What was added or updated, and where. RED → GREEN proof for any behavior change. -->
-<!-- pgTAP: `npx pnpm@11.18.0 test:db` excerpt. E2E: specs, viewports and themes. -->
-
-## Visual impact
-<!-- Screens touched: captures at 375/768/1440, light and dark, under `.visual/<run>/`, and the Nextdoor bar verdict. -->
+<!-- pgTAP: `npx pnpm@11.18.0 test:db` excerpt. E2E: specs. -->
 
 ## Privacy and trust boundary
 <!-- Required when touching auth, RLS, the `private` schema, verification, family accounts, or anything that reads or writes CPF, Portal data, military organization, rank, address or documents. -->

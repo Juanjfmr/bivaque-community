@@ -12,7 +12,7 @@ const TROCAS = [
   [`${VERBETE}/correcao`, `/app/guia/${VERBETE_ID}`],
 ] as const
 
-test("as telas antigas do Guia levam ao app, sem sessão, nas três larguras", async ({ page }) => {
+test("as telas antigas do Guia respondem 307 para o app, com a query", async () => {
   for (const [caminho, destino] of TROCAS) {
     const resposta = await fetch(`${BASE_URL}${caminho}`, { redirect: "manual" })
     expect(resposta.status).toBe(307)
@@ -21,17 +21,6 @@ test("as telas antigas do Guia levam ao app, sem sessão, nas três larguras", a
     // O recorte do link chega junto: é o que o Guia do app semeia do endereço (LT-006).
     for (const [chave, valor] of new URL(caminho, BASE_URL).searchParams) {
       expect(local.searchParams.get(chave)).toBe(valor)
-    }
-
-    for (const width of [375, 768, 1440]) {
-      await page.setViewportSize({ width, height: 900 })
-      await page.goto(caminho)
-      await expect(page).toHaveURL(
-        (url) =>
-          url.pathname === "/app/entrar" &&
-          url.searchParams.get("redirect") === `${destino}${new URL(caminho, BASE_URL).search}`,
-        { timeout: 30_000 },
-      )
     }
   }
 })

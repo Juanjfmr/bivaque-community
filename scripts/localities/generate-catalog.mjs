@@ -47,7 +47,7 @@ export function normalizeCityName(name) {
 }
 
 // "Bom Jesus" -> "bom-jesus". Sem acento, minúsculo, hifenizado.
-export function slugifyBase(name) {
+function slugifyBase(name) {
   return name
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -76,7 +76,7 @@ async function fetchJson(url) {
   return response.json()
 }
 
-export async function fetchCatalog() {
+async function fetchCatalog() {
   const ufs = await fetchJson(UF_URL)
   const municipalities = []
   for (const uf of ufs) {
@@ -92,7 +92,7 @@ export async function fetchCatalog() {
   return { ufs: ufs.length, municipalities }
 }
 
-export async function fetchHolidays() {
+async function fetchHolidays() {
   const holidays = []
   for (const ano of FERIADOS_ANOS) {
     const rows = await fetchJson(FERIADOS_URL(ano))
@@ -121,7 +121,7 @@ function assertUnique(municipalities) {
 
 // Monta o SQL da migration de dados. O cabeçalho registra o número produzido —
 // o pgTAP assere contra ele em vez de escrever de memória um total.
-export function renderDataMigrationSql({ municipalities, holidays }) {
+function renderDataMigrationSql({ municipalities, holidays }) {
   assertUnique(municipalities)
   const rows = municipalities
     .map(

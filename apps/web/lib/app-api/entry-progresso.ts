@@ -27,9 +27,9 @@ export type EtapaDoFluxo = (typeof ETAPAS_DO_FLUXO)[number]
 
 export const VERSAO_DO_FLUXO = 3
 
-export type MomentoDoRascunho = "chegando" | "morando" | "saindo"
+type MomentoDoRascunho = "chegando" | "morando" | "saindo"
 
-export type EstadoDoRascunho = Readonly<{
+type EstadoDoRascunho = Readonly<{
   nome?: Readonly<{ nome: string; sobrenome: string }>
   /** Nome da cidade para exibir; o canônico é `cidadeIbge`. */
   cidade?: string

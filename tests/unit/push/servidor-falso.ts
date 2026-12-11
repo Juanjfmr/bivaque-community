@@ -2,7 +2,7 @@ import { type KeyObject, verify } from "node:crypto"
 import { createServer as httpServer } from "node:http"
 import { createServer as http2Server } from "node:http2"
 
-export function verificar(jwt: string, chave: KeyObject, algoritmo: "RSA-SHA256" | "sha256") {
+function verificar(jwt: string, chave: KeyObject, algoritmo: "RSA-SHA256" | "sha256") {
   const partes = jwt.split(".")
   if (partes.length !== 3) return false
   return verify(

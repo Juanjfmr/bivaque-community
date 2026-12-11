@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { abreRotaAntiga, afirmaRedirectAntigo } from "./helpers/rota-antiga"
 import { CURRENT_CONSENT, seedSession } from "./helpers/session"
 
 // ---------------------------------------------------------------------------
@@ -16,38 +17,36 @@ async function setConsentCookie(page: import("@playwright/test").Page) {
 }
 
 // ---------------------------------------------------------------------------
-// Denial 1: as rotas antigas respondem 307 ao app, que pede entrada sem sessão.
+// Denial 1: as rotas antigas respondem 307 ao app. A casca atual não tem portão
+// de sessão (volta com a nova interface, docs/BACKLOG.md): a prova é o redirect
+// do servidor, a casca sem conteúdo protegido e, onde o teste nomeia a leitura,
+// a API recusando sem sessão.
 // ---------------------------------------------------------------------------
 
 test.describe("anonymous visitor: protected route denial", () => {
+  // Destinos de apps/web/next.config.ts (`redirects()`): /community e
+  // /recommendations -> /app/comunidade.
   const PROTECTED_ROUTES = ["/community", "/recommendations"]
 
   for (const route of PROTECTED_ROUTES) {
-    test(`${route} refuses an anonymous visitor and sends them to the app entry`, async ({
+    test(`${route} refuses an anonymous visitor and sends them to the app community`, async ({
       page,
     }) => {
       // Given an unauthenticated browser
       // When the user navigates directly to a protected route
-      await page.goto(route)
-
-      // A rota antiga redireciona ao app, que encaminha à entrada.
-      await page.waitForURL(/\/app\/entrar/)
-      await expect(
-        page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-      ).toBeVisible()
+      await afirmaRedirectAntigo(page, route, "/app/comunidade")
+      await abreRotaAntiga(page, route, "/app/comunidade")
     })
   }
 
-  // 1b — RUN-172: o perfil próprio é do app. O endereço antigo é 307 e a tela
-  // do app recusa a leitura sem sessão: nenhum dado da pessoa aparece. Não é
-  // visita anônima que passa.
+  // 1b — RUN-172: o perfil próprio é do app. O endereço antigo é 307 para
+  // /app/voce e a leitura que a tela fazia (GET /api/app/voce) é recusada sem
+  // sessão: nenhum dado da pessoa aparece. Não é visita anônima que passa.
   test("the old profile URL lands on the app and the read is refused", async ({ page }) => {
-    await page.goto("/profile")
+    await afirmaRedirectAntigo(page, "/profile", "/app/voce")
+    await abreRotaAntiga(page, "/profile", "/app/voce")
 
-    await expect(page).toHaveURL(
-      (url) => url.pathname === "/app/entrar" && url.searchParams.get("redirect") === "/app/voce",
-      { timeout: 30_000 },
-    )
+    expect((await page.request.get("/api/app/voce")).status()).toBe(401)
     await expect(page.getByText(/Sua cidade é/)).toHaveCount(0)
     // Sem leitura não há edição do perfil, nem a cidade que ele traria.
     await expect(page.getByRole("button", { name: /Editar/ })).toHaveCount(0)
@@ -57,22 +56,14 @@ test.describe("anonymous visitor: protected route denial", () => {
   test("an anonymous visitor cannot reach community by way of login", async ({ page }) => {
     // Given an unauthenticated browser
     // When the user tries to access /community
-    await page.goto("/community")
+    await afirmaRedirectAntigo(page, "/community", "/app/comunidade")
+    await abreRotaAntiga(page, "/community", "/app/comunidade")
 
-    // Then they are refused into the entry screen
-    await page.waitForURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible()
+    // When they try to navigate back to community, passing through the app
+    await abreRotaAntiga(page, "/community", "/app/comunidade")
 
-    // When they try to navigate back to community, passing through the entry
-    await page.goto("/community")
-
-    // Then the refusal repeats — passar pela tela de entrada não concede sessão
-    await page.waitForURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible()
+    // Then the redirect repeats — passar pelo app não concede sessão
+    await afirmaRedirectAntigo(page, "/community", "/app/comunidade")
   })
 })
 
@@ -92,9 +83,10 @@ test.describe("private group admission: denial paths", () => {
     expect((await page.request.get("/api/app/grupos/some-private-group-id")).status()).toBe(401)
     await page.goto("/app/grupo/some-private-group-id")
 
-    // Then the app refuses the anonymous visitor — a recusa não
-    // depende de o grupo existir, e por isso não vaza existência
-    await page.waitForURL(/\/app\/entrar/)
+    // Then the app shell opens at the redirect target, and the API refusal above
+    // does not depend on the group existing, so it leaks no existence
+    await expect(page).toHaveURL((url) => url.pathname === "/app/grupo/some-private-group-id")
+    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
   })
 })
 
@@ -104,13 +96,11 @@ test.describe("DM without context: denial paths", () => {
     await setConsentCookie(page)
 
     // When the user navigates to the messages page
-    await page.goto("/messages")
+    await afirmaRedirectAntigo(page, "/messages", "/app/conversas")
+    await abreRotaAntiga(page, "/messages", "/app/conversas")
 
-    await expect(page).toHaveURL(
-      (url) =>
-        url.pathname === "/app/entrar" && url.searchParams.get("redirect") === "/app/conversas",
-      { timeout: 30_000 },
-    )
+    // Then the read the inbox made is refused without a session
+    expect((await page.request.get("/api/app/conversas")).status()).toBe(401)
   })
 })
 
@@ -211,21 +201,19 @@ test.describe("trust boundary: API denial paths", () => {
 //
 // RUN-133/F05: /events deixou de ser rota protegida pelo portão do proxy — o
 // redirect de configuração roda ANTES dele e entrega a pessoa à agenda do app.
-// A recusa não desapareceu, mudou de dono: o app recebe a rota, a API responde
-// 401 sem sessão e a tela mostra "sua sessão venceu". Mesmo padrão já adotado
-// para /messages (Denial 5).
+// A recusa não desapareceu, mudou de dono: o app recebe a rota e a API da agenda
+// responde 401 sem sessão. Mesmo padrão já adotado para /messages (Denial 5).
 // ---------------------------------------------------------------------------
 
 test.describe("events RSVP: denial paths", () => {
   test("events page refuses an anonymous visitor inside the app agenda", async ({ page }) => {
     // Given an unauthenticated browser
     // When the user navigates to /events
-    await page.goto("/events")
+    await afirmaRedirectAntigo(page, "/events", "/app/agenda")
+    await abreRotaAntiga(page, "/events", "/app/agenda")
 
-    await expect(page).toHaveURL(
-      (url) => url.pathname === "/app/entrar" && url.searchParams.get("redirect") === "/app/agenda",
-      { timeout: 30_000 },
-    )
+    // Then the agenda read is refused without a session, and no RSVP control shows
+    expect((await page.request.get("/api/app/eventos")).status()).toBe(401)
     await expect(page.getByRole("button", { name: /^Vou/ })).toHaveCount(0)
   })
 })
@@ -235,12 +223,9 @@ test.describe("events RSVP: denial paths", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("notifications redirect: anonymous visitor", () => {
-  test("the old URL sends the visitor to the app entry", async ({ page }) => {
-    await page.goto("/notifications")
-    await expect(page).toHaveURL(
-      (url) => url.pathname === "/app/entrar" && url.searchParams.get("redirect") === "/app/avisos",
-      { timeout: 30_000 },
-    )
+  test("the old URL sends the visitor to the app notices", async ({ page }) => {
+    await afirmaRedirectAntigo(page, "/notifications", "/app/avisos")
+    await abreRotaAntiga(page, "/notifications", "/app/avisos")
   })
 })
 
@@ -249,17 +234,13 @@ test.describe("notifications redirect: anonymous visitor", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("recommendations: denial paths", () => {
-  test("recommendations page refuses an anonymous visitor into the app entry", async ({ page }) => {
+  test("recommendations page sends an anonymous visitor to the app community", async ({ page }) => {
     // Given an unauthenticated browser
     // When the user navigates to /recommendations
-    await page.goto("/recommendations")
-
-    // Then the proxy refuses into the entry screen. ADR-20260907: o portão
-    // de consentimento saiu do proxy; a recusa continua, o destino é outro.
-    await page.waitForURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible()
+    // Then the config redirect (before the proxy) hands them to the app, with no
+    // protected content. ADR-20260907: o portão de consentimento saiu do proxy.
+    await afirmaRedirectAntigo(page, "/recommendations", "/app/comunidade")
+    await abreRotaAntiga(page, "/recommendations", "/app/comunidade")
   })
 })
 
@@ -288,14 +269,11 @@ test.describe("consent cookie tampering: it is not a gate", () => {
         ])
 
       // When the user navigates to a protected route
-      await page.goto("/community")
-
-      // Then the refusal is exactly the same as without any cookie: the cookie
-      // never granted access, and after the ADR it does not deny it either
-      await page.waitForURL(/\/app\/entrar/)
-      await expect(
-        page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-      ).toBeVisible()
+      // Then the outcome is exactly the same as without any cookie: the 307 to the
+      // app community and the shell with nothing protected. The cookie never
+      // granted access, and after the ADR it does not deny it either
+      await afirmaRedirectAntigo(page, "/community", "/app/comunidade")
+      await abreRotaAntiga(page, "/community", "/app/comunidade")
     })
   }
 
@@ -317,6 +295,7 @@ test.describe("consent cookie tampering: it is not a gate", () => {
     await expect(page).not.toHaveURL(/\/consent/)
     await expect(page).not.toHaveURL(/\/login/)
     await expect(page).not.toHaveURL(/\/app\/entrar/)
+    await expect(page).toHaveURL((url) => url.pathname === "/app/comunidade")
   })
 
   test("consent page is always accessible regardless of cookie state", async ({ page }) => {
@@ -338,8 +317,8 @@ test.describe("consent cookie tampering: it is not a gate", () => {
     // When the user navigates to /onboarding
     await page.goto("/onboarding")
 
-    // Then the proxy refuses before the CPF form, and the web sends the person
-    // on to /app/entrar (ENTRADA-WEB-ANTIGA). O aceite não é mais cobrado aqui:
+    // Then the web sends the person on to /app/entrar (ENTRADA-WEB-ANTIGA, redirect
+    // de configuração: o app em si não decide). O aceite não é mais cobrado aqui:
     // ele é condição de criar a conta (ver onboarding-denials.spec.ts).
     await page.waitForURL(/\/app\/entrar/)
   })

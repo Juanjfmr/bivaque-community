@@ -30,11 +30,7 @@ const bomDeEditor = "BOM (U+FEFF) no começo do arquivo, gravado no Windows; tir
 const excecoes = new Map([
   ["apps/app/lib/dados/conversas.ts", bomDeEditor],
   ["apps/app/src/conversas/contexto.ts", bomDeEditor],
-  ["apps/app/src/telas/Conversa.tsx", bomDeEditor],
-  ["apps/app/src/telas/Conversas.tsx", bomDeEditor],
   ["apps/app/tests/conversas-dados.test.ts", bomDeEditor],
-  ["apps/app/tests/e2e/casca-visual.spec.ts", bomDeEditor],
-  ["apps/app/tests/e2e/conversas-ajuda.ts", bomDeEditor],
   ["apps/web/app/api/app/conversas/[id]/mensagens/route.ts", bomDeEditor],
   ["apps/web/app/api/app/conversas/[id]/route.ts", bomDeEditor],
   ["apps/web/app/api/app/conversas/_comum.ts", bomDeEditor],
@@ -43,7 +39,6 @@ const excecoes = new Map([
   ["tests/scope/conversas-porta.test.mjs", bomDeEditor],
   ["tests/scope/f02-dados.test.mjs", bomDeEditor],
   ["tests/scope/f02-inicio-real.test.mjs", bomDeEditor],
-  ["tests/e2e/f09-conversas-real.spec.ts", bomDeEditor],
 ])
 
 function arquivosDeTexto() {

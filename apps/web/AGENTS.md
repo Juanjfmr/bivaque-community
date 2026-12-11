@@ -8,36 +8,32 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# apps/web — server and public landing
+# apps/web — servidor e administração
 
-Root rules in [AGENTS.md](../../AGENTS.md) apply first. Next.js 16.3, React 19, server runtime.
+Regras da raiz ([AGENTS.md](../../AGENTS.md)) valem primeiro. Next.js 16.3, React 19, runtime de servidor.
 
-## What lives here
+## O que mora aqui
 
-- **Server:** login and session, the Portal da Transparência check, media processing
-  (`sanitize-image`), account deletion, workers, and the API routes the app calls.
-- **Public landing**, rendered on the server for search.
-- **Old signed-in screens (HeroUI).** They are being replaced by `apps/app`. Do not add features or
-  redesign them; fix only defects that affect users before the swap. Each one leaves with its code
-  and tests once its journey passes in `apps/app` (SPA ADR §8), with a redirect from the old route
-  and the proxy gate moved in the same PR (no redirect cycles; member, provider and pre-admission
-  still land in the right place, each tested).
+- **Servidor:** login e sessão, checagem do Portal da Transparência, processamento de mídia
+  (`sanitize-image`), exclusão de conta, workers e as rotas de API que o app chama.
+- **Administração** e **páginas legais**.
+- HeroUI: só no painel do operador (`app/(admin)/`, legado congelado); as travas em `tests/scope` reprovam biblioteca de interface nova e valor visual solto. A interface nova usa só o Design System Bivaque. O que saiu está em [LEGADO.md](../../docs/LEGADO.md).
 
-## Server rules
+## Regras do servidor
 
-- `service_role` is privilege, not caller identity. Privileged actions and routes resolve the real
-  authenticated caller from server context. Never trust identity, role, locality, ownership or
-  authorization arriving in `FormData`, query params, hidden inputs or client state.
-- New API routes follow the SPA ADR §5 contract (root AGENTS.md) with positive and negative tests.
-  The validation of an action lives in one module called by the old Server Action and the new route.
-- Do not silently discard Supabase/PostgREST errors on critical paths; a failed query rendered as an
-  empty state is a bug.
-- Read the installed Next docs before using framework APIs that may have changed. Database work also
-  follows [supabase/AGENTS.md](../../supabase/AGENTS.md).
+- `service_role` é privilégio, não identidade do chamador. Ações e rotas privilegiadas resolvem o
+  chamador autenticado real no contexto do servidor. Nunca confie em identidade, papel, localidade,
+  propriedade ou autorização vindas de `FormData`, query, campos ocultos ou estado do cliente.
+- Rotas novas de API seguem o contrato do ADR da SPA (§5) com testes positivos e negativos.
+  A validação de uma ação mora num único módulo.
+- Não descarte em silêncio erros do Supabase/PostgREST em caminhos críticos; consulta que falhou
+  exibida como estado vazio é bug.
+- Leia a documentação do Next instalada antes de usar APIs que possam ter mudado. Trabalho de banco
+  segue também [supabase/AGENTS.md](../../supabase/AGENTS.md).
 
-## Proof
+## Prova
 
-Existence is not evidence; runtime behavior is. Pure logic → unit test; server behavior → targeted
-integration/API test; navigation, forms, hydration → Playwright; persistence and authorization →
-database proof plus runtime proof across the boundary. E2E uses `supabase/seed.sql`; pgTAP uses its
-own transactional fixtures; never borrow fixture UUIDs in E2E.
+Existir não é evidência; comportamento em execução é. Lógica pura → teste unitário; servidor →
+teste de integração/API; navegação, formulários, hidratação → Playwright; persistência e autorização →
+prova de banco mais prova em execução na fronteira. O E2E usa `supabase/seed.sql`; o pgTAP usa fixtures
+transacionais próprias; nunca reaproveite UUIDs de fixture no E2E.

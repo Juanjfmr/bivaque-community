@@ -5,11 +5,7 @@ import Link from "next/link"
 import { createServerClient as createServiceClient } from "../../../lib/supabase/server"
 import { SUPPORT_EMAIL, SUPPORT_SLA_HOURS } from "../../../lib/support"
 import { EntryShell } from "../../components/entry/entry-shell"
-import { MaterialFilledButton } from "../../components/material/filled-button"
-import { MaterialIcon } from "../../components/material/material-icon"
-import { MaterialTextButton } from "../../components/material/text-button"
 import { HELP_TOPICS, TICKET_TOPICS } from "./help-topics"
-import "./ajuda.css"
 
 // PORT-006 (lote 4 da entrada), ADR-20261022-entrada-do-prototipo item 7: a
 // Ajuda funciona sem login.
@@ -126,10 +122,7 @@ function DestinationList({ links }: Readonly<{ links: DestinationLink[] }>) {
     <ul className="help-links">
       {links.map((link) => (
         <li key={link.href}>
-          <Link href={link.href as Route}>
-            {link.label}
-            <MaterialIcon name="chevron_right" />
-          </Link>
+          <Link href={link.href as Route}>{link.label}</Link>
         </li>
       ))}
     </ul>
@@ -143,13 +136,7 @@ export default async function AjudaPage() {
   return (
     <EntryShell
       backHref={user ? "/inicio" : "/"}
-      action={
-        user ? (
-          <MaterialTextButton href="/inicio">Início</MaterialTextButton>
-        ) : (
-          <MaterialTextButton href="/login">Entrar</MaterialTextButton>
-        )
-      }
+      action={user ? <Link href="/inicio">Início</Link> : <Link href="/login">Entrar</Link>}
     >
       <main>
         <div className="en en-form legal-doc">
@@ -170,7 +157,6 @@ export default async function AjudaPage() {
                   <details className="help-q" key={question}>
                     <summary>
                       <b>{question}</b>
-                      <MaterialIcon name="expand_more" />
                     </summary>
                     <p>{answer}</p>
                   </details>
@@ -182,9 +168,7 @@ export default async function AjudaPage() {
           <div className="help-card" id="fale-com-a-gente">
             <b>Não achou?</b>
             <p>Respondemos por e-mail em até {SUPPORT_SLA_HOURS / 24} dias úteis.</p>
-            <MaterialFilledButton href={`mailto:${SUPPORT_EMAIL}`}>
-              Fale com a gente
-            </MaterialFilledButton>
+            <a href={`mailto:${SUPPORT_EMAIL}`}>Fale com a gente</a>
             <p className="help-note">
               O endereço é {SUPPORT_EMAIL}. É dele que chegam os avisos do Bivaque.
             </p>
@@ -215,9 +199,6 @@ export default async function AjudaPage() {
                             className="ticket-state"
                             data-status={ticket.status === "answered" ? "ok" : "open"}
                           >
-                            <MaterialIcon
-                              name={ticket.status === "answered" ? "check_circle" : "schedule"}
-                            />
                             {ticket.status === "answered" ? "Respondido" : "Em andamento"}
                           </span>
                         </div>

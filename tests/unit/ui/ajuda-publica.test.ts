@@ -121,13 +121,3 @@ describe("páginas legais", () => {
     expect(renderer).toContain('className="legal-p"')
   })
 })
-
-describe("landing", () => {
-  const landing = read("landing", "landing.tsx")
-
-  it("religa Ajuda e Fale com a gente", () => {
-    expect(landing).toContain('href="/ajuda"')
-    expect(landing).toContain('href="/ajuda#fale-com-a-gente"')
-    expect(landing).toContain("Fale com a gente")
-  })
-})

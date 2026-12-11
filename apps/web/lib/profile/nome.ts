@@ -3,8 +3,8 @@
 // RUN-172, quando a tela saiu. A tela valida para responder rápido; o CHECK de
 // `profiles.display_name` é a fronteira real.
 
-export const NOME_MIN_LENGTH = 2
-export const NOME_MAX_LENGTH = 80
+const NOME_MIN_LENGTH = 2
+const NOME_MAX_LENGTH = 80
 
 export function normalizarNome(bruto: string): string {
   return bruto.trim().replace(/\s+/g, " ")

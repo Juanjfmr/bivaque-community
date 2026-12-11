@@ -246,13 +246,6 @@ async function installSession(
 export const BOTTOM_NAV = 'nav:has([aria-label="Seções do aplicativo"])'
 
 /**
- * The navigation sidebar, as opposed to the content asides some pages render
- * (the community feed has its own "upcoming events" aside). Width is the tell
- * for its two states: 64px as an icon rail, 256px expanded.
- */
-export const SIDEBAR = 'aside:has(nav[aria-label="Navegação principal"])'
-
-/**
  * A REST client authenticated as the same user whose session lives on
  * `context`, for specs that need to see the DATABASE effect of a UI action.
  *

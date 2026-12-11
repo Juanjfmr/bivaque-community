@@ -85,13 +85,7 @@ describe("o endereço nos três formulários de anúncio", () => {
   // é quem publica, a gestão edita, e a rota grava o endereço pelo módulo que
   // fala com as duas. O aviso de que ele fica visível continua na folha, agora
   // preso à escolha do local (RUN-175).
-  it("a folha de imóvel avisa que o endereço fica visível, e a rota o grava", () => {
-    const folha = readFileSync(
-      join(root, "apps", "app", "components", "bivaque", "formulario-imovel.tsx"),
-      "utf8",
-    )
-    expect(folha).toContain("o endereço aparece no local exato")
-    expect(folha).toContain('id="imovel-localizacao"')
+  it("a rota grava o endereço do imóvel pelo módulo compartilhado", () => {
     // A rota grava o rascunho com a localização junto: CEP, coordenada e escolha.
     const rota = web("app", "api", "app", "mercado", "_criar.ts")
     expect(rota).toContain("...anuncioDoRascunho(rascunho")

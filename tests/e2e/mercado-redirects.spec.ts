@@ -1,7 +1,7 @@
 // RUN-156 / F06 resíduo — as telas web de criar e editar desapego saíram; os
 // endereços antigos passam a chegar ao app. Mesmo desenho do RUN-133: o redirect
-// de configuração acontece antes do portão (apps/web/proxy.ts). Sem sessão,
-// o app encaminha à entrada com o destino de retorno.
+// de configuração acontece antes do portão (apps/web/proxy.ts); o spec afirma só
+// status e Location.
 //
 // E2E da web depende do Next + Supabase local (CI); não roda neste worktree.
 
@@ -29,7 +29,7 @@ const TROCAS = [
   [`/imoveis/${ANUNCIO_ID}/editar`, `/app/anuncio/${ANUNCIO_ID}`],
 ] as const
 
-test("telas antigas do mercado levam ao app, sem sessão, nas três larguras", async ({ page }) => {
+test("telas antigas do mercado respondem 307 para o app, com a query", async () => {
   for (const [caminho, destino] of TROCAS) {
     const resposta = await fetch(`${BASE_URL}${caminho}`, { redirect: "manual" })
     expect(resposta.status, `status de ${caminho}`).toBe(307)
@@ -43,22 +43,6 @@ test("telas antigas do mercado levam ao app, sem sessão, nas três larguras", a
     expect(localizacao.pathname, `destino de ${caminho}`).toBe(esperado.pathname)
     // A query do caminho antigo chega inteira: nenhum filtro se perde na troca.
     expect([...localizacao.searchParams].sort(), `query de ${caminho}`).toEqual(queryEsperada)
-
-    for (const width of [375, 768, 1440]) {
-      await page.setViewportSize({ width, height: 900 })
-      await page.goto(caminho)
-      await expect(page).toHaveURL(
-        (url) => {
-          if (url.pathname !== "/app/entrar") return false
-          const retorno = new URL(url.searchParams.get("redirect") ?? "", BASE_URL)
-          return (
-            retorno.pathname === esperado.pathname &&
-            JSON.stringify([...retorno.searchParams].sort()) === JSON.stringify(queryEsperada)
-          )
-        },
-        { timeout: 30_000 },
-      )
-    }
   }
 })
 

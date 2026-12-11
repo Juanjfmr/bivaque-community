@@ -10,7 +10,7 @@ import type { ListingDeal, ListingStatus, PropertyType } from "./types"
 
 type Client = SupabaseClient<Database>
 
-export interface PropertySummary {
+interface PropertySummary {
   id: string
   title: string
   status: ListingStatus
@@ -27,20 +27,6 @@ export interface PropertySummary {
   parkingSpots: number | null
   areaM2: number | null
   createdAt: string
-}
-
-export interface PropertyDetail extends PropertySummary {
-  description: string | null
-  iptuCents: number | null
-  propertyType: PropertyType
-  amenities: string[]
-  availableFrom: string | null
-  ownerUserId: string
-  ownerName: string | null
-  audienceLabel: string
-  /** Por escolha de quem anuncia; null quando não informado. */
-  address: string | null
-  photos: { id: string; path: string; position: number }[]
 }
 
 interface RawRow {
@@ -168,18 +154,6 @@ export async function signPhotoPaths(
     if (data?.signedUrl) signed.set(path, data.signedUrl)
   }
   return signed
-}
-
-export async function getSavedListingIds(client: Client, ids: string[]): Promise<Set<string>> {
-  if (ids.length === 0) return new Set()
-  const { data, error } = await client
-    .from("listing_saves")
-    .select("listing_id")
-    .in("listing_id", ids)
-  if (error) {
-    throw new Error(`Falha ao carregar os anúncios salvos: ${error.message}`)
-  }
-  return new Set((data ?? []).map((row) => row.listing_id))
 }
 
 // As assinaturas do próprio usuário vivem na porta do app (RUN-169):

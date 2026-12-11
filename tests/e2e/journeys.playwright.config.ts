@@ -13,7 +13,7 @@ const chromiumExecutablePath = process.env["PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"
 
 export default defineConfig({
   testDir: ".",
-  testMatch: /(journey-.*|link-crawl)\.spec\.ts$/,
+  testMatch: /journey-.*\.spec\.ts$/,
   outputDir: "../../test-results/journeys",
   reporter: [["list"]],
   fullyParallel: false,

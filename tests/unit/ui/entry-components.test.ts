@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 // PORT-002 (lote 4 da entrada): os componentes da casca da entrada. A prova de
 // markup do símbolo e dos adaptadores vive em entry-material-adapters.test.ts
 // (renderToStaticMarkup); aqui a varredura de fonte mira as decisões que quebram
-// em silêncio: o texto do passo, o `role` do erro e a classe dos tokens.
+// em silêncio: o texto do passo, o `role` do erro e a marca da casca.
 const ENTRY_DIR = join(process.cwd(), "apps", "web", "app", "components", "entry")
 const source = (name: string) => readFileSync(join(ENTRY_DIR, name), "utf8")
 
@@ -35,37 +35,15 @@ describe("área de erro", () => {
     expect(error).toContain('className="en-err"')
     expect(error).toContain("{children}")
   })
-
-  it("a linha reserva altura para o formulário não pular", () => {
-    expect(source("entry.css")).toMatch(/\.en-err\s*\{[^}]*min-height: 20px/)
-  })
 })
 
 describe("casca da entrada", () => {
   const shell = source("entry-shell.tsx")
 
-  it("aplica os tokens reutilizáveis e as fontes da marca", () => {
-    expect(shell).toContain("bv-skin bv-entry")
-    expect(shell).toContain("notoSans.variable")
-    expect(shell).toContain("notoSerif.variable")
-    expect(shell).toContain("materialSymbols.variable")
-    expect(shell).toContain('"../../brand-tokens.css"')
-    expect(shell).toContain('"./entry.css"')
-  })
-
-  it("tem o símbolo oficial e o voltar opcional", () => {
-    expect(shell).toContain("import { BrandMark }")
-    expect(shell).toContain("<BrandMark />")
-    expect(shell).toContain('label="Voltar"')
+  it("tem o nome da marca e o voltar opcional, em HTML semântico", () => {
+    expect(shell).toContain('<span className="en-brand">Bivaque</span>')
+    expect(shell).toContain('aria-label="Voltar"')
     expect(shell).toContain("backHref ?")
-    expect(shell).toContain('<MaterialIcon name="arrow_back" />')
-  })
-
-  it("os dois temas vêm dos tokens, não de uma cor local", () => {
-    const css = source("entry.css")
-
-    expect(css).toContain("--md-sys-color-surface")
-    expect(css).toContain("--md-sys-color-on-surface")
-    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+    expect(shell).toContain("<header")
   })
 })

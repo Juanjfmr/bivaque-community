@@ -36,13 +36,12 @@ test.describe("onboarding: verified holder and invited family", () => {
     await page.waitForURL(/\/app\/entrar/)
   })
 
-  test("root serves the public landing when not authenticated", async ({ page }) => {
+  test("root serves the minimal public page when not authenticated", async ({ page }) => {
     await page.goto("/")
 
-    // The root is a public marketing landing; it does not redirect to /login.
-    // PORT-001 (R73): a landing v8 usa "Juntos somos mais fortes."; a raiz
-    // pública e a ausência de redirecionamento continuam sendo o contrato.
+    // The root is public; it does not redirect to /login. A landing saiu: a raiz
+    // traz só o nome e o link para entrar.
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByText("Juntos somos mais fortes.").first()).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Bivaque" })).toBeVisible()
   })
 })

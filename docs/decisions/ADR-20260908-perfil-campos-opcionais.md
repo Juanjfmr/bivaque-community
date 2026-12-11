@@ -14,7 +14,7 @@ critic_review:
 
 ## Problem
 
-A prancha 51-web-perfil e a [correção 6 do responsável](../historico/design/visual-guide-2026-09-06/DECISOES-2026-09-07.md)
+A prancha 51-web-perfil e a correção 6 do responsável
 autorizam campos autodeclarados e opcionais no perfil, cada um com um controle
 **"Exibir no perfil" desligado por padrão**, alterável e removível depois.
 

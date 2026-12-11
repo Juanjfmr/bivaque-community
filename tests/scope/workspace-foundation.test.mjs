@@ -64,7 +64,7 @@ test("keeps the Next application on the server runtime", () => {
   assert.match(smokeRoute, /runtime\s*=\s*["']nodejs["']/)
 })
 
-test("keeps the component library surface to HeroUI and Material Web during the migration", () => {
+test("keeps the component library surface to HeroUI only", () => {
   // Given the web package dependencies
   const webPackage = readJson("apps/web/package.json")
   const dependencies = Object.keys(webPackage.dependencies)
@@ -75,14 +75,11 @@ test("keeps the component library surface to HeroUI and Material Web during the 
     prohibitedPackages.some((prefix) => dependency.includes(prefix)),
   )
 
-  // Then HeroUI continua sendo a biblioteca das telas ainda não portadas e o
-  // Material Web entra como a segunda e única outra, na versão exata do
-  // protótipo. ADR-20261022-porte-visual-material-web, item 4: durante a
-  // migração tela a tela o contrato aceita exatamente essas duas; quando a
-  // última tela for portada, ele volta a exigir uma só.
+  // Then HeroUI é a única biblioteca de componentes: o Material Web saiu com a
+  // camada visual antiga (limpeza), e o contrato volta a exigir uma só
+  // (ADR-20261022-porte-visual-material-web, item 4).
   assert.equal(dependencies.includes("@heroui/react"), true)
   assert.equal(dependencies.includes("@heroui/styles"), true)
   assert.equal(prohibitedDependency, undefined)
-  assert.equal(dependencies.includes("@material/web"), true)
-  assert.equal(webPackage.dependencies["@material/web"], "2.5.0")
+  assert.equal(dependencies.includes("@material/web"), false)
 })

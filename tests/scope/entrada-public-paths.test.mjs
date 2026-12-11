@@ -109,8 +109,8 @@ test("/api é pasta; /apiario não é público", () => {
   assert.equal(isPublic("/apiario"), false)
 })
 
-test("/landing é espaço de assets: exato e barra final fechados", () => {
-  assert.equal(isPublic("/landing/hero-bivaque-arrival.webp"), true)
+test("/landing saiu: exato, barra final e assets antigos fechados", () => {
+  assert.equal(isPublic("/landing/hero-bivaque-arrival.webp"), false)
   assert.equal(isPublic("/landing"), false)
   assert.equal(isPublic("/landing/"), false)
   assert.equal(isPublic("/landingx"), false)

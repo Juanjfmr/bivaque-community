@@ -1,6 +1,5 @@
 "use client"
 
-import { Alert, CloseButton } from "@heroui/react"
 import type { ReactNode } from "react"
 
 type FeedbackVariant = "info" | "success" | "warning" | "danger"
@@ -14,24 +13,22 @@ interface FeedbackAlertProps {
   className?: string
 }
 
-// Token-driven feedback surface wrapping HeroUI v3 Alert. Centralises every
-// success/error/warning/info message so future token tweaks land in one file
-// (DESIGN_SPEC §3.3). `danger`/`warning` use role="alert" (assertive), while
-// `success`/`info` use role="status" (polite) — never mix these for screen
-// readers. HeroUI v3 Alert accepts `role` as a normal HTML attr because the
-// root is a polymorphic div by default.
-const VARIANT_TO_STATUS: Record<FeedbackVariant, "default" | "success" | "warning" | "danger"> = {
-  info: "default",
-  success: "success",
-  warning: "warning",
-  danger: "danger",
-}
-
+// Superfície de aviso em HTML semântico, sem biblioteca de interface.
+// Centraliza toda mensagem de sucesso/erro/aviso/informação num só arquivo.
+// `danger`/`warning` usam role="alert" (assertivo); `success`/`info` usam
+// role="status" (polido) — nunca misturar, por causa dos leitores de tela.
 const VARIANT_TO_ROLE: Record<FeedbackVariant, "alert" | "status"> = {
   danger: "alert",
   warning: "alert",
   success: "status",
   info: "status",
+}
+
+const VARIANT_TO_BORDER: Record<FeedbackVariant, string> = {
+  danger: "border-[var(--danger)]",
+  warning: "border-[var(--warning)]",
+  success: "border-[var(--success)]",
+  info: "border-border",
 }
 
 export function FeedbackAlert({
@@ -42,23 +39,30 @@ export function FeedbackAlert({
   onClose,
   className,
 }: FeedbackAlertProps) {
-  const status = VARIANT_TO_STATUS[variant]
   const role = VARIANT_TO_ROLE[variant]
   const resolvedClassName = className ?? ""
   return (
-    <Alert status={status} role={role} className={resolvedClassName}>
-      <Alert.Indicator />
-      <Alert.Content>
-        {title ? <Alert.Title>{title}</Alert.Title> : null}
-        {description ? <Alert.Description>{description}</Alert.Description> : null}
-      </Alert.Content>
+    <div
+      role={role}
+      data-variant={variant}
+      className={`flex w-full items-start gap-3 rounded-lg border bg-[var(--semantic-surface)] p-3 ${VARIANT_TO_BORDER[variant]} ${resolvedClassName}`}
+    >
+      <div className="flex flex-1 flex-col gap-1">
+        {title ? <p className="text-sm font-semibold">{title}</p> : null}
+        {description ? <div className="text-sm">{description}</div> : null}
+      </div>
       {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
       {onClose ? (
-        <CloseButton slot="close" onPress={onClose} aria-label="Fechar aviso">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar aviso"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center"
+        >
           <span aria-hidden="true">×</span>
-        </CloseButton>
+        </button>
       ) : null}
-    </Alert>
+    </div>
   )
 }
 

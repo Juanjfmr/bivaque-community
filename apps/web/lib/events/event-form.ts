@@ -4,9 +4,9 @@
 // (localidade/comunidade/grupo) NUNCA entra no payload de edição — editar não
 // muda alcance, que é a proibição da cláusula R35.
 
-export const EVENT_TITLE_MAX = 200
-export const EVENT_DESCRIPTION_MAX = 2000
-export const EVENT_VENUE_MAX = 200
+const EVENT_TITLE_MAX = 200
+const EVENT_DESCRIPTION_MAX = 2000
+const EVENT_VENUE_MAX = 200
 
 /** A única situação que o app grava. O resto é do relógio e do banco. */
 export const EVENTO_CANCELADO = "cancelled" as const

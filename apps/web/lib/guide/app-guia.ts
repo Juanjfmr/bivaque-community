@@ -72,7 +72,7 @@ export function lerCursor(valor: string): { nome: string; id: string } | null {
  * pronto para a tela, e o app não redigita o vocabulário do banco. Status novo
  * no banco não vira etiqueta inventada — vira "Status desconhecido".
  */
-export const ROTULOS_DA_CORRECAO = {
+const ROTULOS_DA_CORRECAO = {
   received: "Recebida",
   in_review: "Em análise",
   applied: "Aplicada",

@@ -14,15 +14,14 @@ Uma revisão vale pela **independência**, não pela extensão da lista.
 ## Antes de abrir o diff
 
 - Você implementou esta unidade? Então recuse: diga que é o executor e peça outro revisor.
-- Leia o **contrato** primeiro, o diff depois. A ordem inversa faz você revisar a solução
-  em vez de revisar o pedido.
+- Leia o **pedido** (tarefa, issue ou critérios de aceite) primeiro, o diff depois. A ordem
+  inversa faz você revisar a solução em vez de revisar o pedido.
 - Não leia a explicação do implementador antes do seu primeiro parecer. Ela ancora a
   leitura, e ancoragem é exatamente o que torna revisão de agente inútil.
 
-## Estágio 1 — cumpre o contrato?
+## Estágio 1 — cumpre o pedido?
 
-- Cada item de `acceptance` está atendido? Aponte onde.
-- Saiu de `allowed_paths`? Encostou em `forbidden`? Isso é `FAIL`, não ressalva.
+- Cada critério de aceite está atendido? Aponte onde.
 - Fez **a mais**? Escopo extra é achado, não bônus.
 
 ## Estágio 2 — fronteira (o estágio que build verde não faz)

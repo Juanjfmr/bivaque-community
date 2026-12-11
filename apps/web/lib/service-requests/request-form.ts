@@ -21,11 +21,7 @@ export const SERVICE_REQUEST_WHEN_MAX = 120
 export const SERVICE_REQUEST_MAX_PHOTOS = 6
 export const SERVICE_REQUEST_PHOTO_MAX_BYTES = 10 * 1024 * 1024
 
-export const SERVICE_REQUEST_PHOTO_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const
-
-// Vocabulário de "Quando" herdado da coluna homônima da prancha 23
-// ("Nesta semana", "A combinar"). Não é promessa de prazo de resposta.
-export const SERVICE_REQUEST_WHEN_OPTIONS = ["A combinar", "Nesta semana"] as const
+const SERVICE_REQUEST_PHOTO_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const
 
 export function validateRequestDescription(value: string): FieldValidation {
   const trimmed = value.trim()
@@ -92,7 +88,7 @@ export type RequestInput = Readonly<{
   cep: string | null
 }>
 
-export function validateServiceRequest(description: string, when: string | null): FieldValidation {
+function validateServiceRequest(description: string, when: string | null): FieldValidation {
   return firstFailure(validateRequestDescription(description), validateRequestWhen(when))
 }
 

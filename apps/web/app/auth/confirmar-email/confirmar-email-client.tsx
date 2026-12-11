@@ -1,8 +1,6 @@
 "use client"
 
 import { CONSENT_VERSION } from "@bivaque/domain"
-import { Button } from "@heroui/react"
-import { Mail } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -15,7 +13,6 @@ import {
   writePendingConfirmation,
 } from "../../components/auth/resend-clock"
 import { FeedbackAlert } from "../../components/bivaque/feedback-alert"
-import styles from "./confirmar-email.module.css"
 
 /**
  * Confirmação de e-mail — prancha 37-web-auth-confirmacao, com os dois
@@ -178,14 +175,14 @@ export function ConfirmarEmailClient() {
 
   if (phase === "resolving") {
     return (
-      <main className={styles["root"]}>
-        <div className={styles["rail"]} aria-hidden="true">
-          <span className={styles["wordmark"]}>BIVAQUE</span>
+      <main>
+        <div aria-hidden="true">
+          <span>BIVAQUE</span>
         </div>
-        <section className={styles["stage"]} aria-busy="true">
-          <div className={styles["card"]}>
-            <h1 className={styles["title"]}>Confira seu e-mail</h1>
-            <p className={styles["support"]}>Conferindo se há uma confirmação pendente...</p>
+        <section aria-busy="true">
+          <div>
+            <h1>Confira seu e-mail</h1>
+            <p>Conferindo se há uma confirmação pendente...</p>
           </div>
         </section>
       </main>
@@ -196,30 +193,22 @@ export function ConfirmarEmailClient() {
     // Nada pendente nesta janela (membro já confirmado, ou cadastro feito em
     // outra janela). Não inventar painel de sucesso nem eco de endereço.
     return (
-      <main className={styles["root"]}>
-        <div className={styles["rail"]} aria-hidden="true">
-          <span className={styles["wordmark"]}>BIVAQUE</span>
-          <p className={styles["railTagline"]}>
+      <main>
+        <div aria-hidden="true">
+          <span>BIVAQUE</span>
+          <p>
             Conecte-se com
             <br />
             sua comunidade.
           </p>
         </div>
-        <section className={styles["stage"]}>
-          <section className={styles["card"]} aria-labelledby="confirmar-none-title">
-            <h1 id="confirmar-none-title" className={styles["title"]}>
-              Nada para confirmar
-            </h1>
-            <p className={styles["support"]}>
-              Não há confirmação pendente por aqui. Se você já confirmou, é só entrar.
-            </p>
-            <Link href="/login" className={styles["actionLink"]}>
-              Entrar
-            </Link>
-            <div className={styles["divider"]} aria-hidden="true" />
-            <Link href="/signup" className={styles["ghostLink"]}>
-              Criar conta
-            </Link>
+        <section>
+          <section aria-labelledby="confirmar-none-title">
+            <h1 id="confirmar-none-title">Nada para confirmar</h1>
+            <p>Não há confirmação pendente por aqui. Se você já confirmou, é só entrar.</p>
+            <Link href="/login">Entrar</Link>
+            <div aria-hidden="true" />
+            <Link href="/signup">Criar conta</Link>
           </section>
         </section>
       </main>
@@ -230,32 +219,26 @@ export function ConfirmarEmailClient() {
   const resendLabel = isExpired ? "Enviar novo link" : "Reenviar link de confirmação"
 
   return (
-    <main className={styles["root"]}>
-      <div className={styles["rail"]} aria-hidden="true">
-        <span className={styles["wordmark"]}>BIVAQUE</span>
-        <p className={styles["railTagline"]}>
+    <main>
+      <div aria-hidden="true">
+        <span>BIVAQUE</span>
+        <p>
           Conecte-se com
           <br />
           sua comunidade.
         </p>
       </div>
 
-      <section className={styles["stage"]}>
-        <section className={styles["card"]} aria-labelledby="confirmar-title">
-          <span className={styles["iconCircle"]} aria-hidden="true">
-            <Mail />
-          </span>
+      <section>
+        <section aria-labelledby="confirmar-title">
+          <h1 id="confirmar-title">Confira seu e-mail</h1>
 
-          <h1 id="confirmar-title" className={styles["title"]}>
-            Confira seu e-mail
-          </h1>
-
-          <p className={styles["support"]}>
+          <p>
             Abrimos um link de confirmação para
             <br />
             {/* O endereço vem da sessão ou do registro local do cadastro —
                 nunca da URL. */}
-            <strong className={styles["emailEcho"]}>{email}</strong>
+            <strong>{email}</strong>
           </p>
 
           {isExpired ? (
@@ -264,51 +247,36 @@ export function ConfirmarEmailClient() {
                   e envio NOVO — sem reenviar material vencido. */}
               <FeedbackAlert
                 variant="warning"
-                className={styles["expiredAlert"] ?? ""}
                 description="Este link expirou ou já foi usado. Peça um novo para continuar."
               />
-              <Button
-                variant="primary"
-                className={styles["primaryButton"] ?? ""}
-                onPress={handleResend}
-                isDisabled={sending || cooldown > 0}
-              >
+              <button type="button" onClick={handleResend} disabled={sending || cooldown > 0}>
                 {sending
                   ? "Enviando..."
                   : cooldown > 0
                     ? `Aguarde ${formatCountdown(cooldown)}`
                     : resendLabel}
-              </Button>
-              <div className={styles["divider"]} aria-hidden="true" />
-              <Link href="/recuperar-senha" className={styles["ghostLink"]}>
-                Preciso de ajuda
-              </Link>
+              </button>
+              <div aria-hidden="true" />
+              <Link href="/recuperar-senha">Preciso de ajuda</Link>
             </>
           ) : (
             <>
-              <p className={styles["hint"]}>
+              <p>
                 Abra o link na sua caixa de entrada — ele vale uma vez só. Depois de confirmar, a
                 entrada é com a sua senha.
               </p>
 
-              <Link href="/signup" className={styles["actionLink"]}>
-                Alterar e-mail
-              </Link>
+              <Link href="/signup">Alterar e-mail</Link>
 
               {/* O rodapé da prancha ("Reenviar em 00:28") mora aqui: um único
                   controle, com o número ecoando o limite do servidor. */}
-              <Button
-                variant="primary"
-                className={styles["primaryButton"] ?? ""}
-                onPress={handleResend}
-                isDisabled={sending || cooldown > 0}
-              >
+              <button type="button" onClick={handleResend} disabled={sending || cooldown > 0}>
                 {sending
                   ? "Enviando..."
                   : cooldown > 0
                     ? `Reenviar em ${formatCountdown(cooldown)}`
                     : resendLabel}
-              </Button>
+              </button>
             </>
           )}
 

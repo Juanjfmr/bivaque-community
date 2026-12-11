@@ -33,7 +33,7 @@ export type EntradaDaFicha = Readonly<{
   telefonePublico?: boolean
 }>
 
-export type FalhaDaFicha = Readonly<{
+type FalhaDaFicha = Readonly<{
   erro: "dados-invalidos" | "recusado" | "indisponivel"
   mensagem: string
   status: 400 | 403 | 503
@@ -42,7 +42,7 @@ export type FalhaDaFicha = Readonly<{
 export type ResultadoDaFicha = { readonly ok: true } | ({ readonly ok: false } & FalhaDaFicha)
 
 /** A validação da ficha, com a frase da pessoa. */
-export function validarEntradaDaFicha(entrada: EntradaDaFicha): string | null {
+function validarEntradaDaFicha(entrada: EntradaDaFicha): string | null {
   const telefone: FieldValidation =
     entrada.telefone === undefined ? { ok: true } : validateContactPhone(entrada.telefone)
   const falha = firstFailure(
@@ -55,7 +55,7 @@ export function validarEntradaDaFicha(entrada: EntradaDaFicha): string | null {
 }
 
 /** A recusa do banco traduzida — o texto do Postgres nunca sai daqui. */
-export function falhaDaFicha(codigo: string | undefined): FalhaDaFicha {
+function falhaDaFicha(codigo: string | undefined): FalhaDaFicha {
   if (codigo === "42501" || codigo === "P0001") {
     return {
       erro: "recusado",
