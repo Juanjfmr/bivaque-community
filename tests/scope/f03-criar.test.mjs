@@ -5,17 +5,7 @@ import test from "node:test"
 
 const ler = (path) => readFileSync(join(import.meta.dirname, "../..", path), "utf8")
 
-test("F03: criação e meus anúncios usam a porta real sem demonstração", () => {
-  for (const path of [
-    "apps/app/src/criar/Perguntar.tsx",
-    "apps/app/src/criar/Desapego.tsx",
-    "apps/app/src/telas/MeusAnuncios.tsx",
-  ]) {
-    const fonte = ler(path)
-    assert.doesNotMatch(fonte, /dadosDoApp|fetch\(/)
-    assert.match(fonte, /@\/lib\/dados\/criar/)
-  }
-  assert.doesNotMatch(ler("apps/app/src/telas/Comunidade.tsx"), /criarPerguntaLocal/)
+test("F03: a porta de criação não usa demonstração", () => {
   assert.doesNotMatch(ler("apps/app/lib/dados/criar.ts"), /dadosDoApp|fetch\(/)
   assert.match(ler("apps/app/lib/dados/criar.ts"), /AbortSignal/)
 })

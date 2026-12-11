@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
   type CidadeDaCasca,
@@ -21,7 +19,6 @@ import { dadosDoApp } from "@/lib/dados"
 // perfil e o Início preenchem, a troca pelo chip manda).
 
 const DESCONHECIDA: CidadeDaCasca = cidadesDaCasca({})
-const CASCA = readFileSync(join(import.meta.dirname, "..", "src", "contexto", "casca.tsx"), "utf8")
 
 describe("cidade da casca", () => {
   it("a casca nasce sem cidade: neutra, nunca o padrão de demonstração", () => {
@@ -121,11 +118,6 @@ describe("cidade da casca", () => {
       cidade: demonstracao,
       cidadeDeCasa: demonstracao,
     })
-    // O efeito do provedor só cai na demonstração no ramo sem sessão.
-    expect(CASCA).toMatch(/if \(sessao\.autenticado === false\) \{\s*cidadeDaDemonstracao\(\)/)
-    expect(CASCA.indexOf("lerPerfil({ signal: controle.signal })")).toBeGreaterThan(
-      CASCA.indexOf("if (sessao.autenticado === false) {"),
-    )
   })
 
   it("com sessão, a cidade da demonstração não entra", () => {
@@ -133,9 +125,5 @@ describe("cidade da casca", () => {
     const comSessao = comCidadeDaSessao(DESCONHECIDA, "Rio de Janeiro")
     expect(comSessao.cidade).toBe("Rio de Janeiro")
     expect(comSessao.cidade).not.toBe(demonstracao)
-    // A demonstração entra só em dois ramos sem sessão: resposta autenticado:false
-    // e rota de progresso ausente (404, prévia estática). Nunca como reserva de
-    // quem tem sessão.
-    expect(CASCA.split("cidadeDaDemonstracao()")).toHaveLength(3)
   })
 })

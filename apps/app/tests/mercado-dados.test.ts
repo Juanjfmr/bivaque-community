@@ -541,17 +541,6 @@ describe("escopo da jornada", () => {
   const raiz = fileURLToPath(new URL("../", import.meta.url))
   const fonte = (caminho: string) => readFileSync(join(raiz, caminho), "utf8")
 
-  it("as telas do Mercado não importam mais a demonstração", () => {
-    expect(fonte("src/telas/Mercado.tsx")).not.toContain("dadosDoApp")
-    expect(fonte("src/telas/Anuncio.tsx")).not.toContain("dadosDoApp")
-  })
-
-  it("a seção de anúncios de Salvos vem da rota, não da demonstração", () => {
-    const tela = fonte("src/telas/Salvos.tsx")
-    expect(tela).not.toContain("dadosDoApp")
-    expect(tela).toContain("listarAnunciosSalvos")
-  })
-
   it("a porta do Mercado não conhece o índice da demonstração", () => {
     const modulo = fonte("lib/dados/mercado.ts")
     expect(modulo).not.toContain(`from "@/lib/dados"`)

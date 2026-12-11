@@ -13,10 +13,8 @@
   "dependencies": {
     "@bivaque/contracts": "workspace:*",
     "@bivaque/domain": "workspace:*",
-    "@bivaque/tokens": "workspace:*",
     "@heroui/react": "^3.2.3",
     "@heroui/styles": "^3.2.3",
-    "@material/web": "2.5.0",
     "@sentry/nextjs": "^10.70.0",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.112.1",

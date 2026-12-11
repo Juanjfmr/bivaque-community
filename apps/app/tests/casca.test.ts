@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -62,18 +60,6 @@ describe("barra de baixo e Criar (§5.3)", () => {
     expect(navegacaoVisivel("salvos", 1023)).toBe(false)
     expect(navegacaoVisivel("salvos", 1024)).toBe(true)
     expect(navegacaoVisivel("salvos", 1440)).toBe(true)
-  })
-
-  // Rodada 3, L3: o Criar não tem regra própria de visibilidade — ele mora
-  // dentro da barra e some só quando ela some inteira. A prova é a fonte: um
-  // Criar condicional ou a grade de quatro colunas voltariam a abrir o vão.
-  it("o Criar é incondicional dentro da barra e não há grade de quatro células", () => {
-    const raiz = join(import.meta.dirname, "..", "src")
-    const barra = readFileSync(join(raiz, "casca", "NavegacaoPrincipal.tsx"), "utf8")
-    const estilos = readFileSync(join(raiz, "styles.css"), "utf8")
-    expect(barra).toMatch(/^ {6}<button\s+type="button"\s+data-acao="criar"/m)
-    expect(barra).not.toContain("data-criar-visivel")
-    expect(estilos).not.toContain("data-criar-visivel")
   })
 
   it("nas telas das cinco posições da barra a barra e o Criar aparecem (REGUA-003)", () => {

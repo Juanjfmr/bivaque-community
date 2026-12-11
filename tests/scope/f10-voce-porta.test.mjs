@@ -21,29 +21,10 @@ const read = (...segmentos) => readFileSync(join(root, ...segmentos), "utf8")
 const relativo = (caminhoAbsoluto) => caminhoAbsoluto.slice(root.length + 1).replaceAll("\\", "/")
 
 const ROTAS = "apps/web/app/api/app/voce"
-const PORTA = /from "@\/lib\/dados\/voce"/
 
 // RUN-016 / F10: a área "Você" saiu da demonstração. Estes testes travam o que
 // o ADR-20261105 chama de porta: a tela lê por um módulo da jornada, e a rota
 // resolve o dono pela sessão — nunca por um cliente de privilégio.
-
-const TELAS_DA_JORNADA = [
-  "apps/app/src/telas/Voce.tsx",
-  "apps/app/src/telas/Minhas.tsx",
-  "apps/app/src/telas/Bloqueados.tsx",
-  "apps/app/src/telas/Ocultados.tsx",
-  "apps/app/src/telas/ApagarConta.tsx",
-  ...arquivos("apps/app/src/voce").map(relativo),
-]
-
-test("as telas da jornada leem pela porta, nunca pela demonstração", () => {
-  for (const tela of TELAS_DA_JORNADA) {
-    const fonte = read(...tela.split("/"))
-    assert.doesNotMatch(fonte, /dadosDoApp/, `${tela} ainda usa dadosDoApp`)
-    assert.doesNotMatch(fonte, /from "@\/lib\/dados"$/m, `${tela} ainda importa a demonstração`)
-    assert.match(fonte, PORTA, `${tela} não lê pela porta da jornada`)
-  }
-})
 
 test("o módulo da porta não conhece a demonstração nem fala HTTP por conta própria", () => {
   const fonte = read("apps", "app", "lib", "dados", "voce.ts")

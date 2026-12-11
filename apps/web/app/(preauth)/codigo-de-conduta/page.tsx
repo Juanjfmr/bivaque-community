@@ -3,7 +3,6 @@ import path from "node:path"
 import type { Metadata } from "next"
 import { EntryShell } from "../../components/entry/entry-shell"
 import { LegalDocument } from "../privacidade/legal-document"
-import "../privacidade/legal.css"
 
 // PORT-006 (lote 4 da entrada): o Código de conduta na mesma casca e pele da
 // Política de privacidade — são as duas metades do mesmo aceite e precisam

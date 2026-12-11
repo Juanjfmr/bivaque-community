@@ -329,19 +329,6 @@ jobs:
             apps/web/test-results/
             ci-stack-logs/
 
-      # `.visual/` é ignorado pelo Git e concentra as capturas de tela das
-      # provas visuais. Sem o artefato, a evidência de uma falha de UI morre
-      # junto com a máquina do CI.
-      - name: Upload visual evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: visual-evidence
-          if-no-files-found: warn
-          include-hidden-files: true
-          path: .visual/
-          retention-days: 7
-
   # Um banco independente por viewport; PR comum executa apenas mobile-375.
   # A label ci:full, push na main e dispatch executam os três viewports.
   e2e-stateful:

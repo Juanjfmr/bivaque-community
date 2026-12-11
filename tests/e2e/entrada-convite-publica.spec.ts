@@ -26,34 +26,24 @@ test.describe("entrada pública — sem sessão", () => {
     await expect(page.getByText("Obrigado por ter feito parte.")).toBeVisible()
 
     // And a única ação leva para casa
-    const voltar = page.locator("md-outlined-button", { hasText: "Voltar ao início" })
+    const voltar = page.getByRole("link", { name: "Voltar ao início" })
     await expect(voltar).toHaveAttribute("href", "/")
   })
 
   // SEC-017: a tela antiga /convite saiu da web. O link antigo leva o código à
-  // porta do app, que aceita o convite sem senha e sem CPF (o fluxo inteiro está
-  // em f01-entrada-real.spec.ts).
-  test("o link antigo do convite abre a porta do app com o código", async ({ page }) => {
-    // Given o link antigo que o titular copiava, já com o código
-    await page.goto("/convite?codigo=7k4m-9qrt")
+  // porta do app (o fluxo inteiro está em f01-entrada-real.spec.ts); aqui só
+  // status e Location.
+  test("o link antigo do convite responde 307 para a porta do app, com o código", async () => {
+    const base = process.env["APP_URL"] ?? "http://127.0.0.1:3000"
+    const comCodigo = await fetch(`${base}/convite?codigo=7k4m-9qrt`, { redirect: "manual" })
+    expect(comCodigo.status).toBe(307)
+    const destino = new URL(comCodigo.headers.get("location") ?? "", base)
+    expect(destino.pathname).toBe("/app/entrar")
+    expect(destino.searchParams.get("convite")).toBeTruthy()
 
-    // Then a porta do app abre no caminho do convite, com o código do link
-    await expect(page).toHaveURL(/\/app\/entrar/)
-    // O código passa pelo Next e chega normalizado pela porta (hífen e minúsculas).
-    await expect(page.getByLabel("Código do convite")).toHaveValue("7K4M9QRT", {
-      timeout: 20_000,
-    })
-  })
-
-  test("o link antigo sem código cai na porta do app, sem senha", async ({ page }) => {
-    await page.goto("/convite?legado=1")
-
-    await expect(page).toHaveURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { level: 1, name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByText("Tenho um código de convite")).toBeVisible()
-    await expect(page.locator('input[type="password"]')).toHaveCount(0)
+    const semCodigo = await fetch(`${base}/convite?legado=1`, { redirect: "manual" })
+    expect(semCodigo.status).toBe(307)
+    expect(new URL(semCodigo.headers.get("location") ?? "", base).pathname).toBe("/app/entrar")
   })
 
   test("a Ajuda abre sem login, com as perguntas e o e-mail de contato", async ({ page }) => {
@@ -75,7 +65,7 @@ test.describe("entrada pública — sem sessão", () => {
     await expect(page.getByRole("heading", { name: "Meus chamados" })).toHaveCount(0)
 
     // And o contato de quem está fora é o e-mail do suporte
-    const contato = page.locator("md-filled-button", { hasText: "Fale com a gente" })
+    const contato = page.getByRole("link", { name: "Fale com a gente" })
     await expect(contato).toHaveAttribute("href", /^mailto:/)
   })
 
@@ -96,21 +86,10 @@ test.describe("entrada pública — sem sessão", () => {
     }
   })
 
-  test("a landing religa Ajuda e Fale com a gente", async ({ page }) => {
-    // Given a landing pública
+  test("a raiz é mínima: o nome e o link para entrar", async ({ page }) => {
     await page.goto("/")
-    await expect(page.locator("#landing")).toBeVisible()
-
-    // Then o rodapé leva à Ajuda
-    await expect(page.locator(".ld-footer nav a", { hasText: "Ajuda" })).toHaveAttribute(
-      "href",
-      "/ajuda",
-    )
-
-    // And a dúvida em Perguntas leva ao contato dentro da Ajuda
-    await expect(
-      page.locator("#perguntas").getByRole("link", { name: "Fale com a gente" }),
-    ).toHaveAttribute("href", "/ajuda#fale-com-a-gente")
+    await expect(page.getByRole("heading", { level: 1, name: "Bivaque" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login")
   })
 })
 
@@ -129,13 +108,5 @@ test.describe("Ajuda com sessão", () => {
     await expect(
       page.getByText("Não foi possível carregar seus chamados", { exact: false }),
     ).toHaveCount(0)
-  })
-
-  test("o link antigo do convite leva à Início quem já tem acesso", async ({ page }) => {
-    // Quem já tem localidade corrente não volta à etapa do código: o link antigo
-    // passa pela porta do app, que segue para a Início (SEC-017).
-    await page.goto("/convite?codigo=7K4M9QRT")
-
-    await expect(page).toHaveURL(/\/app\/inicio$/, { timeout: 20_000 })
   })
 })

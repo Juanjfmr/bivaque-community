@@ -3,7 +3,6 @@ import path from "node:path"
 import type { Metadata } from "next"
 import { EntryShell } from "../../components/entry/entry-shell"
 import { LegalDocument } from "./legal-document"
-import "./legal.css"
 
 // PORT-006 (lote 4 da entrada): a Política de privacidade na casca e na pele da
 // entrada, como `renderLegal` no protótipo. O texto é o de

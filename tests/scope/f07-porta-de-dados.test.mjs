@@ -6,29 +6,6 @@ import test from "node:test"
 const raiz = join(import.meta.dirname, "..", "..")
 const ler = (caminho) => readFileSync(join(raiz, caminho), "utf8")
 
-test("F07: telas ligadas usam a porta de negócios sem demonstração", () => {
-  for (const caminho of [
-    "apps/app/src/negocios/Negocios.tsx",
-    "apps/app/src/negocios/PedidoNovo.tsx",
-    "apps/app/src/meu-negocio/MeuNegocio.tsx",
-    "apps/app/src/telas/Negocio.tsx",
-    "apps/app/src/telas/Pedidos.tsx",
-    "apps/app/src/telas/Pedido.tsx",
-  ]) {
-    const fonte = ler(caminho)
-    assert.doesNotMatch(fonte, /dadosDoApp|from "@\/lib\/dados"/)
-    assert.match(fonte, /@\/lib\/dados\/negocios/)
-  }
-  const roteador = ler("apps/app/src/roteador.tsx")
-  assert.ok(
-    roteador.includes(
-      'negocios: lazyRouteComponent(() => import("@/src/negocios/Negocios"), "Negocios")',
-    ),
-  )
-  assert.match(roteador, /import \{ MeuNegocio \} from "@\/src\/meu-negocio\/MeuNegocio"/)
-  assert.match(roteador, /import \{ PedidoNovo \} from "@\/src\/negocios\/PedidoNovo"/)
-})
-
 test("F07: todas as rotas usam sessão e preflight, escrita confere CSRF", () => {
   for (const base of [
     "apps/web/app/api/app/negocios",

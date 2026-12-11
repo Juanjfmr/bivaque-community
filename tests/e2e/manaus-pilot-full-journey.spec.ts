@@ -11,17 +11,15 @@ import { BOTTOM_NAV, seedSession } from "./helpers/session"
 // ---------------------------------------------------------------------------
 
 test.describe("holder onboarding journey", () => {
-  test("unauthenticated user sees the public landing at root", async ({ page }) => {
+  test("unauthenticated user sees the minimal public page at root", async ({ page }) => {
     // Given the production Next server at the mobile-375 viewport
     // When a browser opens the root route
     await page.goto("/")
 
-    // Then the public marketing landing is served — anonymous visitors are not
-    // redirected to /login (the landing is the acquisition entry point).
-    // PORT-001 (R73): o texto da landing v8 é "Juntos somos mais fortes."; o
-    // que o spec protege continua sendo a raiz pública, sem redirecionamento.
+    // Then the public root is served — anonymous visitors are not redirected to
+    // /login. A landing saiu: a raiz traz só o nome e o link para entrar.
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByText("Juntos somos mais fortes.").first()).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Bivaque" })).toBeVisible()
   })
 
   test("consent page shows terms and accept button", async ({ page }) => {
@@ -83,9 +81,7 @@ test.describe("family invite journey", () => {
 
     // Then the app entry opens, without a password field
     await expect(page).toHaveURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { level: 1, name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
     await expect(page.locator('input[type="password"]')).toHaveCount(0)
   })
 })
@@ -102,9 +98,7 @@ test.describe("community feed", () => {
 
     // A rota antiga redireciona ao app, que encaminha o visitante à entrada.
     await page.waitForURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible()
+    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
   })
 })
 
@@ -122,9 +116,7 @@ test.describe("recommendations journey", () => {
     // no-cadastro tirou o portão de consentimento do proxy; a recusa continua,
     // o destino mudou.
     await page.waitForURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible()
+    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
   })
 })
 

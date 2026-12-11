@@ -1,7 +1,6 @@
 import { rmSync } from "node:fs"
 import { resolve } from "node:path"
 import { fileURLToPath, URL } from "node:url"
-import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { type Connect, defineConfig, type Plugin } from "vite"
 
@@ -49,6 +48,6 @@ const removerDemoDoBuild: Plugin = {
 
 export default defineConfig({
   base: "/app/",
-  plugins: [react(), tailwindcss(), enderecoSemBarra, removerDemoDoBuild],
+  plugins: [react(), enderecoSemBarra, removerDemoDoBuild],
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
 })

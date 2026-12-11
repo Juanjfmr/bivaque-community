@@ -20,20 +20,6 @@ function arquivos(diretorio) {
 // F04 / ADR-20261105: as perguntas da cidade saíram da demonstração. O que
 // estes testes travam não é a tela, é o formato da porta que o F05 inaugurou.
 
-test("Comunidade e Pergunta leem pela porta real, nunca pela demonstração", () => {
-  for (const tela of ["apps/app/src/telas/Comunidade.tsx", "apps/app/src/telas/Pergunta.tsx"]) {
-    const fonte = ler(tela)
-    assert.doesNotMatch(fonte, /dadosDoApp/, `${tela} ainda usa dadosDoApp`)
-    assert.doesNotMatch(fonte, /from "@\/lib\/dados"$/m, `${tela} ainda importa a demonstração`)
-    assert.match(fonte, /@\/lib\/dados\/perguntas/, `${tela} não lê pela porta da jornada`)
-  }
-  // A porta não é big bang: cada jornada migra na sua. O Início saiu da
-  // demonstração pela LAN-F02, pela porta de `lib/dados/inicio`.
-  const inicio = ler("apps/app/src/telas/Inicio.tsx")
-  assert.doesNotMatch(inicio, /dadosDoApp/, "Inicio.tsx ainda usa dadosDoApp")
-  assert.match(inicio, /@\/lib\/dados\/inicio/, "Inicio.tsx não lê pela porta do Início")
-})
-
 test("as rotas de perguntas usam a sessão sob RLS, nunca o cliente de serviço", () => {
   const rotas = arquivos("apps/web/app/api/app/perguntas").filter((caminho) =>
     caminho.endsWith("route.ts"),

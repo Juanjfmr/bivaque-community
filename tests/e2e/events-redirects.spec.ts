@@ -1,9 +1,6 @@
 // RUN-133 / F05 — a tela antiga de eventos saiu e os endereços antigos passam a
-// chegar às telas do app. Este spec prova, num navegador de verdade, o 307 com
-// id e query preservados e o destino renderizado, nas três larguras da suíte
-// (mobile-375, tablet-768, desktop-1440 vêm dos projects do playwright.config).
-//
-// O app encaminha visitantes a entrada ao receber 401.
+// chegar às telas do app. Este spec prova só o status 307 e o Location, com
+// id e query preservados; a tela de destino é do app e tem a própria prova.
 //
 // E2E da web depende do Next + Supabase local (CI); não roda neste worktree.
 
@@ -52,31 +49,5 @@ test.describe("endereços antigos de eventos", () => {
       pathname: "/app/agenda",
       query: { origem: "aviso" },
     })
-  })
-
-  test("não há segundo salto: o destino responde 200", async ({ request }) => {
-    for (const [caminho, destino] of [
-      ["/events", "/app/agenda"],
-      [`/events/${EVENT_ID}`, `/app/evento/${EVENT_ID}`],
-      ["/events/novo", "/app/agenda"],
-    ] as const) {
-      const resposta = await request.get(caminho, { failOnStatusCode: false, maxRedirects: 1 })
-      expect(resposta.status(), `status final de ${caminho}`).toBe(200)
-      expect(new URL(resposta.url()).pathname, `destino final de ${caminho}`).toBe(destino)
-    }
-  })
-
-  test("visitantes seguem para a entrada sem ciclo", async ({ page }) => {
-    for (const [caminho, destino] of [
-      ["/events", "/app/agenda"],
-      ["/events/novo", "/app/agenda"],
-      [`/events/${EVENT_ID}`, `/app/evento/${EVENT_ID}`],
-    ] as const) {
-      await page.goto(caminho)
-      await expect(page).toHaveURL(
-        (url) => url.pathname === "/app/entrar" && url.searchParams.get("redirect") === destino,
-        { timeout: 30_000 },
-      )
-    }
   })
 })

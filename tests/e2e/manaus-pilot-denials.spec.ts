@@ -32,9 +32,7 @@ test.describe("anonymous visitor: protected route denial", () => {
 
       // A rota antiga redireciona ao app, que encaminha à entrada.
       await page.waitForURL(/\/app\/entrar/)
-      await expect(
-        page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-      ).toBeVisible()
+      await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
     })
   }
 
@@ -61,18 +59,14 @@ test.describe("anonymous visitor: protected route denial", () => {
 
     // Then they are refused into the entry screen
     await page.waitForURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible()
+    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
 
     // When they try to navigate back to community, passing through the entry
     await page.goto("/community")
 
     // Then the refusal repeats — passar pela tela de entrada não concede sessão
     await page.waitForURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible()
+    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
   })
 })
 
@@ -257,9 +251,7 @@ test.describe("recommendations: denial paths", () => {
     // Then the proxy refuses into the entry screen. ADR-20260907: o portão
     // de consentimento saiu do proxy; a recusa continua, o destino é outro.
     await page.waitForURL(/\/app\/entrar/)
-    await expect(
-      page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible()
+    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
   })
 })
 
@@ -293,9 +285,7 @@ test.describe("consent cookie tampering: it is not a gate", () => {
       // Then the refusal is exactly the same as without any cookie: the cookie
       // never granted access, and after the ADR it does not deny it either
       await page.waitForURL(/\/app\/entrar/)
-      await expect(
-        page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-      ).toBeVisible()
+      await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
     })
   }
 

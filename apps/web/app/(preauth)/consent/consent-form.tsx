@@ -1,15 +1,13 @@
 "use client"
 
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { EntryError } from "../../components/entry/entry-error"
 import { EntryShell } from "../../components/entry/entry-shell"
 import { EntrySteps } from "../../components/entry/entry-steps"
-import { MaterialFilledButton } from "../../components/material/filled-button"
-import { MaterialTextButton } from "../../components/material/text-button"
 import { EntryConsent } from "../login/components/entry-consent"
 import { recordConsentAction } from "./actions"
-import "../login/components/entry-auth.css"
 
 // O passo "Aceite" do protótipo (`renderEntryGoogleConsent` em login.js), que o
 // hotfix do PR #104 tornou obrigatório para quem entra pelo Google: o Google não
@@ -74,18 +72,12 @@ export function ConsentForm({ consentVersion, email, signedIn }: ConsentFormProp
           <>
             <EntryConsent checked={accepted} onChange={setAccepted} />
             <EntryError id="en-err">{error}</EntryError>
-            <MaterialFilledButton
-              disabled={loading ? true : undefined}
-              onClick={handleAccept}
-              type="button"
-            >
+            <button disabled={loading ? true : undefined} onClick={handleAccept} type="button">
               {loading ? "Registrando..." : "Concordar e continuar"}
-            </MaterialFilledButton>
+            </button>
           </>
         ) : (
-          <MaterialTextButton href="/login" type="button">
-            Entrar
-          </MaterialTextButton>
+          <Link href="/login">Entrar</Link>
         )}
       </div>
     </EntryShell>

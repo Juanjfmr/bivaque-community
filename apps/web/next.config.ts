@@ -24,7 +24,7 @@ const ENTRADA_DO_APP = "/app/entrar"
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  transpilePackages: ["@bivaque/contracts", "@bivaque/domain", "@bivaque/tokens"],
+  transpilePackages: ["@bivaque/contracts", "@bivaque/domain"],
   typedRoutes: true,
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   // Publicação conjunta (SPA ADR §8): o app é servido em `/app` pelo mesmo
@@ -121,10 +121,7 @@ const nextConfig: NextConfig = {
         destination: `${ENTRADA_DO_APP}?redirect=:destino`,
         permanent: false,
       },
-      // /landing exato nunca foi página: o caminho existe só como espaço de
-      // assets (`apps/web/public/landing/`), protegido pelo modo `ativos` do
-      // proxy. Quem digita o endereço cai na landing de verdade em `/`; um
-      // asset (`/landing/hero-bivaque-arrival.webp`) continua servido em 200.
+      // /landing nunca foi página; quem digita o endereço cai em `/`.
       // ADR-20261110-superficie-publica-do-proxy.
       { source: "/landing", destination: "/", permanent: false },
       ...ENTRADA_ANTIGA.map((source) => ({

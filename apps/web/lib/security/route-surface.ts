@@ -73,11 +73,6 @@ export const PUBLIC_SURFACE: readonly EntradaDaSuperficie[] = [
     motivo: "assets do Next; o matcher já exclui _next/static e _next/image",
   },
   {
-    caminho: "/landing",
-    modo: "ativos",
-    motivo: "assets de public/landing; /landing exato redireciona para / no next.config.ts",
-  },
-  {
     caminho: "/conta-apagada",
     modo: "exata",
     motivo: "destino pós-exclusão, quando a sessão já não existe",

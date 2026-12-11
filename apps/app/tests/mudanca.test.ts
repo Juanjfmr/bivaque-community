@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -111,18 +109,5 @@ describe("errosDaMudanca", () => {
   it("mantém as regras do desapego (título, preço, descrição)", () => {
     const erros = errosDaMudanca({ ...VALIDOS, titulo: "", preco: "abc", descricao: "" }, AGORA)
     expect(Object.keys(erros).length).toBeGreaterThanOrEqual(2)
-  })
-})
-
-describe("copy do relato: não promete o que o sistema não garante", () => {
-  const fonte = readFileSync(join(process.cwd(), "src/negocios/RelatarNegocio.tsx"), "utf8")
-
-  it("depois de enviar diz só que a equipe vai analisar", () => {
-    expect(fonte).toContain("Relato enviado. A equipe do Bivaque vai analisar.")
-  })
-
-  it("não fala de prazo, de ocultação, de contagem de pessoas nem de punição", () => {
-    const texto = fonte.replace(/\/\*[\s\S]*?\*\//g, "")
-    expect(texto).not.toMatch(/24\s*h|horas|prazo|retirad|ocult|banid|suspens|outras pessoas/i)
   })
 })

@@ -1,9 +1,9 @@
 // Teste end-to-end do login persistente (Instagram-style) com Playwright.
 // Roda via `npx playwright test tests/e2e/persistent-login.spec.ts`.
-// Cobre 3 cenarios:
+// Cobre 2 cenarios (o 3o, logout pela linha "Sair da conta" do Você, saiu com a
+// tela; a saída é provada em sessao-nativa.spec.ts e nos testes unitários):
 // (1) cookie de sessao com Max-Age=34560000 (400 dias) + /community -> /app/comunidade
 // (2) fechar e reabrir o browser -> sessao persiste
-// (3) logout via "Sair da conta" no /app/voce (RUN-172: o perfil próprio é do app)
 //
 // Pre-requisitos: supabase local stack + next.js server.
 // NOTA: o endpoint do mailpit local (/api/v1/mailbox) nao responde
@@ -247,57 +247,6 @@ test.describe("Login persistente Instagram-style", { tag: "@stateful" }, () => {
     expect(freshPage.url(), "Sessao persiste apos fechar/reabrir (sem entrada)").not.toContain(
       "/app/entrar",
     )
-
-    await browser.close()
-  })
-
-  test("Cenario 3: logout via 'Sair da conta' redireciona para /app/entrar", async () => {
-    const grant = await getSessionViaPasswordGrant()
-    const cookie = buildSessionCookie(grant)
-
-    const browser = await chromium.launch({ headless: true })
-    const ctx = await browser.newContext()
-    await ctx.addCookies([
-      cookie,
-      {
-        name: "bivaque-consent-version",
-        value: CURRENT_CONSENT,
-        domain: "127.0.0.1",
-        path: "/",
-        expires: cookie.expires,
-        httpOnly: false,
-        secure: false,
-        sameSite: "Lax",
-      },
-    ])
-    const page = await ctx.newPage()
-
-    await page.goto(`${APP_URL}/community`, { waitUntil: "load" })
-    expect(page.url(), "Sessao valida permite /community").not.toContain("/login")
-    expect(page.url(), "Sessao valida permite /community (sem entrada)").not.toContain(
-      "/app/entrar",
-    )
-
-    // RUN-172: a saída é a linha "Sair da conta" do Você, no app — a mesma
-    // garantia (o cookie desta sessão morre) provada pelo caminho real.
-    await page.goto(`${APP_URL}/app/voce`, { waitUntil: "load" })
-    const sairBtn = page.getByRole("button", { name: "Sair da conta" })
-    await expect(sairBtn, "Linha 'Sair da conta' presente").toBeVisible({ timeout: 20_000 })
-    await sairBtn.click()
-    // A confirmação é a peça única do app (perigo): um segundo clique em "Sair"
-    // é o que chama a rota de saída. Sem ele, a pessoa continua na conta.
-    const confirmarBtn = page.getByRole("button", { name: "Sair", exact: true })
-    await expect(confirmarBtn, "Botao 'Sair' da confirmacao presente").toBeVisible({
-      timeout: 5000,
-    })
-    await confirmarBtn.click()
-    await page.waitForTimeout(3000)
-    expect(page.url(), "Logout redireciona para /app/entrar").toContain("/app/entrar")
-    await page.waitForTimeout(3000)
-    expect(page.url(), "Logout redireciona para /app/entrar").toContain("/app/entrar")
-
-    await page.goto(`${APP_URL}/community`, { waitUntil: "load" })
-    await page.waitForURL(/\/app\/entrar(?:\?|$)/)
 
     await browser.close()
   })

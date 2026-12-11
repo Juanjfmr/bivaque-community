@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { MaterialCheckbox } from "../../../components/material/checkbox"
 
 // A linha do aceite do protótipo (`legalConsentText()` em legal/pages.js,
 // usada no cadastro e no passo Aceite do Google): a frase com os três
@@ -14,10 +13,9 @@ import { MaterialCheckbox } from "../../../components/material/checkbox"
 // primeiro ajuste de versão dos documentos (ADR-20260907-consentimento-no-
 // cadastro).
 //
-// O nome acessível vai pelo `ariaLabel` do adaptador: no Material, o texto do
-// `<label>` nomeia o `<md-checkbox>`, não o `<input>` do shadow root, e o
-// rótulo daqui tem links, então não é string. O texto é o mesmo do rótulo
-// visível, então nada é anunciado em dobro.
+// O nome acessível vai por `aria-label` no `<input>`: o rótulo daqui tem links,
+// então o nome é o texto puro. O texto é o mesmo do rótulo visível, então nada
+// é anunciado em dobro.
 const CHECKBOX_ID = "en-consent"
 const TEXT_ID = "en-consent-t"
 
@@ -38,12 +36,15 @@ export function EntryConsent({ checked, note, onChange }: EntryConsentProperties
   const name = note === "signup" ? `${CONSENT_TEXT} ${SIGNUP_NOTE}` : CONSENT_TEXT
 
   return (
-    <MaterialCheckbox
-      ariaLabel={name}
-      checked={checked}
-      className="en-check"
-      id={CHECKBOX_ID}
-      label={
+    <label className="en-check" htmlFor={CHECKBOX_ID}>
+      <input
+        aria-label={name}
+        checked={checked}
+        id={CHECKBOX_ID}
+        onChange={(event) => onChange(event.target.checked)}
+        type="checkbox"
+      />
+      <span>
         <span id={TEXT_ID}>
           Li e aceito a{" "}
           <Link href={{ pathname: "/privacidade" }} rel="noreferrer" target="_blank">
@@ -59,8 +60,7 @@ export function EntryConsent({ checked, note, onChange }: EntryConsentProperties
           </Link>
           .{note === "signup" ? ` ${SIGNUP_NOTE}` : null}
         </span>
-      }
-      onChange={onChange}
-    />
+      </span>
+    </label>
   )
 }

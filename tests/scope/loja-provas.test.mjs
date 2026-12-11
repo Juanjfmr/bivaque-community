@@ -97,8 +97,10 @@ test("OAuth usa a mesma origem do build e registra somente dados de diagnóstico
 
 test("roteador do app recebe a origem HTTP só no iOS", () => {
   const roteador = readFileSync("apps/app/src/roteador.tsx", "utf8")
-  assert.match(roteador, /origemDoRoteador\(window\.location\)/)
-  assert.match(roteador, /\{ origin: origem \}/)
+  // A casca mínima traz a regra inline (lib/navegacao/origem.ts saiu com a interface).
+  assert.match(roteador, /window\.location\.protocol === "capacitor:"/)
+  assert.match(roteador, /"http:\/\/localhost"/)
+  assert.match(roteador, /origin: origem/)
 })
 
 test("API iOS de prova aplica CORS e respostas esperadas", () => {

@@ -17,9 +17,7 @@ test.describe("onboarding: denial paths", () => {
     await page.waitForURL(/\/app\/entrar/)
 
     // A recusa é real: a tela de entrada, não o conteúdo protegido
-    await expect(
-      page.getByRole("heading", { name: "A comunidade militar da sua cidade." }),
-    ).toBeVisible()
+    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
   })
 
   test("/events redirects to the app agenda, and the query survives the HTTP hop", async ({

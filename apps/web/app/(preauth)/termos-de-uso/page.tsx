@@ -3,7 +3,6 @@ import path from "node:path"
 import type { Metadata } from "next"
 import { EntryShell } from "../../components/entry/entry-shell"
 import { LegalDocument } from "../privacidade/legal-document"
-import "../privacidade/legal.css"
 
 // O Termo de Uso é o terceiro documento do aceite da entrada. Texto de
 // docs/legal/TERMOS_DE_USO.md.
