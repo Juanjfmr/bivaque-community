@@ -17,7 +17,7 @@ Regras da raiz ([AGENTS.md](../../AGENTS.md)) valem primeiro. Next.js 16.3, Reac
 - **Servidor:** login e sessão, checagem do Portal da Transparência, processamento de mídia
   (`sanitize-image`), exclusão de conta, workers e as rotas de API que o app chama.
 - **Administração** e **páginas legais**.
-- Telas antigas (HeroUI) saíram; a interface nova usa só o Design System Bivaque. Histórico em [LEGADO.md](../../docs/LEGADO.md).
+- HeroUI segue só no painel admin, em confirmar-email, no Avatar e nos fallbacks de segmento, até serem reescritos; a interface nova usa só o Design System Bivaque. O que saiu está em [LEGADO.md](../../docs/LEGADO.md).
 
 ## Regras do servidor
 

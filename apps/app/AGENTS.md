@@ -9,5 +9,4 @@ As regras gerais estão em [AGENTS.md](../../AGENTS.md).
 - Estados assíncronos distinguem carregamento, vazio, negação, erro recuperável e dados.
 - Consulte [LANCAMENTO.md](../../docs/LANCAMENTO.md) e [BACKLOG.md](../../docs/BACKLOG.md).
 
-Valide com `npx pnpm@11.18.0 gate` e, para fluxos do app,
-`npx pnpm@11.18.0 --filter @bivaque/app test:e2e`.
+Valide com `npx pnpm@11.18.0 gate`.

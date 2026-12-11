@@ -95,8 +95,8 @@ async function encaminhar(request: NextRequest, headers: Headers) {
     // no-op — user remains null
   }
 
-  // Root redirect — session-aware. The marketing landing lives at "/" and
-  // stays public for acquisition; authenticated visitors continue into the app.
+  // Root redirect — session-aware. "/" é uma página mínima (nome e link para
+  // entrar), pública; quem já tem sessão segue para o app.
   if (pathname === "/" || pathname === "") {
     if (user) {
       const hasConsent = request.cookies.get(CONSENT_COOKIE)?.value === String(CONSENT_VERSION)

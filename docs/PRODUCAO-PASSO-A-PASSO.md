@@ -64,7 +64,7 @@ O job `bivaque-resumo-cidade` roda a cada dez minutos e usa `resumo-worker-endpo
 ## 4. Vercel — publicar o app
 
 1. Projeto **bivaque-community-web** → Settings → Git → **Connect** ao repositório `Juanjfmr/bivaque-community`
-   (a ligação anterior está salva em `.visual/vercel-git-link-backup-2026-11-05.json`: root `apps/web`).
+   (root directory: `apps/web`).
 2. Settings → Git → **Production Branch** = `producao`.
 3. Settings → Environment Variables (ambiente Production):
 

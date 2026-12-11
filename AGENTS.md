@@ -41,7 +41,6 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 - `npx pnpm@11.18.0 test:db` — testes de banco local.
 - `npx pnpm@11.18.0 db:lint` — lint de banco local.
 - `npx pnpm@11.18.0 test:e2e` — E2E web.
-- `npx pnpm@11.18.0 --filter @bivaque/app test:e2e` — E2E do app.
 - Não resete banco compartilhado ou remoto; comandos de banco usam somente stack local.
 - Inclua testes positivos e negativos para permissões e caminhos de falha relevantes.
 

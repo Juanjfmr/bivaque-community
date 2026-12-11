@@ -87,7 +87,7 @@ Nenhum card.
 
 ### P1
 
-- **ENTRA-001 — Entrada enxuta: três passos, grupos opcionais e Comece no Bivaque**: Redesenho da entrada aprovado pelo dono em 22/11: conta com código em 6 caixas e termo em linha; vínculo com verificação animada numa tela só; cidade sugerida; grupos opcionais num carrossel; cartão 'Comece no Bivaque' no Início; régua Nextdoor no Mobbin. Dependências abertas: nenhuma.
+- **ENTRA-001 — Entrada enxuta: três passos, grupos opcionais e Comece no Bivaque**: Redesenho da entrada aprovado pelo dono em 22/11: conta com código em 6 caixas e termo em linha; vínculo com verificação animada numa tela só; cidade sugerida; grupos opcionais num carrossel; cartão 'Comece no Bivaque' no Início; referência de entrada no Mobbin. Dependências abertas: nenhuma.
 - **F09-B3-INSERT-DIRETO-DM — Conversas: fechar o INSERT direto em dm_messages**: O grant select,insert em dm_messages para authenticated (20260802001500:97) permite INSERT direto que pula a transição do pedido e a idempotência. Dependências abertas: F09-ENVIO-PELA-RPC (repo).
 - **LAN-PUSH — Push no celular: token do aparelho, envio pelo outbox e abertura no destino certo**: O push entra no lançamento (dono, 04/11). Dependências abertas: nenhuma.
 - **LOJA-DEF-ANDROID-POS-CODIGO — Android: tela branca e 401 depois do código; navegador do sistema no login Google**: Achado pelo LOJA-006 no emulador Android (run 45088773294). Dependências abertas: nenhuma.
@@ -127,3 +127,9 @@ Nenhum card.
 - **SESSAO-COOKIES-WEAKMAP — exigirSessao só registra cookies no WeakMap quando o array já vem preenchido**: Causa-raiz achada no RUN-157: exigirSessao registra cookiesParaGravar no WeakMap cookiesDaRequisicao só quando o array já é não-vazio no momento da resolução (rota-do-app.ts:180,210, condição length>0). Dependências abertas: nenhuma.
 - **V1-005-EDITAR-MUDANCA — Editar mês, escolha de localização e endereço de um desapego de Mudança no app**: O anúncio de Mudança nasce com mês MM/AAAA, escolha exata ou aproximada e endereço só na escolha exata, mas depois de publicado o app não deixa editar essas três coisas. Dependências abertas: nenhuma.
 - **V1-005-FAMILIA-PRECALCULADA — Operador: pré-calcular a família para o teto e a duplicata de relatos**: O teto de 5 relatos por dia por família e a duplicata por negócio resolvem private.family_key (até 8 níveis de vínculo) para cada relato recente a cada INSERT. Dependências abertas: nenhuma.
+
+## Para o primeiro lote da nova interface (herdado da limpeza)
+
+- **Rede de segurança do RUN-188**: ao perder a sessão fora do "Sair", chamar `sairDoAparelho()` (`apps/app/lib/dados/push.ts`) para apagar a inscrição de push do aparelho (ADR-20261107-push-no-aparelho, item 2). A lógica morava na Casca.tsx removida; a função segue em `lib/dados/push.ts`.
+- **Guarda da entrada**: recriar "o caminho real da entrada não importa o servidor simulado" (antigo `tests/scope/entrada-sem-simulado.test.mjs`).
+- **BLOCK-AFFILIATION na interface**: recriar a checagem de interface (Força e OM nunca visíveis a outros membros) nos E2E da nova interface.
