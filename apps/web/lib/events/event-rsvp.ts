@@ -7,11 +7,11 @@
  * checagem embutida em `events/[id]/page.tsx` e passa a ser servida por aqui
  * quando aquela tela sair.
  */
-export const SITUACOES_DE_PRESENCA = ["going", "not_going", "interested"] as const
+const SITUACOES_DE_PRESENCA = ["going", "not_going", "interested"] as const
 
 export type SituacaoDePresenca = (typeof SITUACOES_DE_PRESENCA)[number]
 
-export function ehSituacaoDePresenca(valor: unknown): valor is SituacaoDePresenca {
+function ehSituacaoDePresenca(valor: unknown): valor is SituacaoDePresenca {
   return typeof valor === "string" && (SITUACOES_DE_PRESENCA as readonly string[]).includes(valor)
 }
 

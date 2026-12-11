@@ -3,18 +3,11 @@
 // Encerrados leem esta coluna. Funções puras para serem provadas em unidade,
 // sem banco.
 
-export const SERVICE_REQUEST_STATUSES = ["open", "in_conversation", "closed", "cancelled"] as const
+const SERVICE_REQUEST_STATUSES = ["open", "in_conversation", "closed", "cancelled"] as const
 
 export type ServiceRequestStatus = (typeof SERVICE_REQUEST_STATUSES)[number]
 
-export const SERVICE_REQUEST_STATUS_LABELS: Record<ServiceRequestStatus, string> = {
-  open: "Novo",
-  in_conversation: "Em conversa",
-  closed: "Encerrado",
-  cancelled: "Cancelado",
-}
-
-export const QUEUE_TAB_IDS = ["novos", "em_conversa", "encerrados"] as const
+const QUEUE_TAB_IDS = ["novos", "em_conversa", "encerrados"] as const
 export type QueueTabId = (typeof QUEUE_TAB_IDS)[number]
 
 export const QUEUE_TABS: ReadonlyArray<{ id: QueueTabId; label: string }> = [
@@ -30,10 +23,6 @@ export function tabForStatus(status: ServiceRequestStatus): QueueTabId {
   if (status === "open") return "novos"
   if (status === "in_conversation") return "em_conversa"
   return "encerrados"
-}
-
-export function statusInTab(status: ServiceRequestStatus, tab: QueueTabId): boolean {
-  return tabForStatus(status) === tab
 }
 
 // O pedido não tem campo de título próprio: o formulário do RECON-022 descreve

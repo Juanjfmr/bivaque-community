@@ -17,13 +17,6 @@ export const REQUEST_STATUS_LABELS: Record<ServiceRequestStatus, string> = {
 
 export type RequestStatusFilter = "all" | "open" | "in_conversation" | "closed"
 
-export const REQUEST_STATUS_FILTERS: { id: RequestStatusFilter; label: string }[] = [
-  { id: "all", label: "Todos" },
-  { id: "open", label: "Em aberto" },
-  { id: "in_conversation", label: "Em conversa" },
-  { id: "closed", label: "Encerrados" },
-]
-
 export const REQUEST_MESSAGE_MAX = 2000
 
 /** Encerrado agrupa `closed` e `cancelled`; as demais abas sao exatas. */

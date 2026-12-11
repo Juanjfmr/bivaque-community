@@ -7,14 +7,7 @@
 // função é usada pela Server Action e pelos testes unitários.
 
 import { validateAddress } from "./address"
-import {
-  LISTING_DEAL_LABELS,
-  type ListingDeal,
-  PROPERTY_TYPE_LABELS,
-  type PropertyType,
-  TITLE_MAX,
-  TITLE_MIN,
-} from "./types"
+import { PROPERTY_TYPE_LABELS, TITLE_MAX, TITLE_MIN } from "./types"
 
 export type FieldValidation = { ok: true } | { ok: false; field: string; message: string }
 
@@ -55,14 +48,14 @@ export function validateTitle(value: string): FieldValidation {
   return ok
 }
 
-export function validateDeal(value: string): FieldValidation {
+function validateDeal(value: string): FieldValidation {
   if (value !== "rent" && value !== "sale") {
     return fail("deal", "Escolha aluguel ou venda.")
   }
   return ok
 }
 
-export function validatePropertyType(value: string): FieldValidation {
+function validatePropertyType(value: string): FieldValidation {
   if (!(value in PROPERTY_TYPE_LABELS)) {
     return fail("propertyType", "Escolha o tipo do imóvel.")
   }
@@ -120,7 +113,7 @@ function optionalLength(value: string, field: string, max: number): FieldValidat
 
 // Coerência de negócio: aluguel e venda são exclusivos, como o check do banco.
 // Informar os dois é erro de formulário — não é "somar", é impedir dado ambíguo.
-export function validateDealCosts(deal: string, rent: string, salePrice: string): FieldValidation {
+function validateDealCosts(deal: string, rent: string, salePrice: string): FieldValidation {
   const rentInformed = rent.trim() !== ""
   const saleInformed = salePrice.trim() !== ""
   if (deal === "rent" && saleInformed) {
@@ -173,12 +166,4 @@ export function parseOptionalArea(value: string): number | null {
   const trimmed = value.trim()
   if (trimmed === "") return null
   return Number.parseFloat(trimmed.replace(",", "."))
-}
-
-export function dealLabel(deal: ListingDeal): string {
-  return LISTING_DEAL_LABELS[deal]
-}
-
-export function propertyTypeLabel(propertyType: PropertyType): string {
-  return PROPERTY_TYPE_LABELS[propertyType]
 }

@@ -2,12 +2,8 @@
 // 25/09/2026; migration 20260925174442_endereco_por_escolha). Vazio é "não
 // informar", nunca erro. Quando informado, é lido por quem lê o anúncio.
 
-export const ADDRESS_MIN = 3
+const ADDRESS_MIN = 3
 export const ADDRESS_MAX = 200
-
-/** O aviso que acompanha o campo em todo formulário de anúncio. */
-export const ADDRESS_HINT =
-  "Opcional. Se preencher, o endereço aparece para quem vê o anúncio — inclusive quem consulta a sua cidade."
 
 export type AddressResult = { ok: true; value: string | null } | { ok: false; error: string }
 

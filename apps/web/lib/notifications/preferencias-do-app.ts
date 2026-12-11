@@ -22,12 +22,12 @@ export const TIPOS_DO_AVISO = [
   "indications",
   "messages",
 ] as const
-export const CANAIS_DO_AVISO = ["in_app", "email", "push"] as const
+const CANAIS_DO_AVISO = ["in_app", "email", "push"] as const
 
-export type TipoDoAviso = (typeof TIPOS_DO_AVISO)[number]
-export type CanalDoAviso = (typeof CANAIS_DO_AVISO)[number]
+type TipoDoAviso = (typeof TIPOS_DO_AVISO)[number]
+type CanalDoAviso = (typeof CANAIS_DO_AVISO)[number]
 
-export type CanalDaPreferencia = Readonly<{
+type CanalDaPreferencia = Readonly<{
   notificationType: TipoDoAviso
   channel: CanalDoAviso
   enabled: boolean

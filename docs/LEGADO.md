@@ -266,8 +266,12 @@ A aparência nova vem só do Design System Bivaque.
 | `scripts/agents/prova-sequencia.mjs` | 1 | `adb8939` | so roda dentro da fila (prova-sequencia.mjs:11-12; docs/agents/LICOES.md:144-145); existe para ordenar reset e pgTAP entre frentes paralelas… |
 | `scripts/app/` | 4 | `adb8939` | tests/scope/app-instrumentos.test.mjs:9 |
 | `scripts/captura-beta.mjs` | 1 | `adb8939` | docs/CONTRATO-VISUAL-UI.md:8 |
+| `scripts/check-react-singleton.cjs` | 1 | `adb8939` | knip: arquivo sem uso. rg por 'check-react-singleton' em todo o repositório (package.json, .github, docs, scripts): zero referências |
+| `scripts/ci/conferir-dispatch.mjs` | 1 | `adb8939` | só existem para o disparo do workflow visual, que sai. |
+| `scripts/ci/dispatch.md` | 1 | `adb8939` | só existem para o disparo do workflow visual, que sai. |
 | `scripts/ci/visual-enxuto.mjs` | 1 | `adb8939` | .github/workflows/bivaque-app-visual-smoke.yml:33 |
 | `scripts/ci/visual-tempos.json` | 1 | `adb8939` | .github/workflows/bivaque-app-visual-smoke.yml:33 |
+| `scripts/load/` | 5 | `adb8939` | Camada visual antiga (vários motivos; ver o plano de limpeza). |
 | `scripts/tokens/` | 1 | `adb8939` | sem os valores antigos o gerador fica sem fonte; os tokens novos entram no primeiro lote. |
 | `tests/PAINEL-001.md` | 1 | `adb8939` | prova histórica de lote (processo de interface). |
 | `tests/e2e/audience-selector.spec.ts` | 1 | `adb8939` | tests/e2e/audience-selector.spec.ts:55 |

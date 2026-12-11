@@ -18,17 +18,6 @@ export type NotificationTypeKey =
   | "product_news"
   | "indications"
 
-export const NOTIFICATION_TYPE_KEYS: readonly NotificationTypeKey[] = [
-  "comments",
-  "events",
-  "mentions",
-  "messages",
-  "product_news",
-  "indications",
-]
-
-export const NOTIFICATION_CHANNELS: readonly NotificationChannel[] = ["in_app", "email", "push"]
-
 // The outbox writes a notification type; the matrix stores a preference key.
 const OUTBOX_TYPE_TO_PREFERENCE_KEY: Record<string, NotificationTypeKey> = {
   comment: "comments",

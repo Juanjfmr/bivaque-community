@@ -15,18 +15,11 @@ import {
   toCanonicalCondition,
 } from "./catalog"
 
-export const LISTING_STATUSES = ["draft", "active", "paused", "reserved", "sold", "closed"] as const
+const LISTING_STATUSES = ["draft", "active", "paused", "reserved", "sold", "closed"] as const
 
 export type ListingStatus = (typeof LISTING_STATUSES)[number]
 
-export const LISTING_ACTIONS = [
-  "publish",
-  "pause",
-  "reactivate",
-  "reserve",
-  "sell",
-  "close",
-] as const
+const LISTING_ACTIONS = ["publish", "pause", "reactivate", "reserve", "sell", "close"] as const
 
 export type ListingAction = (typeof LISTING_ACTIONS)[number]
 
@@ -37,15 +30,6 @@ export const STATUS_LABELS: Record<ListingStatus, string> = {
   reserved: "Reservado",
   sold: "Vendido",
   closed: "Encerrado",
-}
-
-export const ACTION_LABELS: Record<ListingAction, string> = {
-  publish: "Publicar anúncio",
-  pause: "Pausar anúncio",
-  reactivate: "Reativar anúncio",
-  reserve: "Marcar como reservado",
-  sell: "Marcar como vendido",
-  close: "Encerrar anúncio",
 }
 
 export const ACTION_TARGET: Record<ListingAction, ListingStatus> = {
@@ -59,7 +43,7 @@ export const ACTION_TARGET: Record<ListingAction, ListingStatus> = {
 
 // Espelha a guarda do servidor. `closed` é terminal; `draft` só publica;
 // `reserved`/`sold` voltam a `active` enquanto não encerrados.
-export const ALLOWED_TRANSITIONS: Record<ListingStatus, readonly ListingAction[]> = {
+const ALLOWED_TRANSITIONS: Record<ListingStatus, readonly ListingAction[]> = {
   draft: ["publish"],
   active: ["pause", "reserve", "sell", "close"],
   paused: ["reactivate", "close"],
@@ -68,7 +52,7 @@ export const ALLOWED_TRANSITIONS: Record<ListingStatus, readonly ListingAction[]
   closed: [],
 }
 
-export function isListingStatus(value: string): value is ListingStatus {
+function isListingStatus(value: string): value is ListingStatus {
   return (LISTING_STATUSES as readonly string[]).includes(value)
 }
 
@@ -98,7 +82,7 @@ export function statusTone(status: string): "active" | "attention" | "done" | "m
 // ficam no grupo Ativos (o conjunto vivo que o dono gerencia), com o chip da
 // linha revelando a situação exata, e `sold` cai em Encerrados.
 
-export const LISTING_TABS = [
+const LISTING_TABS = [
   { key: "active", label: "Ativos" },
   { key: "reserved", label: "Reservados" },
   { key: "closed", label: "Encerrados" },
@@ -123,7 +107,7 @@ export function tabCounts(statuses: readonly string[]): Record<ListingTabKey, nu
 const SHORT_DATE = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" })
 const LONG_DATE = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long" })
 
-export function parseIsoDate(value: string | null): Date | null {
+function parseIsoDate(value: string | null): Date | null {
   if (value === null || value.trim() === "") return null
   const trimmed = value.trim()
   // Coluna `date` chega como "YYYY-MM-DD"; construir em horário local evita o
@@ -174,7 +158,7 @@ export interface ListingEditDraft {
   address?: string
 }
 
-export interface ValidatedListingEdit {
+interface ValidatedListingEdit {
   title: string
   category: ListingCategory
   condition: ListingCondition
@@ -184,7 +168,7 @@ export interface ValidatedListingEdit {
   priceCents: number
 }
 
-export type ListingEditField =
+type ListingEditField =
   | "title"
   | "category"
   | "price"
@@ -193,36 +177,11 @@ export type ListingEditField =
   | "neighborhood"
   | "address"
 
-export type ListingEditErrors = Partial<Record<ListingEditField, string>>
+type ListingEditErrors = Partial<Record<ListingEditField, string>>
 
 export type ListingEditValidation =
   | { ok: true; value: ValidatedListingEdit }
   | { ok: false; errors: ListingEditErrors }
-
-// Linha gerenciável do anúncio. Único ponto que conhece as colunas que as telas
-// de gestão leem — a lista e a edição importam daqui para não divergir.
-export interface ManagedListingRow {
-  id: string
-  owner_user_id: string
-  title: string
-  description: string
-  category: string
-  price_cents: number
-  condition: string
-  neighborhood: string
-  status: string
-  locality_id: string | null
-  community_id: string | null
-  created_at: string
-  published_at: string | null
-  available_until: string | null
-  pickup_note: string | null
-  address: string | null
-  updated_at: string
-}
-
-export const MANAGED_LISTING_SELECT =
-  "id,owner_user_id,title,description,category,price_cents,condition,neighborhood,status,locality_id,community_id,created_at,published_at,available_until,pickup_note,address,updated_at"
 
 export function validateListingEdit(draft: ListingEditDraft): ListingEditValidation {
   const errors: ListingEditErrors = {}

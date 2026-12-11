@@ -17,10 +17,10 @@ export type PostAttachment = "photo" | "link" | null
 
 /** Os três `post_type` que o compositor sabe produzir. Não há `poll`: o produto
  *  não tem enquete e nenhum caminho grava `poll_options`. */
-export type DerivedPostTypeName = "text" | "photo" | "link"
+type DerivedPostTypeName = "text" | "photo" | "link"
 
 /** As colunas extras que o anexo REAL produz. Sem anexo, nenhuma. */
-export interface PostAttachmentColumns {
+interface PostAttachmentColumns {
   photo_path?: string
   link_url?: string
 }

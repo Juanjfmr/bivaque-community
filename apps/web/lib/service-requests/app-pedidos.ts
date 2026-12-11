@@ -99,9 +99,9 @@ export async function pedidoDoMembro(client: Cliente, userId: string, id: string
 // `send_conversation_message`, que deriva o remetente da sessão e move
 // `open → in_conversation` na mesma transação.
 
-export const CONTEUDO_MAX = 2000
+const CONTEUDO_MAX = 2000
 /** A Folha mostra a conversa recente; um histórico enorme não vira resposta gigante. */
-export const MENSAGENS_DO_PEDIDO_MAX = 50
+const MENSAGENS_DO_PEDIDO_MAX = 50
 
 export type MensagemDoPedido = Readonly<{
   id: string
@@ -131,7 +131,7 @@ export async function mensagensDoPedido(
   }))
 }
 
-export type MotivoDaResposta =
+type MotivoDaResposta =
   | "pedido-nao-encontrado"
   | "sem-conversa"
   | "conteudo-vazio"

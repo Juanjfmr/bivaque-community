@@ -11,9 +11,9 @@
  */
 
 export const NOME_MIN = 3
-export const NOME_MAX = 80
-export const DESCRICAO_MAX = 500
-export const REGRAS_MAX = 600
+const NOME_MAX = 80
+const DESCRICAO_MAX = 500
+const REGRAS_MAX = 600
 
 export type DadosDoNovoGrupo = Readonly<{
   nome: string
@@ -28,7 +28,7 @@ export type NovoGrupoLido =
   | { readonly ok: false; readonly mensagem: string }
 
 /** A mensagem da recusa, ou `null` quando o grupo pode ser criado. */
-export function validarNovoGrupo(grupo: DadosDoNovoGrupo): string | null {
+function validarNovoGrupo(grupo: DadosDoNovoGrupo): string | null {
   if (grupo.nome.length < NOME_MIN) return "Dê um nome ao grupo, com pelo menos 3 letras."
   if (grupo.nome.length > NOME_MAX) {
     return `O nome do grupo pode ter no máximo ${NOME_MAX} caracteres.`
@@ -64,7 +64,7 @@ export function lerNovoGrupo(corpo: Record<string, unknown>): NovoGrupoLido {
 }
 
 /** "Famílias" e "familias" são o mesmo nome, como na tela antiga. */
-export function nomeNormalizado(valor: string): string {
+function nomeNormalizado(valor: string): string {
   return valor
     .trim()
     .toLowerCase()

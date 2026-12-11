@@ -20,7 +20,7 @@ export type LinhaDaFicha = Readonly<{
   bio: string | null
 }>
 
-export type ServicoDoNegocio = Readonly<{
+type ServicoDoNegocio = Readonly<{
   id: string
   titulo: string
   descricao: string | null
@@ -75,7 +75,7 @@ export async function negocioDoDono(
   }
 }
 
-export async function servicosDaFicha(
+async function servicosDaFicha(
   client: Cliente,
   providerId: string,
 ): Promise<readonly ServicoDoNegocio[]> {

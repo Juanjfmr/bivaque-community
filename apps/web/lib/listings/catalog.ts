@@ -4,7 +4,7 @@ import { validateAddress } from "./address"
 // anúncio e o caminho do objeto no bucket. Sem I/O e sem React, para ser
 // provada por teste unitário antes de qualquer tela.
 
-export const LISTING_CATEGORIES = [
+const LISTING_CATEGORIES = [
   { value: "casa_moveis", label: "Casa e móveis" },
   { value: "eletronicos", label: "Eletrônicos" },
   { value: "esporte", label: "Esporte" },
@@ -15,7 +15,7 @@ export const LISTING_CATEGORIES = [
 
 export type ListingCategory = (typeof LISTING_CATEGORIES)[number]["value"]
 
-export const LISTING_CATEGORY_VALUES: readonly ListingCategory[] = LISTING_CATEGORIES.map(
+const LISTING_CATEGORY_VALUES: readonly ListingCategory[] = LISTING_CATEGORIES.map(
   (category) => category.value,
 )
 
@@ -32,18 +32,18 @@ export function categoryLabel(value: string): string {
 // desaguam as duas em `used`, porque a distinção não existe no canônico e o ADR
 // registra que o Mercado nasce sem linhas a migrar (nada é descartado em
 // silêncio — a terceira faixa tem destino).
-export const LISTING_CONDITIONS = [
+const LISTING_CONDITIONS = [
   { value: "new", label: "Novo" },
   { value: "used", label: "Usado" },
 ] as const
 
 export type ListingCondition = (typeof LISTING_CONDITIONS)[number]["value"]
 
-export const LISTING_CONDITION_VALUES: readonly ListingCondition[] = LISTING_CONDITIONS.map(
+const LISTING_CONDITION_VALUES: readonly ListingCondition[] = LISTING_CONDITIONS.map(
   (condition) => condition.value,
 )
 
-export function isListingCondition(value: string): value is ListingCondition {
+function isListingCondition(value: string): value is ListingCondition {
   return (LISTING_CONDITION_VALUES as readonly string[]).includes(value)
 }
 
@@ -59,7 +59,7 @@ export function conditionLabel(value: string): string {
   return LISTING_CONDITIONS.find((condition) => condition.value === value)?.label ?? "Usado"
 }
 
-export const LISTING_SORT_OPTIONS = [
+const LISTING_SORT_OPTIONS = [
   { value: "recent", label: "Mais recentes" },
   { value: "price_asc", label: "Menor preço" },
   { value: "price_desc", label: "Maior preço" },
@@ -67,22 +67,20 @@ export const LISTING_SORT_OPTIONS = [
 
 export type ListingSort = (typeof LISTING_SORT_OPTIONS)[number]["value"]
 
-export const DEFAULT_LISTING_SORT: ListingSort = "recent"
+const DEFAULT_LISTING_SORT: ListingSort = "recent"
 
-export function isListingSort(value: string): value is ListingSort {
+function isListingSort(value: string): value is ListingSort {
   return LISTING_SORT_OPTIONS.some((option) => option.value === value)
 }
 
 // A prancha 63 diz, na tela, "Você pode adicionar até 6 fotos."
 export const MAX_LISTING_PHOTOS = 6
 
-export const LISTING_PAGE_SIZE = 12
-
 // Guarda superior de sanidade para o campo de preço de um item. Não é regra de
 // negócio de Moradia (esse fluxo é o RECON-027).
 export const MAX_LISTING_PRICE_CENTS = 100_000_000
 
-export type ListingAudienceType = "locality" | "community"
+type ListingAudienceType = "locality" | "community"
 
 export interface ListingSearchState {
   categories: ListingCategory[]
@@ -175,13 +173,6 @@ export function hasActiveFilters(state: ListingSearchState): boolean {
   )
 }
 
-export function activeFilterCount(state: ListingSearchState): number {
-  let count = state.categories.length + state.conditions.length
-  if (state.neighborhood !== null && state.neighborhood.trim() !== "") count += 1
-  if (state.priceMin !== null || state.priceMax !== null) count += 1
-  return count
-}
-
 // "650" → 65000; "650,00" → 65000; "R$ 1.234,56" → 123456; "" → null;
 // texto não numérico → "invalid". O centavo é inteiro; nunca float.
 export function parsePriceInput(raw: string): number | null | "invalid" {
@@ -259,7 +250,7 @@ export interface NewListingDraft {
   photoCount: number
 }
 
-export interface ValidatedNewListing {
+interface ValidatedNewListing {
   title: string
   category: ListingCategory
   condition: ListingCondition
@@ -272,7 +263,7 @@ export interface ValidatedNewListing {
   communityId: string | null
 }
 
-export type NewListingField =
+type NewListingField =
   | "title"
   | "category"
   | "price"
@@ -283,7 +274,7 @@ export type NewListingField =
   | "audience"
   | "photos"
 
-export type NewListingErrors = Partial<Record<NewListingField, string>>
+type NewListingErrors = Partial<Record<NewListingField, string>>
 
 export type NewListingValidation =
   | { ok: true; value: ValidatedNewListing }

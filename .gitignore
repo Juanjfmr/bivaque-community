@@ -16,9 +16,6 @@ dev-server.pid
 .env.*
 !.env.example
 
-# Local agent evidence and run state
-.omo/
-
 # Local run logs and pid files from dev/E2E diagnostics
 work/
 
@@ -37,9 +34,6 @@ e2e-results.json\
 
 # Claude Code managed worktrees (each contains a full node_modules clone)
 .claude/worktrees/
-
-# Reasonix desktop host runtime metadata — not repo state
-.reasonix/
 
 # Vercel project linkage and downloaded local runtime metadata
 .vercel/

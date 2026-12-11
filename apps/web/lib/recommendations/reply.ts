@@ -4,8 +4,8 @@
 // (migration 20260802001100, 5..2000). A tela antiga de indicação saiu em
 // 18/11 (troca para /app/pergunta/:id); a rota do app é quem usa este módulo.
 
-export const REPLY_MIN = 5
-export const REPLY_MAX = 2000
+const REPLY_MIN = 5
+const REPLY_MAX = 2000
 
 /** O texto aparado que veio no corpo, ou `null` quando não é string. */
 export function replyTextFromBody(valor: unknown): string | null {

@@ -5,7 +5,7 @@ import { createServerClient } from "../supabase/server"
 import { sanitizeImage } from "./sanitize-image"
 import { conferirEscritaDaConta } from "./veto-de-conta"
 
-export const FOTO_DO_GRUPO_MAX = 5 * 1024 * 1024
+const FOTO_DO_GRUPO_MAX = 5 * 1024 * 1024
 const TIPOS = { "image/jpeg": "jpeg", "image/png": "png", "image/webp": "webp" } as const
 
 export function lerFotoDoGrupo(corpo: Record<string, unknown>): File | null {

@@ -36,7 +36,7 @@ function ambiente(): { url: string; anon: string } {
 }
 
 /** Cliente público, sem cookie e sem sessão: só a RPC de leitura do convite. */
-export function clientePublico(): SupabaseClient<Database> {
+function clientePublico(): SupabaseClient<Database> {
   const { url, anon } = ambiente()
   return createClient<Database>(url, anon, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -63,7 +63,7 @@ export type ResultadoDoAceite =
   | { readonly ok: true }
   | { readonly ok: false; readonly motivo: MotivoDoAceite }
 
-export type MotivoDoAceite =
+type MotivoDoAceite =
   | "convite-nao-encontrado"
   | "convite-expirado"
   | "convite-usado"

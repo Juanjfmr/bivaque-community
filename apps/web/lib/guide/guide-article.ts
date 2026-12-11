@@ -1,16 +1,4 @@
-// RECON-030 — modelo do artigo do Guia (prancha 25), extensão de uma entrada
-// do diretório `arrival_guide_entries`. As tabelas nascem na migration
-// 20260910202110_guide_article.sql; enquanto ela não está aplicada no banco,
-// `loadGuideArticle` degrada para "sem artigo" em vez de derrubar a rota —
-// a entrada de diretório continua renderizando como antes.
-//
-// Os helpers puros (âncora, índice, detecção de relação ausente) são testados
-// sem banco em tests/unit/guide/guide-article.test.ts.
-
-import { log } from "../logger"
-
-export type GuideArticleStatus = "draft" | "published" | "withdrawn"
-export type GuideCorrectionStatus = "received" | "in_review" | "applied" | "rejected"
+type GuideCorrectionStatus = "received" | "in_review" | "applied" | "rejected"
 
 export interface GuideArticleSection {
   id: string
@@ -20,25 +8,13 @@ export interface GuideArticleSection {
   body: string
 }
 
-export interface GuideArticle {
-  id: string
-  entryId: string
-  title: string
-  subtitle: string | null
-  coverImageUrl: string | null
-  summary: string | null
-  status: GuideArticleStatus
-  reviewedAt: string | null
-  sections: GuideArticleSection[]
-}
-
 export interface GuideTocItem {
   id: string
   anchor: string
   title: string
 }
 
-export interface GuideCorrectionRequest {
+interface GuideCorrectionRequest {
   id: string
   articleId: string
   sectionId: string | null
@@ -142,26 +118,6 @@ interface UntypedClient {
   from(table: string): UntypedQuery<unknown>
 }
 
-interface ArticleRow {
-  id: string
-  entry_id: string
-  title: string
-  subtitle: string | null
-  cover_image_url: string | null
-  summary: string | null
-  status: GuideArticleStatus
-  reviewed_at: string | null
-}
-
-interface SectionRow {
-  id: string
-  article_id: string
-  position: number
-  anchor: string
-  title: string
-  body: string
-}
-
 interface CorrectionRow {
   id: string
   article_id: string
@@ -173,16 +129,6 @@ interface CorrectionRow {
   decision_note: string | null
   decided_at: string | null
   created_at: string
-}
-
-function mapSection(row: SectionRow): GuideArticleSection {
-  return {
-    id: row.id,
-    position: row.position,
-    anchor: row.anchor,
-    title: row.title,
-    body: row.body,
-  }
 }
 
 function mapCorrection(row: CorrectionRow): GuideCorrectionRequest {
@@ -198,125 +144,6 @@ function mapCorrection(row: CorrectionRow): GuideCorrectionRequest {
     decidedAt: row.decided_at,
     createdAt: row.created_at,
   }
-}
-
-export async function loadGuideArticle(
-  supabase: unknown,
-  entryId: string,
-): Promise<GuideArticle | null> {
-  const client = supabase as UntypedClient
-
-  const articleResult = await client
-    .from("guide_articles")
-    .select("id, entry_id, title, subtitle, cover_image_url, summary, status, reviewed_at")
-    .eq("entry_id", entryId)
-    .eq("status", "published")
-    .maybeSingle()
-
-  if (articleResult.error) {
-    if (isMissingRelationError(articleResult.error)) {
-      log.warn("guide: article extension is not available in this database yet", {
-        entry_id: entryId,
-        code: articleResult.error.code ?? "unknown",
-      })
-      return null
-    }
-    throw new Error(`Falha ao carregar o artigo do guia: ${articleResult.error.message}`)
-  }
-
-  const row = articleResult.data as ArticleRow | null
-  if (!row) return null
-
-  const sectionsResult = await client
-    .from("guide_article_sections")
-    .select("id, article_id, position, anchor, title, body")
-    .eq("article_id", row.id)
-    .order("position", { ascending: true })
-
-  if (sectionsResult.error) {
-    if (isMissingRelationError(sectionsResult.error)) {
-      log.warn("guide: article sections are not available in this database yet", {
-        article_id: row.id,
-        code: sectionsResult.error.code ?? "unknown",
-      })
-      return null
-    }
-    throw new Error(`Falha ao carregar as seções do guia: ${sectionsResult.error.message}`)
-  }
-
-  const sections = ((sectionsResult.data as SectionRow[] | null) ?? []).map(mapSection)
-
-  return {
-    id: row.id,
-    entryId: row.entry_id,
-    title: row.title,
-    subtitle: row.subtitle,
-    coverImageUrl: row.cover_image_url,
-    summary: row.summary,
-    status: row.status,
-    reviewedAt: row.reviewed_at,
-    sections,
-  }
-}
-
-// Retorno ao solicitante: ele vê apenas as próprias sugestões (a RLS já impõe
-// isso; o filtro por requester_id é defesa em profundidade).
-export async function loadOwnCorrectionRequests(
-  supabase: unknown,
-  articleId: string,
-  requesterId: string,
-): Promise<GuideCorrectionRequest[]> {
-  const client = supabase as UntypedClient
-
-  const result = await client
-    .from("guide_correction_requests")
-    .select(
-      "id, article_id, section_id, requester_id, description, reference_text, status, decision_note, decided_at, created_at",
-    )
-    .eq("article_id", articleId)
-    .eq("requester_id", requesterId)
-    .order("created_at", { ascending: false })
-
-  if (result.error) {
-    if (isMissingRelationError(result.error)) return []
-    throw new Error(`Falha ao carregar suas sugestões: ${result.error.message}`)
-  }
-
-  return ((result.data as CorrectionRow[] | null) ?? []).map(mapCorrection)
-}
-
-export interface GuideCorrectionDraft {
-  articleId: string
-  sectionId: string | null
-  requesterId: string
-  description: string
-  reference: string | null
-}
-
-// Enviar sugestão NÃO publica nada: cria uma linha em
-// guide_correction_requests e a RLS exige requester_id = auth.uid(),
-// artigo publicado e localidade do solicitante. A decisão é humana (D4).
-export async function insertGuideCorrection(
-  supabase: unknown,
-  draft: GuideCorrectionDraft,
-): Promise<{ id: string | null; error: SupabaseErrorLike | null }> {
-  const client = supabase as UntypedClient
-
-  const result = await client
-    .from("guide_correction_requests")
-    .insert({
-      article_id: draft.articleId,
-      section_id: draft.sectionId,
-      requester_id: draft.requesterId,
-      description: draft.description,
-      reference_text: draft.reference,
-    })
-    .select("id")
-    .single()
-
-  if (result.error) return { id: null, error: result.error }
-  const row = result.data as { id: string } | null
-  return { id: row?.id ?? null, error: null }
 }
 
 // Fila da curadoria (service_role): sugestões ainda não decididas, com o

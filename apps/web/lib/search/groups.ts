@@ -16,9 +16,9 @@ import {
 
 export const GROUP_PREVIEW_LIMIT = 3
 
-export type SearchGroupKey = "indicacoes" | "guia" | "servicos" | "eventos"
+type SearchGroupKey = "indicacoes" | "guia" | "servicos" | "eventos"
 
-export interface SearchItem {
+interface SearchItem {
   key: string
   title: string
   snippet: string | null
@@ -34,21 +34,21 @@ export interface SearchGroup {
   verTodosHref: string
 }
 
-export interface ProviderHit {
+interface ProviderHit {
   id: string
   display_name: string
   category: ProviderCategory
   bio: string | null
 }
 
-export interface GuideHit {
+interface GuideHit {
   id: string
   name: string
   description: string | null
   category: "school" | "hospital" | "transporter" | "courier"
 }
 
-export interface EventHit {
+interface EventHit {
   id: string
   title: string
   description: string | null
@@ -88,7 +88,7 @@ export function matchesTerm(term: string, fields: (string | null | undefined)[])
   return fields.some((field) => (field ?? "").toLowerCase().includes(needle))
 }
 
-export function formatEventDate(iso: string): string {
+function formatEventDate(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ""
   return date.toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" })

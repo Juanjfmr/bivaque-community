@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
 
-export const MOTIVO_MAX = 300
+const MOTIVO_MAX = 300
 export function lerMotivo(valor: unknown): string | null {
   if (valor === undefined) return ""
   if (typeof valor !== "string") return null

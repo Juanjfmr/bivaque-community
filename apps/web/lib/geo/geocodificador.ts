@@ -24,7 +24,7 @@ export type CoordenadaDoCep = Readonly<{
  * bairro daqui). São texto da fonte, não validados: quem casa com
  * `neighborhoods` é o módulo da localização do anúncio.
  */
-export type EnderecoDoCep = Readonly<{ cidade: string | null; bairro: string | null }>
+type EnderecoDoCep = Readonly<{ cidade: string | null; bairro: string | null }>
 
 export type ResultadoDaGeocodificacao =
   | Readonly<{ estado: "encontrado"; coordenada: CoordenadaDoCep; endereco: EnderecoDoCep }>

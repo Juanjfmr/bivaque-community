@@ -25,7 +25,7 @@ type Cliente = SupabaseClient<Database>
 
 export type LocalizacaoPublica = "exata" | "aproximada"
 
-export type FalhaDALocalizacao =
+type FalhaDALocalizacao =
   | "cep-invalido"
   | "cep-nao-encontrado"
   | "geocodificador-indisponivel"
@@ -104,7 +104,7 @@ async function bairroCanonico(
 }
 
 /** O que um CEP resolve, antes de qualquer decisão de publicação. */
-export type CepConhecido = Readonly<{
+type CepConhecido = Readonly<{
   cep: string
   coordenada: Readonly<{ latitude: number; longitude: number }> | null
   /** Bairro como a fonte devolveu (texto livre; pode não ser do catálogo). */
@@ -199,7 +199,7 @@ async function localizarCep(
   }
 }
 
-export type LocalizacaoDoAnuncio = Readonly<{
+type LocalizacaoDoAnuncio = Readonly<{
   cep: string
   latitude: number | null
   longitude: number | null

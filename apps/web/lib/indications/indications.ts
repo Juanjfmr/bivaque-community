@@ -24,23 +24,14 @@ export const INDICATION_CATEGORIES: ReadonlyArray<{ id: IndicationCategory; labe
 export function categoryLabel(category: IndicationCategory): string {
   return INDICATION_CATEGORIES.find((item) => item.id === category)?.label ?? "Outros"
 }
-
-/** Busca antes de perguntar só dispara a partir daqui: menos é ruído. */
-export const INDICATION_SEARCH_MIN_CHARS = 3
-/** Espera depois da última tecla antes de consultar. */
-export const INDICATION_SEARCH_DEBOUNCE_MS = 300
-/** Quantos pedidos parecidos aparecem enquanto se escreve. */
-export const INDICATION_SIMILAR_LIMIT = 5
-/** Página da lista de indicações. */
-export const INDICATION_PAGE_SIZE = 20
 /**
  * Título do pedido: o mesmo intervalo do CHECK do banco
  * (`recommendation_requests_title_check`, migration 20261024110000). O ADR
  * 20261023 (seção 2) fixa 8 a 300 caracteres e retira a regra dos "2 termos"
  * do protótipo.
  */
-export const INDICATION_TITLE_MIN = 8
-export const INDICATION_TITLE_MAX = 300
+const INDICATION_TITLE_MIN = 8
+const INDICATION_TITLE_MAX = 300
 
 export function indicationHref(requestId: string): string {
   return `/app/pergunta/${requestId}`
