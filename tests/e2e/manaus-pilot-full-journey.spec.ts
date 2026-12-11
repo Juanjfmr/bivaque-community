@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { stubVerificationStatus } from "./helpers/onboarding-status"
+import { abreRotaAntiga, afirmaRedirectAntigo } from "./helpers/rota-antiga"
 import { BOTTOM_NAV, seedSession } from "./helpers/session"
 
 // ---------------------------------------------------------------------------
@@ -91,14 +92,13 @@ test.describe("family invite journey", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("community feed", () => {
-  test("feed page refuses an anonymous visitor into the app entry", async ({ page }) => {
+  test("feed page sends an anonymous visitor to the app, with no feed", async ({ page }) => {
     // Given an unauthenticated browser without consent
     // When the user navigates directly to /community
-    await page.goto("/community")
-
-    // A rota antiga redireciona ao app, que encaminha o visitante à entrada.
-    await page.waitForURL(/\/app\/entrar/)
-    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
+    // A rota antiga redireciona ao app no servidor (307 para /app/comunidade); a
+    // casca sem portão de sessão mostra só o aviso de reconstrução.
+    await afirmaRedirectAntigo(page, "/community", "/app/comunidade")
+    await abreRotaAntiga(page, "/community", "/app/comunidade")
   })
 })
 
@@ -107,16 +107,13 @@ test.describe("community feed", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("recommendations journey", () => {
-  test("recommendations page refuses an anonymous visitor into the app entry", async ({ page }) => {
+  test("recommendations page sends an anonymous visitor to the app community", async ({ page }) => {
     // Given an unauthenticated browser
     // When the user navigates to /recommendations
-    await page.goto("/recommendations")
-
-    // Then the proxy refuses into the entry screen. ADR-20260907-consentimento-
-    // no-cadastro tirou o portão de consentimento do proxy; a recusa continua,
-    // o destino mudou.
-    await page.waitForURL(/\/app\/entrar/)
-    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
+    // Then the config redirect hands them to the app. ADR-20260907-consentimento-
+    // no-cadastro tirou o portão de consentimento do proxy.
+    await afirmaRedirectAntigo(page, "/recommendations", "/app/comunidade")
+    await abreRotaAntiga(page, "/recommendations", "/app/comunidade")
   })
 })
 
@@ -125,17 +122,16 @@ test.describe("recommendations journey", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("events journey", () => {
-  test("events page takes an anonymous visitor to the app agenda, which refuses the read", async ({
+  test("events page takes an anonymous visitor to the app agenda, whose read is refused", async ({
     page,
   }) => {
     // Given an unauthenticated browser
     // When the user navigates to /events
-    await page.goto("/events")
+    await afirmaRedirectAntigo(page, "/events", "/app/agenda")
+    await abreRotaAntiga(page, "/events", "/app/agenda")
 
-    await expect(page).toHaveURL(
-      (url) => url.pathname === "/app/entrar" && url.searchParams.get("redirect") === "/app/agenda",
-      { timeout: 30_000 },
-    )
+    // Then the agenda read is refused without a session
+    expect((await page.request.get("/api/app/eventos")).status()).toBe(401)
   })
 })
 
@@ -144,14 +140,11 @@ test.describe("events journey", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("notifications journey", () => {
-  test("the old notifications URL sends an anonymous visitor to app access state", async ({
+  test("the old notifications URL sends an anonymous visitor to the app notices", async ({
     page,
   }) => {
-    await page.goto("/notifications")
-    await expect(page).toHaveURL(
-      (url) => url.pathname === "/app/entrar" && url.searchParams.get("redirect") === "/app/avisos",
-      { timeout: 30_000 },
-    )
+    await afirmaRedirectAntigo(page, "/notifications", "/app/avisos")
+    await abreRotaAntiga(page, "/notifications", "/app/avisos")
   })
 })
 

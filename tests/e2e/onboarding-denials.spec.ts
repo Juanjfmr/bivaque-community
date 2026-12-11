@@ -1,23 +1,26 @@
 import { expect, test } from "@playwright/test"
+import { abreRotaAntiga, afirmaRedirectAntigo } from "./helpers/rota-antiga"
 
-// As rotas antigas redirecionam ao app, que encaminha visitantes sem sessão à entrada.
+// As rotas antigas redirecionam ao app (307 de apps/web/next.config.ts). A casca
+// atual não tem portão de sessão (docs/BACKLOG.md), então a prova é o redirect do
+// servidor e a casca sem conteúdo protegido. /community -> /app/comunidade.
 const PROTECTED_ROUTES = ["/community"]
 
 test.describe("onboarding: denial paths", () => {
-  test("protected routes deny an anonymous visitor and send them to login", async ({ page }) => {
+  test("protected routes send an anonymous visitor to the app, not to the content", async ({
+    page,
+  }) => {
     for (const route of PROTECTED_ROUTES) {
-      await page.goto(route)
-      await page.waitForURL(/\/app\/entrar/)
-      // A rota antiga encaminha à entrada do app
+      // A rota antiga encaminha ao app no servidor
+      await afirmaRedirectAntigo(page, route, "/app/comunidade")
+      await abreRotaAntiga(page, route, "/app/comunidade")
     }
   })
 
   test("an anonymous visitor never renders community content", async ({ page }) => {
-    await page.goto("/community")
-    await page.waitForURL(/\/app\/entrar/)
-
-    // A recusa é real: a tela de entrada, não o conteúdo protegido
-    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
+    // O servidor encaminha ao app, e o que aparece é só a casca em reconstrução:
+    // nenhum conteúdo da comunidade (o feed mora atrás da API, que exige sessão).
+    await abreRotaAntiga(page, "/community", "/app/comunidade")
   })
 
   test("/events redirects to the app agenda, and the query survives the HTTP hop", async ({
@@ -26,7 +29,7 @@ test.describe("onboarding: denial paths", () => {
   }) => {
     // RUN-133/F05: /events saiu da lista de rotas que o portão vê — o redirect
     // de configuração roda antes dele. A query chega ao destino no 307; o
-    // navegador também verifica a query no destino de retorno da entrada.
+    // navegador também verifica a query na URL final do app.
     const redirect = await request.get("/events?origem=aviso", { maxRedirects: 0 })
     expect(redirect.status()).toBe(307)
     const location = redirect.headers()["location"] ?? ""
@@ -36,11 +39,10 @@ test.describe("onboarding: denial paths", () => {
     await page.goto("/events?origem=aviso")
 
     await expect(page).toHaveURL(
-      (url) =>
-        url.pathname === "/app/entrar" &&
-        url.searchParams.get("redirect") === "/app/agenda?origem=aviso",
+      (url) => url.pathname === "/app/agenda" && url.searchParams.get("origem") === "aviso",
       { timeout: 30_000 },
     )
+    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
   })
 
   test("the consent cookie is not a gate: garbage value changes nothing", async ({ page }) => {
@@ -54,9 +56,11 @@ test.describe("onboarding: denial paths", () => {
     // Quando o visitante anônimo tenta uma rota protegida
     await page.goto("/community")
 
-    // Então a recusa é a mesma de sempre — o cookie não concede nem nega nada.
-    // ADR-20260907: o portão saiu do proxy; quem decide é a sessão.
-    await page.waitForURL(/\/app\/entrar/)
+    // Então o resultado é o mesmo de sempre — o cookie não concede nem nega nada.
+    // ADR-20260907: o portão saiu do proxy; quem decide é a sessão. Sem sessão, o
+    // servidor encaminha ao app e a casca não mostra nada protegido.
+    await afirmaRedirectAntigo(page, "/community", "/app/comunidade")
+    await abreRotaAntiga(page, "/community", "/app/comunidade")
   })
 
   test("consent page stays reachable as the exception path, not as a gate", async ({ page }) => {
@@ -70,8 +74,8 @@ test.describe("onboarding: denial paths", () => {
   })
 
   test("onboarding denies an anonymous visitor", async ({ page }) => {
-    // /onboarding saiu da web: a recusa segue para o portão, que manda à entrada,
-    // e a web leva a /app/entrar (ENTRADA-WEB-ANTIGA).
+    // /onboarding saiu da web: o redirect de configuração (ENTRADA-WEB-ANTIGA)
+    // leva a /app/entrar, no servidor.
     await page.goto("/onboarding")
     await page.waitForURL(/\/app\/entrar/)
   })
