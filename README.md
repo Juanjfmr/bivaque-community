@@ -4,7 +4,7 @@ Comunidade de acesso verificado para militares federais, veteranos, pensionistas
 organizada por cidade, em todo o Brasil. App em React (`apps/app`) sobre um servidor Next.js
 (`apps/web`) e Supabase.
 
-Repositório privado. Não é pacote publicado — não existe `npm install bivaque-community`.
+Não é pacote publicado: não existe `npm install bivaque-community`.
 
 **Estado: pré-lançamento.** O que falta para lançar, e o que é "pronto", está em
 [`docs/LANCAMENTO.md`](docs/LANCAMENTO.md).
@@ -17,9 +17,12 @@ Este README é um roteador. Nada de produto vive aqui.
 |---|---|
 | o que entra no lançamento, o que é pronto, a ordem | [`docs/LANCAMENTO.md`](docs/LANCAMENTO.md) |
 | regras para quem trabalha no repositório: comandos, fronteiras, evidência | [`AGENTS.md`](AGENTS.md) |
-| como cada coisa funciona e por quê; a régua de risco | [`docs/decisions/`](docs/decisions/) |
+| o que o produto faz, jornada por jornada | [`docs/produto/`](docs/produto/) |
+| decisões caras de desfazer, e o porquê | [`docs/decisoes/`](docs/decisoes/) |
+| procedimentos de operação | [`docs/operacao/`](docs/operacao/) |
+| decisões antigas e a régua de risco, valendo até a migração | [`docs/decisions/`](docs/decisions/) |
 | aparência: telas, componentes e identidade | Design System Bivaque (fonte única da aparência) |
-| pendências | [`docs/BACKLOG.md`](docs/BACKLOG.md) |
+| pendências, até virarem issues | [`docs/BACKLOG.md`](docs/BACKLOG.md) |
 | o banco: ambientes, migrations, RLS | [`supabase/README.md`](supabase/README.md) |
 | textos que o membro aceita | [`docs/legal/`](docs/legal/) |
 | como relatar vulnerabilidade | [`SECURITY.md`](SECURITY.md) |
@@ -50,5 +53,5 @@ sem relação com a mudança em curso — leia antes de investigar suíte vermel
 
 ## Licença
 
-Nenhuma licença declarada. O repositório é privado e o `package.json` marca `private: true`.
-Enquanto não houver decisão, trate como todos os direitos reservados.
+Nenhuma licença declarada: todos os direitos reservados. O `package.json` marca
+`private: true` só para impedir publicação no npm.

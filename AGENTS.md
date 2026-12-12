@@ -5,8 +5,12 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 ## Fontes
 
 - [Lançamento](docs/LANCAMENTO.md): escopo e definição de pronto.
-- [Backlog](docs/BACKLOG.md): pendências abertas.
-- [Decisões](docs/decisions/): contratos técnicos e de segurança ativos.
+- [Produto](docs/produto/): especificação por jornada. Mudou o comportamento, muda a especificação no mesmo PR.
+- [Decisões](docs/decisoes/): só o que é caro desfazer. Leia a régua antes de propor ADR; só o dono aceita.
+- [Operação](docs/operacao/): runbooks, com dono e data da última conferência.
+- [Decisões antigas](docs/decisions/): contratos técnicos e de segurança que valem até a migração.
+  Pasta congelada: não crie arquivo nela.
+- [Backlog](docs/BACKLOG.md): pendências abertas, até virarem issues.
 - [Legado](docs/LEGADO.md): o que saiu na limpeza e onde recuperar no histórico.
 
 ## Arquitetura
