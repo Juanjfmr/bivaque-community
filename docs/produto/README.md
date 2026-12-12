@@ -1,0 +1,31 @@
+# Produto
+
+Uma especificação por jornada: o que o produto faz, as regras, as telas com seus estados e o
+que o teste precisa provar. A interface, os testes e os agentes seguem este texto. Quando o
+comportamento muda, a especificação muda no mesmo PR.
+
+## Formato
+
+- Um arquivo por jornada, como `F01-entrada.md`, copiado do [`MODELO.md`](MODELO.md).
+- Seções obrigatórias: Objetivo, Regras, Telas e estados, Critérios de aceite e Fora do escopo.
+- Cada regra é numerada (R1, R2...) e dá para provar com teste. Privacidade e acesso vêm
+  primeiro.
+- Tela sem os estados vazio, carregando, erro e sem permissão está incompleta.
+- `status: rascunho` até o dono conferir; depois, `vigente`.
+- Regra que veio de uma ADR antiga cita o nome dela na própria linha. O texto antigo fica no
+  commit `2ccb81e`.
+
+## Jornadas
+
+| Jornada | Especificação | Status |
+|---|---|---|
+| F01 Entrada e onboarding | — | a escrever |
+| F02 Início e busca | — | a escrever |
+| F03 Criar | — | a escrever |
+| F04 Comunidade e grupos | — | a escrever |
+| F05 Eventos | — | a escrever |
+| F06 Mercado e moradia | — | a escrever |
+| F07 Negócios e serviços | — | a escrever |
+| F08 Guia | — | a escrever |
+| F09 Conversas e avisos | — | a escrever |
+| F10 Você, família e conta | — | a escrever |

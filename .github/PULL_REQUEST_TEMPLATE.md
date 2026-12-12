@@ -1,27 +1,27 @@
-## What
-<!-- One-sentence summary of the change. -->
+## O que muda
+<!-- Uma frase. -->
 
-## Why
-<!-- Name the board card (and the docs/LANCAMENTO.md item) this closes. -->
+## Por quê
+<!-- A issue ou o item do docs/LANCAMENTO.md que isto resolve. -->
 
-## Scope
-<!-- Files touched, surfaces affected (UI, DB, API, CI). One line per area. -->
+## Documentação
+<!-- Qual especificação (docs/produto) ou ADR (docs/decisoes) mudou junto.
+     Se nenhuma, diga o motivo: "não muda comportamento" é motivo; "atualizo depois" não é. -->
 
-## Gate evidence
-<!-- Green output of `npx pnpm@11.18.0 gate` from the last run, with the revision. -->
-<!-- If only `--fast` ran, say so and why it is enough for this change. -->
+## Evidência do gate
+<!-- Saída verde do `npx pnpm@11.18.0 gate` na última revisão. Se rodou só `--fast`, diga por que basta. -->
 
-## Tests
-<!-- What was added or updated, and where. RED → GREEN proof for any behavior change. -->
-<!-- pgTAP: `npx pnpm@11.18.0 test:db` excerpt. E2E: specs. -->
+## Testes
+<!-- O que entrou ou mudou, e onde. Mudança de comportamento: prova de vermelho para verde.
+     Banco: trecho do `npx pnpm@11.18.0 test:db`. E2E: as specs. -->
 
-## Privacy and trust boundary
-<!-- Required when touching auth, RLS, the `private` schema, verification, family accounts, or anything that reads or writes CPF, Portal data, military organization, rank, address or documents. -->
-<!-- Confirm the scope column and its policies landed in the same migration, with positive and negative tests. -->
-<!-- R3 decided by delegation: link the ADR and its row in docs/decisions/RATIFICACAO.md. -->
+## Privacidade e fronteira de confiança
+<!-- Obrigatório ao tocar autenticação, RLS, a schema `private`, verificação, família ou qualquer
+     dado de CPF, Portal, Força, OM, posto, endereço ou documento. Coluna de escopo e políticas na
+     mesma migration, com testes positivos e negativos. Decisão R3: ADR aceita pelo dono em docs/decisoes. -->
 
-## Risks
-<!-- Anything reviewers should scrutinize: migration safety, ordering, backfill, lock scope. -->
+## Riscos
+<!-- O que o revisor deve olhar com cuidado: migration, ordem, backfill, bloqueio. -->
 
-## Out of scope
-<!-- Anything intentionally left for follow-up, with its board card. -->
+## Fora do escopo
+<!-- O que ficou para depois, com a issue. -->
