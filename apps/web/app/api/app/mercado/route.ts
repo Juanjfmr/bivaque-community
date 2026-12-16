@@ -3,6 +3,7 @@ import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/ro
 import { signPhotoPaths } from "../../../../lib/listings/queries"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
+import { padraoDoTermo } from "../../../../lib/search/params"
 import {
   type AnuncioBruto,
   baseDoAnuncio,
@@ -215,8 +216,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     // Busca e bairro, como a web: `ilike` no título e no bairro — a descrição
     // não entra (não é filtro da prancha).
-    if (filtros.q !== null) query = query.ilike("title", `%${filtros.q}%`)
-    if (filtros.bairro !== null) query = query.ilike("neighborhood", `%${filtros.bairro}%`)
+    // O termo é literal: `%`, `_` e `\\` escapados e `*` fora (a mesma regra da busca geral),
+    // senão "50%" ou "*" viram curinga e a lista mostra o que a pessoa não buscou.
+    if (filtros.q !== null) query = query.ilike("title", padraoDoTermo(filtros.q))
+    if (filtros.bairro !== null) query = query.ilike("neighborhood", padraoDoTermo(filtros.bairro))
     if (filtros.quartos !== null && filtros.quartos > 0) {
       query = query.gte("property_details.bedrooms", filtros.quartos)
     }
