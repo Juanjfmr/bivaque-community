@@ -32,6 +32,7 @@
 
 import { createHash, randomBytes, randomInt } from "node:crypto"
 import type { BrowserContext, Page } from "@playwright/test"
+import { emailHint } from "../../apps/web/lib/convite/hint"
 import { CURRENT_CONSENT, encodeAuthCookieValue, readEnvLocal } from "./helpers/session"
 
 /** CPF sintético válido (dígitos verificadores conferem). Nunca use CPF real. */
@@ -141,14 +142,8 @@ function senhaDaPersona(): string {
 }
 
 export function mascararEmail(email: string): string {
-  // Mesma regra de `emailHint` (apps/web/lib/convite/hint.ts):
-  // o CHECK de family_invitations recusa domínio com mais de um rótulo visível.
-  const [usuario = "", dominio = ""] = email.trim().split("@")
-  const visivelLocal = usuario.length <= 2 ? usuario.slice(0, 1) : usuario.slice(0, 2)
-  const visivelDominio = dominio.length <= 2 ? dominio.slice(0, 1) : dominio.slice(0, 2)
-  const ponto = dominio.lastIndexOf(".")
-  const tld = ponto > 2 ? dominio.slice(ponto) : ""
-  return `${visivelLocal}***@${visivelDominio}***${tld}`
+  // A mesma regra de `emailHint`, importada para as duas não divergirem.
+  return emailHint(email)
 }
 
 function exigirEmailSintetico(email: string): string {
