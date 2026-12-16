@@ -1,0 +1,219 @@
+/* Primitivos do Design System Bivaque. Só var(--bv-*): nada de valor solto. */
+
+.bv-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bv-icon {
+  flex-shrink: 0;
+  display: block;
+}
+
+/* ── Button ─────────────────────────────────────────────────────────────── */
+
+.bv-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-height: var(--bv-control-md);
+  padding-inline: var(--bv-space-5);
+  border: 1px solid transparent;
+  border-radius: var(--bv-radius-md);
+  background: transparent;
+  color: var(--bv-ink);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--bv-dur-2) var(--bv-ease-padrao),
+    border-color var(--bv-dur-2) var(--bv-ease-padrao),
+    color var(--bv-dur-2) var(--bv-ease-padrao),
+    transform var(--bv-dur-2) var(--bv-ease-padrao);
+}
+
+.bv-button > * {
+  grid-area: 1 / 1;
+}
+
+.bv-button__conteudo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bv-space-2);
+}
+
+.bv-button[data-tamanho="sm"] {
+  min-height: var(--bv-control-sm);
+  padding-inline: var(--bv-space-3);
+}
+
+/* alvo de 44 px mesmo no botão pequeno */
+.bv-button[data-tamanho="sm"]::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--bv-control-sm) - var(--bv-target)) / 2) 0;
+}
+
+.bv-button[data-tamanho="lg"] {
+  min-height: var(--bv-control-lg);
+  padding-inline: var(--bv-space-6);
+}
+
+.bv-button[data-largura="total"] {
+  display: grid;
+  width: 100%;
+}
+
+.bv-button[data-variante="primary"] {
+  background: var(--bv-forest);
+  color: var(--bv-on-solid);
+}
+
+.bv-button[data-variante="secondary"] {
+  background: var(--bv-paper);
+  border-color: var(--bv-border);
+}
+
+.bv-button[data-variante="soft"] {
+  background: var(--bv-forest-tint);
+  color: var(--bv-forest);
+}
+
+.bv-button[data-variante="ghost"] {
+  color: var(--bv-forest);
+}
+
+.bv-button[data-variante="danger"] {
+  background: var(--bv-danger);
+  color: var(--bv-on-solid);
+}
+
+.bv-button[data-variante="danger-ghost"] {
+  color: var(--bv-danger);
+}
+
+.bv-button:active:not(:disabled) {
+  transition-duration: var(--bv-dur-1);
+}
+
+.bv-button:not([data-largura="total"]):active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.bv-button[data-variante="primary"]:active:not(:disabled) {
+  background: var(--bv-forest-pressed);
+}
+
+.bv-button[data-variante="danger"]:active:not(:disabled) {
+  background: var(--bv-danger-pressed);
+}
+
+.bv-button:is(
+  [data-variante="secondary"],
+  [data-variante="ghost"],
+  [data-variante="danger-ghost"],
+  [data-variante="soft"]
+):active:not(:disabled) {
+  background-image: linear-gradient(var(--bv-press), var(--bv-press));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bv-button[data-variante="primary"]:hover:not(:disabled) {
+    background: var(--bv-forest-pressed);
+  }
+
+  .bv-button:is(
+    [data-variante="secondary"],
+    [data-variante="ghost"],
+    [data-variante="danger-ghost"],
+    [data-variante="soft"]
+  ):hover:not(:disabled) {
+    background-image: linear-gradient(var(--bv-press), var(--bv-press));
+  }
+}
+
+.bv-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.bv-button[data-status="loading"],
+.bv-button[data-status="done"] {
+  cursor: default;
+}
+
+.bv-button:is([data-status="loading"], [data-status="done"]) .bv-button__conteudo {
+  visibility: hidden;
+}
+
+.bv-button__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--bv-radius-full);
+  animation: bv-giro 700ms linear infinite;
+}
+
+.bv-button__feito {
+  display: inline-flex;
+}
+
+@keyframes bv-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-button__spinner {
+    animation-duration: 1600ms;
+  }
+}
+
+/* ── IconButton ─────────────────────────────────────────────────────────── */
+
+.bv-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--bv-target);
+  height: var(--bv-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--bv-radius-full);
+  background: transparent;
+  color: var(--bv-ink);
+  cursor: pointer;
+  transition: background-color var(--bv-dur-1) var(--bv-ease-padrao);
+}
+
+.bv-icon-button .bv-icon {
+  transition: transform var(--bv-dur-2) var(--bv-ease-padrao);
+}
+
+.bv-icon-button:active:not(:disabled) {
+  background: var(--bv-press);
+}
+
+.bv-icon-button:active:not(:disabled) .bv-icon {
+  transform: scale(0.94);
+}
+
+.bv-icon-button[data-ativo] {
+  color: var(--bv-forest);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bv-icon-button:hover:not(:disabled) {
+    background: var(--bv-press);
+  }
+}
+
+.bv-icon-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
