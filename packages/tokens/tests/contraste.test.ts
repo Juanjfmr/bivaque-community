@@ -39,6 +39,8 @@ const PARES: [string, string, number][] = [
   ["on-solid", "forest-pressed", 4.5],
   ["on-solid", "danger", 4.5],
   ["on-solid", "terracotta", 4.5],
+  ["on-solid", "ink", 4.5], // Toast
+  ["forest-tint", "ink", 4.5], // ação Desfazer do Toast
   ["forest", "forest-tint", 4.5],
   ["forest", "canvas", 4.5],
   ["danger", "paper", 4.5],
