@@ -44,6 +44,7 @@ const LISTA_FECHADA = {
     ...DESIGN_SYSTEM,
     "@aparajita/capacitor-secure-storage",
     "@bivaque/contracts",
+    "@bivaque/tokens", // tokens do Design System Bivaque (cor, fonte, raio, movimento)
     "@capacitor/android",
     "@capacitor/app",
     "@capacitor/browser",

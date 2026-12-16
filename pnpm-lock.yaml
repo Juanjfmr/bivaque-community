@@ -48,6 +48,9 @@ importers:
       '@bivaque/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@bivaque/tokens':
+        specifier: workspace:*
+        version: link:../../packages/tokens
       '@capacitor/android':
         specifier: 8.5.3
         version: 8.5.3(@capacitor/core@8.5.3)

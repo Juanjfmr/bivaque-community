@@ -1,7 +1,7 @@
 import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router"
 
 function EmReconstrucao() {
-  return <p>Bivaque — em reconstrução</p>
+  return <p className="bv-body">Bivaque — em reconstrução</p>
 }
 
 const raiz = createRootRoute({ component: EmReconstrucao })

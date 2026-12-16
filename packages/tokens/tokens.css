@@ -1,0 +1,117 @@
+/* Design System Bivaque — tokens (V4, tema claro único).
+   Fonte única de cor, fonte, raio, sombra e movimento. Contrastes provados em
+   tests/contraste.test.ts. Os apps só usam var(--bv-*). */
+
+@font-face {
+  font-family: "Newsreader";
+  src: url("./fontes/newsreader-ptbr.woff2") format("woff2");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("./fontes/plus-jakarta-sans-ptbr.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* superfícies */
+  --bv-canvas: #f7f5ef;
+  --bv-paper: #fffdf9;
+  --bv-subtle: #efece3;
+
+  /* texto */
+  --bv-ink: #171d1a;
+  --bv-ink-muted: #525b56;
+  --bv-on-solid: #fffdf9;
+
+  /* linhas: hairline só decora; border é limite de controle (≥ 3:1) */
+  --bv-hairline: #ded9cc;
+  --bv-card-border: #d4cec0;
+  --bv-border: #827b6d;
+
+  /* marca e ação */
+  --bv-forest: #1b4332;
+  --bv-forest-pressed: #122e22;
+  --bv-forest-tint: #dcece3;
+  --bv-terracotta: #9e3b1e; /* só o Criar e acento editorial */
+  --bv-terracotta-pressed: #7f2c14;
+
+  /* estado: sempre com ícone + texto */
+  --bv-danger: #b3123b;
+  --bv-danger-pressed: #8f0e2e;
+  --bv-danger-tint: #f9e7e9;
+  --bv-success: #1b5e3a;
+  --bv-success-tint: #e5f4ec;
+  --bv-warning: #85530a;
+  --bv-warning-tint: #fdf2df;
+  --bv-info: #244757;
+  --bv-info-tint: #e6eff3;
+
+  --bv-focus: #1b4332;
+  --bv-scrim: rgb(23 29 26 / 44%);
+  --bv-press: rgb(23 29 26 / 5%);
+
+  /* elevação: 0 plano · 1 destacado · 2 sobreposição */
+  --bv-shadow-raised: 0 2px 6px rgb(23 29 26 / 6%);
+  --bv-shadow-overlay: 0 12px 32px -4px rgb(23 29 26 / 14%), 0 4px 10px -2px rgb(23 29 26 / 6%);
+
+  /* fontes */
+  --bv-font-editorial: "Newsreader", Georgia, "Times New Roman", serif;
+  --bv-font-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* raios (concêntricos: interno = externo − padding) */
+  --bv-radius-xs: 4px;
+  --bv-radius-sm: 8px;
+  --bv-radius-md: 12px;
+  --bv-radius-lg: 16px;
+  --bv-radius-xl: 20px;
+  --bv-radius-sheet: 24px;
+  --bv-radius-full: 9999px;
+
+  /* espaço (base 4) */
+  --bv-space-1: 4px;
+  --bv-space-2: 8px;
+  --bv-space-3: 12px;
+  --bv-space-4: 16px;
+  --bv-space-5: 20px;
+  --bv-space-6: 24px;
+  --bv-space-8: 32px;
+  --bv-space-10: 40px;
+  --bv-space-12: 48px;
+  --bv-space-16: 64px;
+
+  /* alvos de toque */
+  --bv-target: 44px;
+  --bv-control-sm: 36px;
+  --bv-control-md: 44px;
+  --bv-control-lg: 52px;
+  --bv-field: 48px;
+
+  /* contêineres */
+  --bv-container-lista: 1120px;
+  --bv-container-leitura: 680px;
+  --bv-container-formulario: 520px;
+
+  /* movimento */
+  --bv-dur-1: 100ms;
+  --bv-dur-2: 160ms;
+  --bv-dur-3: 240ms;
+  --bv-dur-4: 320ms;
+  --bv-ease-padrao: cubic-bezier(0.2, 0, 0, 1);
+  --bv-ease-entrada: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --bv-ease-saida: cubic-bezier(0.3, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --bv-dur-1: 0ms;
+    --bv-dur-2: 0ms;
+    --bv-dur-3: 100ms;
+    --bv-dur-4: 100ms;
+  }
+}
