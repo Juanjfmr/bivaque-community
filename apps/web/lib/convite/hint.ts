@@ -19,8 +19,12 @@ export function emailHint(email: string): string {
   // da tabela (`^[^@\s]{1,2}\*{3}@[^@\s]{1,2}\*{3}\.[a-z]{2,}$`) recusava o
   // convite — medido em runtime em 15/09/2026, e valia para qualquer domínio de
   // dois níveis ('@exemplo.com.br').
+  // Rótulo curto antes do ponto ('joao@me.com', 'ana@x.com') também leva o TLD:
+  // com `dot > 2` a dica saía 'jo***@me***', o CHECK recusava e o convite de quem
+  // usa iCloud (@me.com) nunca era criado. O trecho visível para antes do ponto.
   const dot = domain.lastIndexOf(".")
-  const visibleDomain = domain.length <= 2 ? domain.slice(0, 1) : domain.slice(0, 2)
-  const tld = dot > 2 ? domain.slice(dot) : ""
+  const firstLabel = dot > 0 ? domain.slice(0, domain.indexOf(".")) : domain
+  const visibleDomain = firstLabel.length <= 2 ? firstLabel.slice(0, 1) : firstLabel.slice(0, 2)
+  const tld = dot > 0 ? domain.slice(dot) : ""
   return `${visibleLocal}***@${visibleDomain}***${tld}`
 }

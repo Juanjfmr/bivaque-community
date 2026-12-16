@@ -226,12 +226,17 @@ export function relativeTime(iso: string, now: number = Date.now()): string {
 const ADDRESS_LIKE =
   /\b(rua|avenida|av\.?|travessa|alameda|rodovia|estrada|quadra|lote|bloco|apto|apartamento|complemento|cep)\b/i
 const HOUSE_NUMBER = /\b\d{1,5}\b/
+// Bairros com data no nome ("Parque 10 de Novembro", "Conjunto 31 de Março", em
+// Manaus) não são número de casa: o dia seguido de "de <mês>" sai antes da
+// checagem do número.
+const DATE_IN_NAME =
+  /\b\d{1,2}º?\s+de\s+(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?![\p{L}])/giu
 
 export function isNeighborhoodLike(raw: string): boolean {
   const value = raw.trim()
   if (value === "") return false
   if (ADDRESS_LIKE.test(value)) return false
-  if (HOUSE_NUMBER.test(value)) return false
+  if (HOUSE_NUMBER.test(value.replace(DATE_IN_NAME, " "))) return false
   return true
 }
 

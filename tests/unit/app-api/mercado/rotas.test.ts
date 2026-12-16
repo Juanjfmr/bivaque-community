@@ -688,6 +688,21 @@ describe("rotas de mercado do app", () => {
       ])
     })
 
+    it("q e bairro são literais: curingas do usuário não viram padrão", async () => {
+      const mock = mockClient({ listings: [ANUNCIO] })
+      authenticate(mock)
+      await listar(
+        req(
+          "GET",
+          `${BASE}?tipo=item&q=${encodeURIComponent("50%_off*")}&bairro=${encodeURIComponent("a_b")}`,
+        ),
+      )
+      expect(mock.ilikeCalls).toEqual([
+        { column: "title", value: String.raw`%50\%\_off%` },
+        { column: "neighborhood", value: String.raw`%a\_b%` },
+      ])
+    })
+
     it("no desapego a faixa de preço é price_cents e não toca o satélite", async () => {
       const mock = mockClient({ listings: [ANUNCIO] })
       authenticate(mock)
