@@ -1,7 +1,10 @@
 import type { ReactElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
+import { Badge } from "@/src/ui/Badge"
 import { Button } from "@/src/ui/Button"
+import { Card } from "@/src/ui/Card"
+import { Chip } from "@/src/ui/Chip"
 import { Icon } from "@/src/ui/Icon"
 import { IconButton } from "@/src/ui/IconButton"
 import { ICONES } from "@/src/ui/icones/gerados"
@@ -73,5 +76,26 @@ describe("IconButton", () => {
     expect(inativo).toContain(ICONES.salvar.regular)
     expect(ativo).toContain(ICONES.salvar.fill)
     expect(ativo).toContain("data-ativo")
+  })
+})
+
+describe("Card, Chip e Badge", () => {
+  it("Card plano por padrão e elemento semântico escolhido", () => {
+    const saida = html(Card({ como: "article", children: "x" }))
+    expect(saida).toMatch(/^<article class="bv-card" data-elevacao="flat"/)
+  })
+
+  it("Chip expõe o estado em aria-pressed e mostra o check só quando ativo", () => {
+    const ativo = html(Chip({ selecionado: true, children: "Grátis" }))
+    const inativo = html(Chip({ selecionado: false, children: "Grátis" }))
+    expect(ativo).toContain('aria-pressed="true"')
+    expect(ativo).toContain(ICONES.confirmado.regular)
+    expect(inativo).toContain('aria-pressed="false"')
+    expect(inativo).not.toContain("<svg")
+  })
+
+  it("Badge de estado traz ícone; neutro não", () => {
+    expect(html(Badge({ tom: "danger", children: "Recusado" }))).toContain("<svg")
+    expect(html(Badge({ tom: "neutral", children: "Novo" }))).not.toContain("<svg")
   })
 })
