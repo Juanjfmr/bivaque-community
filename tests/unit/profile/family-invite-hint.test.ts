@@ -30,4 +30,14 @@ describe("family invite email hint mask (D2 Task 4)", () => {
     expect(emailHint("ana@exemplo.com.br")).toBe("an***@ex***.br")
     expect(emailHint("ana@exemplo.com.br")).toMatch(mask())
   })
+
+  it("domínio com rótulo curto (@me.com, @x.com) ainda passa no CHECK", () => {
+    const mask = /^[^@\s]{1,2}\*{3}@[^@\s]{1,2}\*{3}\.[a-z]{2,}$/
+    expect(emailHint("joao@me.com")).toBe("jo***@m***.com")
+    expect(emailHint("ana@x.com")).toBe("an***@x***.com")
+    expect(emailHint("ana@ab.co")).toBe("an***@a***.co")
+    for (const email of ["joao@me.com", "ana@x.com", "ana@ab.co", "ana@uol.com.br"]) {
+      expect(emailHint(email)).toMatch(mask)
+    }
+  })
 })
