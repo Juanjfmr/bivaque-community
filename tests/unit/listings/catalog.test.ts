@@ -91,6 +91,18 @@ describe("neighborhood guard", () => {
     expect(isNeighborhoodLike("Centro, 45")).toBe(false)
     expect(isNeighborhoodLike("CEP 69000-000")).toBe(false)
   })
+
+  it("accepts neighborhoods named after a date (Manaus)", () => {
+    expect(isNeighborhoodLike("Parque 10 de Novembro")).toBe(true)
+    expect(isNeighborhoodLike("Conjunto 31 de Março")).toBe(true)
+    expect(isNeighborhoodLike("Vila 1º de Maio")).toBe(true)
+  })
+
+  it("still rejects a house number next to a date-named neighborhood", () => {
+    expect(isNeighborhoodLike("Parque 10 de Novembro, 45")).toBe(false)
+    expect(isNeighborhoodLike("10 de Novembro 123")).toBe(false)
+    expect(isNeighborhoodLike("12 de Abc")).toBe(false)
+  })
 })
 
 describe("validateNewListing", () => {
