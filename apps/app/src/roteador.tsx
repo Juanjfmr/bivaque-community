@@ -18,5 +18,10 @@ export const roteador = createRouter({
   ...(origem === undefined ? {} : { origin: origem }),
   routeTree: raiz.addChildren([indice]),
   scrollRestoration: false,
+  // Prefetch por intenção (V4 §1.2): ao tocar ou passar o mouse num link, o
+  // código e o loader da rota começam a carregar. As telas novas entram com
+  // lazyRouteComponent e herdam isto.
+  defaultPreload: "intent",
+  defaultPreloadDelay: 50,
   defaultNotFoundComponent: EmReconstrucao,
 })
