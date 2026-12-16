@@ -9,9 +9,13 @@ const read = (path) => readFileSync(join(root, path), "utf8")
 test("a SPA tem dependências fixas, sem cn externo, e preview na porta contratada", () => {
   const app = JSON.parse(read("apps/app/package.json"))
   for (const [name, version] of Object.entries({ ...app.dependencies, ...app.devDependencies })) {
-    if (name === "@bivaque/contracts") {
+    const pacoteDoWorkspace = {
+      "@bivaque/contracts": "packages/contracts/package.json",
+      "@bivaque/tokens": "packages/tokens/package.json",
+    }[name]
+    if (pacoteDoWorkspace) {
       assert.equal(version, "workspace:*")
-      assert.equal(JSON.parse(read("packages/contracts/package.json")).name, name)
+      assert.equal(JSON.parse(read(pacoteDoWorkspace)).name, name)
       continue
     }
     assert.match(version, /^\d+\.\d+\.\d+$/)

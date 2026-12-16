@@ -40,3 +40,17 @@ export function diasAte(data: string, referencia = new Date()): number {
   const diferenca = comMeioDia(data).getTime() - referencia.getTime()
   return Math.max(0, Math.ceil(diferenca / 86_400_000))
 }
+
+/**
+ * Preço canônico do Design System: 0 é "Grátis", sem valor é "A combinar" e
+ * vendido esconde o número. Toda tela mostra preço por aqui (via `Price`).
+ */
+export function rotuloDePreco(
+  valor: number | null | undefined,
+  opcoes: { vendido?: boolean } = {},
+): string {
+  if (opcoes.vendido) return "Vendido"
+  if (valor === null || valor === undefined || Number.isNaN(valor)) return "A combinar"
+  if (valor === 0) return "Grátis"
+  return moeda(valor)
+}

@@ -1,0 +1,112 @@
+/* Os 10 papéis tipográficos do Design System Bivaque (V4). Piso de 12 px,
+   sem negrito sintético. Tamanhos em rem para respeitar o zoom do sistema. */
+
+.bv-display,
+.bv-h1,
+.bv-h2,
+.bv-title,
+.bv-body,
+.bv-body-sm,
+.bv-label,
+.bv-caption,
+.bv-nav,
+.bv-price {
+  font-synthesis: none;
+  margin: 0;
+}
+
+.bv-display,
+.bv-h1 {
+  font-family: var(--bv-font-editorial);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.bv-h2,
+.bv-title,
+.bv-body,
+.bv-body-sm,
+.bv-label,
+.bv-caption,
+.bv-nav,
+.bv-price {
+  font-family: var(--bv-font-ui);
+}
+
+.bv-display {
+  font-size: 2rem;
+  line-height: 2.5rem;
+  letter-spacing: -0.02em;
+}
+.bv-h1 {
+  font-size: 1.625rem;
+  line-height: 2.125rem;
+  letter-spacing: -0.015em;
+}
+.bv-h2 {
+  font-size: 1.25rem;
+  line-height: 1.625rem;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.bv-title {
+  font-size: 1rem;
+  line-height: 1.375rem;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+.bv-body {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.bv-body-sm {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.bv-label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+.bv-caption {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  letter-spacing: 0.005em;
+  font-weight: 500;
+}
+.bv-nav {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: 0.01em;
+  font-weight: 600;
+}
+.bv-price {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bv-price[data-tamanho="lg"] {
+  font-size: 1.625rem;
+  line-height: 2rem;
+}
+
+@media (min-width: 768px) {
+  .bv-display {
+    font-size: 2.5rem;
+    line-height: 3rem;
+  }
+  .bv-h1 {
+    font-size: 1.875rem;
+    line-height: 2.375rem;
+  }
+  .bv-h2 {
+    line-height: 1.75rem;
+  }
+}

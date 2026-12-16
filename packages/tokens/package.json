@@ -3,8 +3,19 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./index.css": "./index.css",
+    "./tokens.css": "./tokens.css",
+    "./tipografia.css": "./tipografia.css"
+  },
+  "files": [
+    "index.css",
+    "tokens.css",
+    "tipografia.css",
+    "fontes"
+  ],
   "scripts": {
     "lint": "biome check .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   }
 }
