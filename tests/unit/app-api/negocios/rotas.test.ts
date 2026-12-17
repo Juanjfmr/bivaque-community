@@ -176,7 +176,7 @@ function cliente(opcoes: Opcoes = {}) {
       cursores.push({ tabela, coluna, valor })
       return query
     }
-    for (const metodo of ["order", "limit", "range"]) query[metodo] = () => query
+    for (const metodo of ["order", "limit", "range", "in"]) query[metodo] = () => query
     query["maybeSingle"] = async () => resposta(true)
     // biome-ignore lint/suspicious/noThenProperty: o builder PostgREST é awaitable
     Object.defineProperty(query, "then", {
@@ -298,7 +298,7 @@ describe("F07 — rotas sob a sessão", () => {
         categoriaNome: "Assistência técnica",
         descricao: "Instalação e manutenção",
         reivindicado: true,
-        indicacoes: 4,
+        indicacoes: 0,
       },
     ])
     expect(dados.categorias).toContainEqual({
@@ -323,6 +323,23 @@ describe("F07 — rotas sob a sessão", () => {
     expect(mock.alcances[0]).toContain(CIDADE)
     expect(mock.alcances[0]).toContain(COMUNIDADE)
     expect(JSON.stringify(dados)).not.toMatch(/owner_user_id|contact_phone|provider_reach/)
+  })
+
+  it("lote para busca local respeita a sessão e o teto de cem resumos", async () => {
+    const mock = cliente({ negocios: Array.from({ length: 101 }, () => negocio) })
+    autenticar(mock)
+    const dados = await (await listar(req("negocios?lote=1"))).json()
+    expect(dados.negocios).toHaveLength(100)
+    expect(dados.proximo).toBeTruthy()
+    expect(dados.negocios[0].salvo).toBe(false)
+    expect(dados.negocios[0]).not.toHaveProperty("telefone")
+    expect(mock.filtros).toContainEqual({
+      tabela: "provider_favorites",
+      coluna: "user_id",
+      valor: USER,
+    })
+    autenticar(cliente({ erroTabela: "provider_favorites" }))
+    expect((await listar(req("negocios?lote=1"))).status).toBe(503)
   })
 
   it("lista vazia é resultado válido quando o banco respondeu", async () => {
@@ -416,7 +433,7 @@ describe("F07 — rotas sob a sessão", () => {
     expect(resposta.status).toBe(200)
     expect((await resposta.json()).negocio).toMatchObject({
       reivindicado: false,
-      indicacoes: 4,
+      indicacoes: 0,
       podePedir: false,
       telefone: "+5592999999999",
       telefoneSecundario: null,
@@ -794,11 +811,9 @@ describe("F07 — cursores e identificadores", () => {
     autenticar(mock)
     const resposta = await listar(req("negocios"))
     const cursor = (await resposta.json()).proximo as string
-    expect(Buffer.from(cursor, "base64url").toString("utf8")).toBe(`4.${ID}`)
+    expect(Buffer.from(cursor, "base64url").toString("utf8")).toBe(ID)
     await listar(req(`negocios?depois=${cursor}`))
-    expect(mock.alcances).toContain(
-      `seed_referrals_count.lt.4,and(seed_referrals_count.eq.4,id.gt.${ID})`,
-    )
+    expect(mock.cursores).toContainEqual({ tabela: "provider_profiles", coluna: "id", valor: ID })
   })
 
   it("continua os pedidos com o cursor devolvido", async () => {

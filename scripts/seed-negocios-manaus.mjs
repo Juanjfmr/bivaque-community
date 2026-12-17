@@ -55,23 +55,38 @@ function category(row) {
 }
 
 function canonicalPhone(phone) {
-  if (typeof phone !== "string") throw new Error("Telefone comercial inválido")
+  if (typeof phone !== "string" || !/^[\d\s()+.-]+$/.test(phone))
+    throw new Error("Telefone comercial inválido")
   const digits = phone.replace(/\D/g, "")
   const withoutCountry =
     digits.startsWith("55") && (digits.length === 12 || digits.length === 13)
       ? digits.slice(2)
       : digits
   const national = withoutCountry.replace(/^0(?=\d{10,11}$)/, "")
-  if (!/^(?:\d{10,11}|800\d{7})$/.test(national)) throw new Error("Telefone comercial inválido")
+  if (!/^(?:[1-9]{2}9\d{8}|[1-9]{2}[2-5]\d{7}|800\d{7})$/.test(national))
+    throw new Error("Telefone comercial inválido")
   return `+55${national}`
 }
 
-export async function prepare(datasetPath) {
+export async function prepare(datasetPath, { preview = false } = {}) {
   let dataset
   try {
     dataset = JSON.parse(await readFile(datasetPath, "utf8"))
   } catch {
     throw new Error("Falha ao ler JSON da carga")
+  }
+  if (
+    preview &&
+    dataset?.versao === "3.2" &&
+    dataset.importavel === false &&
+    dataset.cidade_catalogo === "Manaus" &&
+    Array.isArray(dataset.registros)
+  ) {
+    dataset = dataset.registros.map(({ estado, registro }) => {
+      if (estado !== "candidata" || registro?.qtd_indicadores_unicos !== 0)
+        throw new Error("Candidata inválida")
+      return registro
+    })
   }
   if (!Array.isArray(dataset)) throw new Error("O arquivo deve conter uma lista de negócios")
   const base = await realpath(path.dirname(datasetPath))
@@ -93,6 +108,7 @@ export async function prepare(datasetPath) {
     categorias_origem: {},
     categorias_destino: {},
   }
+  const contacts = new Set()
   const records = []
   for (const row of dataset) {
     if (!Object.hasOwn(categories, row.categoria))
@@ -150,19 +166,15 @@ export async function prepare(datasetPath) {
     if (row.telefones_secundarios != null && !Array.isArray(row.telefones_secundarios))
       throw new Error("Telefones secundários inválidos")
     const secondary = secondaryRaw === null ? null : canonicalPhone(secondaryRaw)
+    if (row.telefones_secundarios?.length > 1) throw new Error("Há mais de um telefone secundário")
+    for (const contact of [phone, secondary]) {
+      if (!contact) continue
+      if (contacts.has(contact)) throw new Error("Contato duplicado ou compartilhado na carga")
+      contacts.add(contact)
+    }
     const neighborhood =
       row.bairro_referencia === "Vila Ajuricaba" ? "São Lázaro" : row.bairro_referencia
-    const nameKey = row.nome_exibicao
-      .normalize("NFKC")
-      .replace(/[\u200B-\u200F]/g, "")
-      .replaceAll("\uFE0E", "")
-      .replaceAll("\uFE0F", "")
-      .replace(/\s+/g, " ")
-      .trim()
-    const name =
-      nameKey === "Claudeilson Souza Professor Do"
-        ? "Claudeilson Souza — Professor de Hidroginástica"
-        : row.nome_exibicao.trim()
+    const name = row.nome_exibicao.trim()
     records.push({
       row: { ...row, nome_exibicao: name },
       phone,
@@ -258,7 +270,7 @@ export async function importProfiles(config, records) {
       p_bio: row.descricao_servico.trim() || null,
       p_instagram_handle: row.instagram || null,
       p_external_url: row.link_cardapio_site || null,
-      p_seed_referrals_count: row.qtd_indicadores_unicos,
+      p_seed_referrals_count: 0,
       p_neighborhoods_served: neighborhoods,
       p_locality_id: config.locality,
     })
@@ -362,7 +374,9 @@ async function main() {
       "Uso: node scripts/seed-negocios-manaus.mjs --dry-run <arquivo.json> | --import <arquivo.json> | --cleanup",
     )
   }
-  const { summary, records } = await prepare(path.resolve(args[1]))
+  const { summary, records } = await prepare(path.resolve(args[1]), {
+    preview: args[0] === "--dry-run",
+  })
   // A prévia imprime o resumo ANTES de recusar categoria pendente: quem opera vê
   // o que foi pulado e por quê, e só então recebe o erro.
   if (args[0] === "--dry-run") console.log(JSON.stringify(summary, null, 2))

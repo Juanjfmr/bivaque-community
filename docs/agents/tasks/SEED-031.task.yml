@@ -1,0 +1,28 @@
+task_id: SEED-031
+objective: Curadoria offline e piloto limitado por vocabulário sem importação
+authority:
+  - Mandato Seed Manaus V3.1 de 13/12/2026
+  - docs/CARGA-NEGOCIOS-MANAUS.md
+baseline:
+  status: FAIL-EVIDENCED
+  evidence: scripts/seed-negocios-manaus.mjs usa contagem histórica e não avalia a qualidade da classificação
+allowed_paths:
+  - tools/seed-curation/
+  - docs/agents/tasks/SEED-031.task.yml
+forbidden:
+  - dados pessoais no Git ou enviados ao modelo
+  - alterar aplicação, publicar, acessar banco ou processar o acervo integral por IA
+acceptance:
+  - auditoria documental, busca e inventário independentes
+  - limite de cem projeções, saída validada e arbitragem isolada e abstenção sem evidência
+proof:
+  - python -B -m unittest discover tools/seed-curation
+  - npx pnpm@11.18.0 gate
+risk: dados privados e supressão
+risk_level: R3
+adr: docs/decisions/ADR-20261130-v1-lentes-ficha-indicacao-relatos.md
+reviewer_must_differ_from_executor: true
+retry_budget: 1
+on_budget_exhausted: BLOCKED
+closure:
+  requires_runtime_evidence: true

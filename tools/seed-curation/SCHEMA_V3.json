@@ -1,0 +1,246 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{16}$"
+    },
+    "queue": {
+      "enum": ["A", "B", "C", "D", "E", "F"]
+    },
+    "candidate": {
+      "type": "object",
+      "properties": {
+        "display_name": {
+          "type": ["string", "null"]
+        },
+        "profile_state": {
+          "const": "community"
+        },
+        "claim_status": {
+          "const": "unclaimed"
+        },
+        "primary_category": {
+          "enum": [
+            "incerta",
+            "alimentacao",
+            "casa",
+            "climatizacao",
+            "limpeza",
+            "transporte",
+            "automoveis",
+            "beleza",
+            "saude",
+            "educacao",
+            "familia",
+            "pets",
+            "eventos",
+            "tecnologia",
+            "costura",
+            "gas_agua",
+            "profissionais",
+            "imoveis",
+            "comercio",
+            "utilidade",
+            null
+          ]
+        },
+        "subcategory": {
+          "type": ["string", "null"]
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "products": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "secondary_categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "search_terms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "description": {
+          "type": ["string", "null"],
+          "maxLength": 160
+        },
+        "public_recommendations": {
+          "const": 0
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "territorial_relationship": {
+          "enum": [
+            "desconhecido",
+            "estabelecimento_na_vila",
+            "atendimento_na_vila",
+            "entrega_na_vila",
+            "estabelecimento_na_cidade",
+            "atendimento_na_cidade",
+            "atendimento_remoto",
+            "outra_localidade"
+          ]
+        },
+        "delivery": {
+          "type": ["boolean", "null"]
+        },
+        "pickup": {
+          "type": ["boolean", "null"]
+        },
+        "opening_hours": {
+          "type": ["string", "null"]
+        },
+        "home_service": {
+          "type": ["boolean", "null"]
+        },
+        "payment_methods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "display_name",
+        "profile_state",
+        "claim_status",
+        "primary_category",
+        "subcategory",
+        "services",
+        "products",
+        "secondary_categories",
+        "search_terms",
+        "description",
+        "public_recommendations",
+        "media",
+        "territorial_relationship",
+        "delivery",
+        "pickup",
+        "opening_hours",
+        "home_service",
+        "payment_methods"
+      ],
+      "additionalProperties": false
+    },
+    "contacts": {
+      "type": "object",
+      "properties": {
+        "primary_phone": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\+55(?:[1-9]{2}9[0-9]{8}|[1-9]{2}[2-5][0-9]{7}|800[0-9]{7})$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "secondary_phones": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\+55(?:[1-9]{2}9[0-9]{8}|[1-9]{2}[2-5][0-9]{7}|800[0-9]{7})$"
+          },
+          "uniqueItems": true
+        },
+        "whatsapp": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\+55(?:[1-9]{2}9[0-9]{8}|[1-9]{2}[2-5][0-9]{7}|800[0-9]{7})$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "instagram": {
+          "type": ["string", "null"]
+        },
+        "website": {
+          "type": ["string", "null"]
+        }
+      },
+      "required": ["primary_phone", "secondary_phones", "whatsapp", "instagram", "website"],
+      "additionalProperties": false
+    },
+    "audit": {
+      "type": "object",
+      "properties": {
+        "verification_status": {
+          "const": "pending"
+        },
+        "review_flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{16}$"
+          },
+          "uniqueItems": true
+        },
+        "field_confidence": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "string"
+            }
+          },
+          "required": ["category"],
+          "additionalProperties": false
+        },
+        "last_evidence_at": {
+          "type": ["string", "null"]
+        },
+        "missing_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "verification_status",
+        "review_flags",
+        "evidence_refs",
+        "field_confidence",
+        "last_evidence_at",
+        "missing_fields"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": ["id", "queue", "candidate", "contacts", "audit"],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

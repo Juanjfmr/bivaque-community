@@ -1,0 +1,50 @@
+Conserto de bicicleta e regulagem de freios|Flores
+Montagem de bicicleta e troca de pneus|Centro
+Instalação de rede de proteção em janelas|Flores
+Instalação de rede de informática e configuração de roteador|Centro
+Pintura de apartamento e aplicação de textura|Aleixo
+Pintura de portão e solda|Centro
+Limpeza de caixa de água e cisterna|Aleixo
+Limpeza de piscina e troca de filtro|Flores
+Banho e tosa de cães|Centro
+Banho de gatos|Aleixo
+Consultas veterinárias e vacinação de cães|Flores
+Passeio com cães|Flores
+Aulas de inglês e preparação para provas|Centro
+Aulas de matemática e física|Aleixo
+Aulas de violão para iniciantes|Flores
+Impressão de convites e encadernação|Centro
+Impressão de fotos e plastificação|Aleixo
+Aluguel de mesas e cadeiras|Centro
+Aluguel de brinquedos infláveis|Flores
+Decoração de festa e aluguel de mesas|Aleixo
+Venda de açaí e entrega de tapioca|Flores
+Venda de tapioca e café regional|Centro
+Entrega de peixe assado e farinha|Aleixo
+Venda de peixe fresco|Centro
+Troca de tela de celular e bateria|Flores
+Troca de bateria de carro|Aleixo
+Conserto de notebook e recuperação de dados|Centro
+Conserto de impressora|Flores
+Instalação de câmeras e alarme|Aleixo
+Instalação de fechadura digital|Centro
+Confecção de cortinas e ajustes de barra|Flores
+Ajustes de vestido e troca de zíper|Aleixo
+Corte de cabelo e barba|Centro
+Manicure e pedicure|Flores
+Limpeza de tapete e cortina|Centro
+Lavagem de tênis|Aleixo
+Entrega de flores e cestas|Centro
+Entrega de cestas de café|Flores
+Reparo de vazamento e troca de torneira|Aleixo
+Desentupimento de pia e ralo|Centro
+Instalação de ventilador de teto|Flores
+Conserto de ventilador de mesa|Centro
+Aulas de natação infantil|Aleixo
+Locação de caiaque|Flores
+Reparo de telhado e troca de calha|Centro
+Lavagem de carro e polimento|Aleixo
+Reparo de pneu de moto|Centro
+Pintura de apartamento|Flores
+Troca de tela de notebook|Centro
+Venda de café em grãos|Flores

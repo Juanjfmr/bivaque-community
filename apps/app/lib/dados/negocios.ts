@@ -7,6 +7,7 @@ export type ResumoDoNegocio = Readonly<{
   categoriaNome: string
   descricao: string | null
   reivindicado: boolean
+  salvo?: boolean
   indicacoes: number
 }>
 export type Negocio = ResumoDoNegocio &
@@ -144,6 +145,7 @@ function resumo(valor: unknown): ResumoDoNegocio {
   return {
     reivindicado: corpo["reivindicado"],
     indicacoes: corpo["indicacoes"],
+    ...(typeof corpo["salvo"] === "boolean" ? { salvo: corpo["salvo"] } : {}),
     id: texto(corpo, "id"),
     nome: texto(corpo, "nome"),
     categoria: texto(corpo, "categoria"),
@@ -236,9 +238,10 @@ function fotosDe(corpo: Corpo): readonly FotoDaFicha[] {
 }
 
 export async function lerNegocios(
-  opcoes: { signal?: AbortSignal; categoria?: string; depois?: string } = {},
+  opcoes: { signal?: AbortSignal; categoria?: string; depois?: string; lote?: boolean } = {},
 ): Promise<ListaDeNegocios> {
   const busca = new URLSearchParams()
+  if (opcoes.lote) busca.set("lote", "1")
   if (opcoes.categoria) busca.set("categoria", opcoes.categoria)
   if (opcoes.depois) busca.set("depois", opcoes.depois)
   const corpo = await ler(`/api/app/negocios${busca.size === 0 ? "" : `?${busca}`}`, opcoes)
