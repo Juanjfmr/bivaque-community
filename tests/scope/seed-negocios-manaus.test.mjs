@@ -215,8 +215,10 @@ test("bloqueia contatos compartilhados e restringe o envelope privado à prévia
       ]),
     )
     await assert.rejects(prepare(file), /compartilhado/)
-    await writeFile(file, JSON.stringify([{ ...row, telefone_normalizado: "00000000000" }]))
-    await assert.rejects(prepare(file), /inválido/)
+    for (const telefone_normalizado of ["00000000000", "erro92999999999"]) {
+      await writeFile(file, JSON.stringify([{ ...row, telefone_normalizado }]))
+      await assert.rejects(prepare(file), /inválido/)
+    }
     await writeFile(
       file,
       JSON.stringify({

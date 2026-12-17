@@ -55,7 +55,8 @@ function category(row) {
 }
 
 function canonicalPhone(phone) {
-  if (typeof phone !== "string") throw new Error("Telefone comercial inválido")
+  if (typeof phone !== "string" || !/^[\d\s()+.-]+$/.test(phone))
+    throw new Error("Telefone comercial inválido")
   const digits = phone.replace(/\D/g, "")
   const withoutCountry =
     digits.startsWith("55") && (digits.length === 12 || digits.length === 13)
