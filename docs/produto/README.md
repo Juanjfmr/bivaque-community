@@ -25,7 +25,7 @@ comportamento muda, a especificação muda no mesmo PR.
 | F04 Comunidade e grupos | — | a escrever |
 | F05 Eventos | — | a escrever |
 | F06 Mercado e moradia | — | a escrever |
-| F07 Negócios e serviços | — | a escrever |
+| F07 Negócios e serviços | [Diretório](F07-negocios.md) | rascunho |
 | F08 Guia | — | a escrever |
 | F09 Conversas e avisos | — | a escrever |
 | F10 Você, família e conta | — | a escrever |

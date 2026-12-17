@@ -1,0 +1,240 @@
+{
+  "categorias": [
+    "incerta",
+    "alimentacao",
+    "casa",
+    "climatizacao",
+    "limpeza",
+    "transporte",
+    "automoveis",
+    "beleza",
+    "saude",
+    "educacao",
+    "familia",
+    "pets",
+    "eventos",
+    "tecnologia",
+    "costura",
+    "gas_agua",
+    "profissionais",
+    "imoveis",
+    "comercio",
+    "utilidade"
+  ],
+  "subcategorias": {
+    "Restaurantes e refeições": {
+      "v2": "alimentacao_delivery",
+      "categoria": "alimentacao",
+      "contrato_atual": "alimentacao",
+      "registros": 18,
+      "termos_observados": []
+    },
+    "Padaria e confeitaria": {
+      "v2": "alimentacao_delivery",
+      "categoria": "alimentacao",
+      "contrato_atual": "alimentacao",
+      "registros": 26,
+      "termos_observados": ["bolos", "confeitaria"]
+    },
+    "Lanches e sobremesas": {
+      "v2": "alimentacao_delivery",
+      "categoria": "alimentacao",
+      "contrato_atual": "alimentacao",
+      "registros": 21,
+      "termos_observados": []
+    },
+    "Alimentos e bebidas": {
+      "v2": "alimentacao_delivery",
+      "categoria": "alimentacao",
+      "contrato_atual": "alimentacao",
+      "registros": 5,
+      "termos_observados": []
+    },
+    "Costura e ajustes": {
+      "v2": "artigos_militares_costura",
+      "categoria": "costura",
+      "contrato_atual": "casa_e_reformas",
+      "registros": 8,
+      "termos_observados": ["ajustes", "costura"]
+    },
+    "Uniformes e artigos militares": {
+      "v2": "artigos_militares_costura",
+      "categoria": "costura",
+      "contrato_atual": "casa_e_reformas",
+      "registros": 3,
+      "termos_observados": []
+    },
+    "Eletrodomésticos": {
+      "v2": "assistencia_tecnica_ti",
+      "categoria": "tecnologia",
+      "contrato_atual": "assistencia_tecnica",
+      "registros": 18,
+      "termos_observados": ["conserto", "manutencao"]
+    },
+    "Eletrônicos e informática": {
+      "v2": "assistencia_tecnica_ti",
+      "categoria": "tecnologia",
+      "contrato_atual": "assistencia_tecnica",
+      "registros": 11,
+      "termos_observados": ["conserto", "manutencao", "montagem"]
+    },
+    "Transporte e locação": {
+      "v2": "auto_mecanica_transporte",
+      "categoria": "transporte",
+      "contrato_atual": "mudanca_e_transporte",
+      "registros": 18,
+      "termos_observados": ["aluguel", "aulas", "locacao", "transporte"]
+    },
+    "Fretes e mudanças": {
+      "v2": "auto_mecanica_transporte",
+      "categoria": "transporte",
+      "contrato_atual": "mudanca_e_transporte",
+      "registros": 29,
+      "termos_observados": ["fretes", "mudancas", "transporte"]
+    },
+    "Mecânica e estética automotiva": {
+      "v2": "auto_mecanica_transporte",
+      "categoria": "automoveis",
+      "contrato_atual": "automotivo",
+      "registros": 11,
+      "termos_observados": ["estetica"]
+    },
+    "Ar-condicionado": {
+      "v2": "climatizacao_refrigeracao",
+      "categoria": "climatizacao",
+      "contrato_atual": "assistencia_tecnica",
+      "registros": 27,
+      "termos_observados": ["conserto", "eletrica", "instalacao", "limpeza", "manutencao"]
+    },
+    "Faxina e limpeza": {
+      "v2": "diaristas_faxina",
+      "categoria": "limpeza",
+      "contrato_atual": "casa_e_reformas",
+      "registros": 20,
+      "termos_observados": ["faxina", "limpeza"]
+    },
+    "Aulas e treinamento": {
+      "v2": "educacao_esporte",
+      "categoria": "educacao",
+      "contrato_atual": "educacao_e_aulas",
+      "registros": 6,
+      "termos_observados": ["aulas"]
+    },
+    "Farmácia": {
+      "v2": "farmacias",
+      "categoria": "saude",
+      "contrato_atual": "saude_e_bem_estar",
+      "registros": 12,
+      "termos_observados": []
+    },
+    "Gás de cozinha": {
+      "v2": "gas_e_agua",
+      "categoria": "gas_agua",
+      "contrato_atual": "alimentacao",
+      "registros": 3,
+      "termos_observados": ["agua", "gas"]
+    },
+    "Água mineral": {
+      "v2": "gas_e_agua",
+      "categoria": "gas_agua",
+      "contrato_atual": "alimentacao",
+      "registros": 4,
+      "termos_observados": ["agua", "gas"]
+    },
+    "Gráfica e papelaria": {
+      "v2": "grafica_papelaria_festas",
+      "categoria": "comercio",
+      "contrato_atual": "eventos_e_festas",
+      "registros": 12,
+      "termos_observados": []
+    },
+    "Festas e eventos": {
+      "v2": "grafica_papelaria_festas",
+      "categoria": "eventos",
+      "contrato_atual": "eventos_e_festas",
+      "registros": 19,
+      "termos_observados": ["aluguel", "gas", "locacao"]
+    },
+    "Imóveis e corretagem": {
+      "v2": "imobiliarias_corretores",
+      "categoria": "imoveis",
+      "contrato_atual": "imoveis",
+      "registros": 4,
+      "termos_observados": ["locacao"]
+    },
+    "Lavanderia": {
+      "v2": "lavanderia",
+      "categoria": "limpeza",
+      "contrato_atual": "casa_e_reformas",
+      "registros": 2,
+      "termos_observados": []
+    },
+    "Móveis, montagem e chaves": {
+      "v2": "manutencao_reformas",
+      "categoria": "casa",
+      "contrato_atual": "casa_e_reformas",
+      "registros": 23,
+      "termos_observados": ["instalacao", "montagem"]
+    },
+    "Elétrica e hidráulica": {
+      "v2": "manutencao_reformas",
+      "categoria": "casa",
+      "contrato_atual": "casa_e_reformas",
+      "registros": 12,
+      "termos_observados": ["eletrica", "hidraulica", "instalacao"]
+    },
+    "Construção e reformas": {
+      "v2": "manutencao_reformas",
+      "categoria": "casa",
+      "contrato_atual": "casa_e_reformas",
+      "registros": 12,
+      "termos_observados": ["hidraulica", "instalacao"]
+    },
+    "Vidraçaria e serralheria": {
+      "v2": "manutencao_reformas",
+      "categoria": "casa",
+      "contrato_atual": "casa_e_reformas",
+      "registros": 11,
+      "termos_observados": ["instalacao", "manutencao"]
+    },
+    "Jardinagem e serviços": {
+      "v2": "manutencao_reformas",
+      "categoria": "casa",
+      "contrato_atual": "casa_e_reformas",
+      "registros": 7,
+      "termos_observados": ["agua", "jardinagem", "limpeza"]
+    },
+    "Veterinária e pet shop": {
+      "v2": "pet_veterinaria",
+      "categoria": "pets",
+      "contrato_atual": "pets",
+      "registros": 12,
+      "termos_observados": []
+    },
+    "Beleza e estética": {
+      "v2": "saude_beleza",
+      "categoria": "beleza",
+      "contrato_atual": "beleza",
+      "registros": 23,
+      "termos_observados": ["estetica"]
+    },
+    "Saúde e bem-estar": {
+      "v2": "saude_beleza",
+      "categoria": "saude",
+      "contrato_atual": "saude_e_bem_estar",
+      "registros": 6,
+      "termos_observados": []
+    },
+    "Serviço público": {
+      "v2": "utilidade_publica_vila",
+      "categoria": "utilidade",
+      "contrato_atual": "documentacao_e_financas",
+      "registros": 3,
+      "termos_observados": []
+    }
+  },
+  "sem_subcategoria": {
+    "outros_revisar": "revisao individual"
+  },
+  "regra": "Termos observados são candidatos a especialidade por evidência, nunca herança automática."
+}

@@ -52,11 +52,11 @@ describe("resumo da prévia da carga de Manaus", () => {
         qtd_fotos_aprovadas: 1,
         instagram: "@ficticio",
         link_cardapio_site: "https://example.invalid/cardapio",
-        telefones_secundarios: ["+5592888888888"],
+        telefones_secundarios: ["+5592900000001"],
         qtd_indicadores_unicos: 4,
       }),
       linha({ categoria: "outros_revisar", nome_exibicao: "Não mapeado" }),
-      linha({ bairro_referencia: "Zona Sul" }),
+      linha({ bairro_referencia: "Zona Sul", telefone_normalizado: "+5592900000002" }),
     ])
     expect(summary).toMatchObject({
       total: 3,

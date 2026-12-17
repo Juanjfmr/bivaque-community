@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "fila",
+    "estado",
+    "territorio",
+    "descricao",
+    "fatos",
+    "convite",
+    "vinculo_comercial",
+    "titularidade",
+    "vitrine",
+    "recomendacoes",
+    "carga"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-f0-9]{6}$" },
+    "fila": { "enum": ["A", "B", "C", "D", "E", "F"] },
+    "estado": { "enum": ["candidata", "parcial", "isolada", "descartada", "suprimida"] },
+    "territorio": {
+      "type": "object",
+      "required": ["h", "a", "e"],
+      "additionalProperties": false,
+      "properties": {
+        "h": { "$ref": "#/$defs/area" },
+        "a": { "$ref": "#/$defs/area" },
+        "e": { "$ref": "#/$defs/area" }
+      }
+    },
+    "descricao": { "type": ["string", "null"], "maxLength": 160 },
+    "fatos": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 6,
+        "maxItems": 6,
+        "prefixItems": [
+          { "pattern": "^(R|F[1-4])$" },
+          { "enum": ["i", "s", "p", "m", "h", "a", "e", "d"] },
+          { "type": "string", "minLength": 1 },
+          { "type": "string", "minLength": 1 },
+          { "enum": ["N1", "P1", "P2", "P3", "P4"] },
+          { "enum": ["+", "-", "?"] }
+        ]
+      }
+    },
+    "convite": { "type": "boolean" },
+    "vinculo_comercial": { "enum": [true, null] },
+    "titularidade": { "const": null },
+    "vitrine": { "const": false },
+    "recomendacoes": { "const": 0 },
+    "carga": { "const": false }
+  },
+  "$defs": { "area": { "enum": ["VILA_ALVO", "CIDADE_ALVO", null] } }
+}

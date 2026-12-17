@@ -42,7 +42,7 @@ test("a carga usa a RPC e respeita conflitos e supressões", async () => {
     const body = JSON.parse(requests[0].init.body)
     assert.equal(body.p_phone, record.phone)
     assert.equal(body.p_secondary_phone, record.secondary)
-    assert.equal(body.p_seed_referrals_count, 2)
+    assert.equal(body.p_seed_referrals_count, 0)
     assert.equal(body.p_locality_id, config.locality)
   } finally {
     globalThis.fetch = oldFetch
@@ -191,6 +191,44 @@ test("reserva, envia e finaliza foto na ordem", async () => {
     )
   } finally {
     globalThis.fetch = oldFetch
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+test("bloqueia contatos compartilhados e restringe o envelope privado à prévia", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "seed-test-"))
+  const file = path.join(dir, "casos.json")
+  const row = {
+    ...record.row,
+    telefone_normalizado: record.phone,
+    categoria: "gas_e_agua",
+    origem: "ambos",
+    fotos_locais: [],
+    qtd_fotos_aprovadas: 0,
+    qtd_indicadores_unicos: 0,
+  }
+  try {
+    await writeFile(
+      file,
+      JSON.stringify([
+        row,
+        { ...row, telefone_normalizado: record.secondary, telefones_secundarios: [record.phone] },
+      ]),
+    )
+    await assert.rejects(prepare(file), /compartilhado/)
+    await writeFile(file, JSON.stringify([{ ...row, telefone_normalizado: "00000000000" }]))
+    await assert.rejects(prepare(file), /inválido/)
+    await writeFile(
+      file,
+      JSON.stringify({
+        versao: "3.2",
+        cidade_catalogo: "Manaus",
+        importavel: false,
+        registros: [{ estado: "candidata", registro: row }],
+      }),
+    )
+    await assert.rejects(prepare(file), /lista de negócios/)
+    assert.equal((await prepare(file, { preview: true })).records.length, 1)
+  } finally {
     await rm(dir, { recursive: true, force: true })
   }
 })

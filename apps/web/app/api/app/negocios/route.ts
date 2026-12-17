@@ -21,24 +21,18 @@ export const dynamic = "force-dynamic"
 /** Máximo de negócios ocultos que a listagem tira pela URL (os mais recentes). */
 const TETO_DE_IDS_OCULTOS = 200
 
-function lerCursor(valor: string): { indicacoes: number; id: string } | null {
+function lerCursor(valor: string): string | null {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(valor)) return null
-  try {
-    const texto = Buffer.from(valor, "base64url").toString("utf8")
-    if (Buffer.from(texto, "utf8").toString("base64url") !== valor) return null
-    const match = /^(0|[1-9][0-9]{0,9})\.([0-9a-f-]+)$/i.exec(texto)
-    if (!match?.[1] || !match[2] || !ehUuid(match[2])) return null
-    const indicacoes = Number(match[1])
-    return indicacoes <= 2147483647 ? { indicacoes, id: match[2] } : null
-  } catch {
-    return null
-  }
+  const id = Buffer.from(valor, "base64url").toString("utf8")
+  return ehUuid(id) && Buffer.from(id).toString("base64url") === valor ? id : null
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const auth = await exigirSessao(request)
   if (!auth.ok) return auth.resposta
   const busca = new URL(request.url).searchParams
+  const lote = busca.get("lote") === "1"
+  const limite = lote ? 100 : 20
   const categoria = busca.get("categoria")
   const depois = busca.get("depois")
   const cursor = depois === null ? null : lerCursor(depois)
@@ -71,18 +65,27 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const idsOcultos = todosOcultos.slice(0, TETO_DE_IDS_OCULTOS)
     if (idsOcultos.length > 0) query = query.not("id", "in", `(${idsOcultos.join(",")})`)
     if (categoria !== null) query = query.eq("category", categoria as ProviderCategory)
-    if (cursor !== null) {
-      query = query.or(
-        `seed_referrals_count.lt.${cursor.indicacoes},and(seed_referrals_count.eq.${cursor.indicacoes},id.gt.${cursor.id})`,
-      )
-    }
-    const { data, error } = await query
-      .order("seed_referrals_count", { ascending: false })
-      .order("id", { ascending: true })
-      .limit(21)
+    if (cursor !== null) query = query.gt("id", cursor)
+    const { data, error } = await query.order("id", { ascending: true }).limit(limite + 1)
     if (error) throw error
-    const pagina = (data ?? []).slice(0, 20)
-    const negocios = pagina.map(resumoDoNegocio)
+    const pagina = (data ?? []).slice(0, limite)
+    const salvos = new Set<string>()
+    if (lote && pagina.length) {
+      const favoritos = await client
+        .from("provider_favorites")
+        .select("provider_id")
+        .eq("user_id", auth.sessao.usuario.id)
+        .in(
+          "provider_id",
+          pagina.map((n) => n.id),
+        )
+      if (favoritos.error) throw favoritos.error
+      for (const f of favoritos.data ?? []) salvos.add(f.provider_id)
+    }
+    const negocios = pagina.map((n) => ({
+      ...resumoDoNegocio(n),
+      ...(lote ? { salvo: salvos.has(n.id) } : {}),
+    }))
     const ultimo = pagina.at(-1)
     return responder(
       request,
@@ -91,10 +94,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         categorias: PROVIDER_CATEGORIES.map((id) => ({ id, nome: PROVIDER_CATEGORY_LABELS[id] })),
         cidade: cidade.nome,
         proximo:
-          (data?.length ?? 0) > 20 && ultimo
-            ? Buffer.from(`${ultimo.seed_referrals_count}.${ultimo.id}`, "utf8").toString(
-                "base64url",
-              )
+          (data?.length ?? 0) > limite && ultimo
+            ? Buffer.from(ultimo.id, "utf8").toString("base64url")
             : null,
       },
       200,
