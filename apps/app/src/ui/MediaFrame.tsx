@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { Icon } from "./Icon"
 
 const DIMENSOES = {
@@ -35,10 +35,17 @@ export function MediaFrame({
     src ? "carregando" : "falhou",
   )
   const [largura, altura] = DIMENSOES[aspecto]
+  // A imagem pode falhar ou terminar antes do React ligar os eventos (cache,
+  // 404 rápido): confere o estado real assim que o elemento monta.
+  const conferir = useCallback((imagem: HTMLImageElement | null) => {
+    if (!imagem?.complete) return
+    setEstado(imagem.naturalWidth > 0 ? "pronto" : "falhou")
+  }, [])
   return (
     <span className="bv-media" data-aspecto={aspecto} data-tipo={tipo} data-estado={estado}>
       {src && estado !== "falhou" ? (
         <img
+          ref={conferir}
           className="bv-media__imagem"
           src={src}
           alt={alt}
