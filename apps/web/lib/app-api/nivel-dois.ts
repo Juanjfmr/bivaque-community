@@ -15,8 +15,8 @@ export function respostaNivelDois(request: Request) {
     request,
     {
       erro: "nivel-dois-necessario",
-      motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
-      caminhos: ["email-funcional", "documento"],
+      motivo: "Confirme com um documento para usar esta parte.",
+      caminhos: ["documento"],
     },
     403,
   )

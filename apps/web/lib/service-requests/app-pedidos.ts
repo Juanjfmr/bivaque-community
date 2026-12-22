@@ -1,6 +1,7 @@
 import { PROVIDER_CATEGORY_LABELS } from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
+import { ehNivelDoisNecessario } from "../app-api/nivel-dois"
 
 type Cliente = SupabaseClient<Database>
 
@@ -136,6 +137,7 @@ type MotivoDaResposta =
   | "sem-conversa"
   | "conteudo-vazio"
   | "conteudo-longo"
+  | "nivel-dois-necessario"
   | "recusado"
   | "indisponivel"
 
@@ -190,6 +192,9 @@ export async function responderPedido(
     p_content: texto,
   })
   if (error) {
+    if (ehNivelDoisNecessario(error)) {
+      return { ok: false, motivo: "nivel-dois-necessario", mensagem: "Confirmação necessária" }
+    }
     if (error.code === "42501") {
       return {
         ok: false,

@@ -11,6 +11,10 @@ as $$
 declare
   v_document_id uuid;
 begin
+  if exists (select 1 from private.family_account_links where family_user_id = p_user_id) then
+    raise exception 'family account' using errcode = '22023';
+  end if;
+
   if p_storage_object_path is null or btrim(p_storage_object_path) = '' then
     raise exception 'storage_object_path is required';
   end if;
@@ -68,6 +72,10 @@ declare
   v_replaced_path text;
   v_status private.verification_status;
 begin
+  if exists (select 1 from private.family_account_links where family_user_id = p_user_id) then
+    raise exception 'family account' using errcode = '22023';
+  end if;
+
   if p_storage_object_path is null or btrim(p_storage_object_path) = '' then
     raise exception 'storage_object_path is required';
   end if;
@@ -310,7 +318,8 @@ begin
         'verification_decision',
         jsonb_build_object(
           'user_id', v_row.user_id,
-          'status', 'rejected'
+          'status', 'rejected',
+          'still_verified', exists (select 1 from private.verification_outcomes where user_id = v_row.user_id and status = 'verified')
         )
       );
     end if;

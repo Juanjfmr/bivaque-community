@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(71);
+select plan(76);
 \ir fixtures/foundation.inc
 \ir fixtures/communities.inc
 
@@ -34,7 +34,8 @@ insert into public.listings (id, owner_user_id, kind, status, title, description
  ('a1000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','item','active','Ativo','Descricao','00000000-0000-4000-8000-000000000001','Centro','outros',100,'used');
 insert into public.listings (id, owner_user_id, kind, status, title, neighborhood, address, cep, localizacao_publica, locality_id, published_at) values
  ('a1000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000001','property','active','Exato','Centro','Rua A, 100','69000000','exata','00000000-0000-4000-8000-000000000001',now()),
- ('a1000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000001','property','active','Aproximado','Centro','Rua B, 100','69000000','aproximada','00000000-0000-4000-8000-000000000001',now());
+ ('a1000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000001','property','active','Aproximado','Centro','Rua B, 100','69000000','aproximada','00000000-0000-4000-8000-000000000001',now(),
+ ('a1000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000001','property','draft','Privado','Centro','Rua C, 100','69000000','exata','00000000-0000-4000-8000-000000000001',null);
 insert into public.dm_conversations (id, participant_a, participant_b, context_type, context_id) values
  ('41000000-0000-4000-8000-000000000040','10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','accepted_family','20000000-0000-4000-8000-000000000001'),
  ('41000000-0000-4000-8000-000000000041','10000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000025','provider','30000000-0000-4000-8000-000000000025'),
@@ -61,7 +62,8 @@ select is(public.read_listing_address('a1000000-0000-4000-8000-000000000004'),'R
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000004', true);
 select is(public.read_listing_address('a1000000-0000-4000-8000-000000000004'),null,'nivel 1 nao le endereco exato');
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
-select is(public.read_listing_address('a1000000-0000-4000-8000-000000000004'),null,'outra cidade nao le endereco exato');
+select is(public.read_listing_address('a1000000-0000-4000-8000-000000000004'),'Rua A, 100','outra cidade le endereco exato');
+select is(public.read_listing_address('a1000000-0000-4000-8000-000000000006'),null,'anuncio inacessivel nao expoe endereco');
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
@@ -88,6 +90,9 @@ select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001
 select lives_ok($$select public.create_family_invitation(decode(repeat('a1',32),'hex'),decode(repeat('a2',32),'hex'),null,decode(repeat('a4',32),'hex'))$$,'nivel 2 cria convite');
 reset role;
 set local role service_role;
+select throws_ok($$select public.submit_verification_document('10000000-0000-4000-8000-000000000002','002/a.pdf','application/pdf')$$,'22023','family account','familiar nao envia');
+select throws_ok($$select public.replace_verification_document('10000000-0000-4000-8000-000000000002','002/a.pdf','application/pdf')$$,'22023','family account','familiar nao substitui');
+select is((select count(*)::int from private.verification_documents where user_id = '10000000-0000-4000-8000-000000000002'),0,'recusas nao gravam documento');
 select lives_ok($$select public.submit_verification_document('10000000-0000-4000-8000-000000000004','004/document.pdf','application/pdf')$$,'veterano nivel 1 envia documento');
 select isnt_empty($$select user_id from public.list_verification_queue() where user_id = '10000000-0000-4000-8000-000000000004'$$,'veterano aparece na fila');
 select throws_ok($$select public.operator_reject_pending('10000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000001','motivo')$$,'22023','user already verified; nothing to reject','nao rejeita verificado');
@@ -114,6 +119,7 @@ select lives_ok($$select public.submit_verification_document('10000000-0000-4000
 select lives_ok($$select public.decide_verification_document((select id from private.verification_documents where user_id = '10000000-0000-4000-8000-000000000001' and review_status = 'pending'),'rejected','ilegivel','10000000-0000-4000-8000-000000000001')$$,'documento recusado');
 select is((select status::text from private.verification_outcomes where user_id = '10000000-0000-4000-8000-000000000001'),'verified','recusa preserva verificacao');
 select is(public.read_access_level('10000000-0000-4000-8000-000000000001'),1,'recusa preserva nivel 1');
+select ok(exists (select 1 from public.outbox where type = 'verification_decision' and payload @> '{"user_id":"10000000-0000-4000-8000-000000000001","status":"rejected","still_verified":true}'::jsonb),'outbox informa verificacao preservada');
 select is((select eligibility_class::text from private.verification_outcomes where user_id = '10000000-0000-4000-8000-000000000001'),'active_federal_military','recusa preserva classe');
 select lives_ok($$select public.submit_verification_document('10000000-0000-4000-8000-000000000001','001/new.pdf','application/pdf')$$,'novo documento');
 select lives_ok($$select public.decide_verification_document((select id from private.verification_documents where user_id = '10000000-0000-4000-8000-000000000001' and review_status = 'pending'),'approved',null,'10000000-0000-4000-8000-000000000001','military_pensioner')$$,'aprova pensionista');

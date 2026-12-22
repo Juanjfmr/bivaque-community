@@ -409,3 +409,26 @@ describe("falhas de infraestrutura do documento", () => {
     }
   })
 })
+
+describe("documento de familiar", () => {
+  it.each([false, true])("recusa e remove arquivo (substituicao: %s)", async (troca) => {
+    if (troca) lerStatus.mockResolvedValue({ situation: "in_review", uploadedAt: null })
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "read_access_level") return { data: 1, error: null }
+      if (name === "has_accepted_consent") return { data: true, error: null }
+      if (name === (troca ? "replace_verification_document" : "submit_verification_document"))
+        return { data: null, error: { code: "22023", message: "family account" } }
+      return { data: null, error: null }
+    })
+    await expect(uploadVerificationDocument({ userId: PESSOA, file: pdf() })).resolves.toEqual({
+      ok: false,
+      error: "Seu acesso vem do convite da família. Quem convidou é que confirma o segundo nível.",
+    })
+    expect(
+      ehRecusaDeValidacao(
+        "Seu acesso vem do convite da família. Quem convidou é que confirma o segundo nível.",
+      ),
+    ).toBe(true)
+    expect(remove).toHaveBeenCalledWith([expect.stringContaining(PESSOA)])
+  })
+})

@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { respostaNivelDois } from "../../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -79,6 +80,7 @@ export async function POST(request: NextRequest, { params }: Contexto): Promise<
       conteudo,
     )
     if (!resultado.ok) {
+      if (resultado.motivo === "nivel-dois-necessario") return respostaNivelDois(request)
       const status =
         resultado.motivo === "pedido-nao-encontrado" || resultado.motivo === "sem-conversa"
           ? 404
