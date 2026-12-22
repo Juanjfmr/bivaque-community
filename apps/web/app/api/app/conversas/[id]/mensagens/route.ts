@@ -1,4 +1,4 @@
-import type { NextRequest, NextResponse } from "next/server"
+﻿import type { NextRequest, NextResponse } from "next/server"
 import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
