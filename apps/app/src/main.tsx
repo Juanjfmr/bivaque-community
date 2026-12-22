@@ -4,7 +4,6 @@ import { RouterProvider } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { createRoot } from "react-dom/client"
 
-import "@bivaque/tokens/index.css"
 import "@/src/base.css"
 import { roteador } from "@/src/roteador"
 

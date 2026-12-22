@@ -1,70 +1,214 @@
-// Gera src/ui/icones/gerados.ts a partir de @material-symbols/svg-400 (outlined),
-// só com os pesos regular e fill e só com os nomes do mapa fechado abaixo.
+// Gera src/ds/icones.gerados.ts a partir de @material-symbols/svg-400 (rounded),
+// pesos regular e fill, só com os nomes da lista fechada abaixo.
 // Rode: node scripts/gerar-icones.mjs   (o resultado é versionado)
 import { readFileSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { dirname, join } from "node:path"
 
-// nome semântico do Bivaque -> nome do Material Symbol
-export const MAPA = {
-  inicio: "home",
-  comunidade: "groups",
-  criar: "add",
-  mercado: "storefront",
-  voce: "person",
-  conversas: "chat_bubble",
-  busca: "search",
-  voltar: "arrow_back",
-  avancar: "arrow_forward",
-  fechar: "close",
-  mais: "more_horiz",
-  salvar: "bookmark",
-  compartilhar: "share",
-  local: "location_on",
-  agenda: "calendar_month",
-  confirmado: "check",
-  sucesso: "check_circle",
-  atencao: "warning",
-  informacao: "info",
-  erro: "error",
-  filtro: "tune",
-  foto: "photo_camera",
-  editar: "edit",
-  apagar: "delete",
-  sair: "logout",
-  avisos: "notifications",
-  imovel: "house",
-  desapego: "sell",
-  negocio: "store",
-  indicacao: "thumb_up",
-  pergunta: "help",
-  expandir: "arrow_drop_down",
-  seguir: "chevron_forward",
-  offline: "cloud_off",
+// nomes do Material Symbols usados pelo Design System e pelas telas do protótipo
+export const NOMES = [
+  "ac_unit",
+  "account_circle",
+  "add",
+  "add_a_photo",
+  "add_business",
+  "add_circle",
+  "apartment",
+  "apps",
+  "arrow_back",
+  "arrow_drop_down",
+  "arrow_forward",
+  "auto_awesome",
+  "auto_towing",
+  "back_hand",
+  "badge",
+  "bakery_dining",
+  "block",
+  "bookmark",
+  "brush",
+  "cancel",
+  "car_rental",
+  "car_repair",
+  "celebration",
+  "chair",
+  "chat",
+  "chat_bubble",
+  "check",
+  "check_circle",
+  "checkroom",
+  "chevron_left",
+  "chevron_right",
+  "cleaning_services",
+  "close",
+  "cloud_off",
+  "construction",
+  "content_copy",
+  "content_cut",
+  "delete",
+  "delete_forever",
+  "dentistry",
+  "directions_bus",
+  "directions_car",
+  "docs",
+  "done",
+  "done_all",
+  "download",
+  "edit",
+  "electrical_services",
+  "email",
+  "error",
+  "event",
+  "expand_more",
+  "explore",
+  "eyeglasses",
+  "family_restroom",
+  "favorite",
+  "fitness_center",
+  "flag",
+  "flight",
+  "flight_land",
+  "footprint",
+  "forum",
+  "fullscreen",
+  "fullscreen_exit",
+  "function",
+  "grade",
+  "group",
+  "groups",
+  "handshake",
+  "handyman",
+  "help",
+  "history",
+  "holiday_village",
+  "home",
+  "info",
+  "input",
+  "iron",
+  "key",
+  "kitchen",
+  "label",
+  "light",
+  "list",
+  "local_car_wash",
+  "local_gas_station",
+  "local_grocery_store",
+  "local_pharmacy",
+  "local_shipping",
+  "local_taxi",
+  "location_city",
+  "location_on",
+  "lock",
+  "login",
+  "logout",
+  "lunch_dining",
+  "manage_accounts",
+  "map",
+  "medical_services",
+  "menu",
+  "menu_book",
+  "mic",
+  "mode_fan",
+  "more_vert",
+  "night_shelter",
+  "notifications",
+  "notifications_active",
+  "palette",
+  "payments",
+  "person",
+  "person_add",
+  "pets",
+  "photo_library",
+  "physical_therapy",
+  "play_arrow",
+  "pool",
+  "print",
+  "progress_activity",
+  "propane_tank",
+  "radio",
+  "radio_button_unchecked",
+  "refresh",
+  "remove",
+  "restaurant",
+  "schedule",
+  "school",
+  "science",
+  "search",
+  "select",
+  "sell",
+  "send",
+  "share",
+  "shower",
+  "signal_cellular_alt_1_bar",
+  "skeleton",
+  "smartphone",
+  "spa",
+  "start",
+  "stethoscope",
+  "storefront",
+  "style",
+  "styler",
+  "swap_vert",
+  "switch",
+  "tabs",
+  "tag",
+  "thumb_up",
+  "toolbar",
+  "tooltip",
+  "traffic",
+  "tune",
+  "tv",
+  "undo",
+  "vaccines",
+  "verified",
+  "verified_user",
+  "videocam",
+  "videocam_off",
+  "visibility",
+  "warehouse",
+  "warning",
+  "window",
+  "yard",
+  "zoom_in",
+  "zoom_out",
+]
+
+// nomes que o pacote publica com outro nome de arquivo
+const ARQUIVO = {
+  auto_awesome: "wand_stars",
+  done: "check",
+  email: "mail",
+  expand_more: "keyboard_arrow_down",
+  grade: "star",
+  local_grocery_store: "shopping_cart",
+  smartphone: "mobile",
 }
 
 const require = createRequire(import.meta.url)
-const pasta = join(dirname(require.resolve("@material-symbols/svg-400/package.json")), "outlined")
-const caminho = (svg) => {
+const pasta = join(dirname(require.resolve("@material-symbols/svg-400/package.json")), "rounded")
+const caminho = (nome) => {
+  const svg = readFileSync(join(pasta, `${nome}.svg`), "utf8")
   const d = [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1])
-  if (d.length !== 1) throw new Error(`esperado 1 path, achei ${d.length}`)
+  if (d.length !== 1) throw new Error(`${nome}: esperado 1 path, achei ${d.length}`)
   return d[0]
 }
 
-const linhas = Object.entries(MAPA).map(([nome, simbolo]) => {
-  const arquivo = simbolo
-  const regular = caminho(readFileSync(join(pasta, `${arquivo}.svg`), "utf8"))
-  const fill = caminho(readFileSync(join(pasta, `${arquivo}-fill.svg`), "utf8"))
-  return `  ${nome}: { regular: "${regular}", fill: "${fill}" },`
+// desenho preenchido igual ao de linha é gravado uma vez só
+const linhas = NOMES.map((nome) => {
+  const arquivo = ARQUIVO[nome] ?? nome
+  const linha = caminho(arquivo)
+  const cheio = caminho(`${arquivo}-fill`)
+  const valores = linha === cheio ? `["${linha}"]` : `["${linha}", "${cheio}"]`
+  return `  ${nome}: ${valores},`
 })
 
 const saida = `// GERADO por scripts/gerar-icones.mjs — não edite à mão.
-// Fonte: @material-symbols/svg-400 (outlined, Apache-2.0), viewBox 0 -960 960 960.
+// Fonte: @material-symbols/svg-400 (rounded, Apache-2.0), viewBox 0 -960 960 960.
+// Cada nome: [linha] ou [linha, preenchido].
 export const ICONES = {
 ${linhas.join("\n")}
-} as const
+} as const satisfies Record<string, readonly [string, string?]>
 
-export type NomeDoIcone = keyof typeof ICONES
+export type NomeIcone = keyof typeof ICONES
 `
-writeFileSync(join(import.meta.dirname, "..", "src", "ui", "icones", "gerados.ts"), saida)
+writeFileSync(join(import.meta.dirname, "..", "src", "ds", "icones.gerados.ts"), saida)
 console.log(`gerados ${linhas.length} ícones`)

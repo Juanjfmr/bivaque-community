@@ -1,0 +1,111 @@
+import { type CSSProperties, useRef, useState } from "react"
+import { cn } from "../cn"
+import { duracaoCurta, emPe, type Midia } from "../midia"
+import { Icon } from "./Icon"
+
+/** Galeria do topo: desliza com encaixe; foto em pé aparece inteira (a não ser com `cheia`). */
+export function Galeria({
+  fotos,
+  altura = 300,
+  cheia = false,
+  aoAbrir,
+}: {
+  fotos: Midia[]
+  altura?: number
+  /** preenche a área toda, mesmo com foto em pé */
+  cheia?: boolean
+  aoAbrir?: (indice: number) => void
+}) {
+  const trilho = useRef<HTMLDivElement>(null)
+  const [i, setI] = useState(0)
+  return (
+    <div className="relative h-(--altura)" style={{ "--altura": `${altura}px` } as CSSProperties}>
+      <div
+        ref={trilho}
+        onScroll={() => {
+          const t = trilho.current
+          if (t?.clientWidth) {
+            setI(Math.max(0, Math.min(fotos.length - 1, Math.round(t.scrollLeft / t.clientWidth))))
+          }
+        }}
+        className="sem-barra flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+      >
+        {fotos.map((m, k) => (
+          <button
+            key={m.src}
+            type="button"
+            onClick={() => aoAbrir?.(k)}
+            aria-label={`${m.tipo === "video" ? "Vídeo" : "Foto"} ${k + 1} de ${fotos.length}`}
+            className="relative h-full w-full flex-none snap-center overflow-hidden bg-lona -outline-offset-4"
+          >
+            <Quadro midia={m} cheia={cheia} preguicosa={k > 1} />
+            {m.tipo === "video" && (
+              <>
+                <span className="absolute inset-0 grid place-items-center">
+                  <span className="grid size-16 place-items-center rounded-pilula bg-black/55 text-white">
+                    <Icon name="play_arrow" fill className="text-display" />
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    "num absolute left-4 inline-flex h-7 items-center gap-1 rounded-pilula bg-black/60 pr-2.5 pl-2 text-legenda font-semibold text-white",
+                    cheia ? "top-19" : "bottom-10",
+                  )}
+                >
+                  <Icon name="videocam" fill className="text-corpo" />
+                  {duracaoCurta(m.duracao ?? 0)}
+                </span>
+              </>
+            )}
+          </button>
+        ))}
+      </div>
+      {fotos.length > 1 && (
+        <span
+          className={cn(
+            "num pointer-events-none absolute right-4 z-3 grid h-6.5 place-items-center rounded-pilula bg-black/60 px-2.5 text-legenda font-semibold text-white",
+            cheia ? "top-19" : "bottom-10",
+          )}
+        >
+          {i + 1} / {fotos.length}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function Quadro({
+  midia,
+  cheia,
+  preguicosa,
+}: {
+  midia: Midia
+  cheia: boolean
+  preguicosa: boolean
+}) {
+  const [estado, setEstado] = useState<"buscando" | "ok" | "erro">("buscando")
+  const src = midia.tipo === "video" ? midia.poster : midia.src
+  if (!src || estado === "erro") {
+    return (
+      <span className="absolute inset-0 grid place-items-center text-muted-foreground">
+        <Icon name="photo_library" className="text-display" />
+      </span>
+    )
+  }
+  return (
+    <img
+      src={src}
+      alt=""
+      loading={preguicosa ? "lazy" : undefined}
+      decoding="async"
+      draggable={false}
+      onLoad={() => setEstado("ok")}
+      onError={() => setEstado("erro")}
+      className={cn(
+        "mov relative size-full",
+        emPe(midia) && !cheia ? "object-contain" : "object-cover",
+        estado !== "ok" && "opacity-0",
+      )}
+    />
+  )
+}

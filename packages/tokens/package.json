@@ -5,13 +5,11 @@
   "type": "module",
   "exports": {
     "./index.css": "./index.css",
-    "./tokens.css": "./tokens.css",
-    "./tipografia.css": "./tipografia.css"
+    "./tokens.css": "./tokens.css"
   },
   "files": [
     "index.css",
     "tokens.css",
-    "tipografia.css",
     "fontes"
   ],
   "scripts": {
