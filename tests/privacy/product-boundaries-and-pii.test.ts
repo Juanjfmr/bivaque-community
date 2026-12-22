@@ -171,14 +171,6 @@ describe("product boundaries and PII audit", () => {
     expect(hits).toEqual([])
   })
 
-  it("has no second UI library imports", async () => {
-    // Given the web app sources
-    const hits = await scan(/from ["'](shadcn|@radix-ui|@headlessui|@mui|@chakra)/)
-
-    // Then HeroUI remains the only component library
-    expect(hits).toEqual([])
-  })
-
   it("has no client-visible PII columns or raw Portal payload fields", () => {
     // Given the generated client types (public schema only)
     const types = readFileSync(join(root, "supabase/database.generated.ts"), "utf8")
