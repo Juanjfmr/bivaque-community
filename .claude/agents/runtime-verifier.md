@@ -6,7 +6,7 @@ description: >
   closing any task. Runs commands but never edits code.
 tools: Read, Grep, Glob, Bash(npx pnpm@11.18.0 *), Bash(node scripts/*), Bash(git status), Bash(git diff*)
 model: sonnet
-effort: high
+effort: medium
 ---
 
 # Runtime Verifier

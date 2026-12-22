@@ -15,7 +15,8 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 
 ## Arquitetura
 
-- `apps/app`: casca mínima "Bivaque — em reconstrução" em `/app`, mais Capacitor 8 (mesmo build).
+- `apps/app`: as rotas de `/app` ainda mostram "em reconstrução"; os componentes novos ficam em
+  `src/ui`. O Capacitor 8 usa o mesmo build.
 - `apps/web`: Next.js com servidor, autenticação, API, administração e páginas legais.
 - `supabase/`: banco, RLS, migrations e testes de banco.
 - `packages/contracts` e `packages/domain`: contratos e regras compartilhados.
@@ -40,7 +41,21 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 - Localização privada serve ao cálculo próprio; endereço de anúncio segue a escolha do anunciante.
 - Publicação, submissão às lojas, contas, senhas, chaves e parecer legal cabem ao dono.
 
+## Como trabalhar
+
+- Faça o que foi pedido. Outro trabalho que valha a pena vai numa lista no fim, sem ser feito.
+- O que dá para desfazer, decida pela opção mais sensata e diga qual foi. Pergunte antes do que não dá:
+  produção, dados reais, mensagem para fora, exclusão, ou mudança no escopo do lançamento.
+- Avalie por conta própria o que outro agente ou revisor disser; confira no código antes de acatar.
+- Merge só por `node scripts/agents/merge-seguro.mjs <PR>`, que confere o CI no commit exato.
+- `.claude/hooks/bash-guard.mjs` barra comandos sem volta. Se ele bloquear, não contorne: diga o que
+  precisa e por quê.
+
 ## Validação
+
+- Durante o trabalho, rode uma vez os testes do que mudou. No fim, rode o gate completo uma vez.
+- Não repita teste que já passou sem mudança depois dele, nem faça medição que ninguém pediu.
+- Migration, RLS, autenticação e bug difícil de reproduzir: confira o quanto for preciso.
 
 - `npx pnpm@11.18.0 gate` — lint, tipos, build, testes e segredos.
 - `npx pnpm@11.18.0 test:db` — testes de banco local.
@@ -48,5 +63,3 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 - `npx pnpm@11.18.0 test:e2e` — E2E web.
 - Não resete banco compartilhado ou remoto; comandos de banco usam somente stack local.
 - Inclua testes positivos e negativos para permissões e caminhos de falha relevantes.
-
-Na dúvida, pergunte.

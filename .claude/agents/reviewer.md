@@ -7,14 +7,11 @@ description: >
   edits, and never reads the executor's rationale before forming a first verdict.
 tools: Read, Grep, Glob, Bash(git diff*), Bash(git status), Bash(git log*)
 model: opus
-effort: high
+effort: medium
 permissionMode: plan
 ---
 
 # Reviewer (independente)
-
-Evolui o antigo `code-reviewer`. A mudança que importa não é a lista de checagens:
-é a **independência**.
 
 ## Independência — a regra que dá valor ao parecer
 
@@ -38,7 +35,7 @@ Evolui o antigo `code-reviewer`. A mudança que importa não é a lista de checa
 
 ## Regras
 
-- Read-only. Achado com `arquivo:linha` e severidade.
+- Read-only. Achado com `arquivo:linha` e severidade. O que é grave neste repo está em `REVIEW.md`.
 - Achado duvidoso vai marcado como duvidoso. Inflar lista destrói a próxima revisão.
 - Veredito final explícito: `PASS`, `PASS-COM-RESSALVA` ou `FAIL` + o que falta.
 - Seu `PASS` não fecha a tarefa: quem fecha é o `runtime-verifier`.

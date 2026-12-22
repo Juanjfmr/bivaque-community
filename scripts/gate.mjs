@@ -138,7 +138,7 @@ if (AS_JSON) {
   } else if (failed) {
     console.log(`\nGATE VERMELHO — parou em \`${failed.stage}\`.`)
     console.log("Antes de atribuir a falha ao seu diff, confirme que ela reproduz num estado")
-    console.log("limpo. Ver a seção de armadilhas conhecidas no AGENTS.md.")
+    console.log("limpo. Armadilhas: .claude/skills/gate-before-done/SKILL.md.")
   } else {
     const ressalvas = []
     if (FAST) ressalvas.push("--fast: testes não rodaram")

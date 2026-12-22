@@ -48,8 +48,8 @@ npx pnpm@11.18.0 exec supabase start
 ```
 
 O conjunto completo de comandos, incluindo os do banco, está no
-[`AGENTS.md`](AGENTS.md). Ele também lista as armadilhas de ambiente que fazem teste falhar
-sem relação com a mudança em curso — leia antes de investigar suíte vermelha.
+[`AGENTS.md`](AGENTS.md). As armadilhas de ambiente que fazem teste falhar sem relação
+com a mudança estão em [`gate-before-done`](.claude/skills/gate-before-done/SKILL.md).
 
 ## Licença
 

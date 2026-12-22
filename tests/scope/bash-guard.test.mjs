@@ -6,6 +6,7 @@
 
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
+import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
@@ -37,7 +38,6 @@ test("regras destrutivas valem na forma simples", () => {
   assert.equal(bash("rm -rf /tmp/x"), "block")
   assert.equal(bash("rm -fr /tmp/x"), "block")
   assert.equal(bash("git push --force origin main"), "block")
-  assert.equal(bash("npx pnpm@11.18.0 db:reset"), "block")
   assert.equal(bash("cat .env"), "block")
 })
 
@@ -75,4 +75,80 @@ test("arquivos de segredo nao podem ser escritos, mas o template pode", () => {
 test("payload ilegivel falha fechado", () => {
   const result = spawnSync(process.execPath, [guard], { input: "nao e json", encoding: "utf8" })
   assert.notEqual(result.status, 0)
+})
+
+test("formas alternativas do mesmo comando destrutivo tambem sao bloqueadas", () => {
+  for (const comando of [
+    "rm -r -f x",
+    "rm --recursive --force x",
+    "sudo rm -rf x",
+    'bash -c "rm -rf x"',
+    'echo "$(rm -rf x)"',
+    "find . -name dist -exec rm -rf {} +",
+    "ls | xargs rm -rf",
+    "git -C outra push -f",
+    "git push origin +main",
+    "git push --force-with-lease",
+    "git reset --hard HEAD~1",
+    "git clean -fd",
+    "git checkout -- a.ts",
+    "git checkout .",
+    "git restore a.ts",
+    "git stash drop",
+    "cat < apps/web/.env.local",
+    "npx supabase db push",
+    "npx pnpm@11.18.0 db:reset --linked",
+  ]) {
+    assert.equal(bash(comando), "block", comando)
+  }
+  const powershell = (command) => verdict({ tool_name: "PowerShell", tool_input: { command } })
+  assert.equal(powershell("Remove-Item C:\\x -Recurse -Force"), "block")
+  assert.equal(powershell("git push --force"), "block")
+  assert.equal(powershell("Get-ChildItem C:\\x"), "allow")
+})
+
+test("o fluxo normal de trabalho nao e barrado", () => {
+  for (const comando of [
+    "grep -rn process.env apps/web",
+    "cp .env.example saida.txt",
+    'git commit -m "remove o rm -rf e o git push --force do script"',
+    "git push -u origin minha-branch",
+    "git checkout -b nova",
+    "git restore --staged a.ts",
+    "git clean -nd",
+    "git stash pop",
+    "rm arquivo.txt",
+    // supabase/AGENTS.md manda rodar os dois estados do banco local.
+    "npx pnpm@11.18.0 exec supabase db reset --local --no-seed",
+    "npx pnpm@11.18.0 db:reset",
+  ]) {
+    assert.equal(bash(comando), "allow", comando)
+  }
+})
+
+test("settings.json registra scripts que existem", () => {
+  // Em 11/2026 o guard virou .mjs, o registro continuou em .sh e a trava ficou
+  // desligada sem aviso.
+  const { hooks } = JSON.parse(
+    readFileSync(path.join(repoRoot, ".claude", "settings.json"), "utf8"),
+  )
+  const scripts = Object.values(hooks)
+    .flat()
+    .flatMap((grupo) => grupo.hooks)
+    .flatMap((hook) => hook.args)
+  assert.ok(scripts.some((script) => script.endsWith("bash-guard.mjs")))
+  for (const script of scripts) {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: marcador do Claude Code, não template
+    const caminho = script.replace("${CLAUDE_PROJECT_DIR}", repoRoot)
+    assert.ok(existsSync(caminho), `hook registrado sem arquivo: ${script}`)
+  }
+})
+
+test("o filtro de credencial le o prompt inteiro, mesmo com aspas", () => {
+  const scrubber = path.join(repoRoot, ".claude", "hooks", "secret-scrubber.mjs")
+  const enviar = (prompt) =>
+    spawnSync(process.execPath, [scrubber], { input: JSON.stringify({ prompt }) }).status
+  const falso = `ghp_${"a".repeat(36)}`
+  assert.equal(enviar(`diga "oi" e use ${falso}`), 2)
+  assert.equal(enviar('diga "oi"'), 0)
 })
