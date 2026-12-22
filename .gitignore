@@ -38,6 +38,9 @@ e2e-results.json\
 # Claude Code managed worktrees (each contains a full node_modules clone)
 .claude/worktrees/
 
+# Permissões e caminhos pessoais do Claude Code
+.claude/settings.local.json
+
 # Reasonix desktop host runtime metadata — not repo state
 .reasonix/
 
