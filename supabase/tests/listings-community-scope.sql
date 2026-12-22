@@ -19,6 +19,13 @@ create extension if not exists pgtap with schema extensions;
 select plan(8);
 
 \ir fixtures/foundation.inc
+
+insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at) values
+  ('10000000-0000-4000-8000-000000000002', 'verified', 'active_federal_military', now())
+on conflict (user_id) do nothing;
+insert into private.member_confirmations (user_id, method)
+select user_id, 'document' from private.verification_outcomes where user_id in ('10000000-0000-4000-8000-000000000002')
+on conflict do nothing;
 \ir fixtures/communities.inc
 
 -- Anuncio ja existente em A, de propriedade do 002 (pendente em A). Criado

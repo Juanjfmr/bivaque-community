@@ -155,16 +155,14 @@ export async function uploadVerificationDocument({
     return { ok: false, error: "O aceite da entrada ainda não foi registrado." }
   }
 
-  const { data: membership } = await supabase
-    .from("locality_memberships")
-    .select("locality_id")
-    .eq("user_id", userId)
-    .limit(1)
-    .maybeSingle()
-
-  if (membership) {
-    return { ok: false, error: "Sua entrada já está concluída." }
+  const nivel = await supabase.rpc("read_access_level", { p_user_id: userId })
+  if (nivel.error || ![0, 1, 2].includes(nivel.data)) {
+    return {
+      ok: false,
+      error: "Não foi possível verificar sua confirmação agora. Tente novamente.",
+    }
   }
+  if (nivel.data === 2) return { ok: false, error: "Sua entrada já está concluída." }
 
   if (file.size === 0 || file.size > MAX_BYTES) {
     return { ok: false, error: "O arquivo deve ter até 10 MB." }

@@ -45,7 +45,7 @@ const CAMPOS_OBRIGATORIOS = ["titulo", "bairro", "preco", "descricao", "categori
 
 /** O que a edição relê: o endereço do desapego e o satélite inteiro do imóvel. */
 const SELECT_EDITAVEL =
-  "id, kind, owner_user_id, locality_id, address, status, title, description, neighborhood, " +
+  "id, kind, owner_user_id, locality_id, status, title, description, neighborhood, " +
   "moving_month, localizacao_publica, " +
   "property_details(deal, property_type, rent_cents, condo_fee_cents, iptu_cents, " +
   "sale_price_cents, bedrooms, suites, parking_spots, area_m2, available_from)"
@@ -77,7 +77,14 @@ export async function PATCH(request: NextRequest, { params }: Context): Promise<
       .maybeSingle()
     if (existente.error) throw existente.error
     if (existente.data === null) return responder(request, { erro: "anuncio-nao-encontrado" }, 404)
-    const linha = existente.data as unknown as ImovelGravado & { kind: string }
+    if ((existente.data as unknown as { owner_user_id: string }).owner_user_id !== userId)
+      return responder(request, { erro: "anuncio-nao-encontrado" }, 404)
+    const endereco = await client.rpc("read_listing_address", { p_listing_id: id })
+    if (endereco.error) throw endereco.error
+    const linha = {
+      ...(existente.data as unknown as ImovelGravado),
+      address: endereco.data,
+    } as unknown as ImovelGravado & { kind: string }
     // O tipo vem do banco, nunca do corpo: um corpo de desapego num imóvel (ou o
     // contrário) é recusado pela validação do próprio tipo.
     if (linha.kind === "property") {

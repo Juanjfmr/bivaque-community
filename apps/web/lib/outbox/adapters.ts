@@ -74,6 +74,7 @@ export function renderEmail(message: OutboxMessage): RenderedEmail {
             subject: "Sua verificação não foi aprovada",
             text:
               "Infelizmente sua verificação não foi aprovada. " +
+              "Quem é dependente entra pelo convite enviado pelo militar da família. " +
               "Você pode entrar em contato pelo e-mail de suporte para mais informações.",
           }
     case "verification_resolved":

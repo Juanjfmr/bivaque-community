@@ -106,6 +106,7 @@ type Opcoes = {
   distancia?: number | null
   erroDistancia?: string
   usuario?: string
+  erroCriacao?: { code: string; message: string }
 }
 
 function cliente(opcoes: Opcoes = {}) {
@@ -151,6 +152,8 @@ function cliente(opcoes: Opcoes = {}) {
   })
   const rpc = vi.fn(async (nome: string, argumentos: Record<string, unknown>) => {
     chamadas.push({ nome, argumentos })
+    if (nome === "create_service_request" && opcoes.erroCriacao)
+      return { data: null, error: opcoes.erroCriacao }
     if (nome === "service_request_distance") {
       return opcoes.erroDistancia === undefined
         ? { data: opcoes.distancia ?? null, error: null }
@@ -199,6 +202,25 @@ beforeEach(() => {
 })
 
 describe("POST do pedido com CEP", () => {
+  it.each([
+    ["level_two_required", "nivel-dois-necessario"],
+    ["permission denied", "recusado"],
+  ])("traduz recusa %s", async (message, erro) => {
+    cliente({ erroCriacao: { code: "42501", message } })
+    const resposta = await criar(
+      post({ descricao: "Instalar duas luminárias", chave: CHAVE, cep: "69000-000" }),
+      contexto,
+    )
+    expect(resposta.status).toBe(403)
+    const corpo = await resposta.json()
+    expect(corpo.erro).toBe(erro)
+    if (erro === "nivel-dois-necessario")
+      expect(corpo).toEqual({
+        erro,
+        motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+        caminhos: ["email-funcional", "documento"],
+      })
+  })
   it("CEP já conhecido no cache grava a localização sem chamar o provedor", async () => {
     servico.estado.cache = {
       latitude: -3.10194,

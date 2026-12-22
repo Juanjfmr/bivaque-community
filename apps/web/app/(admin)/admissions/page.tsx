@@ -16,10 +16,11 @@ const PAGE_SIZE = 10
 
 // "Pendentes" = ainda sem decisão do operador (verificação inicial em curso ou
 // em falha temporária). "Concluídas" = caso encerrado com recusa. Quem passou
-// na verificação sai da fila — o RPC já filtra os `verified`.
-const PENDING_STATUSES = new Set(["pending", "temporary_error"])
+// na verificação pode retornar com documento pendente para o segundo nível.
+const PENDING_STATUSES = new Set(["pending", "temporary_error", "verified"])
 
 const STATUS_LABELS: Record<string, string> = {
+  verified: "Confirmada pelo CPF; pede o segundo nível",
   pending: "Em análise",
   temporary_error: "Falha temporária",
   rejected: "Rejeitada",

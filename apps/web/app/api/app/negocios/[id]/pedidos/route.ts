@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../../lib/app-api/nivel-dois"
 import {
   clienteDeServicoOuNulo,
   conferirEscrita,
@@ -135,6 +136,7 @@ export async function POST(request: NextRequest, { params }: Contexto): Promise<
           }),
     })
     if (error) {
+      if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
       const falha = serviceRequestFailure(error.code)
       return responder(request, { erro: falha.erro, mensagem: falha.mensagem }, falha.status)
     }

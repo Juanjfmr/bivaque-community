@@ -44,6 +44,7 @@ type Options = {
   count?: number | null
   errorTable?: string
   rpcError?: string
+  aberturaError?: { code: string; message: string }
   mensagemError?: { code: string; message: string }
   updateError?: { code: string; message: string } | null
   insertError?: { code: string; message: string } | null
@@ -63,6 +64,8 @@ function mockClient(options: Options = {}) {
   const rpc = function (this: unknown, nome: string, args: unknown) {
     donosDoRpc.push(this)
     chamadasRpc.push({ nome, args })
+    if (nome === "open_event_question" && options.aberturaError)
+      return Promise.resolve({ data: null, error: options.aberturaError })
     if (nome === "send_conversation_message") {
       return Promise.resolve({
         data: options.mensagemError ? null : { id: "message-1" },
@@ -727,6 +730,25 @@ describe("rotas de eventos do app", () => {
 
   describe("pergunta ao organizador", () => {
     const foraDoProprio = { ...event, organizer_id: "outro-organizador" }
+
+    it.each(["abertura", "mensagem"])("traduz exigência de nível na %s", async (etapa) => {
+      const erro = { code: "42501", message: "level_two_required" }
+      const mock = mockClient({
+        event: foraDoProprio,
+        ...(etapa === "abertura" ? { aberturaError: erro } : { mensagemError: erro }),
+      })
+      authenticate(mock)
+      const resposta = await perguntar(
+        req("POST", `${BASE}/${ID}/perguntas`, JSON.stringify({ texto: "Oi" })),
+        context,
+      )
+      expect(resposta.status).toBe(403)
+      expect(await json(resposta)).toEqual({
+        erro: "nivel-dois-necessario",
+        motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+        caminhos: ["email-funcional", "documento"],
+      })
+    })
 
     it("abre a conversa NO cliente, grava o texto aparado e devolve os ids", async () => {
       const mock = mockClient({ event: foraDoProprio })

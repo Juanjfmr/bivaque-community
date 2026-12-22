@@ -29,3 +29,5 @@ comportamento muda, a especificação muda no mesmo PR.
 | F08 Guia | — | a escrever |
 | F09 Conversas e avisos | — | a escrever |
 | F10 Você, família e conta | — | a escrever |
+
+A confirmação de nível 2 (documento aprovado ou e-mail funcional) é necessária para anunciar, iniciar conversas, enviar mensagens, fazer pedido a negócio e convidar familiares. Na aprovação do documento, o operador escolhe militar da ativa, veterano ou pensionista militar; civil é recusado e dependente é orientado ao convite da família. O endereço exato de anúncios é acessível ao dono e a pessoas de nível 2 autorizadas a ver o anúncio.

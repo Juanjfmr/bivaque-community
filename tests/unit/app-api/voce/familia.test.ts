@@ -50,6 +50,7 @@ function banco(
     pendentes?: Linha[]
     erro?: "is_verified_holder" | "list_pending_invites_with_hint" | "create" | "revoke"
     mensagem?: string
+    codigo?: string
     outboxFalha?: boolean
     vinculo?: boolean
     erroVinculo?: boolean
@@ -65,7 +66,10 @@ function banco(
     daSessao.push({ nome, args })
     if (nome === "create_family_invitation") {
       if (opcoes.erro === "create") {
-        return { data: null, error: { code: "P0001", message: opcoes.mensagem ?? "segredo" } }
+        return {
+          data: null,
+          error: { code: opcoes.codigo ?? "P0001", message: opcoes.mensagem ?? "segredo" },
+        }
       }
       linhas.push({
         id: NOVO,
@@ -169,6 +173,18 @@ describe("família do titular no app", () => {
       estado: "recusada",
       sessao: { estado: "recusada", motivo: "sem-credencial" },
     } as never)
+  })
+
+  it("recusa nível antes de enfileirar o convite", async () => {
+    const mock = autenticar({ erro: "create", codigo: "42501", mensagem: "level_two_required" })
+    const resposta = await convidar(req("POST", "", '{"email":"familiar@example.invalid"}'))
+    expect(resposta.status).toBe(403)
+    expect(await resposta.json()).toEqual({
+      erro: "nivel-dois-necessario",
+      motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+      caminhos: ["email-funcional", "documento"],
+    })
+    expect(mock.enfileirados).toEqual([])
   })
 
   it.each([

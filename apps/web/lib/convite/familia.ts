@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto"
 import { allowSlidingWindow } from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
+import { ehNivelDoisNecessario } from "../app-api/nivel-dois"
 import { byteaDigestParam } from "../invites-bytea"
 import { createLimiterStore } from "../limits"
 import {
@@ -48,6 +49,7 @@ export type FamiliaDoTitular = Readonly<{
 }>
 
 export type MotivoDeRecusa =
+  | "nivel-dois-necessario"
   | "email-invalido"
   | "nao-titular"
   | "teto-de-convites"
@@ -176,6 +178,8 @@ export async function enviarConvite(
   })
 
   if (error) {
+    if (ehNivelDoisNecessario(error))
+      throw new FalhaDeConvite("nivel-dois-necessario", "Confirmação necessária")
     // As frases são as do banco (fixed set, provado no pgTAP); nenhuma delas
     // volta para o navegador — a rota traduz o motivo em status.
     if (error.message.includes("maximum 5")) {

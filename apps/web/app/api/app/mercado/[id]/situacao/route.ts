@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
       p_action: acao,
     })
     if (transicao.error) {
+      if (ehNivelDoisNecessario(transicao.error)) return respostaNivelDois(request)
       // A mensagem do Postgres não vai para a pessoa. P0002 é o anúncio que não
       // existe; 42501 é recusa de dono; 22023 é passagem impossível agora.
       const codigo = transicao.error.code

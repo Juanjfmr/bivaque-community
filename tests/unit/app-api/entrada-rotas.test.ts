@@ -108,10 +108,11 @@ beforeEach(() => {
     }
     return { data: null, error: null }
   })
-  mockRpcDoUsuario.mockResolvedValue({
-    data: [{ status: "verified", checked_at: null, updated_at: null }],
+  mockRpcDoUsuario.mockImplementation(async (nome: string) => ({
+    data:
+      nome === "my_access_level" ? 2 : [{ status: "verified", checked_at: null, updated_at: null }],
     error: null,
-  })
+  }))
   mockVinculoDoUsuario.mockResolvedValue({ data: { locality_id: "x" }, error: null })
   mockDeleteEq.mockResolvedValue({ error: null })
   mockMaybeSingleLocalidade.mockResolvedValue({ data: { locality_id: "x" }, error: null })
@@ -166,6 +167,23 @@ describe("POST /api/app/entry/consent", () => {
 })
 
 describe("GET /api/app/entry/verification", () => {
+  it.each([0, 1, 2])("retorna nível %i", async (nivel) => {
+    mockRpcDoUsuario.mockImplementation(async (nome: string) => ({
+      data: nome === "my_access_level" ? nivel : [],
+      error: null,
+    }))
+    const resposta = await VERIFICACAO(requerer("verification"))
+    expect(resposta.status).toBe(200)
+    expect(await resposta.json()).toMatchObject({ nivel })
+  })
+
+  it.each([null, 3, "2"])("recusa nível inválido %s", async (nivel) => {
+    mockRpcDoUsuario.mockImplementation(async (nome: string) => ({
+      data: nome === "my_access_level" ? nivel : [],
+      error: null,
+    }))
+    expect((await VERIFICACAO(requerer("verification"))).status).toBe(503)
+  })
   it("sem sessão responde 401", async () => {
     semSessao()
     expect((await VERIFICACAO(requerer("verification"))).status).toBe(401)
@@ -175,6 +193,7 @@ describe("GET /api/app/entry/verification", () => {
     const resposta = await VERIFICACAO(requerer("verification"))
     expect(await resposta.json()).toEqual({
       autenticado: true,
+      nivel: 2,
       status: "verified",
       checkedAt: null,
       updatedAt: null,
@@ -193,7 +212,10 @@ describe("GET /api/app/entry/verification", () => {
   })
 
   it("sem resultado de verificação devolve status nulo", async () => {
-    mockRpcDoUsuario.mockResolvedValue({ data: [], error: null })
+    mockRpcDoUsuario.mockImplementation(async (nome: string) => ({
+      data: nome === "my_access_level" ? 2 : [],
+      error: null,
+    }))
     mockVinculoDoUsuario.mockResolvedValue({ data: null, error: null })
     const corpo = (await (await VERIFICACAO(requerer("verification"))).json()) as {
       status: string | null

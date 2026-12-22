@@ -4,6 +4,11 @@ select plan(10);
 \ir fixtures/foundation.inc
 \ir fixtures/dm.inc
 
+insert into private.member_confirmations (user_id, method)
+select user_id, 'document' from private.verification_outcomes
+where user_id in ('10000000-0000-4000-8000-000000000008', '10000000-0000-4000-8000-000000000009', '10000000-0000-4000-8000-000000000010')
+on conflict do nothing;
+
 insert into public.dm_conversations (id, participant_a, participant_b, context_type, context_id)
 values ('41000000-0000-4000-8000-000000000091', '10000000-0000-4000-8000-000000000008', '10000000-0000-4000-8000-000000000009', 'shared_group', '40000000-0000-4000-8000-000000000001');
 

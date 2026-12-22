@@ -50,6 +50,7 @@ export async function decideDocumentAction(
   documentId: string,
   decision: "approved" | "rejected",
   reason: string,
+  eligibilityClass?: string,
 ): Promise<{ ok: boolean; error?: string; warning?: string }> {
   const serviceClient = createServiceClient()
   const operatorId = await requireOperatorId(serviceClient)
@@ -65,11 +66,19 @@ export async function decideDocumentAction(
     return { ok: false, error: "rejection requires a reason" }
   }
 
+  if (
+    decision === "approved" &&
+    !["active_federal_military", "veteran", "military_pensioner"].includes(eligibilityClass ?? "")
+  ) {
+    return { ok: false, error: "eligibility-class-required" }
+  }
+
   const { error } = await serviceClient.rpc("decide_verification_document", {
     p_document_id: documentId,
     p_decision: decision,
     p_reason: scrubReportReason(reason.trim()).slice(0, 1000),
     p_operator_user_id: operatorId,
+    ...(decision === "approved" ? { p_eligibility_class: eligibilityClass ?? "" } : {}),
   })
   if (error) {
     log.error("admission decide failed", {

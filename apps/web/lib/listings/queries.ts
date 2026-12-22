@@ -37,7 +37,6 @@ interface RawRow {
   neighborhood: string | null
   owner_user_id: string
   created_at: string
-  address: string | null
   localities: { city_name: string; state_code: string } | null
   communities: { name: string } | null
   property_details: {
@@ -60,7 +59,7 @@ interface RawRow {
 // `property_details!inner` faz o filtro do satélite excluir o anúncio que não
 // casa — sem o `!inner`, o PostgREST filtraria só o embed e a contagem mentiria.
 const SELECT =
-  "id, title, description, status, neighborhood, owner_user_id, created_at, address, " +
+  "id, title, description, status, neighborhood, owner_user_id, created_at, " +
   "localities(city_name, state_code), communities(name), " +
   "property_details!inner(deal, property_type, rent_cents, condo_fee_cents, iptu_cents, " +
   "sale_price_cents, bedrooms, suites, parking_spots, area_m2, amenities, available_from), " +

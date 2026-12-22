@@ -170,6 +170,7 @@ for (const theme of ["light", "dark"] as const) {
       expect(opened.ok()).toBe(true)
       expect(await opened.body()).toEqual(doc.pdf)
       await capture("01-verificacao")
+      await page.getByRole("radio", { name: "Militar da ativa" }).check()
       await page.getByRole("button", { name: "Aprovar documento", exact: true }).click()
       await expect
         .poll(async () => {
