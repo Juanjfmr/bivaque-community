@@ -4,7 +4,7 @@ import { stripFrontMatter } from "../consent/front-matter"
 // PORT-006 (lote 4 da entrada): o documento legal na pele da entrada.
 //
 // O texto continua sendo o de docs/legal/*.md — a fonte versionada que o aceite
-// cobre. O que muda é a leitura: o renderizador antigo (consent/document-render)
+// cobre. O que muda é a leitura: o renderizador antigo
 // tratava cada linha como parágrafo e não conhecia `**negrito**`, então o
 // cabeçalho do documento aparecia com os asteriscos na tela. Aqui entram
 // negrito, listas e os títulos com as medidas do protótipo (`renderLegal` em

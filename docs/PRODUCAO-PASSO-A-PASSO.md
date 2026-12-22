@@ -1,5 +1,7 @@
 # Produção passo a passo — do projeto Supabase ao primeiro cadastro
 
+> **Atenção:** não crie `producao` a partir da `main` até as telas novas estarem prontas e o dono autorizar. A `main` mostra `/app` em reconstrução e substituiria o site atual. Para republicar o site atual, use como referência o commit `e0c9a06fd` de 30/11/2026. A branch `producao` foi apagada em 01/12/2026; push nela dispara o workflow de migrations.
+
 Roteiro do dono para abrir o piloto fechado. A ordem importa. Cada passo diz onde fazer e como saber que deu
 certo. Nenhum valor secreto vai para o repositório: segredos ficam no painel de cada serviço.
 
@@ -20,7 +22,7 @@ O workflow `.github/workflows/deploy-migrations.yml` aplica as migrations no ban
    - `SUPABASE_PROJECT_ID` = `pjgvnfiscwwfhezbqwxi`
    - `SUPABASE_ACCESS_TOKEN` = token pessoal em supabase.com/dashboard/account/tokens
    - `SUPABASE_DB_PASSWORD` = senha do banco (Supabase → Project Settings → Database)
-2. Crie a branch `producao` a partir da `main` (GitHub → Branches → New branch, origem `main`).
+2. Só após as telas novas estarem prontas e o dono autorizar, defina o commit aprovado. Não crie `producao` a partir da `main` atual.
 3. **Pronto quando:** a aba Actions mostra "Deploy migrations" verde, e em Supabase → Database → Migrations a
    última migration é a mais recente de `supabase/migrations`.
 
@@ -102,7 +104,7 @@ do cliente; a rota do app devolve só a pública.
 responde 503 com log, em vez de liberar a rota.
 
 4. Settings → Domains: aponte o domínio.
-5. Faça o push na `producao` (ou Redeploy). **Pronto quando:** `https://SEU-DOMINIO/api/health` responde
+5. Com autorização do dono e o commit aprovado, faça o push na `producao` (ou Redeploy); o push dispara as migrations. **Pronto quando:** `https://SEU-DOMINIO/api/health` responde
    `{"status":"ok"}` e a landing abre.
 
 ## 5. Textos legais
