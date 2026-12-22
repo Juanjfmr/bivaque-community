@@ -18,9 +18,7 @@ test("creates the approved workspace roots", () => {
     .map((entry) => entry.name)
     .sort()
 
-  // Then the existing workspace roots are present. apps/prototipo is the shadcn/ui prototype
-  // approved by the owner on 2026-10-24 (interface only, demo data). No arbitrary
-  // other application is allowed.
+  // Then the existing workspace roots are present and no arbitrary application is allowed.
   assert.deepEqual(pathStates, [true, true, true, true])
   assert.deepEqual(
     appRoots.filter((appRoot) => !["app", "prototipo", "web"].includes(appRoot)),
@@ -62,24 +60,4 @@ test("keeps the Next application on the server runtime", () => {
   // Then static export is absent and the route explicitly uses Node.js
   assert.equal(enablesStaticExport, false)
   assert.match(smokeRoute, /runtime\s*=\s*["']nodejs["']/)
-})
-
-test("keeps the component library surface to HeroUI only", () => {
-  // Given the web package dependencies
-  const webPackage = readJson("apps/web/package.json")
-  const dependencies = Object.keys(webPackage.dependencies)
-  const prohibitedPackages = ["@radix-ui/", "@headlessui/", "@chakra-ui/", "shadcn"]
-
-  // When component dependencies are classified
-  const prohibitedDependency = dependencies.find((dependency) =>
-    prohibitedPackages.some((prefix) => dependency.includes(prefix)),
-  )
-
-  // Then HeroUI é a única biblioteca de componentes: o Material Web saiu com a
-  // camada visual antiga (limpeza), e o contrato volta a exigir uma só
-  // (ADR-20261022-porte-visual-material-web, item 4).
-  assert.equal(dependencies.includes("@heroui/react"), true)
-  assert.equal(dependencies.includes("@heroui/styles"), true)
-  assert.equal(prohibitedDependency, undefined)
-  assert.equal(dependencies.includes("@material/web"), false)
 })

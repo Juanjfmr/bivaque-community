@@ -1,4 +1,4 @@
-# Ensaio de publicação — levar a `main` ao bivaque.app
+# Ensaio de publicação — histórico e bloqueio atual
 
 Preparado em 12/11/2026 sobre a `main` `79eedadb`. Publicar é ato do dono
 ([LANCAMENTO.md](../LANCAMENTO.md), "Atos que só o dono pode fazer"); este roteiro diz o que
@@ -6,12 +6,10 @@ conferir antes, a ordem dos passos e o que fica sem funcionar.
 
 ## Onde está a produção hoje
 
-- O bivaque.app serve o deploy de **01/11/2026** (`3194fcf1`), **1.032 commits atrás da `main`**.
-  Por isso `/inicio` ainda mostra a tela antiga: na `main` ele já redireciona para `/app/inicio`, que hoje é a casca mínima ("Bivaque — em reconstrução").
-- Desde a fase 0 o merge na `main` não publica (`vercel.json`: `deploymentEnabled.main: false`).
-  A publicação passa pela branch `producao`, que **ainda não existe** no GitHub.
-- O banco de produção recebeu migrações pela última vez em 01/11 (workflow *Deploy migrations*,
-  `3194fcf1`). Faltam **38 migrações**.
+- O site no ar roda o commit `e0c9a06fd` de 30/11/2026, presente no histórico da `main`. Essa é a referência para republicar o site atual.
+- A branch `producao` foi apagada em 01/12/2026. A `main` atual mostra `/app` em reconstrução; publicá-la tiraria o site atual do ar. Não crie `producao` a partir da `main` até as telas novas estarem prontas e o dono autorizar.
+- O `vercel.json` desliga o deploy automático da `main`. Push em `producao` dispara `.github/workflows/deploy-migrations.yml`.
+- Os dados de migrações e variáveis abaixo registram o ensaio de 12/11; não representam uma conferência atual da produção.
 
 ## O que precisa estar certo antes
 
@@ -57,20 +55,22 @@ em Production.
 
 ## Ordem dos passos (dono)
 
+Só com as telas novas prontas e a autorização do dono. O site atual é o commit `e0c9a06fd`.
+
 1. Fazer o backup do banco de produção.
 2. Na Vercel, conferir as variáveis da seção 2 (no mínimo `BIVAQUE_APP_ORIGINS` e
    `BIVAQUE_LIMITER_PEPPER`).
-3. Criar a branch `producao` apontando para o commit da `main` que passou no ensaio local:
+3. Criar a branch `producao` apontando para o commit aprovado pelo dono, já com as telas novas:
    `git push origin <commit>:refs/heads/producao`. O push dispara *Deploy migrations*: gate completo e
    depois `supabase db push` no projeto de produção.
 4. Esperar o workflow ficar verde. Se o job de migrações falhar, **não** seguir: a produção continua
-   no código de 01/11 e o erro volta para o agente.
-5. Na Vercel, trocar a **Production Branch** de `main` para `producao` e promover o deploy de
+   no código atual e o erro volta para o agente.
+5. Na Vercel, conferir se a **Production Branch** é `producao` e promover o deploy de
    `producao`. Fazer o passo 5 depois do 4 evita código novo rodando contra o banco antigo.
-6. Teste no celular (marco do dono): entrar por código, abrir `/inicio` (deve cair em `/app/inicio`, a casca mínima),
-   e, quando a interface nova existir, publicar uma pergunta, abrir Mercado e Conversas.
+6. Teste no celular (marco do dono): entrar por código, abrir `/inicio` (deve cair em `/app/inicio`),
+   publicar uma pergunta, abrir Mercado e Conversas.
 
-Entre os passos 4 e 5 o código de 01/11 roda sobre o banco já migrado. As migrações são aditivas,
+Entre os passos 4 e 5 o código antigo roda sobre o banco já migrado. As migrações são aditivas,
 mas funções foram substituídas; fazer o ensaio num horário de pouco uso.
 
 ## O que fica sem funcionar no ensaio
@@ -83,5 +83,5 @@ mas funções foram substituídas; fazer o ensaio num horário de pouco uso.
 
 ## Volta
 
-- Código: na Vercel, *Instant Rollback* para o deploy de 01/11.
+- Código: na Vercel, *Instant Rollback* para o deploy do commit `e0c9a06fd` (30/11).
 - Banco: só pelo backup do passo 1. Por isso o backup vem antes de tudo.
