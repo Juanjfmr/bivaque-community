@@ -96,8 +96,9 @@ O dono é chamado só nestes pontos, com tudo pronto para olhar no celular:
 
 ## Atos que só o dono pode fazer
 
-- [ ] Na Vercel, trocar a Production Branch de `main` para `producao` (uma vez).
-- [ ] Publicar: avançar a branch `producao` (ou rodar o workflow de migrations manualmente).
+- [ ] Autorizar a publicação somente com as telas novas prontas. Não criar `producao` a partir da `main` atual: `/app` está em reconstrução e substituiria o site atual.
+- [ ] Na Vercel, conferir se a Production Branch é `producao`.
+- [ ] Publicar o commit aprovado: push em `producao` dispara `.github/workflows/deploy-migrations.yml` (também há disparo manual). A branch foi apagada em 01/12/2026; o site atual é o commit `e0c9a06fd` de 30/11, no histórico da `main`. O `vercel.json` desliga o deploy automático da `main`.
 - [ ] Contas e chaves de produção: Google OAuth, Apple Sign In, serviço de push do Google (FCM) e chave de
       push da Apple (APNs), domínio de e-mail (Resend), chave do
       Portal da Transparência no ambiente de produção, Apple Developer e Google Play.
