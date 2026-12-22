@@ -182,6 +182,14 @@ function isCivilian(record: NormalizedPortalRecord): boolean {
   if (record.tipoServidor === "MILITAR") {
     return false
   }
+  if (
+    record.tipoServidor &&
+    !record.hasFichaMilitar &&
+    !record.hasFichaReformado &&
+    !record.hasFichaPensaoMilitar
+  ) {
+    return true
+  }
   const militaryTerms = ["MILITAR", "EXÉRCITO", "AERONÁUTICA", "MARINHA", "DEFESA"]
   return !militaryTerms.some((term) => record.orgao.includes(term))
 }
@@ -205,7 +213,12 @@ function determineEligibilityClass(record: NormalizedPortalRecord): EligibilityC
   if (isActiveFederal(record)) {
     return "active_federal_military"
   }
-  if (isReformado(record) && isFederalMilitary(record)) {
+  if (
+    isFederalMilitary(record) &&
+    (isReformado(record) ||
+      (record.situacao === "INATIVO" &&
+        (record.tipoServidor === "MILITAR" || record.hasFichaMilitar)))
+  ) {
     return "veteran"
   }
   if (isMilitaryPensioner(record) && isFederalMilitary(record)) {
@@ -214,50 +227,52 @@ function determineEligibilityClass(record: NormalizedPortalRecord): EligibilityC
   return null
 }
 
-function isMultipleMatch(response: PortalApiResponse): boolean {
-  return response.length > 1
-}
-
 function isAmbiguousRecord(record: NormalizedPortalRecord): boolean {
   return AMBIGUOUS_STATUSES.has(record.situacao)
 }
 
 export function classifyPortalResponse(response: PortalApiResponse): VerificationResult {
-  if (response.length === 0) {
-    return { status: "rejected" }
-  }
-
-  if (isMultipleMatch(response)) {
-    return { status: "rejected" }
-  }
-
-  const rawRecord = response[0]
-  if (rawRecord === undefined || rawRecord === null || typeof rawRecord !== "object") {
-    return { status: "rejected" }
-  }
-
-  const record = normalizePortalRecord(rawRecord as PortalRecord)
-
-  if (isCivilian(record)) {
-    return { status: "rejected" }
-  }
-
-  if (isNonFederalMilitary(record)) {
-    return { status: "rejected" }
-  }
-
-  if (isAmbiguousRecord(record)) {
-    return { status: "rejected" }
-  }
-
-  const eligibilityClass = determineEligibilityClass(record)
-  if (eligibilityClass !== null) {
-    // suggestedName: só o nome, em memória, para preencher o campo. OM, posto
-    // e situação não atravessam (AGENTS.md:205, D11).
-    if (record.nomeCivil.length > 0) {
-      return { status: "verified", eligibilityClass, suggestedName: record.nomeCivil }
+  const records = response
+    .map(asRecord)
+    .filter((record): record is PortalRecord => record !== null && Object.keys(record).length > 0)
+  if (response.length > 1) {
+    const identities = records.map((record) => {
+      const pessoa = asRecord(asRecord(record["servidor"])?.["pessoa"])
+      return [normalizeString(pessoa?.["cpfFormatado"]), normalizeString(pessoa?.["nome"])]
+    })
+    const first = identities[0]
+    if (
+      !first?.[0] ||
+      !first[1] ||
+      identities.some(([cpf, nome]) => cpf !== first[0] || nome !== first[1])
+    ) {
+      return { status: "rejected" }
     }
-    return { status: "verified", eligibilityClass }
+  }
+
+  const priority: EligibilityClass[] = ["active_federal_military", "veteran", "military_pensioner"]
+  let chosen: { eligibilityClass: EligibilityClass; nomeCivil: string } | undefined
+  for (const rawRecord of records) {
+    const record = normalizePortalRecord(rawRecord)
+    if (isCivilian(record) || isNonFederalMilitary(record) || isAmbiguousRecord(record)) {
+      continue
+    }
+    const eligibilityClass = determineEligibilityClass(record)
+    if (
+      eligibilityClass &&
+      (!chosen || priority.indexOf(eligibilityClass) < priority.indexOf(chosen.eligibilityClass))
+    ) {
+      chosen = { eligibilityClass, nomeCivil: record.nomeCivil }
+    }
+  }
+  if (chosen) {
+    return chosen.nomeCivil
+      ? {
+          status: "verified",
+          eligibilityClass: chosen.eligibilityClass,
+          suggestedName: chosen.nomeCivil,
+        }
+      : { status: "verified", eligibilityClass: chosen.eligibilityClass }
   }
 
   return { status: "rejected" }

@@ -68,10 +68,7 @@ async function fetchFromPortal(
     ) {
       throw error
     }
-    throw temporaryError(
-      `Portal request failed: ${error instanceof Error ? error.message : "unknown"}`,
-      "HTTP_ERROR",
-    )
+    throw temporaryError("Portal request failed", "HTTP_ERROR")
   } finally {
     clearTimeout(timeoutId)
   }
@@ -92,7 +89,8 @@ export async function verifyCpfWithErrorCode(
     return { result, errorCode: "INVALID_KEY" }
   }
 
-  const endpoint = `/api-de-dados/servidores?cpf=${encodeURIComponent(cpf.replace(/\D/g, ""))}`
+  const query = new URLSearchParams({ cpf: cpf.replace(/\D/g, ""), pagina: "1" })
+  const endpoint = `/api-de-dados/servidores?${query}`
 
   try {
     const result = classifyPortalResponse(await fetchFromPortal(endpoint, apiKey, signal))
@@ -114,10 +112,7 @@ export async function verifyCpfWithErrorCode(
       return { result: error as VerificationResult }
     }
 
-    const result = temporaryError(
-      `Portal verification failed: ${error instanceof Error ? error.message : "unknown"}`,
-      "HTTP_ERROR",
-    )
+    const result = temporaryError("Portal verification failed", "HTTP_ERROR")
     return { result, errorCode: "HTTP_ERROR" }
   }
 }

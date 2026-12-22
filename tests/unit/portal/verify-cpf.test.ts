@@ -65,4 +65,15 @@ describe("verifyCpf", () => {
 
     expect(result).toEqual({ status: "pending" })
   })
+
+  it("envia pagina=1 e o CPF somente com dígitos", async () => {
+    const fetchMock = vi.fn(async (_url: string) => new Response("[]", { status: 200 }))
+    vi.stubGlobal("fetch", fetchMock)
+
+    await verifyCpf("000.000.000-00", "chave")
+
+    const url = new URL(fetchMock.mock.calls[0]?.[0] ?? "")
+    expect(url.searchParams.get("pagina")).toBe("1")
+    expect(url.searchParams.get("cpf")).toBe("00000000000")
+  })
 })
