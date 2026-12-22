@@ -33,7 +33,7 @@
     // Debugger de browser (console, rede, performance, DOM). Complementa o
     // testes visuais da jornada. Restrição: não navegar
     // no app local durante janelas db:reset → test:db (gatilho do perfil
-    // fantasma "Visual Capture" — ver armadilhas no AGENTS.md).
+    // fantasma "Visual Capture" — ver supabase/AGENTS.md).
     //
     // Desligado em 23/10/2026: cada `opencode run` sobe a própria cadeia
     // (npx + node, ~230 MB) e ela fica viva depois que a execução termina. Com

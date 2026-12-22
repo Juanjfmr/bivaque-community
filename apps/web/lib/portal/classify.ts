@@ -253,7 +253,7 @@ export function classifyPortalResponse(response: PortalApiResponse): Verificatio
   const eligibilityClass = determineEligibilityClass(record)
   if (eligibilityClass !== null) {
     // suggestedName: só o nome, em memória, para preencher o campo. OM, posto
-    // e situação não atravessam (AGENTS.md:205, D11).
+    // e situação não atravessam (AGENTS.md, D11).
     if (record.nomeCivil.length > 0) {
       return { status: "verified", eligibilityClass, suggestedName: record.nomeCivil }
     }

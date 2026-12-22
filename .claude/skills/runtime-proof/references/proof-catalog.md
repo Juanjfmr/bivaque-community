@@ -5,7 +5,7 @@ Todos os comandos assumem `npx pnpm@11.18.0` (o `pnpm` não está no PATH).
 ## Gate
 
 ```sh
-npx pnpm@11.18.0 gate         # lint -> typecheck -> test -> secrets
+npx pnpm@11.18.0 gate         # lint, tipos, build, testes e segredos
 npx pnpm@11.18.0 gate --fast  # lint + typecheck
 ```
 

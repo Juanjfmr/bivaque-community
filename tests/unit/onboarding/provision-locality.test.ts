@@ -3,7 +3,7 @@ import type { VerificationResult } from "web/lib/portal/types"
 
 // P0 Task 5: teste de escopo — nenhum campo além do nome atravessa a fronteira
 // do payload. É o que impede a OM, o posto e a situação de entrarem por
-// descuido (AGENTS.md:205, D11, ADR-20260811-om-declarada).
+// descuido (AGENTS.md, D11, ADR-20260811-om-declarada).
 
 describe("VerificationResult scope (P0 Task 5)", () => {
   it("a verified result carries status, eligibility class and at most the suggested name", () => {

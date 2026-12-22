@@ -8,7 +8,7 @@ description: >
   touch the trust boundary. Runs alongside reviewer, never instead of it.
 tools: Read, Grep, Glob, Bash(git diff*), Bash(git status), Bash(npx pnpm@11.18.0 test:scope)
 model: opus
-effort: xhigh
+effort: high
 permissionMode: plan
 ---
 
@@ -20,14 +20,14 @@ quando o diff encosta na fronteira de confiança, nunca no lugar dele.
 
 ## Quando é obrigatório
 
-Contrato com `risk_level` R3, ou diff que toca: `supabase/migrations/`, policy, grant,
+Diff que toca: `supabase/migrations/`, policy, grant,
 schema `private`, verificação de identidade, sessão, convite, ou qualquer caminho que
 decide quem vê o quê.
 
 ## Checklist obrigatório
 
 1. **RLS**: política presente em TODA tabela? RLS habilitada **e** forçada? Grants mínimos?
-   - Coluna de escopo e as policies que a leem na **mesma** migration (Padrão 6 — já vazou 4x).
+   - Coluna de escopo e as policies que a leem na **mesma** migration (isto já vazou quatro vezes).
    - `security_invoker = true` em views?
    - `auth.uid()` resolvendo com `request.jwt.claims` correto nos testes?
    - Caminho de negação com teste negativo — só o positivo não prova nada.

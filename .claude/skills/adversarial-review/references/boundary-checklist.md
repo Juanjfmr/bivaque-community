@@ -10,7 +10,7 @@ Esta é a classe de bug que já chegou em produção neste repositório.
 | rota (`app/**/page.tsx`) | `href`/`redirect` que aponta para ela | o caminho existe, o param tem o nome certo, o segmento dinâmico casa |
 | query / RPC | componente que consome o retorno | shape, `null` possível, e **se o `error` é lido** |
 | migration (coluna) | código que lê a coluna | tipo, nullability, default, e a policy que filtra |
-| migration (coluna de escopo) | policy que a usa | **mesma migration** — Padrão 6 |
+| migration (coluna de escopo) | policy que a usa | **mesma migration** |
 | Server Action | formulário que a chama | estado de erro renderizado, não engolido |
 | máquina de estado | mutações que a movem | todo estado alcançável tem UI; nenhum estado é órfão |
 | tipo gerado (`database.generated.ts`) | código que o importa | regenerado depois da migration, só schema `public` |
