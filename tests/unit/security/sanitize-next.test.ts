@@ -64,11 +64,9 @@ describe("sanitizeAppReturn", () => {
     "/app/negocios?busca=bolo#lista",
     "/admissions?tab=pendentes",
     `/admissions/${ID}?aba=1`,
-    `/admissions/document/${ID}?x=1`,
     `/reports/${ID}?estado=aberto`,
     `/support-tickets/${ID}?x=1`,
     `/business-suggestions/${ID}?x=1`,
-    `/invite/${CONVITE}`,
     `/groups/${ID}?origem=app`,
   ])("aceita %s quando é retorno interno da entrada", (input) => {
     expect(sanitizeAppReturn(input)).toBe(input)
@@ -85,7 +83,9 @@ describe("sanitizeAppReturn", () => {
     "/app/../login",
     "/app//x",
     "/admissions\u0000",
-    `/invite/${CONVITE}?x=1`,
+    `/invite/${CONVITE}`,
+    `/admissions/document/${ID}`,
+    "/app/.. ",
     "",
     null,
   ])("recusa %s", (input) => {

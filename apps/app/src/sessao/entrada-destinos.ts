@@ -46,7 +46,7 @@ export function alvoDaTelaDeEntrada(
 
 const ORIGEM_BASE = "https://bivaque.example.invalid"
 
-/** O retorno validado é de outra aplicação (painel, convite ou grupo no Next). */
+/** O retorno validado é de outra aplicação (painel ou grupo no Next). */
 export function retornoDeOutraAplicacao(redirect: unknown): boolean {
   if (typeof redirect !== "string") return false
   const valido = retornoValido(redirect)

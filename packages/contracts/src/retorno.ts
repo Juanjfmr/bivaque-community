@@ -1,8 +1,9 @@
 /**
  * Retorno aceito depois da entrada (F01 R7): lista fechada comparada segmento
  * a segmento — o app (`/app/...`), os caminhos reais do painel do operador
- * (`apps/web/app/(admin)`), o convite familiar e o grupo. Host, `//`, barra
- * invertida, controle, credencial e caminho codificado são recusados.
+ * (`apps/web/app/(admin)`) e o grupo. Host, `//`, barra invertida, controle,
+ * credencial, espaço na ponta e caminho codificado são recusados. O documento de
+ * admissão fica fora: a rota exige o segundo fator, que a sessão nova não tem.
  */
 
 const PAINEL_EXATOS: ReadonlySet<string> = new Set([
@@ -26,7 +27,6 @@ const PAINEL_COM_ID: ReadonlySet<string> = new Set([
 
 const SEGMENTO = /^[A-Za-z0-9_-]+$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const CONVITE = /^[0-9a-f]{64}$/
 
 function temControle(valor: string): boolean {
   for (let indice = 0; indice < valor.length; indice += 1) {
@@ -48,18 +48,13 @@ function painelValido(partes: readonly string[]): boolean {
       SEGMENTO.test(id)
     )
   }
-  return (
-    partes.length === 3 &&
-    partes[0] === "admissions" &&
-    partes[1] === "document" &&
-    SEGMENTO.test(partes[2] ?? "")
-  )
+  return false
 }
 
 export function retornoAceito(valor: string | null | undefined): string | null {
   if (typeof valor !== "string" || valor.length === 0) return null
   if (valor[0] !== "/" || valor.startsWith("//") || valor.includes("\\")) return null
-  if (temControle(valor)) return null
+  if (temControle(valor) || valor.trim() !== valor) return null
 
   const fimDoCaminho = valor.search(/[?#]/)
   const caminho = fimDoCaminho === -1 ? valor : valor.slice(0, fimDoCaminho)
@@ -77,10 +72,6 @@ export function retornoAceito(valor: string | null | undefined): string | null {
   const partes = caminho.slice(1).split("/")
   if (partes.some((parte) => parte === "" || parte === "." || parte === "..")) return null
 
-  if (partes.length === 2 && partes[0] === "invite" && CONVITE.test(partes[1] ?? "")) {
-    if (fimDoCaminho !== -1) return null
-    return valor
-  }
   if (partes.length === 2 && partes[0] === "groups" && UUID.test(partes[1] ?? "")) return valor
   if (painelValido(partes)) return valor
   return null

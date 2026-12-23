@@ -163,12 +163,12 @@ describe("retorno da entrada", () => {
     expect(destinoDoRetorno("/app/")).toBe("/")
   })
 
-  it("devolve o endereço do Next para painel, convite e grupo", () => {
+  it("devolve o endereço do Next para painel e grupo", () => {
     expect(destinoDoRetorno("/admissions?tab=pendentes")).toBe("/admissions?tab=pendentes")
     expect(destinoDoRetorno("/reports/60000000-0000-4000-8000-000000000001?estado=aberto")).toBe(
       "/reports/60000000-0000-4000-8000-000000000001?estado=aberto",
     )
-    expect(destinoDoRetorno(`/invite/${"a".repeat(64)}`)).toBe(`/invite/${"a".repeat(64)}`)
+    expect(destinoDoRetorno(`/invite/${"a".repeat(64)}`)).toBe("/")
     expect(destinoDoRetorno("/groups/60000000-0000-4000-8000-000000000001?origem=app")).toBe(
       "/groups/60000000-0000-4000-8000-000000000001?origem=app",
     )
