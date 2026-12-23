@@ -1,3 +1,4 @@
+import { Drawer } from "@base-ui/react/drawer"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createElement, type ReactElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -9,6 +10,7 @@ import { ProvedorDeAvisos } from "@/src/ds"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
 import { FormularioDeAjuda } from "@/src/telas/ajuda/FormularioDeAjuda"
+import { SucessoDaAjuda } from "@/src/telas/ajuda/SucessoDaAjuda"
 import { Ajuda } from "@/src/telas/voce/Ajuda"
 
 const CONTA = "a".repeat(32)
@@ -143,13 +145,41 @@ describe("tela da Ajuda", () => {
     expect(html).not.toContain("Suas mensagens")
     expect(html).toContain("Entrar")
   })
+
+  it("os títulos do acordeão ficam no nível do h2, sem pular do h1 para o h3", () => {
+    const html = renderizar(clienteComSessao("visitante"), createElement(Ajuda))
+    expect(html).toContain("<h1")
+    expect(html).toMatch(/<h2[^>]*>.*?Quem pode publicar\?/s)
+    expect(html).not.toContain("<h3")
+  })
+})
+
+describe("sucesso da folha Falar com a gente", () => {
+  it("anuncia Mensagem enviada e deixa o fechar no alvo do foco", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        Drawer.Root,
+        { open: true },
+        createElement(SucessoDaAjuda, {
+          descricao: "A resposta chega nos seus avisos, aqui no app.",
+          onFechar: () => {},
+        }),
+      ),
+    )
+    expect(html).toContain('role="status"')
+    expect(html).toContain('aria-live="polite"')
+    expect(html).toContain("Mensagem enviada")
+    expect(html).toContain('id="ajuda-fechar"')
+    expect(html).toContain("Fechar")
+    expect(html).toContain("A resposta chega nos seus avisos, aqui no app.")
+  })
 })
 
 describe("formulário Falar com a gente", () => {
   it("com conta não pede contato e mostra os assuntos na ordem do protótipo", () => {
     const html = renderToStaticMarkup(
       createElement(FormularioDeAjuda, {
-        comConta: true,
+        estado: "conta",
         escopo: CONTA,
         aoEnviado: () => {},
       }),
@@ -169,7 +199,7 @@ describe("formulário Falar com a gente", () => {
   it("sem conta pede o contato e explica que só serve para responder", () => {
     const html = renderToStaticMarkup(
       createElement(FormularioDeAjuda, {
-        comConta: false,
+        estado: "visitante",
         escopo: CONTA,
         aoEnviado: () => {},
       }),

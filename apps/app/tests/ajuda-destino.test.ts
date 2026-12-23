@@ -58,20 +58,30 @@ describe("guarda da Ajuda para visitante", () => {
     expect(decidirAcesso("inicio", visitante, "?opcao=ajuda")).toEqual({ tipo: "convite" })
   })
 
-  it("conta continua abrindo normalmente e quem está na entrada continua voltando ao passo", () => {
+  it("conta continua abrindo normalmente e quem está na entrada só abre a Ajuda", () => {
     expect(decidirAcesso("voce", conta, "?opcao=ajuda")).toEqual({ tipo: "mostrar" })
-    expect(
-      decidirAcesso(
-        "voce",
-        {
-          estado: "entrada",
-          escopo: "conta-a",
-          passo: "vinculo",
-          nivel: 0,
-          progresso: { ...progressoInicial(), autenticado: true, etapa: "vinculo" },
-        },
-        "?opcao=ajuda",
-      ),
-    ).toEqual({ tipo: "ir-para-entrada", estado: "vinculo" })
+    const entrada: Sessao = {
+      estado: "entrada",
+      escopo: "conta-a",
+      passo: "vinculo",
+      nivel: 0,
+      progresso: { ...progressoInicial(), autenticado: true, etapa: "vinculo" },
+    }
+    expect(decidirAcesso("voce", entrada, "?opcao=ajuda")).toEqual({ tipo: "mostrar" })
+    expect(decidirAcesso("voce", entrada, "?opcao=ajuda&outro=1")).toEqual({ tipo: "mostrar" })
+    for (const busca of ["", "?opcao=avisos", "?opcao=ajuda2", "?opcao=editar"]) {
+      expect(decidirAcesso("voce", entrada, busca), busca).toEqual({
+        tipo: "ir-para-entrada",
+        estado: "vinculo",
+      })
+    }
+    expect(decidirAcesso("inicio", entrada, "?opcao=ajuda")).toEqual({
+      tipo: "ir-para-entrada",
+      estado: "vinculo",
+    })
+    expect(decidirAcesso("comunidade", entrada)).toEqual({
+      tipo: "ir-para-entrada",
+      estado: "vinculo",
+    })
   })
 })

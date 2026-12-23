@@ -7,6 +7,9 @@ import {
   normalizarContatoDeAjuda,
   PedidoDeAjudaSchema,
 } from "@bivaque/contracts/ajuda"
+import { detectCpf } from "@bivaque/domain"
+
+export { chaveDoEnvio, novaChaveDeAjuda } from "./chave"
 
 export type CampoDoPedido = "assunto" | "texto" | "contato"
 export type ErrosDoPedido = Readonly<Partial<Record<CampoDoPedido, string>>>
@@ -25,7 +28,18 @@ export const ID_DO_CAMPO: Readonly<Record<CampoDoPedido, string>> = {
   contato: "ajuda-contato",
 }
 
+export const ID_DO_ERRO_DO_ASSUNTO = "ajuda-assunto-erro"
+
+/** Liga o grupo de rádios ao erro do assunto; sem erro, não aponta para nada. */
+export function atributosDoErroDoAssunto(temErro: boolean): {
+  "aria-describedby"?: string
+  "aria-invalid"?: true
+} {
+  return temErro ? { "aria-describedby": ID_DO_ERRO_DO_ASSUNTO, "aria-invalid": true } : {}
+}
+
 const CHAVE_DE_VALIDACAO = "00000000-0000-4000-8000-000000000000"
+const TELEFONE_SEM_DDD = "Escreva o telefone com o DDD entre parênteses."
 
 export function ehAssuntoDeAjuda(valor: string): valor is AssuntoDeAjuda {
   return (ASSUNTOS_DE_AJUDA as readonly string[]).includes(valor)
@@ -49,6 +63,7 @@ export function validarPedidoDeAjuda(
     texto: string
     contato: string
     comConta: boolean
+    contatoOpcional?: boolean
   }>,
 ): ResultadoDaValidacao {
   const texto = entrada.texto.trim()
@@ -65,7 +80,12 @@ export function validarPedidoDeAjuda(
   }
   if (!entrada.comConta) {
     if (contato === "") {
-      erros.contato = "Deixe um e-mail ou um telefone com DDD para respondermos."
+      if (entrada.contatoOpcional !== true) {
+        erros.contato = "Deixe um e-mail ou um telefone com DDD para respondermos."
+      }
+    } else if (detectCpf(contato) && !contato.includes("@")) {
+      // A mesma frase do servidor para telefone que parece CPF (R3), antes de enviar.
+      erros.contato = TELEFONE_SEM_DDD
     } else if (
       contato.length > AJUDA_CONTATO_MAXIMO ||
       normalizarContatoDeAjuda(contato) === null
@@ -80,7 +100,7 @@ export function validarPedidoDeAjuda(
   const candidato = {
     assunto: entrada.assunto,
     texto,
-    ...(entrada.comConta ? {} : { contato }),
+    ...(entrada.comConta || contato === "" ? {} : { contato }),
     chave: CHAVE_DE_VALIDACAO,
   }
   const validado = PedidoDeAjudaSchema.safeParse(candidato)
@@ -114,26 +134,4 @@ export function validarPedidoDeAjuda(
       contato: validado.data.contato ?? null,
     },
   }
-}
-
-/** Chave de envio nova; a mesma chave só é reaproveitada para o mesmo conteúdo. */
-export function novaChaveDeAjuda(): string {
-  if (typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID()
-  }
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20),
-  ].join("-")
-}
-
-export function chaveDoEnvio(chaveGuardada: string | null): string {
-  return chaveGuardada !== null && chaveGuardada !== "" ? chaveGuardada : novaChaveDeAjuda()
 }

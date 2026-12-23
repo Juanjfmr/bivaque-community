@@ -13,6 +13,7 @@ export function MolduraDaEntrada({
   cenaAlta,
   voltar,
   ajuda = false,
+  aoAbrirAjuda,
   children,
 }: {
   titulo: string
@@ -23,6 +24,8 @@ export function MolduraDaEntrada({
   voltar?: () => void
   /** mostra o caminho discreto "Preciso de ajuda" no fim da tela */
   ajuda?: boolean
+  /** quando informado, quem abre e fecha a folha é a tela de cima (sobrevive à troca de estado) */
+  aoAbrirAjuda?: () => void
   children?: ReactNode
 }) {
   const miolo = useRef<HTMLDivElement>(null)
@@ -68,11 +71,14 @@ export function MolduraDaEntrada({
                 tamanho="p"
                 icone="help"
                 className="justify-self-start"
-                onClick={() => setAjudaAberta(true)}
+                onClick={() => {
+                  if (aoAbrirAjuda !== undefined) aoAbrirAjuda()
+                  else setAjudaAberta(true)
+                }}
               >
                 Preciso de ajuda
               </Botao>
-              {ajudaAberta && (
+              {aoAbrirAjuda === undefined && ajudaAberta && (
                 <Suspense fallback={null}>
                   <AjudaDaEntrada aberta={ajudaAberta} onFechar={() => setAjudaAberta(false)} />
                 </Suspense>

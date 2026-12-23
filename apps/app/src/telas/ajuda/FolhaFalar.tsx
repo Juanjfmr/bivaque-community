@@ -1,14 +1,30 @@
 import type { AssuntoDeAjuda } from "@bivaque/contracts/ajuda"
-import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { useEffect, useRef, useState } from "react"
 import type { ResultadoDoPedidoDeAjuda } from "@/lib/dados/ajuda"
-import { Botao, Folha, FolhaCabecalho } from "@/src/ds"
+import { descricaoDaAjuda } from "@/src/ajuda/descricao"
+import { limparResultadoDoEnvioDeAjuda, useSituacaoDoEnvioDeAjuda } from "@/src/ajuda/envio"
+import { estadoDaSessaoNaAjuda } from "@/src/ajuda/sessao"
+import { Folha, FolhaCabecalho } from "@/src/ds"
+import { chaveDeEnvio } from "@/src/perguntas/envio"
 import { escopoDaConta } from "@/src/sessao/cache"
-import { useSessao } from "@/src/sessao/useSessao"
+import { lerSessao } from "@/src/sessao/sessao"
+import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
 import { FormularioDeAjuda } from "./FormularioDeAjuda"
+import { SucessoDaAjuda } from "./SucessoDaAjuda"
+
+/** Lê a sessão que já está no cache, sem nunca disparar uma busca nova. */
+export const CONSULTA_DA_SESSAO_SEM_BUSCA = {
+  queryKey: CHAVE_DA_SESSAO,
+  queryFn: lerSessao,
+  enabled: false,
+  retry: false,
+} as const
 
 /**
  * Folha "Falar com a gente": de baixo no celular, centrada no computador.
- * Quem tem conta recebe a resposta nos avisos; quem não tem deixa um contato.
+ * Lê a sessão que já está no cache (nunca dispara busca); o envio vive fora
+ * dela, então fechar ou reabrir não perde o que está em curso.
  */
 export function FolhaFalar({
   aberta,
@@ -22,41 +38,45 @@ export function FolhaFalar({
   onEnviado?: (resultado: ResultadoDoPedidoDeAjuda) => void
 }) {
   const escopo = escopoDaConta()
-  const sessao = useSessao()
-  const comConta =
-    sessao.data !== undefined &&
-    (sessao.data.estado === "conta" || sessao.data.estado === "entrada")
-  const [enviado, setEnviado] = useState(false)
+  const chave = chaveDeEnvio(escopo, "ajuda")
+  const sessao = useQuery(CONSULTA_DA_SESSAO_SEM_BUSCA).data
+  const estado = estadoDaSessaoNaAjuda(sessao)
+  const situacao = useSituacaoDoEnvioDeAjuda(chave)
+  const [enviado, setEnviado] = useState<ResultadoDoPedidoDeAjuda | null>(null)
+  const abertaRef = useRef(aberta)
+  abertaRef.current = aberta
+
+  useEffect(() => {
+    if (!aberta) setEnviado(null)
+  }, [aberta])
+
+  useEffect(() => {
+    if (situacao.resultado === null) return
+    if (abertaRef.current) setEnviado(situacao.resultado)
+    limparResultadoDoEnvioDeAjuda(chave)
+  }, [situacao.resultado, chave])
+
+  const resultado = enviado ?? (aberta ? situacao.resultado : null)
   const fechar = () => {
-    setEnviado(false)
+    setEnviado(null)
     onFechar()
   }
-  const descricao = comConta
-    ? "A resposta chega nos seus avisos, aqui no app."
-    : "A resposta chega no contato que você deixar."
+  const descricao = descricaoDaAjuda(sessao, estado, situacao.exigeContato, resultado)
 
   return (
     <Folha aberta={aberta} onFechar={fechar}>
       {aberta &&
-        (enviado ? (
-          <div className="min-h-0 overflow-y-auto pb-6">
-            <FolhaCabecalho titulo="Mensagem enviada" descricao={descricao} />
-            <div className="px-6">
-              <Botao cheio arredondado="bloco" onClick={fechar}>
-                Fechar
-              </Botao>
-            </div>
-          </div>
+        (resultado !== null ? (
+          <SucessoDaAjuda descricao={descricao} onFechar={fechar} />
         ) : (
           <div className="flex min-h-0 flex-1 flex-col">
             <FolhaCabecalho titulo="Falar com a gente" descricao={descricao} />
             <FormularioDeAjuda
-              comConta={comConta}
+              estado={estado}
               escopo={escopo}
               {...(assuntoInicial === undefined ? {} : { assuntoInicial })}
-              aoEnviado={(resultado) => {
-                setEnviado(true)
-                onEnviado?.(resultado)
+              aoEnviado={(valor) => {
+                onEnviado?.(valor)
               }}
             />
           </div>

@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core"
 import { sairDaConta } from "@/lib/dados/voce"
-import { apagarRascunhoDeAjuda } from "@/src/ajuda/rascunho"
+import { apagarRascunhoDeAjuda, limparMemoriaDeAjuda } from "@/src/ajuda/rascunho"
 import { limparRecentes } from "@/src/busca/recentes"
 import { apagarRascunhosDoDesapego } from "@/src/desapegos/rascunhosDaConta"
 import { apagarRascunhoPerguntar } from "@/src/perguntas/rascunho"
@@ -18,6 +18,7 @@ export function limparContaNoAparelho(escopo: string, cliente: ClienteDeCache): 
   apagarRascunhoPerguntar(escopo)
   apagarRascunhosDoDesapego(escopo)
   apagarRascunhoDeAjuda(escopo)
+  limparMemoriaDeAjuda()
   limparCache(cliente)
   avisarSaidaDeConta(escopo)
 }

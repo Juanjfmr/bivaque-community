@@ -2,11 +2,15 @@ import { QueryClient } from "@tanstack/react-query"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   apagarRascunhoDeAjuda,
+  armazenamentoDeAjuda,
   guardarRascunhoDeAjuda,
   lerRascunhoDeAjuda,
+  limparMemoriaDeAjuda,
+  limparRascunhosDeAjudaOrfaos,
   mudarRascunhoDeAjuda,
   RASCUNHO_DE_AJUDA_VAZIO,
 } from "@/src/ajuda/rascunho"
+import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { limparContaNoAparelho } from "@/src/sessao/sair"
 
 const CONTA_A = "a".repeat(32)
@@ -119,5 +123,86 @@ describe("rascunho da Ajuda por conta", () => {
     limparContaNoAparelho(CONTA_A, new QueryClient() as never)
     expect(lerRascunhoDeAjuda(CONTA_A, local)).toEqual(RASCUNHO_DE_AJUDA_VAZIO)
     expect(lerRascunhoDeAjuda(CONTA_B, local).texto).toBe("Da conta B.")
+  })
+
+  it("sem conta o rascunho fica só em memória e não grava nada no aparelho", () => {
+    const local = armazenamento()
+    vi.stubGlobal("window", { localStorage: local })
+    const sorteado = "escopo-sorteado"
+    const memoria = armazenamentoDeAjuda(false)
+    guardarRascunhoDeAjuda(
+      sorteado,
+      { assunto: "entrar", texto: "Sem conta.", chave: "chave-1" },
+      memoria,
+    )
+    expect(lerRascunhoDeAjuda(sorteado, memoria)).toEqual({
+      assunto: "entrar",
+      texto: "Sem conta.",
+      chave: "chave-1",
+    })
+    // Negativo: o aparelho fica intacto e o escopo sorteado antigo não deixa chave no localStorage.
+    expect(local.length).toBe(0)
+    expect(lerRascunhoDeAjuda(sorteado, local)).toEqual(RASCUNHO_DE_AJUDA_VAZIO)
+    // Entrar numa conta (ou recomeçar com o aparelho) apaga o que era só da memória.
+    armazenamentoDeAjuda(true, local)
+    limparMemoriaDeAjuda()
+    expect(lerRascunhoDeAjuda(sorteado, memoria)).toEqual(RASCUNHO_DE_AJUDA_VAZIO)
+  })
+
+  it("sair da conta também apaga o rascunho que estava só em memória", () => {
+    const local = armazenamento()
+    vi.stubGlobal("window", { localStorage: local })
+    const memoria = armazenamentoDeAjuda(false)
+    guardarRascunhoDeAjuda(
+      "escopo-sorteado",
+      { assunto: "outro", texto: "Texto sem conta.", chave: null },
+      memoria,
+    )
+    limparContaNoAparelho(CONTA_A, new QueryClient() as never)
+    expect(lerRascunhoDeAjuda("escopo-sorteado", memoria)).toEqual(RASCUNHO_DE_AJUDA_VAZIO)
+  })
+
+  it("entrar numa conta apaga o rascunho sem conta e as chaves órfãs do aparelho", () => {
+    const local = armazenamento()
+    vi.stubGlobal("window", { localStorage: local })
+    const memoria = armazenamentoDeAjuda(false)
+    guardarRascunhoDeAjuda(
+      "escopo-sorteado",
+      { assunto: "entrar", texto: "Sem conta.", chave: null },
+      memoria,
+    )
+    local.setItem("bivaque:ajuda:escopo-sorteado", JSON.stringify({ texto: "Órfão." }))
+    guardarRascunhoDeAjuda(
+      CONTA_A,
+      { assunto: "defeito", texto: "Da conta A.", chave: null },
+      local,
+    )
+    guardarRascunhoDeAjuda(CONTA_B, { assunto: "conta", texto: "Da conta B.", chave: null }, local)
+    expect(fixarEscopoDaConta(CONTA_A)).toBe(CONTA_A)
+    expect(lerRascunhoDeAjuda("escopo-sorteado", memoria)).toEqual(RASCUNHO_DE_AJUDA_VAZIO)
+    expect(lerRascunhoDeAjuda(CONTA_A, local).texto).toBe("Da conta A.")
+    expect(lerRascunhoDeAjuda(CONTA_B, local)).toEqual(RASCUNHO_DE_AJUDA_VAZIO)
+    expect(local.getItem("bivaque:ajuda:escopo-sorteado")).toBeNull()
+  })
+
+  it("remove chaves bivaque:ajuda:* órfãs e preserva a da conta atual e as alheias", () => {
+    const local = armazenamento()
+    guardarRascunhoDeAjuda(
+      CONTA_A,
+      { assunto: "defeito", texto: "Da conta A.", chave: null },
+      local,
+    )
+    guardarRascunhoDeAjuda(CONTA_B, { assunto: "conta", texto: "Da conta B.", chave: null }, local)
+    local.setItem("bivaque:ajuda:escopo-sorteado-antigo", JSON.stringify({ texto: "ó" }))
+    local.setItem("bivaque:outra:coisa", "fica")
+    limparRascunhosDeAjudaOrfaos(CONTA_A, local)
+    expect(lerRascunhoDeAjuda(CONTA_A, local).texto).toBe("Da conta A.")
+    expect(lerRascunhoDeAjuda(CONTA_B, local)).toEqual(RASCUNHO_DE_AJUDA_VAZIO)
+    expect(local.getItem("bivaque:ajuda:escopo-sorteado-antigo")).toBeNull()
+    expect(local.getItem("bivaque:outra:coisa")).toBe("fica")
+    // Sem conta atual, todas as chaves da Ajuda saem.
+    limparRascunhosDeAjudaOrfaos(null, local)
+    expect(local.getItem(`bivaque:ajuda:${CONTA_A}`)).toBeNull()
+    expect(local.getItem("bivaque:outra:coisa")).toBe("fica")
   })
 })

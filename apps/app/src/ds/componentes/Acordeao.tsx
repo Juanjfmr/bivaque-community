@@ -24,7 +24,8 @@ export function Acordeao({
         const aberto = abertos.includes(item.id)
         return (
           <Accordion.Item key={item.id}>
-            <Accordion.Header>
+            {/* biome-ignore lint/a11y/useHeadingContent: o gatilho do acordeão é o conteúdo do título */}
+            <Accordion.Header render={<h2 />}>
               <Accordion.Trigger className="toque group flex min-h-14 w-full items-center justify-between gap-2 py-3 text-left font-semibold">
                 <span className="min-w-0 wrap-break-word">{item.titulo}</span>
                 <Icon

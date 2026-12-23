@@ -5,6 +5,7 @@ import { ASSUNTOS_DO_PEDIDO, PERGUNTAS_DE_AJUDA } from "@/src/ajuda/conteudo"
 import { tentarEnviarPedidoDeAjuda } from "@/src/ajuda/envio"
 import { mensagemDeFalhaDeAjuda, SEM_CONEXAO_AJUDA } from "@/src/ajuda/falha"
 import {
+  atributosDoErroDoAssunto,
   campoDoPrimeiroErro,
   chaveDoEnvio,
   novaChaveDeAjuda,
@@ -32,6 +33,26 @@ describe("assuntos e perguntas da Ajuda", () => {
     expect(respostas).not.toContain("três pontinhos")
     expect(respostas).not.toContain("e sai sozinho")
     expect(respostas).toContain("7 dias")
+  })
+
+  it("a resposta pronta sobre corrigir informação inclui a saída quando o botão não aparece", () => {
+    const respostas = PERGUNTAS_DE_AJUDA.map((item) => item.resposta)
+    const comCorrigir = respostas.filter((resposta) => resposta.includes("Corrigir informação"))
+    expect(comCorrigir.length).toBeGreaterThan(0)
+    for (const resposta of comCorrigir) {
+      expect(resposta).toContain("Se o botão não aparecer, use Falar com a gente")
+    }
+  })
+
+  it("a resposta de sem internet e o texto offline dizem a verdade também sem conta", () => {
+    const semInternet = PERGUNTAS_DE_AJUDA.find((item) =>
+      item.pergunta.startsWith("Fiquei sem internet"),
+    )
+    expect(semInternet?.resposta).toContain("com conta")
+    expect(semInternet?.resposta).toContain("sem conta")
+    expect(SEM_CONEXAO_AJUDA).toBe(
+      "Você está sem internet. O texto continua aqui; envie quando a internet voltar.",
+    )
   })
 })
 
@@ -76,10 +97,22 @@ describe("validação do pedido com o contrato", () => {
     ).toMatchObject({ ok: false, erros: { contato: "Escreva um e-mail ou um telefone com DDD." } })
     expect(
       validarPedidoDeAjuda({ assunto, texto, contato: "123.456.789-09", comConta: false }),
-    ).toMatchObject({ ok: false, erros: { contato: "Escreva um e-mail ou um telefone com DDD." } })
+    ).toMatchObject({
+      ok: false,
+      erros: { contato: "Escreva o telefone com o DDD entre parênteses." },
+    })
+    expect(
+      validarPedidoDeAjuda({ assunto, texto, contato: "52998224725", comConta: false }),
+    ).toMatchObject({
+      ok: false,
+      erros: { contato: "Escreva o telefone com o DDD entre parênteses." },
+    })
     expect(
       validarPedidoDeAjuda({ assunto, texto, contato: "12345678909@exemplo.com", comConta: false }),
-    ).toMatchObject({ ok: false })
+    ).toMatchObject({
+      ok: false,
+      erros: { contato: "Escreva um e-mail ou um telefone com DDD." },
+    })
     expect(
       validarPedidoDeAjuda({ assunto, texto, contato: "(52) 99822-4725", comConta: false }),
     ).toEqual({
@@ -89,6 +122,14 @@ describe("validação do pedido com o contrato", () => {
     expect(
       validarPedidoDeAjuda({ assunto, texto, contato: "ajuda@exemplo.com", comConta: false }),
     ).toMatchObject({ ok: true, dados: { contato: "ajuda@exemplo.com" } })
+  })
+
+  it("o erro do assunto liga o grupo de rádios ao aviso e marca inválido", () => {
+    expect(atributosDoErroDoAssunto(true)).toEqual({
+      "aria-describedby": "ajuda-assunto-erro",
+      "aria-invalid": true,
+    })
+    expect(atributosDoErroDoAssunto(false)).toEqual({})
   })
 
   it("texto curto, assunto fora do contrato e texto comprido são recusados", () => {
@@ -111,6 +152,58 @@ describe("validação do pedido com o contrato", () => {
         comConta: true,
       }),
     ).toMatchObject({ ok: false, erros: { texto: "Escreva até 1000 caracteres." } })
+  })
+
+  it("na sessão desconhecida o contato é opcional, mas quando vem precisa ser válido", () => {
+    const assunto = "defeito"
+    const texto = "O botão de enviar não funciona."
+    expect(
+      validarPedidoDeAjuda({
+        assunto,
+        texto,
+        contato: "",
+        comConta: false,
+        contatoOpcional: true,
+      }),
+    ).toEqual({ ok: true, dados: { assunto, texto, contato: null } })
+    expect(
+      validarPedidoDeAjuda({
+        assunto,
+        texto,
+        contato: "ajuda@exemplo.com",
+        comConta: false,
+        contatoOpcional: true,
+      }),
+    ).toEqual({ ok: true, dados: { assunto, texto, contato: "ajuda@exemplo.com" } })
+    expect(
+      validarPedidoDeAjuda({
+        assunto,
+        texto,
+        contato: "telefone",
+        comConta: false,
+        contatoOpcional: true,
+      }),
+    ).toMatchObject({
+      ok: false,
+      erros: { contato: "Escreva um e-mail ou um telefone com DDD." },
+    })
+    expect(
+      validarPedidoDeAjuda({
+        assunto,
+        texto,
+        contato: "52998224725",
+        comConta: false,
+        contatoOpcional: true,
+      }),
+    ).toMatchObject({
+      ok: false,
+      erros: { contato: "Escreva o telefone com o DDD entre parênteses." },
+    })
+    // Negativo: sem a opção explícita, o contato vazio continua obrigatório.
+    expect(validarPedidoDeAjuda({ assunto, texto, contato: "", comConta: false })).toMatchObject({
+      ok: false,
+      erros: { contato: "Deixe um e-mail ou um telefone com DDD para respondermos." },
+    })
   })
 })
 

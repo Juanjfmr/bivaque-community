@@ -51,12 +51,12 @@ export const PERGUNTAS_DE_AJUDA: readonly Readonly<{ pergunta: string; resposta:
   {
     pergunta: "Desconfio de um golpe. O que faço?",
     resposta:
-      "Não pague nada. No anúncio, toque em Denunciar anúncio e conte o que aconteceu. Na página do negócio, toque em Corrigir informação e escolha o motivo. Se já pagou, ligue para o seu banco e registre um boletim de ocorrência.",
+      "Não pague nada. No anúncio, toque em Denunciar anúncio e conte o que aconteceu. Na página do negócio, toque em Corrigir informação e escolha o motivo. Se o botão não aparecer, use Falar com a gente. Se já pagou, ligue para o seu banco e registre um boletim de ocorrência.",
   },
   {
     pergunta: "Como aviso que um telefone mudou ou um lugar fechou?",
     resposta:
-      "Abra a página do negócio, toque em Corrigir informação e escreva o que mudou, como um telefone novo ou que o lugar fechou. A equipe confere antes de mudar a página.",
+      "Abra a página do negócio, toque em Corrigir informação e escreva o que mudou, como um telefone novo ou que o lugar fechou. Se o botão não aparecer, use Falar com a gente. A equipe confere antes de mudar a página.",
   },
   {
     pergunta: "Onde ficam as coisas que salvei?",
@@ -65,7 +65,7 @@ export const PERGUNTAS_DE_AJUDA: readonly Readonly<{ pergunta: string; resposta:
   {
     pergunta: "Fiquei sem internet. Perdi o que escrevi?",
     resposta:
-      "Não nos formulários com rascunho, como pergunta, desapego e ajuda: o texto fica guardado neste aparelho. Mas o envio não sai sozinho. Quando a internet voltar, toque em enviar de novo.",
+      "Não nos formulários com rascunho, como pergunta, desapego e ajuda: com conta, o texto fica guardado neste aparelho e não se perde ao fechar; sem conta, o texto da ajuda fica guardado só enquanto o app está aberto. Mas o envio não sai sozinho. Quando a internet voltar, toque em enviar de novo.",
   },
   {
     pergunta: "O que as outras famílias sabem de mim?",

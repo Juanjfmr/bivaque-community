@@ -27,7 +27,7 @@ describe("caminho discreto de ajuda na entrada", () => {
   it("aberta da entrada já vem com o assunto Não consigo entrar marcado", () => {
     const html = renderToStaticMarkup(
       createElement(FormularioDeAjuda, {
-        comConta: false,
+        estado: "visitante",
         escopo: CONTA,
         assuntoInicial: "entrar",
         aoEnviado: () => {},

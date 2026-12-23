@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query"
+import { limparMemoriaDeAjuda, limparRascunhosDeAjudaOrfaos } from "@/src/ajuda/memoria"
 import { limparRecentes } from "@/src/busca/recentes-limpeza"
 import { apagarRascunhosDoDesapego } from "@/src/desapegos/rascunhosDaContaLimpeza"
 
@@ -62,6 +63,7 @@ export function escopoDaConta(_armazenamento?: Storage | null): string {
 export function trocarEscopoDaConta(_armazenamento?: Storage | null): void {
   escopoAtual = novoEscopo()
   escopoDeConta = false
+  limparMemoriaDeAjuda()
 }
 
 function ehSessao(consulta: { queryKey: readonly unknown[] }): boolean {
@@ -83,14 +85,21 @@ export function fixarEscopoDaConta(
   cliente: ClienteDeCache | null = clienteAtivo,
   contaAutenticada = false,
 ): string {
-  if (!contaAutenticada && !ehEscopoDoServidor(conta) && !escopoDeConta) {
+  const deConta = contaAutenticada || ehEscopoDoServidor(conta)
+  if (!deConta && !escopoDeConta) {
     if (escopoAtual === "") escopoAtual = novoEscopo()
+    limparRascunhosDeAjudaOrfaos(null)
     return escopoAtual
   }
   const novo = ehEscopoDoServidor(conta) ? conta : novoEscopo()
-  if (novo === escopoAtual) return escopoAtual
+  if (deConta) limparMemoriaDeAjuda()
+  if (novo === escopoAtual) {
+    limparRascunhosDeAjudaOrfaos(deConta ? escopoAtual : null)
+    return escopoAtual
+  }
   escopoAtual = novo
-  escopoDeConta = contaAutenticada || ehEscopoDoServidor(conta)
+  escopoDeConta = deConta
+  limparRascunhosDeAjudaOrfaos(deConta ? escopoAtual : null)
   if (cliente !== null) limparDadosDaContaAnterior(cliente)
   return escopoAtual
 }

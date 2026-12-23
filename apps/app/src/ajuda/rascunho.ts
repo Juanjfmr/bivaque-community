@@ -1,10 +1,18 @@
 import type { AssuntoDeAjuda } from "@bivaque/contracts/ajuda"
 import { ASSUNTOS_DO_PEDIDO } from "./conteudo"
+import {
+  armazenamentoEmMemoria,
+  limparMemoriaDeAjuda,
+  limparRascunhosDeAjudaOrfaos,
+} from "./memoria"
+
+export { limparMemoriaDeAjuda, limparRascunhosDeAjudaOrfaos }
 
 /**
- * Rascunho do pedido de ajuda: assunto e texto ficam neste aparelho, separados
- * pelo escopo da conta. O contato nunca entra aqui; e ao sair da conta o
- * rascunho é apagado.
+ * Rascunho do pedido de ajuda: assunto e texto ficam separados pelo escopo.
+ * Com conta, ficam neste aparelho e são apagados ao sair; sem conta, ficam só
+ * em memória enquanto o app está aberto (o escopo sem conta é sorteado a cada
+ * abertura). O contato nunca entra aqui.
  */
 export type RascunhoDeAjuda = Readonly<{
   assunto: AssuntoDeAjuda | ""
@@ -14,12 +22,14 @@ export type RascunhoDeAjuda = Readonly<{
 
 export const RASCUNHO_DE_AJUDA_VAZIO: RascunhoDeAjuda = { assunto: "", texto: "", chave: null }
 
+const PREFIXO = "bivaque:ajuda:"
+
 function ehAssunto(valor: string): valor is AssuntoDeAjuda {
   return ASSUNTOS_DO_PEDIDO.some((item) => item.valor === valor)
 }
 
 function chaveDe(escopo: string): string {
-  return `bivaque:ajuda:${escopo}`
+  return `${PREFIXO}${escopo}`
 }
 
 function padrao(): Storage | null {
@@ -29,6 +39,14 @@ function padrao(): Storage | null {
   } catch {
     return null
   }
+}
+
+/** Onde o rascunho desta sessão vive: no aparelho com conta; sem conta, só em memória. */
+export function armazenamentoDeAjuda(
+  comConta: boolean,
+  armazenamento: Storage | null = padrao(),
+): Storage | null {
+  return comConta ? armazenamento : armazenamentoEmMemoria
 }
 
 export function lerRascunhoDeAjuda(

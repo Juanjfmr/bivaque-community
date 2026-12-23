@@ -4,7 +4,12 @@ import { useEffect, useRef, useState } from "react"
 import type { ChamadoDeAjuda } from "@/lib/dados/ajuda"
 import { chaveDosChamados, juntarChamados, useMeusChamados } from "@/src/ajuda/consulta"
 import { PERGUNTAS_DE_AJUDA, rotuloDoAssuntoDeAjuda } from "@/src/ajuda/conteudo"
-import { lerRascunhoDeAjuda } from "@/src/ajuda/rascunho"
+import {
+  armazenamentoDeAjuda,
+  lerRascunhoDeAjuda,
+  limparMemoriaDeAjuda,
+  limparRascunhosDeAjudaOrfaos,
+} from "@/src/ajuda/rascunho"
 import { Acordeao, Botao, Esqueleto, Etiqueta, type ItemDoAcordeao } from "@/src/ds"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { useSessao } from "@/src/sessao/useSessao"
@@ -167,12 +172,24 @@ export function Ajuda() {
   const cliente = useQueryClient()
   const navegar = useNavigate()
   const [folhaAberta, setFolhaAberta] = useState(false)
+  const [, setRevisaoDoRascunho] = useState(0)
   const folhaAbertaRef = useRef(false)
   folhaAbertaRef.current = folhaAberta
   const comConta =
     sessao.data !== undefined &&
     (sessao.data.estado === "conta" || sessao.data.estado === "entrada")
-  const continuar = lerRascunhoDeAjuda(escopo).texto.trim() !== ""
+  const armazenamento = armazenamentoDeAjuda(comConta)
+  const continuar = lerRascunhoDeAjuda(escopo, armazenamento).texto.trim() !== ""
+
+  useEffect(() => {
+    if (sessao.data === undefined) return
+    if (comConta) {
+      limparMemoriaDeAjuda()
+      limparRascunhosDeAjudaOrfaos(escopo)
+    } else {
+      limparRascunhosDeAjudaOrfaos(null)
+    }
+  }, [sessao.data, comConta, escopo])
 
   useEffect(() => {
     const aoTeclar = (evento: KeyboardEvent) => {
@@ -224,8 +241,11 @@ export function Ajuda() {
       <FolhaFalar
         aberta={folhaAberta}
         onFechar={() => setFolhaAberta(false)}
-        onEnviado={() => {
-          if (comConta) void cliente.invalidateQueries({ queryKey: chaveDosChamados(escopo) })
+        onEnviado={(resultado) => {
+          setRevisaoDoRascunho((atual) => atual + 1)
+          if (resultado.tipo === "conta") {
+            void cliente.invalidateQueries({ queryKey: chaveDosChamados(escopo) })
+          }
         }}
       />
     </div>

@@ -10,7 +10,7 @@ const CONTATO_NAO_PERMITIDO =
   "Com a sua sessão, a resposta chega nos seus avisos. Não é preciso contato."
 const PADRAO = "Não foi possível enviar a sua mensagem. Tente de novo."
 export const SEM_CONEXAO_AJUDA =
-  "Você está sem internet. Sua mensagem fica aqui; envie quando a internet voltar."
+  "Você está sem internet. O texto continua aqui; envie quando a internet voltar."
 
 /**
  * Cada recusa da Ajuda tem frase própria. O servidor manda a sua quando

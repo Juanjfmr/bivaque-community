@@ -37,6 +37,8 @@ fora.
   telefone com DDD (10 ou 11 dígitos, aceitando o 55 do país na frente); a validação roda no
   servidor e no banco. CPF reconhecido por `detectCpf` é recusado no contato (inclusive dentro do
   e-mail) com "Escreva o telefone com o DDD entre parênteses."; `(52) 99822-4725` segue aceito.
+  O app antecipa no campo a mesma frase quando o contato só com números parece CPF, sem esperar o
+  servidor.
   A abertura passa por um limitador por IP, global e por contato (HMAC-SHA256 dos três, nunca o
   valor em claro) que falha fechado: sem segredo configurado ou sem resposta do banco, a rota
   responde 503. O IP é contado primeiro; o teto global da hora (200) e o contato (5 por 10
@@ -84,11 +86,30 @@ fora.
   demais opções do Você continuam pedindo entrada. A folha "Falar com a gente" usa os cinco assuntos
   na ordem do protótipo, não pede contato com conta e pede sem conta, valida pelo contrato, foca o
   primeiro erro, bloqueia toque duplo e reaproveita a `chave` do mesmo conteúdo (muda quando o
-  conteúdo muda). O rascunho de assunto e texto fica no aparelho por conta e é apagado ao sair; o
-  contato nunca é guardado. Sem internet a mensagem fica na tela e não promete fila automática.
+  conteúdo muda). O rascunho segue o R11; o contato nunca é guardado. Sem internet a mensagem fica
+  na tela e não promete fila automática.
   "Suas mensagens" lê `GET /api/app/ajuda` paginado por `depois`, com situação, data, texto e a
   resposta inteira, recarrega depois de enviar e só aparece com conta. As telas de login, CPF e erro
   da entrada oferecem "Preciso de ajuda" sob demanda, com o assunto "Não consigo entrar" marcado.
+- **R11.** A folha lê a sessão que já está no cache, sem disparar busca nenhuma, e não é desmontada
+  quando a tela de trás muda de estado. Ela trata três estados: com conta (inclusive entrada
+  incompleta), visitante e desconhecida. Na desconhecida o contato é opcional e explicado como
+  opcional; `contato-nao-permitido` reenvia uma única vez sem contato e com chave nova;
+  `contato-obrigatorio` mostra o campo e leva o foco para ele (também para quem achava ter conta);
+  um 401 continua não virando envio de visitante. O envio vive acima da folha: fechar durante o
+  envio não cancela, sucesso com a folha fechada apaga o rascunho enviado e recarrega "Suas
+  mensagens", e reabrir em curso mostra o botão ocupado até terminar. Na entrada incompleta, só
+  `/voce?opcao=ajuda` abre no Você, para ler a resposta em "Suas mensagens", sem laço pela barra de
+  abas nem pelo voltar; a descrição da folha nesse caso diz que a resposta aparece em "Suas
+  mensagens". O rascunho de assunto e texto fica no aparelho só com conta, por conta, e é apagado ao
+  sair; sem conta fica em memória enquanto o app está aberto, apagado ao entrar numa conta ou sair; as
+  chaves `bivaque:ajuda:*` que não sejam da conta atual são removidas; o contato nunca é guardado.
+  A resposta pronta sobre corrigir informação inclui "Se o botão não aparecer, use Falar com a
+  gente", e as respostas sobre rascunho e o texto de sem internet valem também sem conta.
+- **R12.** Na folha "Falar com a gente", o erro do assunto liga o grupo de rádios ao aviso por
+  `aria-describedby` e `aria-invalid`; "Mensagem enviada" é anunciada em região `role="status"` e o
+  foco vai para o botão Fechar; os títulos do acordeão de perguntas ficam em `h2`, sem pular do `h1`
+  para o `h3`.
 
 ## Telas e estados
 
@@ -118,13 +139,18 @@ fora.
   resposta?" com "Falar com a gente" (ou "Continuar a mensagem" quando há rascunho) e, com conta,
   "Suas mensagens" com assunto, situação, data, texto e resposta inteira.
 - **Ações:** abrir cada pergunta, abrir a folha de pedido, enviar, ver mais mensagens e, para
-  visitante, entrar. Voltar e Esc fecham a Ajuda e limpam `opcao`.
+  visitante, entrar. Voltar e Esc fecham a Ajuda e limpam `opcao`. Com a entrada incompleta, a Ajuda
+  abre por `/voce?opcao=ajuda` e o voltar/Esc leva ao passo da entrada, sem laço.
 - **Estados:** carregando com esqueleto, vazio com próximo passo, erro com tentar de novo, sem
   conexão e sem permissão em Suas mensagens; envio em curso com toque duplo bloqueado.
 - **Folha "Falar com a gente":** folha no celular e diálogo no computador; assuntos na ordem do
-  protótipo, campo de texto com contador e, só sem conta, o contato; erro por campo com foco no
-  primeiro, frase própria para CPF no texto, contato inválido ou obrigatório, limite, sem sessão e
-  indisponível; sucesso com confirmação; sem internet o texto fica na tela.
+  protótipo, campo de texto com contador e o contato escondido com conta, obrigatório para visitante
+  e opcional (marcado e explicado) na sessão desconhecida; erro por campo com foco no primeiro,
+  frase própria para CPF no texto, telefone que parece CPF, contato inválido ou obrigatório, limite,
+  sem sessão e indisponível; a folha não dispara leitura de sessão; `contato-obrigatorio` revela o
+  campo e foca nele; `contato-nao-permitido` reenvia uma vez sem contato; sucesso anuncia "Mensagem
+  enviada" e foca o Fechar; sem internet o texto fica na tela; fechar não cancela o envio e reabrir
+  em curso mostra o botão ocupado.
 - **Entrada:** login, CPF e as telas de erro da entrada têm "Preciso de ajuda" discreto, que abre a
   mesma folha com o assunto "Não consigo entrar" marcado sem perder o que já foi digitado; o código
   da Ajuda carrega sob demanda.
@@ -170,15 +196,28 @@ fora.
 - A Ajuda do app abre em `/voce?opcao=ajuda` pelo endereço, pelo item do menu e pelo aviso
   `support_answered`, inclusive para visitante; opção desconhecida não abre Ajuda; Voltar e Esc
   fecham e limpam `opcao`.
-- Com conta o pedido não pede contato; sem conta pede. A validação usa o contrato, foca o primeiro
-  erro e o toque duplo manda um pedido só; a chave é reutilizada no mesmo conteúdo e trocada quando
-  o conteúdo muda; 401 não vira envio de visitante.
+- Com conta o pedido não pede contato; sem conta pede; na sessão desconhecida o contato é opcional
+  e explicado. A validação usa o contrato, foca o primeiro erro e o toque duplo manda um pedido só; a
+  chave é reutilizada no mesmo conteúdo e trocada quando o conteúdo muda; 401 não vira envio de
+  visitante; `contato-nao-permitido` reenvia uma vez sem contato com chave nova; `contato-obrigatorio`
+  mostra o campo e o foco, inclusive para quem achava ter conta; telefone que parece CPF recebe
+  "Escreva o telefone com o DDD entre parênteses." antes de chamar o servidor.
 - O rascunho de assunto e texto sobrevive a fechar e abrir por conta, some ao sair e o contato nunca
-  é persistido; sem internet a mensagem fica na tela sem fila.
+  é persistido; sem conta fica só em memória, não grava no aparelho, some ao entrar numa conta ou
+  sair, e as chaves `bivaque:ajuda:*` que não sejam da conta atual são removidas; sem internet a
+  mensagem fica na tela sem fila e a resposta pronta e o texto offline valem também sem conta.
 - Suas mensagens só aparece com conta, pagina por `depois`, mostra situação, data e resposta
-  inteira, e recarrega depois de enviar.
+  inteira, e recarrega depois de enviar, inclusive quando o envio termina com a folha fechada;
+  reabrir com envio em curso mostra o botão ocupado até terminar.
 - Login, CPF e telas de erro da entrada abrem a mesma folha com o assunto "Não consigo entrar"
-  marcado e sem perder o formulário.
+  marcado e sem perder o formulário; a folha lê a sessão sem disparar busca e não é desmontada
+  quando a tela de trás muda de estado. Com a entrada incompleta, `/voce?opcao=ajuda` é a única
+  opção aberta no Você, mostra "Suas mensagens" e a descrição da folha diz que a resposta aparece
+  ali; a barra de abas e o voltar/Esc não criam laço.
+- Acessibilidade: o erro do assunto liga o grupo de rádios ao aviso (`aria-describedby`,
+  `aria-invalid`), "Mensagem enviada" é anunciada e o foco vai para Fechar, e os títulos do acordeão
+  ficam em `h2` sem pular nível; a resposta pronta sobre corrigir informação inclui a saída "Se o
+  botão não aparecer, use Falar com a gente".
 
 ## Fora do escopo
 

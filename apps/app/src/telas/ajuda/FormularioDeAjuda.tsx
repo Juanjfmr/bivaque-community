@@ -2,21 +2,30 @@ import type { AssuntoDeAjuda } from "@bivaque/contracts/ajuda"
 import { type FormEvent, useEffect, useRef, useState } from "react"
 import type { PedidoDeAjudaParaEnviar, ResultadoDoPedidoDeAjuda } from "@/lib/dados/ajuda"
 import { ASSUNTOS_DO_PEDIDO } from "@/src/ajuda/conteudo"
-import { tentarEnviarPedidoDeAjuda } from "@/src/ajuda/envio"
-import { mensagemDeFalhaDeAjuda, SEM_CONEXAO_AJUDA } from "@/src/ajuda/falha"
 import {
+  iniciarEnvioDeAjuda,
+  limparAvisosDoEnvioDeAjuda,
+  useSituacaoDoEnvioDeAjuda,
+} from "@/src/ajuda/envio"
+import { SEM_CONEXAO_AJUDA } from "@/src/ajuda/falha"
+import {
+  atributosDoErroDoAssunto,
   type campoDoPrimeiroErro,
   chaveDoEnvio,
   type ErrosDoPedido,
   ID_DO_CAMPO,
+  ID_DO_ERRO_DO_ASSUNTO,
   validarPedidoDeAjuda,
 } from "@/src/ajuda/formulario"
 import {
-  apagarRascunhoDeAjuda,
+  armazenamentoDeAjuda,
   guardarRascunhoDeAjuda,
   lerRascunhoDeAjuda,
+  limparMemoriaDeAjuda,
+  limparRascunhosDeAjudaOrfaos,
   mudarRascunhoDeAjuda,
 } from "@/src/ajuda/rascunho"
+import type { EstadoDaSessaoNaAjuda } from "@/src/ajuda/sessao"
 import { AreaDeTexto, Botao, Campo, Entrada, ErroDoCampo, Radio, RadioGrupo } from "@/src/ds"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { conectadoAgora } from "@/src/sessao/rede"
@@ -25,30 +34,35 @@ const MAXIMO = 1000
 
 /**
  * O formulário da folha "Falar com a gente": assuntos do contrato, texto e
- * contato só para quem não tem conta. O rascunho de assunto e texto fica no
- * aparelho por conta; o contato fica só no estado da tela.
+ * contato só para quem não tem conta (ou para quem ainda não se sabe). O
+ * rascunho de assunto e texto fica no aparelho com conta e só em memória sem
+ * conta; o contato fica só no estado da tela.
  */
 export function FormularioDeAjuda({
-  comConta,
+  estado,
   escopo,
   assuntoInicial,
   aoEnviado,
 }: {
-  comConta: boolean
+  estado: EstadoDaSessaoNaAjuda
   escopo: string
   assuntoInicial?: AssuntoDeAjuda
   aoEnviado: (resultado: ResultadoDoPedidoDeAjuda) => void
 }) {
+  const chaveDaGuarda = chaveDeEnvio(escopo, "ajuda")
+  const situacao = useSituacaoDoEnvioDeAjuda(chaveDaGuarda)
+  const guarda = useRef(criarGuardaDeEnvio(chaveDaGuarda)).current
+  const armazenamento = armazenamentoDeAjuda(estado === "conta")
   const [inicial] = useState<{
     assunto: AssuntoDeAjuda | ""
     texto: string
     chave: string | null
   }>(() => {
-    const rascunho = lerRascunhoDeAjuda(escopo)
+    const rascunho = lerRascunhoDeAjuda(escopo, armazenamento)
     return {
       assunto: rascunho.assunto !== "" ? rascunho.assunto : (assuntoInicial ?? ""),
       texto: rascunho.texto,
-      chave: rascunho.chave,
+      chave: situacao.chave ?? rascunho.chave,
     }
   })
   const [assunto, setAssunto] = useState<AssuntoDeAjuda | "">(inicial.assunto)
@@ -56,28 +70,42 @@ export function FormularioDeAjuda({
   const [contato, setContato] = useState("")
   const [chave, setChave] = useState<string | null>(inicial.chave)
   const [erros, setErros] = useState<ErrosDoPedido>({})
-  const [erroEnvio, setErroEnvio] = useState("")
-  const [enviando, setEnviando] = useState(false)
-  const guarda = useRef(criarGuardaDeEnvio(chaveDeEnvio(escopo, "ajuda"))).current
-  const montado = useRef(true)
+  const [erroLocal, setErroLocal] = useState("")
+
+  // A sessão confirmada apaga o rascunho que só existia em memória; órfãs do aparelho saem.
+  useEffect(() => {
+    if (estado === "conta") {
+      limparMemoriaDeAjuda()
+      limparRascunhosDeAjudaOrfaos(escopo)
+    } else if (estado === "visitante") {
+      limparRascunhosDeAjudaOrfaos(null)
+    }
+  }, [estado, escopo])
 
   useEffect(() => {
-    montado.current = true
-    return () => {
-      montado.current = false
-    }
-  }, [])
+    if (situacao.focoEmContato === 0) return
+    document.getElementById(ID_DO_CAMPO.contato)?.focus()
+  }, [situacao.focoEmContato])
+
+  const estadoEfetivo: EstadoDaSessaoNaAjuda =
+    estado !== "visitante" && situacao.exigeContato ? "visitante" : estado
+  const comConta = estadoEfetivo === "conta"
+  const contatoOpcional = estadoEfetivo === "desconhecida"
+  const mostrarContato = !comConta
+  const chaveEfetiva = situacao.chave ?? chave
+  const enviando = situacao.enviando
 
   const mudar = (mudanca: { assunto?: AssuntoDeAjuda | ""; texto?: string; contato?: string }) => {
     setErros({})
-    setErroEnvio("")
+    setErroLocal("")
+    limparAvisosDoEnvioDeAjuda(chaveDaGuarda)
     // Qualquer alteração no conteúdo descarta a chave: a próxima tentativa gera outra.
-    const proximo = mudarRascunhoDeAjuda({ assunto, texto, chave }, mudanca)
+    const proximo = mudarRascunhoDeAjuda({ assunto, texto, chave: chaveEfetiva }, mudanca)
     if (mudanca.assunto !== undefined) setAssunto(proximo.assunto as AssuntoDeAjuda | "")
     if (mudanca.texto !== undefined) setTexto(proximo.texto)
     if (mudanca.contato !== undefined) setContato(mudanca.contato)
     setChave(proximo.chave)
-    guardarRascunhoDeAjuda(escopo, proximo)
+    guardarRascunhoDeAjuda(escopo, proximo, armazenamento)
   }
 
   const focarCampo = (campo: ReturnType<typeof campoDoPrimeiroErro>) => {
@@ -91,53 +119,53 @@ export function FormularioDeAjuda({
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
     if (enviando || guarda.ocupado()) return
-    const validado = validarPedidoDeAjuda({ assunto, texto, contato, comConta })
+    const validado = validarPedidoDeAjuda({
+      assunto,
+      texto,
+      contato,
+      comConta,
+      contatoOpcional,
+    })
     if (!validado.ok) {
       setErros(validado.erros)
-      setErroEnvio("")
+      setErroLocal("")
       focarCampo(validado.primeiro)
       return
     }
     if (!conectadoAgora()) {
-      setErroEnvio(SEM_CONEXAO_AJUDA)
+      setErroLocal(SEM_CONEXAO_AJUDA)
       return
     }
     setErros({})
-    setErroEnvio("")
-    const chaveAtual = chaveDoEnvio(chave)
+    setErroLocal("")
+    const chaveAtual = chaveDoEnvio(chaveEfetiva)
     setChave(chaveAtual)
-    guardarRascunhoDeAjuda(escopo, {
-      assunto: validado.dados.assunto,
-      texto: validado.dados.texto,
-      chave: chaveAtual,
-    })
+    guardarRascunhoDeAjuda(
+      escopo,
+      { assunto: validado.dados.assunto, texto: validado.dados.texto, chave: chaveAtual },
+      armazenamento,
+    )
     const pedido: PedidoDeAjudaParaEnviar = {
       assunto: validado.dados.assunto,
       texto: validado.dados.texto,
       ...(validado.dados.contato === null ? {} : { contato: validado.dados.contato }),
       chave: chaveAtual,
     }
-    setEnviando(true)
-    void tentarEnviarPedidoDeAjuda({
-      guarda,
+    iniciarEnvioDeAjuda({
+      chave: chaveDaGuarda,
+      escopo,
+      estado: estadoEfetivo,
       pedido,
-      mensagem: mensagemDeFalhaDeAjuda,
-    }).then((resultado) => {
-      if (!montado.current) return
-      setEnviando(false)
-      if (resultado.tipo === "ignorado") return
-      if (resultado.tipo === "falha") {
-        setErroEnvio(resultado.mensagem)
-        return
-      }
-      apagarRascunhoDeAjuda(escopo, undefined, validado.dados)
-      setAssunto("")
-      setTexto("")
-      setContato("")
-      setChave(null)
-      aoEnviado(resultado.valor)
+      guarda,
+      armazenamento,
+      aoConcluir: aoEnviado,
     })
   }
+
+  const erroContatoServidor = situacao.exigeContato ? situacao.erro : ""
+  const erroContato =
+    erros.contato ?? (erroContatoServidor === "" ? undefined : erroContatoServidor)
+  const erroDeEnvio = erroLocal !== "" ? erroLocal : erroContatoServidor === "" ? situacao.erro : ""
 
   return (
     <form
@@ -151,6 +179,7 @@ export function FormularioDeAjuda({
         </p>
         <RadioGrupo
           aria-labelledby="ajuda-assunto-rotulo"
+          {...atributosDoErroDoAssunto(erros.assunto !== undefined)}
           value={assunto}
           onValueChange={(valor) => {
             if (typeof valor === "string") mudar({ assunto: valor as AssuntoDeAjuda | "" })
@@ -166,7 +195,7 @@ export function FormularioDeAjuda({
             </label>
           ))}
         </RadioGrupo>
-        <ErroDoCampo>{erros.assunto}</ErroDoCampo>
+        <ErroDoCampo id={ID_DO_ERRO_DO_ASSUNTO}>{erros.assunto}</ErroDoCampo>
       </div>
 
       <Campo
@@ -188,12 +217,17 @@ export function FormularioDeAjuda({
         />
       </Campo>
 
-      {!comConta && (
+      {mostrarContato && (
         <Campo
           id="ajuda-contato"
           rotulo="Onde respondemos?"
-          ajuda="Usamos só para responder."
-          erro={erros.contato}
+          ajuda={
+            contatoOpcional
+              ? "Se você já tem conta, pode deixar em branco. Usamos só para responder."
+              : "Usamos só para responder."
+          }
+          erro={erroContato}
+          opcional={contatoOpcional}
         >
           <Entrada
             id="ajuda-contato"
@@ -202,7 +236,7 @@ export function FormularioDeAjuda({
             autoCapitalize="none"
             autoComplete="off"
             placeholder="E-mail ou telefone com DDD"
-            aria-invalid={!!erros.contato}
+            aria-invalid={!!erroContato}
             disabled={enviando}
             onChange={(evento) => mudar({ contato: evento.target.value })}
           />
@@ -210,7 +244,7 @@ export function FormularioDeAjuda({
       )}
 
       <div className="grid gap-3">
-        <ErroDoCampo>{erroEnvio}</ErroDoCampo>
+        <ErroDoCampo>{erroDeEnvio}</ErroDoCampo>
         <Botao
           type="submit"
           tamanho="g"
