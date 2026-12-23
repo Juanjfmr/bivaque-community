@@ -24,9 +24,10 @@ import { mensagemDaFalha } from "@/src/perguntas/estado"
 import { aposExcluirPergunta } from "@/src/perguntas/navegacao"
 import { useAlternarSalvaPergunta } from "@/src/perguntas/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
+import { FolhaDenunciar } from "@/src/telas/FolhaDeDenuncia"
 import { BotaoSalvarDaPergunta } from "./BotaoSalvarDaPergunta"
 import { ComporResposta } from "./ComporResposta"
-import { FolhaDenunciar, FolhaEditarPergunta } from "./FolhasDaPergunta"
+import { FolhaEditarPergunta } from "./FolhasDaPergunta"
 import { Resposta } from "./Resposta"
 
 const ICONE_DA_ACAO = {

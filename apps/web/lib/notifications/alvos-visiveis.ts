@@ -11,7 +11,9 @@ export type DenunciaLida = Readonly<{ id: string; target_type: string; target_id
  * tela que os abre ainda mostra. Cada tipo usa o mesmo filtro da leitura real:
  * - post: `posts.is_deleted = false` (grupos/publicacoes/[id]);
  * - group: `groups.is_deleted = false` (grupos/_comum.ts, grupoDaSessao);
- * - recommendation_request: `is_deleted = false` (a policy de SELECT já exige).
+ * - recommendation_request: `is_deleted = false` (a policy de SELECT já exige);
+ * - listing: a policy de SELECT (`private.can_read_listing`) já exige ativo,
+ *   não ocultado pela moderação e dentro da audiência.
  *
  * Uma consulta por tipo presente. Alvo que não volta fica fora do mapa, e o
  * aviso cai na tela segura. Falha de uma consulta degrada só o seu tipo; a
@@ -91,6 +93,11 @@ function consultaDoTipo(
         .select("id")
         .in("id", [...ids])
         .eq("is_deleted", false)
+    case "listing":
+      return client
+        .from("listings")
+        .select("id")
+        .in("id", [...ids])
     default:
       throw new Error(`alvo de denúncia sem conferência: ${alvoTipo}`)
   }

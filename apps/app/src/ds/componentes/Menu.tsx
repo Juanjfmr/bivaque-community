@@ -64,12 +64,16 @@ export function FolhaRelatar({
   opcoes,
   aoEnviar,
   enviando,
+  erro,
+  limiteDaNota = 280,
 }: {
   titulo: string
   descricao: string
   opcoes: string[]
   aoEnviar: (relato: { motivo: string; nota: string }) => void
   enviando?: boolean
+  erro?: string | null | undefined
+  limiteDaNota?: number
 }) {
   const [motivo, selecionar] = useState("")
   const [nota, escrever] = useState("")
@@ -95,13 +99,18 @@ export function FolhaRelatar({
         <label className="mt-3 block text-corpo-p font-semibold">
           Detalhes (opcional)
           <AreaDeTexto
-            maxLength={280}
+            maxLength={limiteDaNota}
             value={nota}
             onChange={(ev) => escrever(ev.target.value)}
             placeholder="Evite dados pessoais."
             className="mt-2 min-h-24 p-3"
           />
         </label>
+        {erro !== undefined && erro !== null && erro !== "" && (
+          <p role="alert" className="mt-3 text-corpo-p text-fechado">
+            {erro}
+          </p>
+        )}
         <Botao
           cheio
           arredondado="bloco"

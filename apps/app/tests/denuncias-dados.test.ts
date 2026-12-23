@@ -4,6 +4,7 @@ import {
   lerAlvosDeDenuncia,
   lerDenuncia,
   lerDenuncias,
+  TIPOS_DE_ALVO,
 } from "@/lib/dados/denuncias"
 
 const denuncia = {
@@ -114,5 +115,28 @@ describe("TROCA-005 — porta das denúncias", () => {
     await expect(
       enviarDenuncia({ tipo: "post", alvo: "p1", motivo: "spam", explicacao: "" }),
     ).rejects.toMatchObject({ mensagem: "Resposta do servidor fora do contrato." })
+  })
+
+  it("aceita anúncio como tipo de alvo da denúncia", async () => {
+    expect(TIPOS_DE_ALVO).toContain("listing")
+    const fetch = responder({ denuncia: { id: "d10" } }, 201)
+    const id = await enviarDenuncia({
+      tipo: "listing",
+      alvo: "e1000000-0000-4000-8000-000000000001",
+      motivo: "outro",
+      explicacao: "",
+    })
+    expect(id).toBe("d10")
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/app/denuncias",
+      expect.objectContaining({
+        body: JSON.stringify({
+          tipo: "listing",
+          alvo: "e1000000-0000-4000-8000-000000000001",
+          motivo: "outro",
+          explicacao: "",
+        }),
+      }),
+    )
   })
 })

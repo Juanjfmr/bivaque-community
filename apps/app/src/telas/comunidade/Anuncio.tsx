@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate, useParams, useRouter } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
+import { enviarDenuncia } from "@/lib/dados/denuncias"
 import { type AnuncioDetalhado, abrirInteresse, mudarSituacao } from "@/lib/dados/mercado"
 import {
   type AcaoDoSituacao,
@@ -16,9 +17,15 @@ import {
   tituloDoEncerrado,
 } from "@/src/desapegos/anuncio"
 import { rotuloDaCategoria, rotuloDaCondicao } from "@/src/desapegos/catalogo"
-import { useAnuncio } from "@/src/desapegos/consulta"
+import { chaveDoAnuncio, useAnuncio } from "@/src/desapegos/consulta"
 import { mostraInteresse } from "@/src/desapegos/conversa"
 import { rotuloDaDisponibilidade } from "@/src/desapegos/datas"
+import {
+  DENUNCIA_ENVIADA,
+  falhaDaDenuncia,
+  motivoDaDenunciaDoAnuncio,
+  NOTA_MAXIMA,
+} from "@/src/desapegos/denuncia"
 import { acaoDePermissao, mensagemDaFalha, telaDaLeitura } from "@/src/desapegos/estado"
 import { abrirEdicaoDoAnuncio, LISTA_DE_DESAPEGOS, voltarDaTela } from "@/src/desapegos/navegacao"
 import { atualizarSituacaoNoCache } from "@/src/desapegos/situacao"
@@ -40,6 +47,7 @@ import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
+import { FolhaDenunciar } from "@/src/telas/FolhaDeDenuncia"
 import { Desapegos } from "./Desapegos"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 
@@ -65,10 +73,12 @@ function DetalheDoAnuncio({
   anuncio,
   voltar,
   origem,
+  aoSairDoAr,
 }: {
   anuncio: AnuncioDetalhado
   voltar: () => void
   origem: unknown
+  aoSairDoAr: () => void
 }) {
   const escopo = escopoDaConta()
   const navegar = useNavigate()
@@ -79,11 +89,18 @@ function DetalheDoAnuncio({
   const montado = useRef(true)
   const [ocupada, setOcupada] = useState<AcaoDoSituacao | null>(null)
   const [pedindo, setPedindo] = useState(false)
+  const [denunciando, setDenunciando] = useState(false)
+  const [enviandoDenuncia, setEnviandoDenuncia] = useState(false)
+  const [denunciaEnviada, setDenunciaEnviada] = useState(false)
+  const [erroDaDenuncia, setErroDaDenuncia] = useState<string | null>(null)
   const guardaSituacao = useRef(
     criarGuardaDeEnvio(chaveDeEnvio(escopo, "situacao", anuncio.id)),
   ).current
   const guardaInteresse = useRef(
     criarGuardaDeEnvio(chaveDeEnvio(escopo, "interesse", anuncio.id)),
+  ).current
+  const guardaDenuncia = useRef(
+    criarGuardaDeEnvio(chaveDeEnvio(escopo, "denuncia", anuncio.id)),
   ).current
 
   useEffect(() => {
@@ -145,6 +162,46 @@ function DetalheDoAnuncio({
           avisar({ texto: "Conversa aberta com quem anunciou." })
         } else if (resultado.tipo === "falha") {
           avisar({ texto: mensagemDaFalha(resultado.falha, "interesse"), tipo: "erro" })
+        }
+      })
+  }
+
+  const abrirDenuncia = () => {
+    setErroDaDenuncia(null)
+    setDenunciando(true)
+  }
+
+  const denunciar = (relato: { motivo: string; nota: string }) => {
+    if (guardaDenuncia.ocupado()) return
+    setErroDaDenuncia(null)
+    setEnviandoDenuncia(true)
+    void guardaDenuncia
+      .executar(() =>
+        enviarDenuncia({
+          tipo: "listing",
+          alvo: anuncio.id,
+          motivo: motivoDaDenunciaDoAnuncio(relato.motivo),
+          explicacao: relato.nota,
+        }),
+      )
+      .then((resultado) => {
+        if (!montado.current) return
+        setEnviandoDenuncia(false)
+        if (resultado.tipo === "enviado") {
+          setDenunciaEnviada(true)
+        } else if (resultado.tipo === "falha") {
+          const falha = falhaDaDenuncia(resultado.falha)
+          if (falha.tipo === "saiu-do-ar") {
+            cliente.removeQueries({
+              queryKey: chaveDoAnuncio(escopo, anuncio.id),
+              exact: true,
+            })
+            void cliente.invalidateQueries({ queryKey: ["desapegos", escopo] })
+            setDenunciando(false)
+            aoSairDoAr()
+          } else {
+            setErroDaDenuncia(falha.texto)
+          }
         }
       })
   }
@@ -264,6 +321,30 @@ function DetalheDoAnuncio({
           <p className="text-corpo-p text-muted-foreground">A conversa fica no Bivaque.</p>
         </section>
       ) : null}
+
+      {!anuncio.meu && (
+        <div className="border-t border-linha pt-4">
+          {denunciaEnviada ? (
+            <p className="text-corpo-p text-muted-foreground">{DENUNCIA_ENVIADA}</p>
+          ) : (
+            <Botao variante="texto" tamanho="p" icone="flag" onClick={abrirDenuncia}>
+              Denunciar anúncio
+            </Botao>
+          )}
+        </div>
+      )}
+
+      {!anuncio.meu && (
+        <FolhaDenunciar
+          aberta={denunciando}
+          onFechar={() => setDenunciando(false)}
+          enviando={enviandoDenuncia}
+          aoEnviar={denunciar}
+          erro={erroDaDenuncia}
+          limiteDaNota={NOTA_MAXIMA}
+          enviado={denunciaEnviada}
+        />
+      )}
     </div>
   )
 }
@@ -283,13 +364,14 @@ export function Anuncio() {
   const estado = localizacao.state as { origem?: unknown; origemAtualizada?: unknown }
   const origem = estado.origem
   const atualizada = estado.origemAtualizada === true
+  const [sumiuId, setSumiuId] = useState<string | null>(null)
   const voltar = () => {
     void voltarDaTela(router, origem, LISTA_DE_DESAPEGOS, atualizada)
   }
   const entrar = () => {
     void navegar({ href: caminhoDeEntrada(localizacao.pathname, localizacao.searchStr) })
   }
-  const tela = id === "" ? "indisponivel" : telaDaLeitura(consulta)
+  const tela = id === "" || sumiuId === id ? "indisponivel" : telaDaLeitura(consulta)
 
   let conteudo = (
     <div className="mx-auto w-full max-w-2xl px-4 pt-2">
@@ -363,7 +445,13 @@ export function Anuncio() {
               className="px-4 pt-3"
             />
           )}
-          <DetalheDoAnuncio key={anuncio.id} anuncio={anuncio} voltar={voltar} origem={origem} />
+          <DetalheDoAnuncio
+            key={anuncio.id}
+            anuncio={anuncio}
+            voltar={voltar}
+            origem={origem}
+            aoSairDoAr={() => setSumiuId(id)}
+          />
         </>
       )
     }

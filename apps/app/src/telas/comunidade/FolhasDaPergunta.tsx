@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { editarPergunta, type PerguntaDaConversa } from "@/lib/dados/perguntas"
-import { AreaDeTexto, Botao, Campo, Folha, FolhaCabecalho, FolhaRelatar } from "@/src/ds"
-import { rotulosDosMotivos } from "@/src/perguntas/acoes"
+import { AreaDeTexto, Botao, Campo, Folha, FolhaCabecalho } from "@/src/ds"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
 import { errosDoFormularioDaPergunta } from "@/src/perguntas/formulario"
@@ -102,31 +101,6 @@ export function FolhaEditarPergunta({
           </Botao>
         </div>
       </div>
-    </Folha>
-  )
-}
-
-/** Denúncia da pergunta ou de uma resposta, com motivo fechado e nota opcional. */
-export function FolhaDenunciar({
-  aberta,
-  onFechar,
-  enviando,
-  aoEnviar,
-}: {
-  aberta: boolean
-  onFechar: () => void
-  enviando: boolean
-  aoEnviar: (relato: { motivo: string; nota: string }) => void
-}) {
-  return (
-    <Folha aberta={aberta} onFechar={onFechar}>
-      <FolhaRelatar
-        titulo="Denunciar para a moderação"
-        descricao="Conte o que está errado. A equipe confere antes de decidir."
-        opcoes={[...rotulosDosMotivos()]}
-        aoEnviar={aoEnviar}
-        enviando={enviando}
-      />
     </Folha>
   )
 }

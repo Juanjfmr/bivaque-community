@@ -74,6 +74,7 @@ export const ALVOS_DE_DENUNCIA_ABERTOS: ReadonlySet<string> = new Set([
   "post",
   "group",
   "recommendation_request",
+  "listing",
 ])
 
 /** Tela segura quando o tipo não tem jornada no app. */
@@ -130,7 +131,11 @@ export function destinoDoAviso(
   // oculto, sem alvo ou tipo sem tela endereçável, a tela segura. A frase é
   // impessoal: nada aqui revela quem denunciou nem a ação tomada.
   if (aviso.tipo === "report_resolved") {
-    return alvoDaDenuncia !== null && ALVOS_DE_DENUNCIA_ABERTOS.has(alvoDaDenuncia.alvoTipo)
+    if (alvoDaDenuncia === null) return DESTINO_SEGURO
+    if (typeof alvoDaDenuncia.alvoId !== "string" || alvoDaDenuncia.alvoId.trim() === "") {
+      return DESTINO_SEGURO
+    }
+    return ALVOS_DE_DENUNCIA_ABERTOS.has(alvoDaDenuncia.alvoTipo)
       ? destinoPorAlvo(alvoDaDenuncia.alvoTipo, alvoDaDenuncia.alvoId)
       : DESTINO_SEGURO
   }

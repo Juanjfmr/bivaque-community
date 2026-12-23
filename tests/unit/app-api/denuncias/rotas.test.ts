@@ -16,6 +16,7 @@ const DENUNCIA = "10000000-0000-4000-8000-0000000000f1"
 const POST = "10000000-0000-4000-8000-0000000000a1"
 const POST_MEU = "10000000-0000-4000-8000-0000000000a2"
 const GRUPO = "10000000-0000-4000-8000-0000000000a3"
+const ANUNCIO = "10000000-0000-4000-8000-0000000000b1"
 const CIDADE = "10000000-0000-4000-8000-0000000000d1"
 const headers = {
   origin: "http://localhost:3000",
@@ -27,6 +28,7 @@ const contexto = (id: string) => ({ params: Promise.resolve({ id }) })
 type Opcoes = {
   semDenuncias?: boolean
   alvoInvisivel?: boolean
+  anuncio?: { id: string; title: string } | null
   erroDoInsert?: { code: string; message: string }
   erroDeTabela?: string
   /** Quantas linhas a página de denúncias devolve (padrão: 1). */
@@ -83,6 +85,7 @@ function cliente(opcoes: Opcoes = {}) {
     if (tabela === "group_memberships") return { data: [{ group_id: GRUPO }], error: null }
     if (tabela === "groups")
       return { data: [{ id: GRUPO, name: "Vizinhos do Centro" }], error: null }
+    if (tabela === "listings") return { data: opcoes.anuncio ? [opcoes.anuncio] : [], error: null }
     throw new Error(`Tabela inesperada: ${tabela}`)
   }
 
@@ -185,6 +188,13 @@ const corpo = JSON.stringify({
   alvo: POST,
   motivo: "spam",
   explicacao: "Oferta repetida",
+})
+
+const corpoAnuncio = JSON.stringify({
+  tipo: "listing",
+  alvo: ANUNCIO,
+  motivo: "spam",
+  explicacao: "Anúncio repetido",
 })
 
 const rotas = [
@@ -305,6 +315,43 @@ describe("TROCA-005 — escrita de denúncia pela porta", () => {
     const resposta = await denunciar(req("denuncias", "POST", corpo))
     expect(resposta.status).toBe(403)
     expect((await resposta.json()).mensagem).toBe("Sua conta não pode denunciar este conteúdo.")
+  })
+
+  it("denuncia anúncio visível pela porta e grava target_type listing", async () => {
+    const mock = cliente({ anuncio: { id: ANUNCIO, title: "Bicicleta aro 29" } })
+    autenticar(mock)
+    const resposta = await denunciar(req("denuncias", "POST", corpoAnuncio))
+    expect(resposta.status).toBe(201)
+    expect((await resposta.json()).denuncia.id).toBe(DENUNCIA)
+    expect(mock.gravacoes).toContainEqual({
+      tabela: "reports",
+      metodo: "insert",
+      valores: { target_type: "listing", target_id: ANUNCIO, reason: "Spam: Anúncio repetido" },
+    })
+    expect(JSON.stringify(mock.gravacoes)).not.toContain("reporter_user_id")
+  })
+
+  it("anúncio que a leitura não devolve vira 404 igual para qualquer id, sem gravar", async () => {
+    const mock = cliente()
+    autenticar(mock)
+    const inexistente = JSON.stringify({
+      tipo: "listing",
+      alvo: "10000000-0000-4000-8000-0000000000b2",
+      motivo: "spam",
+      explicacao: "",
+    })
+    const invisivel = await denunciar(req("denuncias", "POST", corpoAnuncio))
+    const ausente = await denunciar(req("denuncias", "POST", inexistente))
+    expect(invisivel.status).toBe(404)
+    expect(ausente.status).toBe(404)
+    const corpoInvisivel = await invisivel.json()
+    const corpoAusente = await ausente.json()
+    expect(corpoInvisivel).toEqual(corpoAusente)
+    expect(corpoInvisivel).toEqual({
+      erro: "alvo-invalido",
+      mensagem: "Este conteúdo não está mais disponível.",
+    })
+    expect(mock.gravacoes).toHaveLength(0)
   })
 })
 
