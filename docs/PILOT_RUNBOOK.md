@@ -347,7 +347,7 @@ npx pnpm@11.18.0 db:lint
 
 ---
 
-## Waitlist geografica legada
+## 8. Waitlist communication (outras localidades)
 
 Nao usar como jornada operacional antes de conferir. O painel de chegadas
 substituiu o painel de demanda geografica; a tabela legada nao possui status.
