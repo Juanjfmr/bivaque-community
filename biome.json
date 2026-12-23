@@ -21,6 +21,7 @@
       "!**/.reasonix",
       "!**/docs/historico/agents/design-audit/experiments",
       "!**/docs/historico/design/visual-guide-2026-09-06",
+      "!**/docs/produto/clubes/referencia",
       "!**/.vercel",
       "!**/supabase/.temp",
       "!**/supabase/templates",
