@@ -34,7 +34,7 @@ export const TENTATIVAS_POR_CODIGO = 6
 // do ambiente ou a rota não responde.
 const SEGREDO_DE_DESENVOLVIMENTO = "bivaque-entrada-desenvolvimento"
 
-function segredoDoLimitador(): string | null {
+export function segredoDoLimitador(): string | null {
   const configurado = process.env["BIVAQUE_LIMITER_PEPPER"]
   if (configurado !== undefined && configurado.trim() !== "") return configurado
   return process.env.NODE_ENV === "production" ? null : SEGREDO_DE_DESENVOLVIMENTO

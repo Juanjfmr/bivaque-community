@@ -46,7 +46,6 @@ begin
   end if;
   if new.name is distinct from old.name or new.description is distinct from old.description
     or new.visibility is distinct from old.visibility or new.rules is distinct from old.rules
-    or new.is_default is distinct from old.is_default
     or (new.pinned_post_id is not null and new.pinned_post_id is distinct from old.pinned_post_id) then
     raise exception 'level_two_required' using errcode = '42501';
   end if;
