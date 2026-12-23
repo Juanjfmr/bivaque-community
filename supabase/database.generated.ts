@@ -3196,9 +3196,9 @@ export type Database = {
       }
       decide_verification_document: {
         Args: {
-          p_eligibility_class?: string
           p_decision: string
           p_document_id: string
+          p_eligibility_class?: string
           p_operator_user_id: string
           p_reason: string
         }
@@ -3675,7 +3675,7 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: undefined
       }
-      my_access_level: { Args: Record<PropertyKey, never>; Returns: number }
+      my_access_level: { Args: never; Returns: number }
       my_account_kind: { Args: never; Returns: string }
       my_group_notify_level: {
         Args: { p_group_id: string }
