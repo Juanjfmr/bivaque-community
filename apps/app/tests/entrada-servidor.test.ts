@@ -182,6 +182,13 @@ describe("aceite, verificação e CPF", () => {
     expect(await lerVerificacao()).toEqual({ status: "pending", membroDaCidade: false })
   })
 
+  it("o nível de acesso volta quando o servidor manda 0, 1 ou 2", async () => {
+    for (const nivel of [0, 1, 2] as const) {
+      responda(200, { autenticado: true, status: null, membroDaCidade: false, nivel })
+      expect((await lerVerificacao()).nivel).toBe(nivel)
+    }
+  })
+
   it("CPF vai no corpo, nunca na URL, e o resultado não traz motivo", async () => {
     responda(200, { outcome: { status: "verified" } })
     const resultado = await consultarCpf("52998224725")

@@ -1,6 +1,7 @@
 import type { SVGProps } from "react"
 import { cn } from "../cn"
-import { ICONES, type NomeIcone } from "../icones.gerados"
+import { ICONES_CHEIOS, type NomeIcone } from "../icones.gerados"
+import iconesUrl from "../icones.svg?url"
 
 export type { NomeIcone }
 
@@ -12,9 +13,9 @@ export type PropsIcon = Omit<SVGProps<SVGSVGElement>, "name" | "fill"> & {
   rotulo?: string
 }
 
-/** Material Symbols Rounded em SVG. O tamanho segue o texto (1.5em): `text-titulo-3` aumenta o ícone. */
+/** Material Symbols Rounded em SVG, desenhado pelo sprite icones.svg. O tamanho segue o texto (1.5em): `text-titulo-3` aumenta o ícone. */
 export function Icon({ name, fill = false, rotulo, className, ...props }: PropsIcon) {
-  const [linha, cheio] = ICONES[name] as readonly [string, string?]
+  const id = fill && ICONES_CHEIOS.has(name) ? `${name}-cheio` : name
   return (
     // biome-ignore lint/a11y/noSvgWithoutTitle: com rótulo vira imagem nomeada; sem rótulo fica oculto
     <svg
@@ -28,7 +29,7 @@ export function Icon({ name, fill = false, rotulo, className, ...props }: PropsI
       {...(rotulo ? { role: "img", "aria-label": rotulo } : { "aria-hidden": true })}
       {...props}
     >
-      <path d={fill ? (cheio ?? linha) : linha} />
+      <use href={`${iconesUrl}#${id}`} />
     </svg>
   )
 }
