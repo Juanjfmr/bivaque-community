@@ -36,14 +36,21 @@ import {
 import {
   Botao,
   CampoBusca,
+  CartaoDesapego,
   Chip,
+  classeDaLista,
   Esqueleto,
   Estado,
   FotoDesapego,
   LinhaAjuste,
   Lista,
   TEXTOS,
+  useDisposicao,
+  useRolagemGuardada,
+  useTeclado,
 } from "@/src/ds"
+import { cn } from "@/src/ds/cn"
+import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
 import { AvisoDeFalha, SemConexao } from "./Estados"
@@ -61,14 +68,23 @@ function descricaoCurta(anuncio: AnuncioDaLista): string {
     .join(" · ")
 }
 
-function LinhaDeDesapego({ anuncio, aoAbrir }: { anuncio: AnuncioDaLista; aoAbrir: () => void }) {
+function LinhaDeDesapego({
+  anuncio,
+  aoAbrir,
+  atual = false,
+}: {
+  anuncio: AnuncioDaLista
+  aoAbrir: () => void
+  atual?: boolean
+}) {
   const fotos = anuncio.foto === null ? [] : [anuncio.foto]
   return (
-    <div data-anuncio={anuncio.id} className="min-w-0">
+    <div data-anuncio={anuncio.id} data-linha={anuncio.id} className="min-w-0">
       <LinhaAjuste
         icone="sell"
         titulo={`${rotuloDoPreco(anuncio.precoCents)} · ${anuncio.titulo}`}
         desc={descricaoCurta(anuncio)}
+        atual={atual}
         onClick={aoAbrir}
         direita={
           <span className="block size-16 flex-none overflow-hidden rounded-medio bg-muted">
@@ -124,10 +140,25 @@ function FalhaDaLista({ erro, tentar }: { erro: unknown; tentar: () => void }) {
  * URL da Comunidade; no computador, ao lado do detalhe, moram em `state.origem`
  * para a lista continuar enquanto a pessoa abre outro anúncio.
  */
-export function Desapegos({ aoLado = false }: { aoLado?: boolean }) {
+export function Desapegos({
+  aoLado = false,
+  aoFechar,
+}: {
+  aoLado?: boolean
+  aoFechar?: (() => void) | undefined
+}) {
   const localizacao = useLocation()
   const navegar = useNavigate()
   const escopo = escopoDaConta()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
+  const fixa = emColuna && aoLado
+  const mostrarGrade = emColuna && !aoLado
+  const prefixoDoAnuncio = "/anuncio/"
+  const idDaRota =
+    aoLado && localizacao.pathname.startsWith(prefixoDoAnuncio)
+      ? decodeURIComponent(localizacao.pathname.slice(prefixoDoAnuncio.length))
+      : ""
   const origemLateral = (localizacao.state as { origem?: unknown }).origem
   const filtros = aoLado
     ? lerFiltrosDosDesapegosDaOrigem(origemLateral)
@@ -156,6 +187,10 @@ export function Desapegos({ aoLado = false }: { aoLado?: boolean }) {
   const linhasProntas = juntada !== null && juntada.anuncios.length > 0
 
   const chaveMemoria = chaveDaMemoriaDaLista(escopo, filtros)
+  const rolagem = useRolagemGuardada(
+    `${aoLado ? "desapegos-lista" : "desapegos-grade"}:${chaveMemoria}`,
+    localizacao.pathname,
+  )
   const origem = aoLado && origemInterna(origemLateral) ? origemLateral : urlDosDesapegos(filtros)
   const origemLateralAtualizada =
     aoLado && (localizacao.state as { origemAtualizada?: unknown }).origemAtualizada === true
@@ -174,6 +209,15 @@ export function Desapegos({ aoLado = false }: { aoLado?: boolean }) {
     botao.focus({ preventScroll: true })
     setLinhaParaFocar(null)
   }, [linhaParaFocar, linhasProntas, consulta.isFetching])
+
+  useEffect(() => {
+    if (idDaRota === "" || !linhasProntas) return
+    const linha = raiz.current?.querySelector<HTMLButtonElement>(seletorDaLinha(idDaRota))
+    if (linha === null || linha === undefined) return
+    if (!consumirFocoNaLinhaPorSeta(idDaRota)) return
+    linha.scrollIntoView({ block: "nearest" })
+    linha.focus({ preventScroll: true })
+  }, [idDaRota, linhasProntas])
 
   const irPara = (novos: FiltrosDosDesapegos) => {
     void irParaFiltrosDosDesapegos({
@@ -198,7 +242,8 @@ export function Desapegos({ aoLado = false }: { aoLado?: boolean }) {
     setTexto("")
     irPara(FILTROS_DOS_DESAPEGOS_VAZIOS)
   }
-  const abrir = (id: string) => {
+  const abrir = (id: string, pelaSeta = false) => {
+    if (!pelaSeta) limparLinhaPorSeta()
     guardarLinhaDeOrigem(chaveMemoria, id)
     void abrirAnuncio({
       navegar,
@@ -211,6 +256,8 @@ export function Desapegos({ aoLado = false }: { aoLado?: boolean }) {
   const anunciar = () => {
     void abrirAnunciar({ navegar, origem })
   }
+  const idsDaLista = juntada?.anuncios.map((anuncio) => anuncio.id) ?? []
+  useTeclado(idsDaLista, idDaRota, abrir, aoLado && idDaRota !== "" ? aoFechar : undefined, fixa)
 
   const ativos = contarFiltrosAtivos(filtros)
   const procurando = filtros.q.trim() !== ""
@@ -223,13 +270,22 @@ export function Desapegos({ aoLado = false }: { aoLado?: boolean }) {
         : "Limpar filtros"
 
   return (
-    <section ref={raiz} aria-label="Desapegos" className="min-w-0">
+    <section
+      ref={raiz}
+      aria-label="Desapegos"
+      data-lista=""
+      className={cn(
+        "min-w-0",
+        emColuna && "flex h-full min-h-0 flex-1 flex-col",
+        fixa && cn("flex-none", classeDaLista(disposicao)),
+      )}
+    >
       {aoLado && (
-        <div className="flex items-center justify-between gap-2 px-4 pb-2">
+        <div className="flex flex-none items-center justify-between gap-2 px-4 pb-2">
           <h2 className="disp text-titulo-2">Desapegos</h2>
         </div>
       )}
-      <div className="px-4">
+      <div className={cn("px-4", emColuna && "flex-none", mostrarGrade && "max-w-md")}>
         <CampoBusca
           id="desapegos-busca"
           valor={texto}
@@ -239,7 +295,7 @@ export function Desapegos({ aoLado = false }: { aoLado?: boolean }) {
           placeholder="Buscar desapego"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+      <div className={cn("flex flex-wrap items-center gap-2 px-4 py-3", emColuna && "flex-none")}>
         <Chip menu icone="tune" conta={ativos} onClick={() => setFiltrosAbertos(true)}>
           Filtrar
         </Chip>
@@ -250,104 +306,131 @@ export function Desapegos({ aoLado = false }: { aoLado?: boolean }) {
         )}
       </div>
 
-      {pausada && (
-        <SemConexao tentar={() => void consulta.refetch()} className="mx-auto max-w-2xl" />
-      )}
-      {erroDeAcesso !== null && (
-        <FalhaDaLista erro={erroDeAcesso} tentar={() => void consulta.refetch()} />
-      )}
-      {erroGeral !== null && (
-        <FalhaDaLista erro={erroGeral} tentar={() => void consulta.refetch()} />
-      )}
-      {carregando && (
-        <div className="px-4 pt-2">
-          <Esqueleto variante="linha" />
-          <Esqueleto variante="linha" />
-          <Esqueleto variante="linha" />
-        </div>
-      )}
-      {erroDeReleitura !== null && (
-        <AvisoDeFalha
-          texto={mensagemDaFalha(erroDeReleitura, "lista")}
-          tentar={() => void consulta.refetch()}
-          className="px-4 pt-3"
-        />
-      )}
+      <div
+        ref={rolagem.ref}
+        data-rolagem-lista=""
+        onScroll={rolagem.onScroll}
+        className={cn("min-w-0", emColuna && "min-h-0 flex-1 overflow-y-auto")}
+      >
+        {pausada && (
+          <SemConexao tentar={() => void consulta.refetch()} className="mx-auto max-w-2xl" />
+        )}
+        {erroDeAcesso !== null && (
+          <FalhaDaLista erro={erroDeAcesso} tentar={() => void consulta.refetch()} />
+        )}
+        {erroGeral !== null && (
+          <FalhaDaLista erro={erroGeral} tentar={() => void consulta.refetch()} />
+        )}
+        {carregando && (
+          <div className="px-4 pt-2">
+            <Esqueleto variante="linha" />
+            <Esqueleto variante="linha" />
+            <Esqueleto variante="linha" />
+          </div>
+        )}
+        {erroDeReleitura !== null && (
+          <AvisoDeFalha
+            texto={mensagemDaFalha(erroDeReleitura, "lista")}
+            tentar={() => void consulta.refetch()}
+            className="px-4 pt-3"
+          />
+        )}
 
-      {juntada !== null && (
-        <>
-          {juntada.cidade !== null && juntada.cidade !== "" && (
-            <p className="px-4 pt-1 text-corpo-p text-muted-foreground">
-              Desapegos de {juntada.cidade}
-            </p>
-          )}
-          {juntada.anuncios.length > 0 ? (
-            <Lista variante="linhas" className="mt-2">
-              {juntada.anuncios.map((anuncio) => (
-                <LinhaDeDesapego
-                  key={anuncio.id}
-                  anuncio={anuncio}
-                  aoAbrir={() => abrir(anuncio.id)}
-                />
-              ))}
-            </Lista>
-          ) : (
-            <Estado
-              tipo="vazio"
-              ilustracao="busca"
-              titulo={
-                procurando
-                  ? `Nada sobre “${filtros.q.trim()}” ainda`
-                  : ativos > 0
-                    ? "Nada com esses filtros agora"
-                    : "Nenhum desapego por enquanto"
-              }
-              descricao={
-                temRecorte
-                  ? "Tire um filtro ou anuncie o desapego que você procura."
-                  : "Anuncie o primeiro desapego da cidade."
-              }
-              acao="Anunciar desapego"
-              onAcao={anunciar}
-              acaoSecundaria={
-                temRecorte ? (
-                  <Botao variante="texto" onClick={limparTudo}>
-                    {rotuloLimpar}
-                  </Botao>
-                ) : undefined
-              }
-              className="mx-auto max-w-2xl"
-            />
-          )}
-
-          {(consulta.hasNextPage || erroDePagina) && (
-            <div className="min-w-0 px-4 pt-4">
-              {erroDePagina && (
-                <p role="alert" className="pb-2 text-center text-corpo-p text-fechado">
-                  Não foi possível carregar mais.
-                </p>
-              )}
-              {consulta.hasNextPage ? (
-                <Botao
-                  variante="texto"
-                  cheio
-                  carregando={consulta.isFetchingNextPage}
-                  textoCarregando="Carregando"
-                  onClick={() => void consulta.fetchNextPage()}
-                >
-                  Carregar mais
-                </Botao>
+        {juntada !== null && (
+          <>
+            {juntada.cidade !== null && juntada.cidade !== "" && (
+              <p className="px-4 pt-1 text-corpo-p text-muted-foreground">
+                Desapegos de {juntada.cidade}
+              </p>
+            )}
+            {juntada.anuncios.length > 0 ? (
+              mostrarGrade ? (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-4 gap-y-6 px-2 pt-2 pb-6">
+                  {juntada.anuncios.map((anuncio) => (
+                    <div key={anuncio.id} data-anuncio={anuncio.id}>
+                      <CartaoDesapego
+                        variante="grade"
+                        className="mb-0"
+                        titulo={anuncio.titulo}
+                        preco={anuncio.precoCents === null ? 0 : anuncio.precoCents / 100}
+                        precoTexto={rotuloDoPreco(anuncio.precoCents)}
+                        bairro={descricaoCurta(anuncio)}
+                        fotos={anuncio.foto === null ? [] : [anuncio.foto]}
+                        onAbrir={() => abrir(anuncio.id)}
+                      />
+                    </div>
+                  ))}
+                </div>
               ) : (
-                erroDePagina && (
-                  <Botao variante="texto" cheio onClick={() => void consulta.fetchNextPage()}>
-                    {TEXTOS.acoes.tentarDeNovo}
+                <Lista variante="linhas" className="mt-2">
+                  {juntada.anuncios.map((anuncio) => (
+                    <LinhaDeDesapego
+                      key={anuncio.id}
+                      anuncio={anuncio}
+                      atual={idDaRota !== "" && anuncio.id === idDaRota}
+                      aoAbrir={() => abrir(anuncio.id)}
+                    />
+                  ))}
+                </Lista>
+              )
+            ) : (
+              <Estado
+                tipo="vazio"
+                ilustracao="busca"
+                titulo={
+                  procurando
+                    ? `Nada sobre “${filtros.q.trim()}” ainda`
+                    : ativos > 0
+                      ? "Nada com esses filtros agora"
+                      : "Nenhum desapego por enquanto"
+                }
+                descricao={
+                  temRecorte
+                    ? "Tire um filtro ou anuncie o desapego que você procura."
+                    : "Anuncie o primeiro desapego da cidade."
+                }
+                acao="Anunciar desapego"
+                onAcao={anunciar}
+                acaoSecundaria={
+                  temRecorte ? (
+                    <Botao variante="texto" onClick={limparTudo}>
+                      {rotuloLimpar}
+                    </Botao>
+                  ) : undefined
+                }
+                className="mx-auto max-w-2xl"
+              />
+            )}
+
+            {(consulta.hasNextPage || erroDePagina) && (
+              <div className="min-w-0 px-4 pt-4">
+                {erroDePagina && (
+                  <p role="alert" className="pb-2 text-center text-corpo-p text-fechado">
+                    Não foi possível carregar mais.
+                  </p>
+                )}
+                {consulta.hasNextPage ? (
+                  <Botao
+                    variante="texto"
+                    cheio
+                    carregando={consulta.isFetchingNextPage}
+                    textoCarregando="Carregando"
+                    onClick={() => void consulta.fetchNextPage()}
+                  >
+                    Carregar mais
                   </Botao>
-                )
-              )}
-            </div>
-          )}
-        </>
-      )}
+                ) : (
+                  erroDePagina && (
+                    <Botao variante="texto" cheio onClick={() => void consulta.fetchNextPage()}>
+                      {TEXTOS.acoes.tentarDeNovo}
+                    </Botao>
+                  )
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       <FolhaDeFiltros
         aberta={filtrosAbertos}

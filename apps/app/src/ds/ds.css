@@ -239,21 +239,33 @@
   --bv-foco: var(--bv-foco-escuro);
 }
 
-/* em tela larga a folha é diálogo ou painel: não segue os pontos de parada */
-@media (min-width: 64rem) {
-  .ds-folha.ds-folha-centro,
-  .ds-folha.ds-folha-lado {
-    transform: none;
-    transition-property: transform, scale, opacity;
-  }
+/* no computador a folha é diálogo no centro ou painel ao lado: não segue os pontos de parada */
+.ds-folha.ds-folha-centro,
+.ds-folha.ds-folha-lado,
+.ds-folha.ds-folha-cheia {
+  transform: none;
+  transition-property: transform, scale, opacity;
+}
 
-  .ds-folha.ds-folha-centro:is([data-starting-style], [data-ending-style]) {
-    scale: 0.96;
-    opacity: 0;
+.ds-folha.ds-folha-centro:is([data-starting-style], [data-ending-style]),
+.ds-folha.ds-folha-cheia:is([data-starting-style], [data-ending-style]) {
+  scale: 0.96;
+  opacity: 0;
+}
+
+.ds-folha.ds-folha-lado:is([data-starting-style], [data-ending-style]) {
+  transform: translateX(100%);
+}
+
+/* movimento reduzido: entra e sai só pela opacidade, sem deslocar */
+@media (prefers-reduced-motion: reduce) {
+  .ds-folha.ds-folha-centro:is([data-starting-style], [data-ending-style]),
+  .ds-folha.ds-folha-cheia:is([data-starting-style], [data-ending-style]) {
+    scale: none;
   }
 
   .ds-folha.ds-folha-lado:is([data-starting-style], [data-ending-style]) {
-    transform: translateX(100%);
+    transform: none;
   }
 }
 

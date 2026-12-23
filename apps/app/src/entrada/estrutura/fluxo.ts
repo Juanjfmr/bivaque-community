@@ -3,166 +3,49 @@
  * cidade e grupos — mais o fim. A ordem é configuração, não código espalhado
  * pelas telas. O rascunho do servidor muda para a versão 3; a leitura converte
  * a versão 2 por equivalência e a escrita continua recusando outra versão.
+ * O núcleo comum fica em `base.ts`; aqui ficam as regras usadas pelas telas.
  */
 
-export const VERSAO_DO_FLUXO = 3
+import { FLUXO_F01, type IdDaEtapa, type Progresso, type Verificacao } from "./base"
 
-export type IdDaEtapa = "conta" | "vinculo" | "cidade" | "grupos" | "inicio"
-
-/** Marcadores gravados pelo servidor antes da entrada enxuta. */
-export type IdDaEtapaLegado =
-  | "cidade"
-  | "porta"
-  | "email"
-  | "codigo"
-  | "aceite"
-  | "cpf"
-  | "nome"
-  | "verificacao"
-  | "documento"
-  | "previa-cidade"
-  | "interesses"
-  | "combinado"
-  | "avisos"
-  | "sugestoes-grupos"
-  | "negocio"
-  | "negocio-formulario"
-  | "negocio-interesse"
-
-/** Equivalência permanente dos marcadores v2 lidos no GET (sem migration). */
-const EQUIVALENCIA_V2: Readonly<Record<IdDaEtapaLegado, IdDaEtapa>> = {
-  porta: "conta",
-  email: "conta",
-  codigo: "conta",
-  aceite: "conta",
-  cpf: "vinculo",
-  nome: "vinculo",
-  verificacao: "vinculo",
-  documento: "vinculo",
-  "previa-cidade": "cidade",
-  cidade: "cidade",
-  interesses: "grupos",
-  combinado: "grupos",
-  // O GET do servidor converte "avisos" (marcador legado) para o fim da entrada.
-  avisos: "inicio",
-  "sugestoes-grupos": "grupos",
-  negocio: "inicio",
-  "negocio-formulario": "inicio",
-  "negocio-interesse": "inicio",
-}
-
-/** Converte um marcador v2 para o passo equivalente; desconhecido é descartado. */
-export function etapaDaVersao2(valor: unknown): IdDaEtapa | null {
-  if (typeof valor !== "string") return null
-  if ((ETAPAS as readonly string[]).includes(valor)) return valor as IdDaEtapa
-  return EQUIVALENCIA_V2[valor as IdDaEtapaLegado] ?? null
-}
-
-export type Via = "apple" | "google" | "email"
-
-/**
- * Estado da verificação do vínculo. O CPF nunca entra aqui: a consulta roda no
- * servidor e só o resultado volta.
- */
-export type Verificacao =
-  | "nao-iniciada"
-  | "consultando"
-  | "confirmada"
-  | "nao-encontrada"
-  | "portal-fora"
-  | "documento-em-analise"
-  | "documento-indisponivel"
-
-export type Momento = "chegando" | "morando" | "saindo"
-
-export type Progresso = {
-  versao: number
-  etapa: IdDaEtapa
-  concluidas: readonly IdDaEtapa[]
-  via: Via | null
-  /** Entrou por convite de familiar: o vínculo vem de quem convidou, sem CPF. */
-  convite: boolean
-  /** Aceite dos três documentos pendente (só memória, nunca vai ao rascunho). */
-  aceitePendente: boolean
-  /** A sessão existe de verdade; `via` sozinha não prova autenticação. */
-  autenticado: boolean
-  /** O e-mail já mascarado (a***@exemplo.com), só para mostrar na tela do código. */
-  emailMascarado: string | null
-  verificacao: Verificacao
-  nome: { nome: string; sobrenome: string } | null
-  /** Nome da cidade para exibir; o canônico é `cidadeIbge`. */
-  cidade: string | null
-  /** Código IBGE do catálogo (`YYYYYYY`), único vocabulário de cidade no banco. */
-  cidadeIbge: string | null
-  /** Código IBGE do destino; só existe quando o momento é "saindo". */
-  destinoIbge: string | null
-  /** Data da chegada em `YYYY-MM-DD`; só existe quando o momento é "chegando". */
-  dataChegada: string | null
-  /** Data da saída em `YYYY-MM-DD`; só existe quando o momento é "saindo". */
-  dataSaida: string | null
-  momento: Momento | null
-  interesses: readonly string[]
-  grupos: readonly string[]
-  avisos: "ativados" | "agora-nao" | null
-}
-
-/** O que cada etapa decide sobre si mesma. */
-type DefinicaoDaEtapa = {
-  id: IdDaEtapa
-  /** Entra na barra de progresso. O fim não entra. */
-  noProgresso: boolean
-  /** Mostra o botão de voltar. */
-  permiteVoltar: boolean
-  /** A etapa só existe quando a condição vale (ausente: sempre). */
-  quando?: (p: Progresso) => boolean
-}
-
-export const FLUXO_F01: readonly DefinicaoDaEtapa[] = [
-  { id: "conta", noProgresso: true, permiteVoltar: false },
-  // Convite familiar já traz vínculo e cidade de quem convidou.
-  { id: "vinculo", noProgresso: true, permiteVoltar: false, quando: (p) => !p.convite },
-  { id: "cidade", noProgresso: true, permiteVoltar: true, quando: (p) => !p.convite },
-  { id: "grupos", noProgresso: true, permiteVoltar: true },
-  { id: "inicio", noProgresso: false, permiteVoltar: false },
-]
-
-const ETAPAS: readonly IdDaEtapa[] = FLUXO_F01.map((etapa) => etapa.id)
+export type {
+  DefinicaoDaEtapa,
+  IdDaEtapa,
+  IdDaEtapaLegado,
+  Momento,
+  Progresso,
+  Verificacao,
+  Via,
+} from "./base"
+export {
+  etapaDaVersao2,
+  etapaValida,
+  FLUXO_F01,
+  progressoInicial,
+  VERSAO_DO_FLUXO,
+} from "./base"
 
 /** Flags da prévia. Negócio fica fora do onboarding (decisão de 01/11). */
 export type Flags = { negocioNosPrimeirosPassos: boolean }
 export const FLAGS_PADRAO: Flags = { negocioNosPrimeirosPassos: true }
 
-export function progressoInicial(): Progresso {
-  return {
-    versao: VERSAO_DO_FLUXO,
-    etapa: "conta",
-    concluidas: [],
-    via: null,
-    convite: false,
-    aceitePendente: true,
-    autenticado: false,
-    emailMascarado: null,
-    verificacao: "nao-iniciada",
-    nome: null,
-    cidade: null,
-    cidadeIbge: null,
-    destinoIbge: null,
-    dataChegada: null,
-    dataSaida: null,
-    momento: null,
-    interesses: [],
-    grupos: [],
-    avisos: null,
-  }
-}
-
-function definicao(id: IdDaEtapa): DefinicaoDaEtapa {
+function definicao(id: IdDaEtapa): {
+  id: IdDaEtapa
+  noProgresso: boolean
+  permiteVoltar: boolean
+  quando?: (p: Progresso) => boolean
+} {
   const achada = FLUXO_F01.find((etapa) => etapa.id === id)
   if (achada === undefined) throw new Error(`Etapa fora do fluxo: ${id}`)
   return achada
 }
 
-function existe(etapa: DefinicaoDaEtapa, p: Progresso): boolean {
+function existe(
+  etapa: {
+    quando?: (p: Progresso) => boolean
+  },
+  p: Progresso,
+): boolean {
   return etapa.quando === undefined || etapa.quando(p)
 }
 

@@ -35,15 +35,21 @@ import {
   Botao,
   BotaoIcone,
   BotaoSalvar,
+  classeDaLista,
   Esqueleto,
   Estado,
   Etiqueta,
   FotoDesapego,
   Icon,
+  Lado,
   type NomeIcone,
   TEXTOS,
   useAvisos,
+  useDisposicao,
+  useRolagemGuardada,
 } from "@/src/ds"
+import { cn } from "@/src/ds/cn"
+import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
@@ -83,6 +89,8 @@ function DetalheDoAnuncio({
 }) {
   const escopo = escopoDaConta()
   const navegar = useNavigate()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
   const cliente = useQueryClient()
   const avisar = useAvisos()
   const alternarSalvo = useAlternarSalvoDoAnuncio()
@@ -111,10 +119,10 @@ function DetalheDoAnuncio({
     }
   }, [])
 
-  // O foco entra no título do anúncio ao abrir a tela.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: o anúncio é a chave do componente
+  // O foco entra no título do anúncio ao abrir a tela; trocando pela seta, fica na linha da lista.
   useEffect(() => {
     if (typeof document === "undefined") return
+    if (consumirLinhaPorSeta(anuncio.id)) return
     const titulo = caixa.current?.querySelector<HTMLElement>("h1")
     if (titulo === null || titulo === undefined) return
     titulo.tabIndex = -1
@@ -212,7 +220,11 @@ function DetalheDoAnuncio({
   return (
     <div ref={caixa} className="mx-auto grid max-w-2xl gap-4 px-4 pt-2 pb-10">
       <div className="flex items-center justify-between gap-2">
-        <BotaoIcone icone="arrow_back" rotulo="Voltar para os desapegos" onClick={voltar} />
+        <BotaoIcone
+          icone={emColuna ? "close" : "arrow_back"}
+          rotulo={emColuna ? "Fechar o anúncio" : "Voltar para os desapegos"}
+          onClick={voltar}
+        />
         <BotaoSalvar
           salvo={anuncio.salvo}
           aoAlternar={() => alternarSalvo(anuncio.id, anuncio.salvo)}
@@ -241,7 +253,7 @@ function DetalheDoAnuncio({
       </section>
 
       {anuncio.descricao !== null && anuncio.descricao.trim() !== "" && (
-        <p className="text-corpo leading-6 whitespace-pre-wrap wrap-break-word">
+        <p className="max-w-[62ch] text-corpo leading-6 whitespace-pre-wrap wrap-break-word">
           {anuncio.descricao}
         </p>
       )}
@@ -364,12 +376,16 @@ export function Anuncio() {
   const navegar = useNavigate()
   const router = useRouter()
   const consulta = useAnuncio(id)
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
+  const rolagem = useRolagemGuardada(`anuncio:${id}`, localizacao.pathname)
   const estado = localizacao.state as { origem?: unknown; origemAtualizada?: unknown }
   const origem = estado.origem
   const atualizada = estado.origemAtualizada === true
   const [sumiuId, setSumiuId] = useState<string | null>(null)
   const voltar = () => {
-    void voltarDaTela(router, origem, LISTA_DE_DESAPEGOS, atualizada)
+    // Com a lista ao lado, Fechar/Esc sempre vão à lista da mesma seção.
+    void voltarDaTela(router, origem, LISTA_DE_DESAPEGOS, atualizada || emColuna)
   }
   const entrar = () => {
     void navegar({ href: caminhoDeEntrada(localizacao.pathname, localizacao.searchStr) })
@@ -461,11 +477,24 @@ export function Anuncio() {
   }
 
   return (
-    <div className="-mx-4 min-w-0 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-      <aside className="hidden min-w-0 lg:sticky lg:top-0 lg:block lg:max-h-dvh lg:overflow-y-auto lg:border-r lg:border-linha">
-        <Desapegos aoLado />
-      </aside>
-      <div className="min-w-0">{conteudo}</div>
+    <div className={emColuna ? "flex h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "-mx-4 min-w-0"}>
+      {emColuna && (
+        <aside
+          aria-label="Lista de desapegos"
+          className={cn("flex min-h-0 min-w-0 flex-none flex-col", classeDaLista(disposicao))}
+        >
+          <Desapegos aoLado aoFechar={voltar} />
+        </aside>
+      )}
+      <Lado aberto className="min-w-0">
+        <div
+          ref={rolagem.ref}
+          onScroll={rolagem.onScroll}
+          className={cn("min-w-0", emColuna && "min-h-0 flex-1 overflow-y-auto")}
+        >
+          {conteudo}
+        </div>
+      </Lado>
     </div>
   )
 }

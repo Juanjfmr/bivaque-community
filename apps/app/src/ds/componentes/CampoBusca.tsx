@@ -19,6 +19,7 @@ export function CampoBuscaBotao({
   return (
     <button
       type="button"
+      data-busca=""
       aria-label={rotulo}
       onClick={onClick}
       className={cn(
@@ -66,6 +67,7 @@ export function CampoBusca({
   const ligacao = useLigacaoDoCampo({ id })
   return (
     <div
+      data-busca=""
       className={cn(
         "flex min-h-12 items-center gap-2 rounded-pilula bg-card pr-0.5 pl-4 shadow-[inset_0_0_0_1px_var(--bv-contorno)] has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-ring has-[input[aria-invalid=true]]:shadow-[inset_0_0_0_1px_var(--bv-perigo)]",
         className,

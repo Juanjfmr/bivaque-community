@@ -88,11 +88,4 @@ export function apagarRecente(
 }
 
 /** Apaga todos os recentes da conta neste aparelho. */
-export function limparRecentes(armazenamento: Storage | null = padrao(), escopo = ""): void {
-  if (armazenamento === null) return
-  try {
-    armazenamento.removeItem(chaveDe(escopo))
-  } catch {
-    // Sem armazenamento não há o que limpar.
-  }
-}
+export { limparRecentes } from "./recentes-limpeza"

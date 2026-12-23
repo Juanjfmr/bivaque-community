@@ -1,6 +1,16 @@
 import { useLocation, useParams, useRouter } from "@tanstack/react-router"
 import { useEffect, useRef } from "react"
-import { BotaoIcone, Esqueleto, Estado } from "@/src/ds"
+import {
+  BotaoIcone,
+  classeDaLista,
+  Esqueleto,
+  Estado,
+  Lado,
+  useDisposicao,
+  useRolagemGuardada,
+} from "@/src/ds"
+import { cn } from "@/src/ds/cn"
+import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
 import { usePergunta } from "@/src/perguntas/consulta"
 import { mensagemDaFalha, telaDaLeitura } from "@/src/perguntas/estado"
 import { voltarDaTela } from "@/src/perguntas/navegacao"
@@ -10,29 +20,35 @@ import { AvisoDeFalha, SemConexao } from "./Estados"
 import { ListaDePerguntas } from "./ListaDePerguntas"
 
 /**
- * A pergunta (`/pergunta/$id`): no computador a lista fica ao lado; no celular
- * é tela cheia com Voltar. A origem guardada devolve a lista com os filtros, e
- * a rolagem é restaurada pela moldura das abas.
+ * A pergunta (`/pergunta/$id`): daqui a pouco mais de 62,5rem a lista fica ao
+ * lado, em coluna própria; abaixo disso é tela cheia com Voltar. A origem
+ * guardada devolve a lista com os filtros, e cada coluna guarda a sua rolagem.
  */
 export function Pergunta() {
   const parametros = useParams({ strict: false }) as { id?: string }
   const id = typeof parametros.id === "string" ? parametros.id : ""
   const localizacao = useLocation()
   const router = useRouter()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
   const estado = localizacao.state as { origem?: unknown; origemAtualizada?: unknown }
   const origem = estado.origem
   const origemAtualizada = estado.origemAtualizada === true
   const voltar = () => {
-    void voltarDaTela(router, origem, origemAtualizada)
+    // Com a lista ao lado, Fechar/Esc sempre vão à lista da mesma seção.
+    void voltarDaTela(router, origem, emColuna || origemAtualizada)
   }
   const consulta = usePergunta(id)
   const tela = telaDaLeitura(consulta)
   const caixa = useRef<HTMLDivElement>(null)
+  const rolagem = useRolagemGuardada(`pergunta:${id}`, localizacao.pathname)
   const idAberto = consulta.data?.pergunta.id ?? ""
 
-  // O foco entra no título da pergunta ao abrir (teclado e leitor de tela).
+  // O foco entra no título da pergunta ao abrir (teclado e leitor de tela);
+  // trocando pela seta, fica na linha da lista.
   useEffect(() => {
     if (idAberto === "" || typeof document === "undefined") return
+    if (consumirLinhaPorSeta(idAberto)) return
     const titulo = caixa.current?.querySelector<HTMLElement>("h1")
     if (titulo === null || titulo === undefined) return
     titulo.tabIndex = -1
@@ -102,16 +118,38 @@ export function Pergunta() {
   }
 
   return (
-    <div ref={caixa} className="-mx-4 min-w-0 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-      <aside className="hidden min-w-0 lg:sticky lg:top-0 lg:block lg:max-h-dvh lg:overflow-y-auto lg:border-r lg:border-linha">
-        <ListaDePerguntas aoLado />
-      </aside>
-      <div className="min-w-0">
-        <header className="flex items-center gap-2 px-2 py-2">
-          <BotaoIcone icone="arrow_back" rotulo="Voltar para as perguntas" onClick={voltar} />
-        </header>
-        {conteudo}
-      </div>
+    <div
+      ref={caixa}
+      className={emColuna ? "flex h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "-mx-4 min-w-0"}
+    >
+      {emColuna && (
+        <aside
+          aria-label="Lista de perguntas"
+          className={cn("flex min-h-0 min-w-0 flex-none flex-col", classeDaLista(disposicao))}
+        >
+          <ListaDePerguntas aoLado aoFechar={voltar} />
+        </aside>
+      )}
+      <Lado aberto className="min-w-0">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <header
+            className={cn("flex flex-none items-center gap-2", emColuna ? "pb-2" : "px-2 py-2")}
+          >
+            <BotaoIcone
+              icone={emColuna ? "close" : "arrow_back"}
+              rotulo={emColuna ? "Fechar a pergunta" : "Voltar para as perguntas"}
+              onClick={voltar}
+            />
+          </header>
+          <div
+            ref={rolagem.ref}
+            onScroll={rolagem.onScroll}
+            className={cn("min-w-0", emColuna && "min-h-0 flex-1 overflow-y-auto")}
+          >
+            {conteudo}
+          </div>
+        </div>
+      </Lado>
     </div>
   )
 }

@@ -11,13 +11,11 @@ import { tituloDaPagina } from "../src/navegacao/titulo"
 import { aoVoltarNoAparelho } from "../src/navegacao/voltar"
 import {
   alvoDaTelaDeEntrada,
-  caminhoDeEntrada,
   caminhoDoPassoDaEntrada,
-  decidirAcesso,
   destinoDoRetorno,
   passoConhecido,
-  rotaDaGuarda,
-} from "../src/sessao/guarda"
+} from "../src/sessao/entrada-destinos"
+import { caminhoDeEntrada, decidirAcesso, rotaDaGuarda } from "../src/sessao/guarda"
 import type { Sessao } from "../src/sessao/sessao"
 
 const visitante: Sessao = { estado: "visitante" }

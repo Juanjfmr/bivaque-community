@@ -103,181 +103,185 @@ export function Busca() {
 
   return (
     <div className="-mx-4 min-w-0">
-      <h1 className="sr-only">Busca</h1>
-      <header className="vidro sticky top-0 z-20 flex items-center gap-2 px-2 py-2">
-        <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={voltar} />
-        <CampoBusca
-          id={ID_DO_CAMPO}
-          autoFocus
-          valor={estado.texto}
-          onChange={(valor) => fluxo.digitar(valor)}
-          onKeyDown={(evento) => {
-            if (evento.key === "Enter" && !evento.nativeEvent.isComposing) fluxo.enter()
-          }}
-          rotulo="Buscar em tudo"
-          placeholder="Buscar em tudo"
-          className="min-w-0 flex-1"
-        />
-      </header>
+      <div className="mx-auto w-full max-w-3xl">
+        <h1 className="sr-only">Busca</h1>
+        <header className="vidro sticky top-0 z-20 flex items-center gap-2 px-2 py-2">
+          <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={voltar} />
+          <CampoBusca
+            id={ID_DO_CAMPO}
+            autoFocus
+            valor={estado.texto}
+            onChange={(valor) => fluxo.digitar(valor)}
+            onKeyDown={(evento) => {
+              if (evento.key === "Enter" && !evento.nativeEvent.isComposing) fluxo.enter()
+            }}
+            rotulo="Buscar em tudo"
+            placeholder="Buscar em tudo"
+            className="min-w-0 flex-1"
+          />
+        </header>
 
-      {estado.texto.trim() === "" && (
-        <div className="px-4 pt-4">
-          {estado.recentes.length > 0 ? (
-            <section aria-label="Buscas recentes">
-              <div className="flex items-center justify-between pb-2">
-                <h2 className="text-corpo-p font-semibold text-muted-foreground">Recentes</h2>
-                <Botao
-                  variante="texto"
-                  tamanho="p"
-                  onClick={() => {
-                    setFocoPendente(ID_DO_CAMPO)
-                    fluxo.limparRecentes()
-                  }}
-                >
-                  Limpar
-                </Botao>
-              </div>
-              <ul className="flex flex-wrap gap-2">
-                {estado.recentes.map((recente, indice) => (
-                  <li key={recente} className="flex items-center gap-1">
-                    <Chip icone="history" onClick={() => fluxo.abrirRecente(recente)}>
-                      {recente}
-                    </Chip>
-                    <BotaoIcone
-                      id={idDoApagar(indice)}
-                      icone="close"
-                      rotulo={`Apagar busca ${recente}`}
-                      className="text-muted-foreground"
-                      onClick={() => apagar(recente)}
+        {estado.texto.trim() === "" && (
+          <div className="px-4 pt-4">
+            {estado.recentes.length > 0 ? (
+              <section aria-label="Buscas recentes">
+                <div className="flex items-center justify-between pb-2">
+                  <h2 className="text-corpo-p font-semibold text-muted-foreground">Recentes</h2>
+                  <Botao
+                    variante="texto"
+                    tamanho="p"
+                    onClick={() => {
+                      setFocoPendente(ID_DO_CAMPO)
+                      fluxo.limparRecentes()
+                    }}
+                  >
+                    Limpar
+                  </Botao>
+                </div>
+                <ul className="flex flex-wrap gap-2">
+                  {estado.recentes.map((recente, indice) => (
+                    <li key={recente} className="flex items-center gap-1">
+                      <Chip icone="history" onClick={() => fluxo.abrirRecente(recente)}>
+                        {recente}
+                      </Chip>
+                      <BotaoIcone
+                        id={idDoApagar(indice)}
+                        icone="close"
+                        rotulo={`Apagar busca ${recente}`}
+                        className="text-muted-foreground"
+                        onClick={() => apagar(recente)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : (
+              <p className="text-corpo-p text-muted-foreground">
+                Busque negócios, perguntas, desapegos, grupos e o guia da cidade.
+              </p>
+            )}
+          </div>
+        )}
+
+        {estado.texto.trim() !== "" && aceito === "" && (
+          <p className="px-4 pt-4 text-corpo-p text-muted-foreground">
+            Digite ao menos duas letras para buscar.
+          </p>
+        )}
+
+        {termoVisivel !== "" && consulta.isPending && (
+          <div className="grid gap-4 px-4 pt-4">
+            <Esqueleto variante="linha" />
+            <Esqueleto variante="linha" />
+          </div>
+        )}
+
+        {termoVisivel !== "" && consulta.isError && (
+          <ErroDeLeitura erro={consulta.error} tentar={() => void consulta.refetch()} />
+        )}
+
+        {termoVisivel !== "" && consulta.isSuccess && vazioNaBusca && (
+          <Estado
+            tipo="vazio"
+            ilustracao="busca"
+            titulo={TEXTOS.estados.semResultadoBusca(termoVisivel)}
+            descricao="Tente outra palavra ou veja os negócios da cidade."
+            acao="Ver negócios"
+            onAcao={() => ir("negocios")}
+            className="mx-auto max-w-2xl"
+          />
+        )}
+
+        {dados !== undefined && termoVisivel !== "" && !vazioNaBusca && (
+          <>
+            {dados.negocios.length > 0 && (
+              <Bloco titulo="Negócios">
+                <Lista variante="linhas">
+                  {dados.negocios.map((negocio) => (
+                    <LinhaAjuste
+                      key={negocio.id}
+                      icone={iconeDaCategoria(negocio.categoria)}
+                      titulo={negocio.nome}
+                      desc={rotuloDaCategoria(negocio.categoria)}
+                      onClick={() => fluxo.abrirResultado(() => ir("negocio", { id: negocio.id }))}
                     />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : (
-            <p className="text-corpo-p text-muted-foreground">
-              Busque negócios, perguntas, desapegos, grupos e o guia da cidade.
-            </p>
-          )}
-        </div>
-      )}
+                  ))}
+                </Lista>
+              </Bloco>
+            )}
 
-      {estado.texto.trim() !== "" && aceito === "" && (
-        <p className="px-4 pt-4 text-corpo-p text-muted-foreground">
-          Digite ao menos duas letras para buscar.
-        </p>
-      )}
+            {dados.perguntas.length > 0 && (
+              <Bloco titulo="Perguntas">
+                <Lista variante="linhas">
+                  {dados.perguntas.map((pergunta) => (
+                    <LinhaAjuste
+                      key={pergunta.id}
+                      icone="forum"
+                      titulo={pergunta.title}
+                      desc={
+                        pergunta.respostas > 0
+                          ? contar(pergunta.respostas, "resposta", "respostas")
+                          : "Sem resposta ainda"
+                      }
+                      onClick={() =>
+                        fluxo.abrirResultado(() => ir("pergunta", { id: pergunta.id }))
+                      }
+                    />
+                  ))}
+                </Lista>
+              </Bloco>
+            )}
 
-      {termoVisivel !== "" && consulta.isPending && (
-        <div className="grid gap-4 px-4 pt-4">
-          <Esqueleto variante="linha" />
-          <Esqueleto variante="linha" />
-        </div>
-      )}
+            {dados.anuncios.length > 0 && (
+              <Bloco titulo="Desapegos">
+                <Lista variante="linhas">
+                  {dados.anuncios.map((anuncio) => (
+                    <LinhaAjuste
+                      key={anuncio.id}
+                      icone="sell"
+                      titulo={anuncio.title}
+                      desc={descricaoDoAnuncio(anuncio)}
+                      onClick={() => fluxo.abrirResultado(() => ir("anuncio", { id: anuncio.id }))}
+                    />
+                  ))}
+                </Lista>
+              </Bloco>
+            )}
 
-      {termoVisivel !== "" && consulta.isError && (
-        <ErroDeLeitura erro={consulta.error} tentar={() => void consulta.refetch()} />
-      )}
+            {dados.grupos.length > 0 && (
+              <Bloco titulo="Grupos">
+                <Lista variante="linhas">
+                  {dados.grupos.map((grupo) => (
+                    <LinhaAjuste
+                      key={grupo.id}
+                      icone="group"
+                      titulo={grupo.nome}
+                      desc={contar(grupo.membros, "membro", "membros")}
+                      onClick={() => fluxo.abrirResultado(() => ir("grupo", { id: grupo.id }))}
+                    />
+                  ))}
+                </Lista>
+              </Bloco>
+            )}
 
-      {termoVisivel !== "" && consulta.isSuccess && vazioNaBusca && (
-        <Estado
-          tipo="vazio"
-          ilustracao="busca"
-          titulo={TEXTOS.estados.semResultadoBusca(termoVisivel)}
-          descricao="Tente outra palavra ou veja os negócios da cidade."
-          acao="Ver negócios"
-          onAcao={() => ir("negocios")}
-          className="mx-auto max-w-2xl"
-        />
-      )}
-
-      {dados !== undefined && termoVisivel !== "" && !vazioNaBusca && (
-        <>
-          {dados.negocios.length > 0 && (
-            <Bloco titulo="Negócios">
-              <Lista variante="linhas">
-                {dados.negocios.map((negocio) => (
-                  <LinhaAjuste
-                    key={negocio.id}
-                    icone={iconeDaCategoria(negocio.categoria)}
-                    titulo={negocio.nome}
-                    desc={rotuloDaCategoria(negocio.categoria)}
-                    onClick={() => fluxo.abrirResultado(() => ir("negocio", { id: negocio.id }))}
-                  />
-                ))}
-              </Lista>
-            </Bloco>
-          )}
-
-          {dados.perguntas.length > 0 && (
-            <Bloco titulo="Perguntas">
-              <Lista variante="linhas">
-                {dados.perguntas.map((pergunta) => (
-                  <LinhaAjuste
-                    key={pergunta.id}
-                    icone="forum"
-                    titulo={pergunta.title}
-                    desc={
-                      pergunta.respostas > 0
-                        ? contar(pergunta.respostas, "resposta", "respostas")
-                        : "Sem resposta ainda"
-                    }
-                    onClick={() => fluxo.abrirResultado(() => ir("pergunta", { id: pergunta.id }))}
-                  />
-                ))}
-              </Lista>
-            </Bloco>
-          )}
-
-          {dados.anuncios.length > 0 && (
-            <Bloco titulo="Desapegos">
-              <Lista variante="linhas">
-                {dados.anuncios.map((anuncio) => (
-                  <LinhaAjuste
-                    key={anuncio.id}
-                    icone="sell"
-                    titulo={anuncio.title}
-                    desc={descricaoDoAnuncio(anuncio)}
-                    onClick={() => fluxo.abrirResultado(() => ir("anuncio", { id: anuncio.id }))}
-                  />
-                ))}
-              </Lista>
-            </Bloco>
-          )}
-
-          {dados.grupos.length > 0 && (
-            <Bloco titulo="Grupos">
-              <Lista variante="linhas">
-                {dados.grupos.map((grupo) => (
-                  <LinhaAjuste
-                    key={grupo.id}
-                    icone="group"
-                    titulo={grupo.nome}
-                    desc={contar(grupo.membros, "membro", "membros")}
-                    onClick={() => fluxo.abrirResultado(() => ir("grupo", { id: grupo.id }))}
-                  />
-                ))}
-              </Lista>
-            </Bloco>
-          )}
-
-          {dados.guia.length > 0 && (
-            <Bloco titulo="Guia">
-              <Lista variante="linhas">
-                {dados.guia.map((item) => (
-                  <LinhaAjuste
-                    key={item.id}
-                    icone="menu_book"
-                    titulo={item.title}
-                    {...(item.detalhe !== null ? { desc: item.detalhe } : {})}
-                    onClick={() => fluxo.abrirResultado(() => ir("verbete", { id: item.id }))}
-                  />
-                ))}
-              </Lista>
-            </Bloco>
-          )}
-        </>
-      )}
+            {dados.guia.length > 0 && (
+              <Bloco titulo="Guia">
+                <Lista variante="linhas">
+                  {dados.guia.map((item) => (
+                    <LinhaAjuste
+                      key={item.id}
+                      icone="menu_book"
+                      titulo={item.title}
+                      {...(item.detalhe !== null ? { desc: item.detalhe } : {})}
+                      onClick={() => fluxo.abrirResultado(() => ir("verbete", { id: item.id }))}
+                    />
+                  ))}
+                </Lista>
+              </Bloco>
+            )}
+          </>
+        )}
+      </div>
     </div>
   )
 }

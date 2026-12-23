@@ -11,6 +11,7 @@ export function LinhaAjuste({
   onClick,
   variante = "normal",
   direita,
+  atual = false,
   className,
 }: {
   icone: NomeIcone
@@ -20,6 +21,8 @@ export function LinhaAjuste({
   onClick: () => void
   variante?: "normal" | "perigo"
   direita?: ReactNode
+  /** item aberto no detalhe ao lado */
+  atual?: boolean
   className?: string
 }) {
   const perigo = variante === "perigo"
@@ -27,9 +30,11 @@ export function LinhaAjuste({
     <button
       type="button"
       onClick={onClick}
+      aria-current={atual ? "true" : undefined}
       className={cn(
         "toque flex min-h-14 w-full flex-wrap items-center gap-3 px-4 py-3 text-left",
         perigo ? "text-destructive" : "text-foreground",
+        atual && "bg-ceu",
         className,
       )}
     >

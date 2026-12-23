@@ -3,7 +3,22 @@ import { useEffect, useRef, useState } from "react"
 import type { FiltroDePerguntas } from "@/lib/dados/perguntas"
 import { useBusca } from "@/src/busca/consulta"
 import { termoAceito } from "@/src/busca/termo-url"
-import { Botao, CampoBusca, Chip, contar, Esqueleto, Estado, Lista, TEXTOS } from "@/src/ds"
+import {
+  Botao,
+  CampoBusca,
+  Chip,
+  classeDaLista,
+  contar,
+  Esqueleto,
+  Estado,
+  Lista,
+  TEXTOS,
+  useDisposicao,
+  useRolagemGuardada,
+  useTeclado,
+} from "@/src/ds"
+import { cn } from "@/src/ds/cn"
+import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { usePerguntas, usePerguntasSalvas } from "@/src/perguntas/consulta"
 import {
   avisaComDados,
@@ -36,10 +51,24 @@ const FILTROS: readonly { id: FiltroDePerguntas; rotulo: string }[] = [
   { id: "minhas", rotulo: "Minhas" },
 ]
 
-export function ListaDePerguntas({ aoLado = false }: { aoLado?: boolean }) {
+export function ListaDePerguntas({
+  aoLado = false,
+  aoFechar,
+}: {
+  aoLado?: boolean
+  /** no computador, Esc fecha a conversa aberta ao lado */
+  aoFechar?: (() => void) | undefined
+}) {
   const localizacao = useLocation()
   const navegar = useNavigate()
   const escopo = escopoDaConta()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
+  const prefixoDaPergunta = "/pergunta/"
+  const idDaRota =
+    aoLado && localizacao.pathname.startsWith(prefixoDaPergunta)
+      ? decodeURIComponent(localizacao.pathname.slice(prefixoDaPergunta.length))
+      : ""
   const origemLateral = (localizacao.state as { origem?: unknown }).origem
   const filtros = aoLado
     ? lerFiltrosDaOrigem(origemLateral)
@@ -103,6 +132,13 @@ export function ListaDePerguntas({ aoLado = false }: { aoLado?: boolean }) {
 
   const origem = urlDaComunidade(filtros)
   const chaveMemoria = chaveDaMemoriaDaLista(escopo, filtros)
+  const rolagem = useRolagemGuardada(`perguntas:${chaveMemoria}`, localizacao.pathname)
+  const idsDaLista = procurando
+    ? aceito !== "" && buscaPronta && buscaComDados
+      ? resultados.map((pergunta) => pergunta.id)
+      : []
+    : (juntada?.perguntas.map((pergunta) => pergunta.id) ?? [])
+  const temItensDaLista = idsDaLista.length > 0
 
   useEffect(() => {
     if (!linhasProntas || localizacao.pathname !== "/comunidade") return
@@ -118,6 +154,15 @@ export function ListaDePerguntas({ aoLado = false }: { aoLado?: boolean }) {
     botao.focus({ preventScroll: true })
     setLinhaParaFocar(null)
   }, [linhaParaFocar, linhasProntas])
+
+  useEffect(() => {
+    if (idDaRota === "" || !temItensDaLista) return
+    const linha = raiz.current?.querySelector<HTMLButtonElement>(seletorDaLinha(idDaRota))
+    if (linha === null || linha === undefined) return
+    if (!consumirFocoNaLinhaPorSeta(idDaRota)) return
+    linha.scrollIntoView({ block: "nearest" })
+    linha.focus({ preventScroll: true })
+  }, [idDaRota, temItensDaLista])
 
   const irPara = (novos: typeof filtros) => {
     irParaFiltrosDaLista({
@@ -135,13 +180,21 @@ export function ListaDePerguntas({ aoLado = false }: { aoLado?: boolean }) {
     setTexto("")
     irPara({ ...filtros, q: "" })
   }
-  const abrir = (id: string) => {
+  const abrir = (id: string, pelaSeta = false) => {
+    if (!pelaSeta) limparLinhaPorSeta()
     guardarLinhaDeOrigem(chaveMemoria, id)
     void abrirPergunta({ navegar, id, origem, substituir: aoLado })
   }
   const perguntar = () => {
     void irParaPerguntar({ navegar, origem })
   }
+  useTeclado(
+    idsDaLista,
+    idDaRota,
+    abrir,
+    aoLado && idDaRota !== "" ? aoFechar : undefined,
+    emColuna,
+  )
 
   const salvaDa = (id: string): boolean | undefined => {
     const estado = estadoDaSalva(salvas, id)
@@ -155,16 +208,24 @@ export function ListaDePerguntas({ aoLado = false }: { aoLado?: boolean }) {
   }
 
   return (
-    <section ref={raiz} aria-label="Perguntas" className="min-w-0">
+    <section
+      ref={raiz}
+      aria-label="Perguntas"
+      data-lista=""
+      className={cn(
+        "min-w-0",
+        emColuna && cn("flex h-full min-h-0 flex-none flex-col", classeDaLista(disposicao)),
+      )}
+    >
       {aoLado && (
-        <div className="flex items-center justify-between gap-2 px-4 pb-2">
+        <div className="flex flex-none items-center justify-between gap-2 px-4 pb-2">
           <h2 className="disp text-titulo-2">Perguntas</h2>
           <Botao variante="tonal" tamanho="p" icone="add" onClick={perguntar}>
             Perguntar
           </Botao>
         </div>
       )}
-      <div className="px-4">
+      <div className="flex-none px-4">
         <CampoBusca
           id="perguntas-busca"
           valor={texto}
@@ -177,7 +238,7 @@ export function ListaDePerguntas({ aoLado = false }: { aoLado?: boolean }) {
 
       {!procurando && (
         <div
-          className="sem-barra flex flex-wrap gap-2 px-4 py-3"
+          className="sem-barra flex flex-none flex-wrap gap-2 px-4 py-3"
           role="toolbar"
           aria-label="Filtros de perguntas"
         >
@@ -193,209 +254,225 @@ export function ListaDePerguntas({ aoLado = false }: { aoLado?: boolean }) {
         </div>
       )}
 
-      {procurando && aceito === "" && (
-        <p className="px-4 pt-3 text-corpo-p text-muted-foreground">
-          Digite ao menos duas letras para buscar.
-        </p>
-      )}
+      <div
+        ref={rolagem.ref}
+        data-rolagem-lista=""
+        onScroll={rolagem.onScroll}
+        className={cn(emColuna && "min-h-0 flex-1 overflow-y-auto")}
+      >
+        {procurando && aceito === "" && (
+          <p className="px-4 pt-3 text-corpo-p text-muted-foreground">
+            Digite ao menos duas letras para buscar.
+          </p>
+        )}
 
-      {procurando && aceito !== "" && pausadaNaBusca && (
-        <SemConexao tentar={() => void busca.refetch()} className="mx-auto max-w-2xl" />
-      )}
+        {procurando && aceito !== "" && pausadaNaBusca && (
+          <SemConexao tentar={() => void busca.refetch()} className="mx-auto max-w-2xl" />
+        )}
 
-      {procurando && aceito !== "" && buscaSemPermissao && (
-        <FalhaDaLista erro={busca.error} tentar={() => void busca.refetch()} />
-      )}
+        {procurando && aceito !== "" && buscaSemPermissao && (
+          <FalhaDaLista erro={busca.error} tentar={() => void busca.refetch()} />
+        )}
 
-      {procurando &&
-        aceito !== "" &&
-        !pausadaNaBusca &&
-        !buscaSemPermissao &&
-        (!buscaPronta || busca.isPending) && (
-          <div className="px-4 pt-3">
+        {procurando &&
+          aceito !== "" &&
+          !pausadaNaBusca &&
+          !buscaSemPermissao &&
+          (!buscaPronta || busca.isPending) && (
+            <div className="px-4 pt-3">
+              <Esqueleto variante="linha" />
+              <Esqueleto variante="linha" />
+            </div>
+          )}
+
+        {procurando &&
+          aceito !== "" &&
+          buscaPronta &&
+          avisaComDados(busca) &&
+          !buscaSemPermissao && (
+            <AvisoDeFalha
+              texto={mensagemDaFalha(busca.error, "lista")}
+              tentar={() => void busca.refetch()}
+              className="px-4 pt-3"
+            />
+          )}
+
+        {procurando &&
+          aceito !== "" &&
+          buscaPronta &&
+          busca.isError &&
+          !buscaSemPermissao &&
+          !buscaComDados && <FalhaDaLista erro={busca.error} tentar={() => void busca.refetch()} />}
+
+        {procurando && aceito !== "" && buscaPronta && buscaComDados && resultados.length === 0 && (
+          <Estado
+            tipo="vazio"
+            ilustracao="busca"
+            titulo={TEXTOS.estados.semResultadoBusca(filtros.q)}
+            descricao="Tente outra palavra ou faça uma nova pergunta."
+            acao={TEXTOS.acoes.limparBusca}
+            onAcao={limparBusca}
+            acaoSecundaria={
+              <Botao variante="texto" onClick={perguntar}>
+                {TEXTOS.acoes.fazerUmaPergunta}
+              </Botao>
+            }
+            className="mx-auto max-w-2xl"
+          />
+        )}
+
+        {procurando && aceito !== "" && buscaPronta && buscaComDados && resultados.length > 0 && (
+          <>
+            {resultados.length >= LIMITE_DA_BUSCA && (
+              <p role="status" className="px-4 pt-3 text-corpo-p text-muted-foreground">
+                A busca mostra até {LIMITE_DA_BUSCA} perguntas. Refine o termo para encontrar
+                outras.
+              </p>
+            )}
+            <Lista variante="linhas" className="mt-3">
+              {resultados.map((pergunta) => (
+                <LinhaDaLista
+                  key={pergunta.id}
+                  id={pergunta.id}
+                  titulo={pergunta.title}
+                  descricao={
+                    pergunta.respostas > 0
+                      ? `${contar(pergunta.respostas, "resposta", "respostas")}${pergunta.resolvida ? " · Resolvida" : ""}`
+                      : "Sem resposta ainda"
+                  }
+                  atual={idDaRota !== "" && pergunta.id === idDaRota}
+                  salva={salvaDa(pergunta.id)}
+                  salvando={alternarSalva.salvando(pergunta.id)}
+                  aoAbrir={() => abrir(pergunta.id)}
+                  aoAlternarSalvar={alternarSalvar(pergunta.id)}
+                />
+              ))}
+            </Lista>
+          </>
+        )}
+
+        {carregando && (
+          <div className="px-4 pt-2">
+            <Esqueleto variante="linha" />
             <Esqueleto variante="linha" />
             <Esqueleto variante="linha" />
           </div>
         )}
 
-      {procurando && aceito !== "" && buscaPronta && avisaComDados(busca) && !buscaSemPermissao && (
-        <AvisoDeFalha
-          texto={mensagemDaFalha(busca.error, "lista")}
-          tentar={() => void busca.refetch()}
-          className="px-4 pt-3"
-        />
-      )}
+        {pausadaNaLista && (
+          <SemConexao tentar={() => void lista.refetch()} className="mx-auto max-w-2xl" />
+        )}
 
-      {procurando &&
-        aceito !== "" &&
-        buscaPronta &&
-        busca.isError &&
-        !buscaSemPermissao &&
-        !buscaComDados && <FalhaDaLista erro={busca.error} tentar={() => void busca.refetch()} />}
+        {erroDeAcesso !== null && (
+          <FalhaDaLista erro={erroDeAcesso} tentar={() => void lista.refetch()} />
+        )}
 
-      {procurando && aceito !== "" && buscaPronta && buscaComDados && resultados.length === 0 && (
-        <Estado
-          tipo="vazio"
-          ilustracao="busca"
-          titulo={TEXTOS.estados.semResultadoBusca(filtros.q)}
-          descricao="Tente outra palavra ou faça uma nova pergunta."
-          acao={TEXTOS.acoes.limparBusca}
-          onAcao={limparBusca}
-          acaoSecundaria={
-            <Botao variante="texto" onClick={perguntar}>
-              {TEXTOS.acoes.fazerUmaPergunta}
-            </Botao>
-          }
-          className="mx-auto max-w-2xl"
-        />
-      )}
+        {erroGeral !== null && (
+          <FalhaDaLista erro={erroGeral} tentar={() => void lista.refetch()} />
+        )}
 
-      {procurando && aceito !== "" && buscaPronta && buscaComDados && resultados.length > 0 && (
-        <>
-          {resultados.length >= LIMITE_DA_BUSCA && (
-            <p role="status" className="px-4 pt-3 text-corpo-p text-muted-foreground">
-              A busca mostra até {LIMITE_DA_BUSCA} perguntas. Refine o termo para encontrar outras.
-            </p>
-          )}
-          <Lista variante="linhas" className="mt-3">
-            {resultados.map((pergunta) => (
-              <LinhaDaLista
-                key={pergunta.id}
-                id={pergunta.id}
-                titulo={pergunta.title}
-                descricao={
-                  pergunta.respostas > 0
-                    ? `${contar(pergunta.respostas, "resposta", "respostas")}${pergunta.resolvida ? " · Resolvida" : ""}`
-                    : "Sem resposta ainda"
+        {erroDeReleitura !== null && (
+          <AvisoDeFalha
+            texto={mensagemDaFalha(erroDeReleitura, "lista")}
+            tentar={() => void lista.refetch()}
+            className="px-4 pt-3"
+          />
+        )}
+
+        {!procurando && juntada !== null && (
+          <>
+            {!aoLado && juntada.cidade !== "" && (
+              <p className="px-4 pt-1 text-corpo-p text-muted-foreground">
+                Perguntas de {juntada.cidade}
+              </p>
+            )}
+
+            {juntada.perguntas.length > 0 ? (
+              <Lista variante="linhas" className="mt-2">
+                {juntada.perguntas.map((pergunta) => {
+                  const partes = [
+                    pergunta.assunto,
+                    pergunta.respostas > 0
+                      ? contar(pergunta.respostas, "resposta", "respostas")
+                      : "Sem resposta ainda",
+                    pergunta.grupo !== null ? `No grupo ${pergunta.grupo.nome}` : "",
+                    pergunta.propria ? "Sua pergunta" : "",
+                    pergunta.resolvida ? "Resolvida" : "",
+                  ]
+                  return (
+                    <LinhaDaLista
+                      key={pergunta.id}
+                      id={pergunta.id}
+                      titulo={pergunta.titulo}
+                      descricao={partes.filter((parte) => parte !== "").join(" · ")}
+                      atual={idDaRota !== "" && pergunta.id === idDaRota}
+                      salva={salvaDa(pergunta.id)}
+                      salvando={alternarSalva.salvando(pergunta.id)}
+                      aoAbrir={() => abrir(pergunta.id)}
+                      aoAlternarSalvar={alternarSalvar(pergunta.id)}
+                    />
+                  )
+                })}
+              </Lista>
+            ) : (
+              <Estado
+                tipo="vazio"
+                ilustracao="busca"
+                titulo={
+                  filtros.filtro === "minhas"
+                    ? "Você ainda não perguntou nada"
+                    : filtros.filtro === "resolvidas"
+                      ? "Nenhuma pergunta resolvida ainda"
+                      : "Nenhuma pergunta esperando resposta"
                 }
-                salva={salvaDa(pergunta.id)}
-                salvando={alternarSalva.salvando(pergunta.id)}
-                aoAbrir={() => abrir(pergunta.id)}
-                aoAlternarSalvar={alternarSalvar(pergunta.id)}
+                descricao={
+                  filtros.filtro === "resolvidas"
+                    ? "Quando alguém marcar uma resposta que resolveu, ela aparece aqui."
+                    : "Faça uma pergunta para as famílias da cidade responderem."
+                }
+                acao={
+                  filtros.filtro === "resolvidas"
+                    ? "Ver perguntas que precisam de ajuda"
+                    : TEXTOS.acoes.fazerUmaPergunta
+                }
+                onAcao={
+                  filtros.filtro === "resolvidas"
+                    ? () => irPara({ ...filtros, filtro: "ajuda" })
+                    : perguntar
+                }
+                className="mx-auto max-w-2xl"
               />
-            ))}
-          </Lista>
-        </>
-      )}
+            )}
 
-      {carregando && (
-        <div className="px-4 pt-2">
-          <Esqueleto variante="linha" />
-          <Esqueleto variante="linha" />
-          <Esqueleto variante="linha" />
-        </div>
-      )}
-
-      {pausadaNaLista && (
-        <SemConexao tentar={() => void lista.refetch()} className="mx-auto max-w-2xl" />
-      )}
-
-      {erroDeAcesso !== null && (
-        <FalhaDaLista erro={erroDeAcesso} tentar={() => void lista.refetch()} />
-      )}
-
-      {erroGeral !== null && <FalhaDaLista erro={erroGeral} tentar={() => void lista.refetch()} />}
-
-      {erroDeReleitura !== null && (
-        <AvisoDeFalha
-          texto={mensagemDaFalha(erroDeReleitura, "lista")}
-          tentar={() => void lista.refetch()}
-          className="px-4 pt-3"
-        />
-      )}
-
-      {!procurando && juntada !== null && (
-        <>
-          {!aoLado && juntada.cidade !== "" && (
-            <p className="px-4 pt-1 text-corpo-p text-muted-foreground">
-              Perguntas de {juntada.cidade}
-            </p>
-          )}
-
-          {juntada.perguntas.length > 0 ? (
-            <Lista variante="linhas" className="mt-2">
-              {juntada.perguntas.map((pergunta) => {
-                const partes = [
-                  pergunta.assunto,
-                  pergunta.respostas > 0
-                    ? contar(pergunta.respostas, "resposta", "respostas")
-                    : "Sem resposta ainda",
-                  pergunta.grupo !== null ? `No grupo ${pergunta.grupo.nome}` : "",
-                  pergunta.propria ? "Sua pergunta" : "",
-                  pergunta.resolvida ? "Resolvida" : "",
-                ]
-                return (
-                  <LinhaDaLista
-                    key={pergunta.id}
-                    id={pergunta.id}
-                    titulo={pergunta.titulo}
-                    descricao={partes.filter((parte) => parte !== "").join(" · ")}
-                    salva={salvaDa(pergunta.id)}
-                    salvando={alternarSalva.salvando(pergunta.id)}
-                    aoAbrir={() => abrir(pergunta.id)}
-                    aoAlternarSalvar={alternarSalvar(pergunta.id)}
-                  />
-                )
-              })}
-            </Lista>
-          ) : (
-            <Estado
-              tipo="vazio"
-              ilustracao="busca"
-              titulo={
-                filtros.filtro === "minhas"
-                  ? "Você ainda não perguntou nada"
-                  : filtros.filtro === "resolvidas"
-                    ? "Nenhuma pergunta resolvida ainda"
-                    : "Nenhuma pergunta esperando resposta"
-              }
-              descricao={
-                filtros.filtro === "resolvidas"
-                  ? "Quando alguém marcar uma resposta que resolveu, ela aparece aqui."
-                  : "Faça uma pergunta para as famílias da cidade responderem."
-              }
-              acao={
-                filtros.filtro === "resolvidas"
-                  ? "Ver perguntas que precisam de ajuda"
-                  : TEXTOS.acoes.fazerUmaPergunta
-              }
-              onAcao={
-                filtros.filtro === "resolvidas"
-                  ? () => irPara({ ...filtros, filtro: "ajuda" })
-                  : perguntar
-              }
-              className="mx-auto max-w-2xl"
-            />
-          )}
-
-          {(lista.hasNextPage || erroDePagina) && (
-            <div className="min-w-0 px-4 pt-4">
-              {erroDePagina && (
-                <p role="alert" className="pb-2 text-center text-corpo-p text-fechado">
-                  Não foi possível carregar mais.
-                </p>
-              )}
-              {lista.hasNextPage ? (
-                <Botao
-                  variante="texto"
-                  cheio
-                  carregando={lista.isFetchingNextPage}
-                  textoCarregando="Carregando"
-                  onClick={() => void lista.fetchNextPage()}
-                >
-                  Ver mais
-                </Botao>
-              ) : (
-                erroDePagina && (
-                  <Botao variante="texto" cheio onClick={() => void lista.fetchNextPage()}>
-                    {TEXTOS.acoes.tentarDeNovo}
+            {(lista.hasNextPage || erroDePagina) && (
+              <div className="min-w-0 px-4 pt-4">
+                {erroDePagina && (
+                  <p role="alert" className="pb-2 text-center text-corpo-p text-fechado">
+                    Não foi possível carregar mais.
+                  </p>
+                )}
+                {lista.hasNextPage ? (
+                  <Botao
+                    variante="texto"
+                    cheio
+                    carregando={lista.isFetchingNextPage}
+                    textoCarregando="Carregando"
+                    onClick={() => void lista.fetchNextPage()}
+                  >
+                    Ver mais
                   </Botao>
-                )
-              )}
-            </div>
-          )}
-        </>
-      )}
+                ) : (
+                  erroDePagina && (
+                    <Botao variante="texto" cheio onClick={() => void lista.fetchNextPage()}>
+                      {TEXTOS.acoes.tentarDeNovo}
+                    </Botao>
+                  )
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   )
 }

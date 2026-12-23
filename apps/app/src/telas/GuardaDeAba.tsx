@@ -13,11 +13,15 @@ const ErroDeLeitura = lazy(() =>
   import("./ErroDeLeitura").then((modulo) => ({ default: modulo.ErroDeLeitura })),
 )
 
-const carregando = (
+const conteudoCarregando = (
   <div className="mx-auto w-full max-w-2xl px-4 pt-6">
     <Esqueleto variante="cartao" />
   </div>
 )
+
+function RolavelDaGuarda({ children }: { children: ReactNode }) {
+  return <div className="h-full min-h-0 overflow-y-auto">{children}</div>
+}
 
 export function GuardaDeAba({ rota, children }: { rota: RotaDaGuarda; children: ReactNode }) {
   const sessao = useSessao()
@@ -26,12 +30,14 @@ export function GuardaDeAba({ rota, children }: { rota: RotaDaGuarda; children: 
 
   if (falhaDaSessaoSemDado(sessao)) {
     return (
-      <Suspense fallback={carregando}>
-        <ErroDeLeitura erro={sessao.error} tentar={() => void sessao.refetch()} />
-      </Suspense>
+      <RolavelDaGuarda>
+        <Suspense fallback={conteudoCarregando}>
+          <ErroDeLeitura erro={sessao.error} tentar={() => void sessao.refetch()} />
+        </Suspense>
+      </RolavelDaGuarda>
     )
   }
-  if (dados === undefined) return carregando
+  if (dados === undefined) return <RolavelDaGuarda>{conteudoCarregando}</RolavelDaGuarda>
 
   const decisao = decidirAcesso(rota, dados)
   if (decisao.tipo === "ir-para-entrada") {
@@ -43,9 +49,11 @@ export function GuardaDeAba({ rota, children }: { rota: RotaDaGuarda; children: 
   }
   if (decisao.tipo === "convite") {
     return (
-      <Suspense fallback={carregando}>
-        <ConviteParaEntrar caminho={localizacao.pathname} busca={localizacao.searchStr} />
-      </Suspense>
+      <RolavelDaGuarda>
+        <Suspense fallback={conteudoCarregando}>
+          <ConviteParaEntrar caminho={localizacao.pathname} busca={localizacao.searchStr} />
+        </Suspense>
+      </RolavelDaGuarda>
     )
   }
   return (

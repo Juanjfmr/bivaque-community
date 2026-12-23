@@ -44,6 +44,7 @@ export function FotoDesapego({
 export function CartaoDesapego({
   titulo,
   preco,
+  precoTexto,
   bairro,
   naVila,
   ha,
@@ -57,6 +58,8 @@ export function CartaoDesapego({
   titulo: string
   /** em reais; 0 é doação */
   preco: number
+  /** rótulo pronto do preço (ex.: "Doação"), quando a tela tem a própria regra */
+  precoTexto?: string
   bairro?: string
   naVila?: boolean
   ha?: string
@@ -68,7 +71,7 @@ export function CartaoDesapego({
   children?: ReactNode
 }) {
   const foto = <FotoDesapego {...(fotos ? { fotos } : {})} {...(reserva ? { reserva } : {})} />
-  const rotulo = rotuloDePreco(preco)
+  const rotulo = precoTexto ?? rotuloDePreco(preco)
   if (variante === "trilho") {
     return (
       <button
