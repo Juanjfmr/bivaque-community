@@ -91,6 +91,17 @@ tela certa de cada aviso sem caçar link morto.
   conversa só usam o nome público, o id opaco do outro participante e o texto das mensagens.
   O contato de anúncio segue [F06 — Desapegos](F06-desapegos.md), que abre a conversa existente
   e leva direto a ela; nenhuma mensagem é enviada por conta da pessoa.
+- **R12.** Mensagem nova numa conversa de anúncio ou de outro contexto que ainda não avisava
+  gera para o outro participante um aviso `direct_message` (ação `message`, alvo `conversation`),
+  que abre a conversa em `/conversa/$id`. O aviso não copia o texto da mensagem, não aparece
+  para quem enviou, respeita a preferência de mensagens, o bloqueio entre as contas e conta
+  suspensa ou com exclusão pedida, e existe no máximo um aviso não lido por conversa; marcar a
+  conversa como lida pelo servidor marca como lidos os avisos de mensagem direta da própria
+  pessoa naquela conversa, e a mensagem seguinte volta a avisar. Conversa de pergunta de evento
+  mantém o aviso próprio (`question`) e pedido de serviço mantém só o aviso da primeira
+  resposta, sem duplicar; pedido antigo em conversa de outro contexto também não duplica a
+  primeira resposta (avisada como pedido), e as mensagens seguintes avisam como mensagem
+  direta.
 
 ## Telas e estados
 

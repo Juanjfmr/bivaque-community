@@ -14,6 +14,11 @@ coisa funciona; nada fora daqui entra no lançamento sem uma linha nova aqui, co
   Motivo: foco do dono; reduz a superfície de prova visual. Os critérios que citavam "dois temas"
   passam a valer só para o claro.
 
+- 23/12/2026, decisão do dono: o lançamento sai **sem eventos (F05) e sem grupos (parte do F04)**;
+  os dois ficam para depois. As perguntas da cidade continuam no F04. Motivo: não há tela deles no
+  protótipo aprovado. Onde os critérios abaixo citam grupos ou eventos (F01, F02, F03 e
+  desempenho), eles não valem para este lançamento.
+
 ## O que é "lançado"
 
 Uma pessoa de qualquer cidade do Brasil instala ou abre o Bivaque, entra, tem o vínculo militar
