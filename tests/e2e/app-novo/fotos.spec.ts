@@ -165,7 +165,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
   const paginaB = outra.page
 
   try {
-    // Pergunta respondida pela outra conta: alimenta Comunidade, Pergunta e Avisos.
+    // Pergunta respondida pela outra conta: alimenta Pergunta e Avisos.
     const tituloPergunta = textoUnico("Qual eletricista atende no sábado?")
     const perguntaId = await publicarPergunta(page, tituloPergunta, "Centro, de preferência.")
     const respostaB = textoUnico("O eletricista do Centro atendeu bem no sábado:")
@@ -181,7 +181,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     const mensagemB = textoUnico("Ainda está disponível para retirada?")
     await enviarMensagem(paginaB, mensagemB)
 
-    // Pergunta e anúncio da outra conta: salvos e denúncia na ficha de outra pessoa.
+    // Pergunta e anúncio da outra conta: lista padrão da Comunidade, salvos e denúncia na ficha de outra pessoa.
     const tituloPerguntaB = textoUnico("Indicam chaveiro perto do mercado?")
     const perguntaB = await publicarPergunta(paginaB, tituloPerguntaB)
     const tituloAnuncioB = textoUnico("Cadeira de escritório")
@@ -322,7 +322,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     })
     await fotografar(page, testInfo, falhas, "04-comunidade", "Comunidade", async () => {
       await page.goto("/app/comunidade")
-      await expect(page.getByText(tituloPergunta, { exact: true }).first()).toBeVisible()
+      await expect(page.getByText(tituloPerguntaB, { exact: true }).first()).toBeVisible()
     })
     await fotografar(page, testInfo, falhas, "05-comunidade-desapegos", "Comunidade", async () => {
       await page.goto("/app/comunidade?aba=desapegos")
@@ -1272,7 +1272,7 @@ test("membro: não encontrado, sem conexão, erro e sem permissão (simulados)",
       conversasModo = "sem-permissao"
       await page.goto("/app/conversas")
       await expect(
-        page.getByText("Não foi possível carregar suas conversas. Tente de novo.", {
+        page.getByText("Sua conta não pode fazer isso agora.", {
           exact: true,
         }),
       ).toBeVisible()
