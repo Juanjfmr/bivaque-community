@@ -31,6 +31,7 @@ comportamento muda, a especificação muda no mesmo PR.
 | F10 Você, família e conta | [Você, família e conta](F10-voce.md) | rascunho |
 | F11 Ajuda | [Ajuda](F11-ajuda.md) | rascunho |
 | F12 Minha Mudança | [Minha Mudança](F12-mudanca.md) | rascunho |
+| F13 Clubes militares (fora do lançamento) | [Clubes militares](F13-clubes.md) | rascunho |
 
 A confirmação de nível 2 (documento aprovado ou e-mail funcional confirmado por quem já tem CPF verificado) é necessária para anunciar, iniciar conversas, enviar mensagens, fazer pedido a negócio, convidar familiares, criar grupos, editar seus dados e regras, fixar publicação, aprovar pedidos e promover moderadores. Também é necessária para fotos em publicações e anúncios, criar ou editar página de negócio, catálogo e fotos, e assumir uma ficha. Saída, transferência, exclusão, recusa, remoção, rebaixamento e desafixar continuam livres; contas de prestador podem gerenciar seus negócios. Na aprovação do documento, o operador escolhe militar da ativa, veterano ou pensionista militar; civil é recusado e dependente é orientado ao convite da família. O endereço exato de anúncios é acessível ao dono e a pessoas de nível 2 autorizadas a ver o anúncio.
 

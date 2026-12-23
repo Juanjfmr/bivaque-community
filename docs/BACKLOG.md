@@ -127,6 +127,7 @@ Nenhum card.
 - **SESSAO-COOKIES-WEAKMAP — exigirSessao só registra cookies no WeakMap quando o array já vem preenchido**: Causa-raiz achada no RUN-157: exigirSessao registra cookiesParaGravar no WeakMap cookiesDaRequisicao só quando o array já é não-vazio no momento da resolução (rota-do-app.ts:195,225, condição length>0). Dependências abertas: nenhuma.
 - **V1-005-EDITAR-MUDANCA — Editar mês, escolha de localização e endereço de um desapego de Mudança no app**: O anúncio de Mudança nasce com mês MM/AAAA, escolha exata ou aproximada e endereço só na escolha exata, mas depois de publicado o app não deixa editar essas três coisas. Dependências abertas: nenhuma.
 - **V1-005-FAMILIA-PRECALCULADA — Operador: pré-calcular a família para o teto e a duplicata de relatos**: O teto de 5 relatos por dia por família e a duplicata por negócio resolvem private.family_key (até 8 níveis de vínculo) para cada relato recente a cada INSERT. Dependências abertas: nenhuma.
+- **CLUBES-MILITARES — Área do sócio dos clubes militares (pós-lançamento)**: Design aprovado pelo dono em 23/12, guardado em docs/produto/F13-clubes.md e docs/produto/clubes. Dependências abertas: linha nova no LANCAMENTO, regras conferidas com um clube real e desenho da gestão e da portaria.
 
 ## Para o primeiro lote da nova interface (herdado da limpeza)
 
