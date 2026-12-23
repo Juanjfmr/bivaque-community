@@ -1,0 +1,82 @@
+import { type KeyboardEventHandler, useRef } from "react"
+import { cn } from "../cn"
+import { BotaoIcone } from "./BotaoIcone"
+import { Icon } from "./Icon"
+
+export type PropsCampoBusca = {
+  valor: string
+  onChange: (v: string) => void
+  onLimpar?: () => void
+  onFalar?: () => void
+  ouvindo?: boolean
+  onKeyDown?: KeyboardEventHandler<HTMLInputElement>
+  placeholder?: string
+  rotulo: string
+  autoFocus?: boolean
+  className?: string
+  id?: string
+}
+
+/** Campo de busca com limpar e voz (quando o aparelho oferece reconhecimento). */
+export function CampoBusca({
+  valor,
+  onChange,
+  onLimpar,
+  onFalar,
+  ouvindo,
+  onKeyDown,
+  placeholder = "Buscar em tudo",
+  rotulo,
+  autoFocus,
+  className,
+  id,
+}: PropsCampoBusca) {
+  const campo = useRef<HTMLInputElement>(null)
+  return (
+    <div
+      className={cn(
+        "flex min-h-12 items-center gap-2 rounded-pilula bg-card pr-0.5 pl-4 shadow-[inset_0_0_0_1px_var(--bv-contorno)] has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-ring",
+        className,
+      )}
+    >
+      <Icon name="search" className="text-subtitulo text-muted-foreground" />
+      <input
+        ref={campo}
+        id={id}
+        // biome-ignore lint/a11y/noAutofocus: só quando a tela pede, na busca que a pessoa abriu
+        autoFocus={autoFocus}
+        value={valor}
+        onChange={(ev) => onChange(ev.target.value)}
+        onKeyDown={onKeyDown}
+        placeholder={placeholder}
+        aria-label={rotulo}
+        enterKeyHint="search"
+        type="search"
+        autoComplete="off"
+        className="min-h-12 min-w-0 flex-1 bg-transparent text-corpo text-foreground outline-hidden placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none"
+      />
+      {valor && (
+        <BotaoIcone
+          icone="close"
+          rotulo="Limpar busca"
+          className="text-muted-foreground"
+          onClick={() => {
+            onChange("")
+            onLimpar?.()
+            campo.current?.focus()
+          }}
+        />
+      )}
+      {onFalar && (
+        <BotaoIcone
+          icone="mic"
+          rotulo={ouvindo ? "Parar de ouvir" : "Buscar por voz"}
+          aria-pressed={ouvindo ?? false}
+          preenchido={ouvindo}
+          className={ouvindo ? "text-primary" : "text-muted-foreground"}
+          onClick={onFalar}
+        />
+      )}
+    </div>
+  )
+}

@@ -1,117 +1,107 @@
-/* Design System Bivaque — tokens (V4, tema claro único).
+/* Design System Bivaque — tokens (tema claro único).
    Fonte única de cor, fonte, raio, sombra e movimento. Contrastes provados em
    tests/contraste.test.ts. Os apps só usam var(--bv-*). */
 
 @font-face {
-  font-family: "Newsreader";
-  src: url("./fontes/newsreader-ptbr.woff2") format("woff2");
-  font-weight: 500 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  src: url("./fontes/plus-jakarta-sans-ptbr.woff2") format("woff2");
-  font-weight: 400 700;
+  font-family: "Archivo";
+  src: url("./fontes/archivo.woff2") format("woff2");
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
 }
 
 :root {
   /* superfícies */
-  --bv-canvas: #f7f5ef;
-  --bv-paper: #fffdf9;
-  --bv-subtle: #efece3;
+  --bv-fundo: #ffffff;
+  --bv-superficie: #edf5fa;
+  --bv-superficie-elevada: #ffffff;
+  --bv-lona: #e3eef5;
+  --bv-barra: #ffffff;
 
   /* texto */
-  --bv-ink: #171d1a;
-  --bv-ink-muted: #525b56;
-  --bv-on-solid: #fffdf9;
+  --bv-texto: #15201a;
+  --bv-texto-suave: #59615c;
 
-  /* linhas: hairline só decora; border é limite de controle (≥ 3:1) */
-  --bv-hairline: #ded9cc;
-  --bv-card-border: #d4cec0;
-  --bv-border: #827b6d;
+  /* marca */
+  --bv-primaria: #1f4a36;
+  --bv-sobre-primaria: #ffffff;
+  --bv-secundaria: #d5e8f4;
+  --bv-sobre-secundaria: #1f4a36;
+  --bv-ceu: #bcdcef;
+  --bv-sobre-ceu: #123a50;
+  --bv-noite: #123a50;
+  --bv-sobre-noite: #ffffff;
+  --bv-cena: #06130e;
 
-  /* marca e ação */
-  --bv-forest: #1b4332;
-  --bv-forest-pressed: #122e22;
-  --bv-forest-tint: #dcece3;
-  --bv-terracotta: #9e3b1e; /* só o Criar e acento editorial */
-  --bv-terracotta-pressed: #7f2c14;
+  /* estado */
+  --bv-sucesso: #1f6b45;
+  --bv-aviso: #1c5a80;
+  --bv-perigo: #b3123b;
 
-  /* estado: sempre com ícone + texto */
-  --bv-danger: #b3123b;
-  --bv-danger-pressed: #8f0e2e;
-  --bv-danger-tint: #f9e7e9;
-  --bv-success: #1b5e3a;
-  --bv-success-tint: #e5f4ec;
-  --bv-warning: #85530a;
-  --bv-warning-tint: #fdf2df;
-  --bv-info: #244757;
-  --bv-info-tint: #e6eff3;
+  /* linhas: `linha` só decora; limite de controle usa `contorno` (≥ 3:1) */
+  --bv-linha: rgba(21, 32, 26, 0.09);
+  --bv-contorno: #768079;
+  --bv-foco: #1f4a36;
+  --bv-foco-escuro: #bcdcef; /* sobre superfície escura */
 
-  --bv-focus: #1b4332;
-  --bv-scrim: rgb(23 29 26 / 44%);
-  --bv-press: rgb(23 29 26 / 5%);
+  /* fixas: sobre foto e vídeo */
+  --bv-branco: #ffffff;
+  --bv-preto: #000000;
+  --bv-veu: rgba(10, 32, 45, 0.5);
 
-  /* elevação: 0 plano · 1 destacado · 2 sobreposição */
-  --bv-shadow-raised: 0 2px 6px rgb(23 29 26 / 6%);
-  --bv-shadow-overlay: 0 12px 32px -4px rgb(23 29 26 / 14%), 0 4px 10px -2px rgb(23 29 26 / 6%);
+  /* sombra */
+  --bv-sombra: rgba(18, 58, 80, 0.18);
+  --bv-elevacao-1: 0 1px 2px var(--bv-sombra);
+  --bv-elevacao-2: 0 4px 14px var(--bv-sombra);
+  --bv-elevacao-3: 0 12px 32px var(--bv-sombra);
 
-  /* fontes */
-  --bv-font-editorial: "Newsreader", Georgia, "Times New Roman", serif;
-  --bv-font-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* ilustrações */
+  --bv-il-fundo: #e3eef5;
+  --bv-il-mata: #1f4a36;
+  --bv-il-branco: #ffffff;
+  --bv-il-tinta: #15201a;
+  --bv-il-ceu: #8fc3e0;
 
-  /* raios (concêntricos: interno = externo − padding) */
-  --bv-radius-xs: 4px;
-  --bv-radius-sm: 8px;
-  --bv-radius-md: 12px;
-  --bv-radius-lg: 16px;
-  --bv-radius-xl: 20px;
-  --bv-radius-sheet: 24px;
-  --bv-radius-full: 9999px;
+  /* fonte */
+  --bv-fonte: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  /* espaço (base 4) */
-  --bv-space-1: 4px;
-  --bv-space-2: 8px;
-  --bv-space-3: 12px;
-  --bv-space-4: 16px;
-  --bv-space-5: 20px;
-  --bv-space-6: 24px;
-  --bv-space-8: 32px;
-  --bv-space-10: 40px;
-  --bv-space-12: 48px;
-  --bv-space-16: 64px;
+  /* escala de texto: tamanho / altura de linha / peso / espacejamento */
+  --bv-text-display: 2.25rem;
+  --bv-leading-display: 2.5rem;
+  --bv-text-titulo-1: 1.75rem;
+  --bv-leading-titulo-1: 2.125rem;
+  --bv-text-titulo-2: 1.5rem;
+  --bv-leading-titulo-2: 1.875rem;
+  --bv-text-titulo-3: 1.25rem;
+  --bv-leading-titulo-3: 1.75rem;
+  --bv-text-subtitulo: 1.125rem;
+  --bv-leading-subtitulo: 1.5rem;
+  --bv-text-corpo-g: 1.0625rem;
+  --bv-leading-corpo-g: 1.5rem;
+  --bv-text-corpo: 1rem;
+  --bv-leading-corpo: 1.5rem;
+  --bv-text-corpo-p: 0.875rem;
+  --bv-leading-corpo-p: 1.25rem;
+  --bv-text-rotulo: 0.8125rem;
+  --bv-leading-rotulo: 1.125rem;
+  --bv-text-legenda: 0.75rem;
+  --bv-leading-legenda: 1rem;
+  --bv-text-numero: 1.5rem;
+  --bv-leading-numero: 1.875rem;
 
-  /* alvos de toque */
-  --bv-target: 44px;
-  --bv-control-sm: 36px;
-  --bv-control-md: 44px;
-  --bv-control-lg: 52px;
-  --bv-field: 48px;
+  /* raio */
+  --bv-raio: 1rem;
+  --bv-raio-pequeno: 0.5rem;
+  --bv-raio-medio: 0.75rem;
+  --bv-raio-grande: 1rem;
+  --bv-raio-folha: 1.75rem;
+  --bv-raio-pilula: 9999px;
 
-  /* contêineres */
-  --bv-container-lista: 1120px;
-  --bv-container-leitura: 680px;
-  --bv-container-formulario: 520px;
-
-  /* movimento */
-  --bv-dur-1: 100ms;
-  --bv-dur-2: 160ms;
-  --bv-dur-3: 240ms;
-  --bv-dur-4: 320ms;
-  --bv-ease-padrao: cubic-bezier(0.2, 0, 0, 1);
-  --bv-ease-entrada: cubic-bezier(0.05, 0.7, 0.1, 1);
-  --bv-ease-saida: cubic-bezier(0.3, 0, 1, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --bv-dur-1: 0ms;
-    --bv-dur-2: 0ms;
-    --bv-dur-3: 100ms;
-    --bv-dur-4: 100ms;
-  }
+  /* movimento: interface abaixo de 300 ms, saída mais rápida que a entrada */
+  --bv-dur-toque: 140ms;
+  --bv-dur-saida: 160ms;
+  --bv-dur-entrada: 240ms;
+  --bv-ease-saida: cubic-bezier(0.23, 1, 0.32, 1);
+  --bv-ease-mover: cubic-bezier(0.77, 0, 0.175, 1);
+  --bv-ease-folha: cubic-bezier(0.32, 0.72, 0, 1);
 }

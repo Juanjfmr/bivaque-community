@@ -1,0 +1,291 @@
+/* Tema do Tailwind e classes do Design System. Todo valor vem de packages/tokens. */
+
+@theme inline {
+  /* o passo do espaço é em px: letra grande aumenta o texto, não o respiro nem as caixas */
+  --spacing: 4px;
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: var(--bv-branco);
+  --color-black: var(--bv-preto);
+  --color-background: var(--bv-fundo);
+  --color-foreground: var(--bv-texto);
+  --color-card: var(--bv-superficie);
+  --color-card-foreground: var(--bv-texto);
+  --color-popover: var(--bv-superficie-elevada);
+  --color-popover-foreground: var(--bv-texto);
+  --color-primary: var(--bv-primaria);
+  --color-primary-foreground: var(--bv-sobre-primaria);
+  --color-secondary: var(--bv-secundaria);
+  --color-secondary-foreground: var(--bv-sobre-secundaria);
+  --color-muted: var(--bv-lona);
+  --color-muted-foreground: var(--bv-texto-suave);
+  --color-accent: var(--bv-lona);
+  --color-accent-foreground: var(--bv-texto);
+  --color-destructive: var(--bv-perigo);
+  --color-border: var(--bv-linha);
+  --color-input: var(--bv-contorno);
+  --color-ring: var(--bv-foco);
+  --color-ceu: var(--bv-ceu);
+  --color-ceu-foreground: var(--bv-sobre-ceu);
+  --color-lona: var(--bv-lona);
+  --color-linha: var(--bv-linha);
+  --color-contorno: var(--bv-contorno);
+  --color-ok: var(--bv-sucesso);
+  --color-aviso: var(--bv-aviso);
+  --color-fechado: var(--bv-perigo);
+  --color-sombra: var(--bv-sombra);
+  --color-barra: var(--bv-barra);
+  --color-noite: var(--bv-noite);
+  --color-noite-foreground: var(--bv-sobre-noite);
+  --color-cena: var(--bv-cena);
+  --color-veu: var(--bv-veu);
+
+  --font-sans: var(--bv-fonte);
+
+  --text-display: var(--bv-text-display);
+  --text-display--line-height: var(--bv-leading-display);
+  --text-display--font-weight: 800;
+  --text-display--letter-spacing: -0.02em;
+  --text-titulo-1: var(--bv-text-titulo-1);
+  --text-titulo-1--line-height: var(--bv-leading-titulo-1);
+  --text-titulo-1--font-weight: 700;
+  --text-titulo-1--letter-spacing: -0.015em;
+  --text-titulo-2: var(--bv-text-titulo-2);
+  --text-titulo-2--line-height: var(--bv-leading-titulo-2);
+  --text-titulo-2--font-weight: 600;
+  --text-titulo-3: var(--bv-text-titulo-3);
+  --text-titulo-3--line-height: var(--bv-leading-titulo-3);
+  --text-titulo-3--font-weight: 600;
+  --text-subtitulo: var(--bv-text-subtitulo);
+  --text-subtitulo--line-height: var(--bv-leading-subtitulo);
+  --text-subtitulo--font-weight: 600;
+  --text-corpo-g: var(--bv-text-corpo-g);
+  --text-corpo-g--line-height: var(--bv-leading-corpo-g);
+  --text-corpo: var(--bv-text-corpo);
+  --text-corpo--line-height: var(--bv-leading-corpo);
+  --text-corpo-p: var(--bv-text-corpo-p);
+  --text-corpo-p--line-height: var(--bv-leading-corpo-p);
+  --text-rotulo: var(--bv-text-rotulo);
+  --text-rotulo--line-height: var(--bv-leading-rotulo);
+  --text-rotulo--font-weight: 600;
+  --text-legenda: var(--bv-text-legenda);
+  --text-legenda--line-height: var(--bv-leading-legenda);
+  --text-legenda--font-weight: 500;
+  --text-numero: var(--bv-text-numero);
+  --text-numero--line-height: var(--bv-leading-numero);
+  --text-numero--font-weight: 700;
+
+  --radius-sm: calc(var(--bv-raio) * 0.5);
+  --radius-md: calc(var(--bv-raio) * 0.75);
+  --radius-lg: var(--bv-raio);
+  --radius-xl: calc(var(--bv-raio) * 1.25);
+  --radius-2xl: calc(var(--bv-raio) * 1.5);
+  --radius-3xl: calc(var(--bv-raio) * 1.75);
+  --radius-4xl: calc(var(--bv-raio) * 2);
+  --radius-pequeno: var(--bv-raio-pequeno);
+  --radius-medio: var(--bv-raio-medio);
+  --radius-grande: var(--bv-raio-grande);
+  --radius-pilula: var(--bv-raio-pilula);
+  --radius-folha: var(--bv-raio-folha);
+
+  --shadow-elevacao-1: var(--bv-elevacao-1);
+  --shadow-elevacao-2: var(--bv-elevacao-2);
+  --shadow-elevacao-3: var(--bv-elevacao-3);
+
+  --ease-emp: var(--bv-ease-saida);
+  --default-transition-duration: var(--bv-dur-saida);
+  --default-transition-timing-function: var(--bv-ease-saida);
+}
+
+/* título expandido */
+@utility disp {
+  font-variation-settings: "wdth" 112;
+  letter-spacing: -0.02em;
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility sem-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* entrada e troca de estado: só o que o compositor anima */
+@utility mov {
+  transition-property: transform, translate, scale, rotate, opacity;
+  transition-duration: var(--bv-dur-entrada);
+  transition-timing-function: var(--bv-ease-saida);
+}
+
+/* resposta ao toque */
+@utility toque {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: transform, translate, scale, rotate, opacity;
+  transition-duration: var(--bv-dur-toque);
+  transition-timing-function: var(--bv-ease-saida);
+  &:active:not(:disabled) {
+    scale: 0.97;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      filter: brightness(0.96);
+    }
+  }
+}
+
+/* barra translúcida do topo */
+@utility vidro {
+  background: color-mix(in srgb, var(--bv-fundo) 86%, transparent);
+  backdrop-filter: blur(16px) saturate(1.4);
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--bv-fundo);
+    backdrop-filter: none;
+  }
+}
+
+/* véu atrás de folha, diálogo e menu */
+.ds-veu {
+  position: fixed;
+  inset: 0;
+  background: var(--bv-veu);
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition: opacity var(--bv-dur-entrada) var(--bv-ease-saida);
+}
+
+/* folha com pontos de parada: o véu nunca passa de metade (o fundo continua modal) */
+.ds-veu[data-paradas] {
+  opacity: max(0.5, calc(1 - var(--drawer-swipe-progress, 0)));
+}
+
+.ds-veu:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+
+.ds-veu[data-ending-style] {
+  transition-duration: var(--bv-dur-saida);
+}
+
+.ds-veu[data-swiping] {
+  transition-duration: 0ms;
+}
+
+/* folha que sobe de baixo (Drawer) */
+.ds-folha {
+  transform: translateY(
+    calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px))
+  );
+  transition: transform var(--bv-dur-entrada) var(--bv-ease-folha);
+}
+
+.ds-folha:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(100%);
+}
+
+.ds-folha[data-ending-style] {
+  transition-duration: var(--bv-dur-saida);
+}
+
+.ds-folha[data-swiping] {
+  transition-duration: 0ms;
+  user-select: none;
+}
+
+/* diálogo no centro da tela */
+.ds-dialogo {
+  transition-property: scale, opacity;
+  transition-duration: var(--bv-dur-entrada);
+  transition-timing-function: var(--bv-ease-saida);
+}
+
+.ds-dialogo:is([data-starting-style], [data-ending-style]) {
+  scale: 0.96;
+  opacity: 0;
+}
+
+.ds-dialogo[data-ending-style] {
+  transition-duration: var(--bv-dur-saida);
+}
+
+/* menu e dica nascem do gatilho */
+.ds-flutuante {
+  transform-origin: var(--transform-origin);
+  transition-property: scale, opacity;
+  transition-duration: var(--bv-dur-saida);
+  transition-timing-function: var(--bv-ease-saida);
+}
+
+.ds-flutuante:is([data-starting-style], [data-ending-style]) {
+  scale: 0.96;
+  opacity: 0;
+}
+
+.ds-flutuante[data-ending-style] {
+  transition-duration: var(--bv-dur-toque);
+}
+
+.ds-flutuante[data-instant] {
+  transition-duration: 0ms;
+}
+
+/* superfície escura (visor, avisos): o anel de foco clareia */
+.ds-escuro {
+  --bv-foco: var(--bv-foco-escuro);
+}
+
+/* em tela larga a folha é diálogo ou painel: não segue os pontos de parada */
+@media (min-width: 64rem) {
+  .ds-folha.ds-folha-centro,
+  .ds-folha.ds-folha-lado {
+    transform: none;
+    transition-property: transform, scale, opacity;
+  }
+
+  .ds-folha.ds-folha-centro:is([data-starting-style], [data-ending-style]) {
+    scale: 0.96;
+    opacity: 0;
+  }
+
+  .ds-folha.ds-folha-lado:is([data-starting-style], [data-ending-style]) {
+    transform: translateX(100%);
+  }
+}
+
+/* aviso: entra e sai por baixo, pelo mesmo caminho */
+.ds-aviso {
+  transform: translateX(var(--toast-swipe-movement-x, 0px))
+    translateY(var(--toast-swipe-movement-y, 0px));
+  transition-property: transform, opacity;
+  transition-duration: var(--bv-dur-entrada);
+  transition-timing-function: var(--bv-ease-saida);
+}
+
+.ds-aviso:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.ds-aviso[data-ending-style] {
+  transition-duration: var(--bv-dur-saida);
+}
+
+.ds-aviso[data-limited] {
+  display: none;
+}
+
+/* quem pede menos movimento fica só com a troca de opacidade */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: movimento reduzido vence qualquer classe */
+    transition-property: opacity !important;
+    /* biome-ignore lint/complexity/noImportantStyles: movimento reduzido vence qualquer classe */
+    scroll-behavior: auto !important;
+  }
+}
