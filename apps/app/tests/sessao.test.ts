@@ -1,5 +1,6 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { passoDaJornada } from "../src/entrada/jornada"
 import { FalhaDaEntrada, verificarCodigo } from "../src/entrada/servidor"
 import {
   AVISO_DE_TROCA_DE_CONTA,
@@ -174,6 +175,26 @@ describe("erro de sessão na tela", () => {
     expect(falhaDaSessaoSemDado(observador.getCurrentResult())).toBe(true)
     cancelar()
   })
+})
+
+it.each([
+  ["pending", "in_review", "documento-em-analise", "analise"],
+  ["rejected", "in_review", "documento-em-analise", "analise"],
+  ["rejected", undefined, "documento-indisponivel", "analise"],
+  ["rejected", "needs_replacement", "nao-encontrada", "cpf"],
+  ["verified", undefined, "confirmada", "cidade"],
+])("retoma a entrada com vínculo %s e documento %s", async (status, documento, estado, passo) => {
+  responderPorRota({
+    progress: { status: 200, corpo: progresso("vinculo") },
+    verification: {
+      status: 200,
+      corpo: { status, documento, nivel: 0, membroDaCidade: false },
+    },
+  })
+  const sessao = await lerSessao()
+  if (sessao.estado !== "entrada") throw new Error("esperava o estado de entrada")
+  expect(sessao.progresso.verificacao).toBe(estado)
+  expect(passoDaJornada(sessao.progresso)).toBe(passo)
 })
 
 describe("cache do Query ao trocar de conta", () => {

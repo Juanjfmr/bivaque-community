@@ -71,6 +71,7 @@ export type Verificacao =
   | "nao-encontrada"
   | "portal-fora"
   | "documento-em-analise"
+  | "documento-indisponivel"
 
 export type Momento = "chegando" | "morando" | "saindo"
 

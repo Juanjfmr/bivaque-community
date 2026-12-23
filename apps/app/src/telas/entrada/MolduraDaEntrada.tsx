@@ -1,0 +1,58 @@
+import { type ReactNode, useCallback, useRef } from "react"
+import { Botao, CenaRua, Passos } from "@/src/ds"
+
+export function MolduraDaEntrada({
+  titulo,
+  descricao,
+  passo,
+  progresso,
+  cenaAlta,
+  voltar,
+  children,
+}: {
+  titulo: string
+  descricao?: string
+  passo?: string
+  progresso?: { atual: number; total: number }
+  cenaAlta?: boolean
+  voltar?: () => void
+  children?: ReactNode
+}) {
+  const miolo = useRef<HTMLDivElement>(null)
+  const focarTitulo = useCallback((elemento: HTMLHeadingElement | null) => {
+    if (!elemento) return
+    miolo.current?.scrollTo({ top: 0 })
+    elemento.focus({ preventScroll: true })
+  }, [])
+
+  return (
+    <main className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] bg-background lg:grid-cols-2 lg:grid-rows-1">
+      <CenaRua className={cenaAlta ? "h-48 lg:h-full" : "h-32 lg:h-full"} />
+      <div ref={miolo} className="min-w-0 overflow-y-auto">
+        <div className="mx-auto grid w-full max-w-md gap-4 px-4 pt-4 pb-10 sm:px-6 lg:pt-12">
+          {voltar && (
+            <Botao
+              variante="texto"
+              icone="arrow_back"
+              className="justify-self-start"
+              onClick={voltar}
+            >
+              Voltar
+            </Botao>
+          )}
+          {progresso && <Passos {...progresso} rotulo="Progresso da entrada" />}
+          <h1
+            key={passo}
+            ref={focarTitulo}
+            tabIndex={-1}
+            className="disp text-titulo-1 text-balance"
+          >
+            {titulo}
+          </h1>
+          {descricao && <p className="text-corpo text-muted-foreground">{descricao}</p>}
+          {children}
+        </div>
+      </div>
+    </main>
+  )
+}

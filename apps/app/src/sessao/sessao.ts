@@ -1,4 +1,4 @@
-import { progressoDoServidor } from "@/src/entrada/estado"
+import { progressoDoServidor, verificacaoDoStatus } from "@/src/entrada/estado"
 import type { Progresso } from "@/src/entrada/estrutura/fluxo"
 import { FalhaDaEntrada, lerProgresso, lerVerificacao } from "@/src/entrada/servidor"
 import { fixarEscopoDaConta } from "./cache"
@@ -50,6 +50,11 @@ export async function lerSessao(): Promise<Sessao> {
   }
 
   const atual = progressoDoServidor(progresso)
+  atual.verificacao = verificacaoDoStatus(verificacao.status)
+  if (!verificacao.membroDaCidade && verificacao.status !== "verified") {
+    if (verificacao.documento === undefined) atual.verificacao = "documento-indisponivel"
+    if (verificacao.documento === "in_review") atual.verificacao = "documento-em-analise"
+  }
   if (atual.etapa !== "inicio") {
     return { estado: "entrada", escopo, passo: atual.etapa, nivel, progresso: atual }
   }

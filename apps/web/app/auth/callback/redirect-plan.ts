@@ -13,6 +13,8 @@
  * O `next` aqui já passou por sanitizeNext: só rota interna, nunca absoluta.
  */
 
+import { sanitizeAppReturn } from "../../../lib/security/sanitize-next"
+
 export const CONFIRM_EMAIL_PATH = "/auth/confirmar-email"
 
 // A porta do app tem onde mostrar a falha do provedor: ela volta para a própria
@@ -21,10 +23,17 @@ const APP_ENTRY_PREFIX = "/app/"
 
 export function callbackFailureTarget(sanitizedNext: string): string {
   if (sanitizedNext === CONFIRM_EMAIL_PATH) return `${CONFIRM_EMAIL_PATH}?estado=expirado`
+  const atual = new URL(sanitizedNext, "https://bivaque.example.invalid")
   // Qualquer destino do app volta para a porta, que é a única tela que mostra a
   // mensagem fixa do provedor. O Início e as demais telas não leem o parâmetro.
-  if (sanitizedNext === "/app" || sanitizedNext.startsWith(APP_ENTRY_PREFIX)) {
-    return "/app/entrar?erro=provedor"
+  if (atual.pathname === "/app" || atual.pathname.startsWith(APP_ENTRY_PREFIX)) {
+    const retorno =
+      atual.pathname === "/app/entrar"
+        ? sanitizeAppReturn(atual.searchParams.get("redirect"))
+        : null
+    const busca = new URLSearchParams({ erro: "provedor" })
+    if (retorno) busca.set("redirect", retorno)
+    return `/app/entrar?${busca}`
   }
   return "/auth/callback-error"
 }
@@ -72,7 +81,8 @@ export function consentStepTarget(
   // O app tem a própria etapa de aceite: ela grava o consentimento pela rota
   // da entrada, com o autor vindo da sessão. Desviar para o /consent da web
   // tiraria a pessoa do fluxo do app no meio do OAuth.
-  if (sanitizedNext.startsWith(APP_ENTRY_PREFIX)) return null
-  if (OUTSIDE_MEMBER_ENTRY.some((prefix) => sanitizedNext.startsWith(prefix))) return null
+  const { pathname } = new URL(sanitizedNext, "https://bivaque.example.invalid")
+  if (pathname.startsWith(APP_ENTRY_PREFIX)) return null
+  if (OUTSIDE_MEMBER_ENTRY.some((prefix) => pathname.startsWith(prefix))) return null
   return CONSENT_STEP_PATH
 }

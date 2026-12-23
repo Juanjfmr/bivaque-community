@@ -30,3 +30,10 @@ export function sanitizeNext(value: string | null | undefined): string {
   if (!SAFE_PATH.test(value)) return DEFAULT_NEXT
   return value
 }
+
+export function sanitizeAppReturn(value: string | null): string | null {
+  const path = sanitizeNext(value)
+  if (!path.startsWith("/app/")) return null
+  const url = new URL(path, "https://bivaque.example.invalid")
+  return url.pathname.startsWith("/app/") ? path : null
+}

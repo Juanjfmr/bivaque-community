@@ -1,103 +1,131 @@
+import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate } from "@tanstack/react-router"
-import { type ReactNode, useEffect } from "react"
-import { Botao, Esqueleto, Passos, TEXTOS } from "@/src/ds"
-import { caminho, FLUXO_F01, type IdDaEtapa } from "@/src/entrada/estrutura/fluxo"
-import { alvoDaTelaDeEntrada, destinoDoRetorno } from "@/src/sessao/guarda"
+import { useEffect, useState } from "react"
+import { Botao, ErroDoCampo, Esqueleto, Estado } from "@/src/ds"
+import { mensagemDaFalha } from "@/src/entrada/respostas"
+import { retornoValido } from "@/src/entrada/retorno"
+import { FalhaDaEntrada } from "@/src/entrada/servidor"
+import { destinoDoRetorno } from "@/src/sessao/guarda"
+import { useConectado } from "@/src/sessao/rede"
+import { sairDaContaNoApp } from "@/src/sessao/sair"
 import { falhaDaSessaoSemDado, useSessao } from "@/src/sessao/useSessao"
 import { ErroDeLeitura } from "./ErroDeLeitura"
-
-const PASSOS: Readonly<Record<IdDaEtapa, { titulo: string; descricao: string }>> = {
-  conta: { titulo: "Sua conta", descricao: "Entre para continuar." },
-  vinculo: { titulo: "Seu vínculo", descricao: "Conte como você se relaciona com a cidade." },
-  cidade: { titulo: "Sua cidade", descricao: "Escolha a cidade que você acompanha." },
-  grupos: { titulo: "Grupos de interesse", descricao: "Escolha o que você quer acompanhar." },
-  inicio: { titulo: "Tudo pronto", descricao: "Sua entrada foi concluída." },
-}
-
-function TelaDaEntrada({ voltar, children }: { voltar?: () => void; children: ReactNode }) {
-  return (
-    <div className="h-full overflow-y-auto">
-      <div className="mx-auto grid w-full max-w-md gap-4 px-4 pt-4 pb-10">
-        {voltar !== undefined && (
-          <Botao
-            variante="texto"
-            icone="arrow_back"
-            className="justify-self-start"
-            onClick={voltar}
-          >
-            Voltar
-          </Botao>
-        )}
-        {children}
-      </div>
-    </div>
-  )
-}
+import { Conta } from "./entrada/Conta"
+import { EntradaAutenticada } from "./entrada/EntradaAutenticada"
+import { MolduraDaEntrada } from "./entrada/MolduraDaEntrada"
 
 export function Entrar() {
   const sessao = useSessao()
   const localizacao = useLocation()
   const navegar = useNavigate()
-  const redirect = (localizacao.search as Readonly<Record<string, unknown>>)["redirect"]
+  const cliente = useQueryClient()
+  const conectado = useConectado()
+  const [erroAoSair, setErroAoSair] = useState("")
+  const [saindo, setSaindo] = useState(false)
+  const busca = localizacao.search as Readonly<Record<string, unknown>>
+  const redirect = retornoValido(typeof busca["redirect"] === "string" ? busca["redirect"] : null)
   const retorno = destinoDoRetorno(redirect)
   const dados = sessao.data
-  const alvo =
-    dados === undefined ? null : alvoDaTelaDeEntrada(localizacao.pathname, redirect, dados)
+  const atualizar = () => sessao.refetch({ throwOnError: true })
+  const estado = dados?.estado
+  const naEntrada =
+    localizacao.pathname === "/entrar" || localizacao.pathname.startsWith("/entrar/")
 
   useEffect(() => {
-    if (alvo !== null) void navegar({ href: alvo, replace: true })
-  }, [alvo, navegar])
+    if (naEntrada && estado === "conta") void navegar({ href: retorno, replace: true })
+  }, [naEntrada, estado, retorno, navegar])
 
-  if (falhaDaSessaoSemDado(sessao)) {
+  async function sair(negocios = false) {
+    setSaindo(true)
+    setErroAoSair("")
+    try {
+      await sairDaContaNoApp(cliente)
+      if (negocios) await navegar({ href: "/negocios", replace: true })
+    } catch (falha) {
+      setErroAoSair(mensagemDaFalha(falha, "Não foi possível sair da conta. Tente de novo."))
+    } finally {
+      setSaindo(false)
+    }
+  }
+
+  if (!dados && !conectado && !saindo) {
     return (
-      <TelaDaEntrada>
-        <ErroDeLeitura erro={sessao.error} tentar={() => void sessao.refetch()} />
-      </TelaDaEntrada>
+      <MolduraDaEntrada
+        passo="sem-conexao"
+        titulo="Sem conexão"
+        descricao="Volte à internet para continuar sua entrada."
+      />
     )
   }
 
-  if (dados === undefined || alvo !== null) {
+  if (falhaDaSessaoSemDado(sessao)) {
+    if (sessao.error instanceof FalhaDaEntrada && sessao.error.status === 403) {
+      return (
+        <MolduraDaEntrada passo="permissao" titulo="Acesso à entrada">
+          <Estado
+            tipo="sem-permissao"
+            titulo="Não foi possível acessar esta etapa"
+            acao="Tentar de novo"
+            onAcao={() => void sessao.refetch()}
+          />
+        </MolduraDaEntrada>
+      )
+    }
     return (
-      <TelaDaEntrada>
-        <Esqueleto variante="titulo" />
-        <Esqueleto variante="cartao" className="mt-4" />
-      </TelaDaEntrada>
+      <MolduraDaEntrada passo="erro" titulo="Vamos tentar de novo?">
+        <ErroDeLeitura erro={sessao.error} tentar={() => void sessao.refetch()} />
+      </MolduraDaEntrada>
+    )
+  }
+
+  if (!dados || estado === "conta" || saindo) {
+    return (
+      <MolduraDaEntrada
+        passo="carregando"
+        titulo={saindo ? "Saindo da conta" : "Carregando sua entrada"}
+      >
+        <Esqueleto variante="cartao" />
+      </MolduraDaEntrada>
     )
   }
 
   if (dados.estado === "visitante") {
+    const erroGoogle = busca["erro"] === "provedor"
     return (
-      <TelaDaEntrada voltar={() => void navegar({ href: retorno })}>
-        <h1 className="disp text-titulo-1">Entrar no Bivaque</h1>
-        <p className="text-corpo text-muted-foreground">{TEXTOS.ajuda.visitante}</p>
-      </TelaDaEntrada>
-    )
-  }
-
-  if (dados.estado !== "entrada") {
-    return (
-      <TelaDaEntrada>
-        <Esqueleto variante="titulo" />
-        <Esqueleto variante="cartao" className="mt-4" />
-      </TelaDaEntrada>
-    )
-  }
-
-  const passo = dados.passo
-  const texto = PASSOS[passo]
-  const lista = caminho(dados.progresso).filter(
-    (id) => FLUXO_F01.find((etapa) => etapa.id === id)?.noProgresso === true,
-  )
-  const posicao = Math.max(1, lista.indexOf(passo) + 1)
-  return (
-    <TelaDaEntrada>
-      <Passos
-        total={Math.max(lista.length, posicao)}
-        atual={posicao}
-        rotulo="Progresso da entrada"
+      <Conta
+        key={redirect ?? ""}
+        redirect={redirect}
+        erroGoogle={erroGoogle}
+        conectado={conectado}
+        verNegocios={() => void navegar({ href: "/negocios" })}
       />
-      <h1 className="disp text-titulo-1">{texto.titulo}</h1>
-      <p className="text-corpo text-muted-foreground">{texto.descricao}</p>
-    </TelaDaEntrada>
+    )
+  }
+
+  if (dados.estado !== "entrada") return null
+  if (erroAoSair)
+    return (
+      <MolduraDaEntrada passo="erro-saida" titulo="Sair da conta">
+        <ErroDoCampo>{erroAoSair}</ErroDoCampo>
+        <Botao disabled={!conectado} onClick={() => void sair()}>
+          Tentar de novo
+        </Botao>
+        <Botao variante="texto" onClick={() => setErroAoSair("")}>
+          Continuar na entrada
+        </Botao>
+      </MolduraDaEntrada>
+    )
+
+  return (
+    <EntradaAutenticada
+      key={dados.escopo}
+      progresso={dados.progresso}
+      conectado={conectado}
+      atualizar={atualizar}
+      concluir={async () => {
+        await atualizar()
+      }}
+      sair={(negocios) => void sair(negocios)}
+    />
   )
 }
