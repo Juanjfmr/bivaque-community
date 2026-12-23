@@ -28,23 +28,23 @@ export function LinhaAjuste({
       type="button"
       onClick={onClick}
       className={cn(
-        "toque flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left",
+        "toque flex min-h-14 w-full flex-wrap items-center gap-3 px-4 py-3 text-left",
         perigo ? "text-destructive" : "text-foreground",
         className,
       )}
     >
       <Icon name={icone} className={cn(!perigo && "text-primary")} />
-      <span className="min-w-0 flex-1 wrap-anywhere">
+      <span className="min-w-0 flex-[1_1_5rem] wrap-break-word">
         <b className="block text-corpo font-semibold">{titulo}</b>
         {desc && (
-          <span className="block text-corpo-p text-muted-foreground wrap-anywhere">{desc}</span>
+          <span className="block text-corpo-p text-muted-foreground wrap-break-word">{desc}</span>
         )}
       </span>
       {direita ??
         (rotulo ? (
-          <span className="text-corpo-p font-semibold text-primary">{rotulo}</span>
+          <span className="ml-auto text-corpo-p font-semibold text-primary">{rotulo}</span>
         ) : (
-          <Icon name="chevron_right" className="text-muted-foreground" />
+          <Icon name="chevron_right" className="ml-auto text-muted-foreground" />
         ))}
     </button>
   )

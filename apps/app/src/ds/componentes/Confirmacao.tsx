@@ -28,7 +28,9 @@ export function Confirmacao({
         <AlertDialog.Backdrop className="ds-veu z-60" />
         <AlertDialog.Viewport className="fixed inset-0 z-60 grid place-items-center p-4">
           <AlertDialog.Popup className="ds-dialogo grid w-full max-w-sm gap-4 rounded-folha bg-popover p-6 shadow-elevacao-3">
-            <AlertDialog.Title className="text-titulo-3 wrap-anywhere">{titulo}</AlertDialog.Title>
+            <AlertDialog.Title className="text-titulo-3 wrap-break-word">
+              {titulo}
+            </AlertDialog.Title>
             <AlertDialog.Description className="text-corpo text-muted-foreground">
               {detalhe}
             </AlertDialog.Description>

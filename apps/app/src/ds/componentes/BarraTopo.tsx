@@ -24,7 +24,7 @@ export function BarraTopo({
         {esquerda}
         <h1
           className={cn(
-            "mov disp mr-auto min-w-0 wrap-anywhere text-titulo-3",
+            "mov disp mr-auto min-w-0 wrap-break-word text-titulo-3",
             !rolado && "translate-y-1.5 opacity-0",
           )}
         >
@@ -59,7 +59,7 @@ export function BarraVoltar({
       <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={onVoltar} />
       <span
         className={cn(
-          "mov disp mr-auto min-w-0 wrap-anywhere text-subtitulo",
+          "mov disp mr-auto min-w-0 wrap-break-word text-subtitulo",
           !rolado && "opacity-0",
         )}
         aria-hidden={!rolado}

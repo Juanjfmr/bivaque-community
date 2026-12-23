@@ -30,7 +30,7 @@ export function AbasGatilho({ className, ...props }: Com<ComponentProps<typeof T
   return (
     <Tabs.Tab
       className={cn(
-        "toque min-h-12 flex-auto px-3 py-2 wrap-anywhere text-corpo-p font-semibold text-muted-foreground data-active:text-foreground",
+        "toque min-h-12 flex-auto px-3 py-2 wrap-break-word text-corpo-p font-semibold text-muted-foreground data-active:text-foreground",
         className,
       )}
       {...props}
@@ -39,5 +39,5 @@ export function AbasGatilho({ className, ...props }: Com<ComponentProps<typeof T
 }
 
 export function AbasConteudo({ className, ...props }: Com<ComponentProps<typeof Tabs.Panel>>) {
-  return <Tabs.Panel className={cn(className)} {...props} />
+  return <Tabs.Panel className={cn("pt-3", className)} {...props} />
 }

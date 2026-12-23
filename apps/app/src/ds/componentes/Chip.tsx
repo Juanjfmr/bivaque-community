@@ -49,7 +49,7 @@ export function Chip({
       ) : (
         on && !menu && <Icon name="check" className="-ml-0.5 text-subtitulo" />
       )}
-      <span className="min-w-0 wrap-anywhere">{children}</span>
+      <span className="min-w-0 wrap-break-word">{children}</span>
       {conta != null && conta !== 0 && (
         <span
           className={cn(

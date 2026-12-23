@@ -18,8 +18,8 @@ export function Checkbox({ className, ...props }: PropsCheckbox) {
       {...props}
     >
       <span className="grid size-5 place-items-center rounded-pequeno border-2 border-contorno bg-background group-data-checked:border-primary group-data-checked:bg-primary">
-        <Base.Indicator className="text-primary-foreground">
-          <Icon name="check" className="text-corpo-p" />
+        <Base.Indicator className="grid place-items-center text-primary-foreground">
+          <Icon name="check" className="size-4" />
         </Base.Indicator>
       </span>
     </Base.Root>

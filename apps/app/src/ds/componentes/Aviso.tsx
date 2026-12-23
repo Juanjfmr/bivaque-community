@@ -42,7 +42,7 @@ function Pilha() {
           >
             <Toast.Content className="flex min-h-12 flex-wrap items-center justify-end gap-2 pr-1 pl-4 text-corpo-p">
               <Icon name={ICONE[(t.type as TipoAviso) ?? "info"]} className="text-subtitulo" />
-              <Toast.Title className="min-w-0 flex-[1_1_8rem] py-2 font-medium wrap-anywhere" />
+              <Toast.Title className="min-w-0 flex-[1_1_8rem] py-2 font-medium wrap-break-word" />
               <Toast.Action
                 className="toque min-h-12 flex-none rounded-pequeno px-3 font-semibold text-ceu"
                 onClick={() => close(t.id)}

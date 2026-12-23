@@ -91,7 +91,7 @@ export function AvisoTopo({
                 <span className="grid size-11 flex-none place-items-center rounded-pilula bg-ceu text-ceu-foreground">
                   <Icon name={icone} fill />
                 </span>
-                <span className="min-w-0 flex-1 wrap-anywhere">
+                <span className="min-w-0 flex-1 wrap-break-word">
                   <b className="block text-corpo font-semibold">{titulo}</b>
                   <span className="block text-corpo-p opacity-80">{texto}</span>
                 </span>

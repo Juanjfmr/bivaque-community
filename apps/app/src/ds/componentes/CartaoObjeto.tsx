@@ -42,7 +42,7 @@ export function CartaoObjeto({
       />
       {/* guarda a proporção 4:3 e deixa o cartão crescer com o nome */}
       <span aria-hidden="true" className="aspect-4/3 [grid-area:1/1]" />
-      <span className="relative self-end [grid-area:1/1] bg-linear-to-t from-cena/85 to-transparent px-3 pt-6 pb-2 text-corpo-p font-semibold wrap-anywhere">
+      <span className="relative self-end [grid-area:1/1] bg-linear-to-t from-cena/85 to-transparent px-3 pt-6 pb-2 text-corpo-p font-semibold wrap-break-word">
         {titulo}
       </span>
     </button>

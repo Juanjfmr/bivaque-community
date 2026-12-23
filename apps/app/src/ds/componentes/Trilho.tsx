@@ -63,7 +63,7 @@ export function Trilho({
             onClick={() => ir(-1)}
             className="aria-disabled:opacity-40"
           />
-          <div className="flex min-w-0 flex-wrap justify-center gap-1" aria-hidden="true">
+          <div className="flex min-w-0 justify-center gap-1 overflow-hidden" aria-hidden="true">
             {Array.from({ length: total }, (_, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: pontos fixos
               <span key={i} className="relative size-1.5">

@@ -1,6 +1,8 @@
 /* Tema do Tailwind e classes do Design System. Todo valor vem de packages/tokens. */
 
 @theme inline {
+  /* o passo do espaço é em px: letra grande aumenta o texto, não o respiro nem as caixas */
+  --spacing: 4px;
   --color-*: initial;
   --color-transparent: transparent;
   --color-current: currentColor;
@@ -154,6 +156,11 @@
   background: var(--bv-veu);
   opacity: calc(1 - var(--drawer-swipe-progress, 0));
   transition: opacity var(--bv-dur-entrada) var(--bv-ease-saida);
+}
+
+/* folha com pontos de parada: o véu nunca passa de metade (o fundo continua modal) */
+.ds-veu[data-paradas] {
+  opacity: max(0.5, calc(1 - var(--drawer-swipe-progress, 0)));
 }
 
 .ds-veu:is([data-starting-style], [data-ending-style]) {

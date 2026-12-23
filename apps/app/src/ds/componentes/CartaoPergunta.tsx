@@ -25,7 +25,7 @@ export function CartaoPergunta({
     >
       <span className="text-legenda font-semibold text-primary">{tag}</span>
       <b className="mt-0.5 block text-corpo font-semibold">{titulo}</b>
-      <span className="mt-2 flex items-center gap-3 text-rotulo font-normal text-muted-foreground">
+      <span className="mt-2 flex flex-wrap items-center gap-3 text-rotulo font-normal text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <Icon name="chat_bubble" className="text-corpo" />
           {respostas

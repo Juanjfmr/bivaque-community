@@ -43,7 +43,10 @@ export function CapaNegocio({
       <div
         className={cn(
           "pointer-events-none relative z-2 min-w-0 self-end px-4 pt-16 pb-6 [grid-area:1/1]",
-          comFotos && "bg-linear-to-t from-noite via-noite/75 to-transparent",
+          comFotos
+            ? "bg-linear-to-t from-noite via-noite/75 to-transparent"
+            : /* a arte é clara: véu mais fechado, como no CartaoVitrine */
+              "bg-linear-to-t from-noite via-noite/90 via-65% to-noite/70",
         )}
       >
         <h1

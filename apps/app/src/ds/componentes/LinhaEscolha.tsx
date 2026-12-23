@@ -31,7 +31,7 @@ export function LinhaEscolha({
       aria-labelledby={id}
       aria-describedby={descricao ? `${id}d` : undefined}
       className={cn(
-        "toque flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left disabled:opacity-50",
+        "toque flex min-h-16 w-full flex-wrap items-center gap-3 px-4 py-3 text-left disabled:opacity-50",
         cartao && "rounded-folha bg-card",
         cartao && descricao && "min-h-22",
         destaque && "bg-ceu/40",
@@ -48,7 +48,7 @@ export function LinhaEscolha({
           className={cn("relative", destaque && "text-ceu-foreground")}
         />
       </span>
-      <span className="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
+      <span className="grid min-w-0 flex-[1_1_5rem] gap-0.5 wrap-break-word">
         <span id={id} className="text-corpo font-semibold">
           {titulo}
         </span>
@@ -58,7 +58,7 @@ export function LinhaEscolha({
           </span>
         )}
       </span>
-      <Icon name="chevron_right" className="text-muted-foreground" />
+      <Icon name="chevron_right" className="ml-auto text-muted-foreground" />
     </button>
   )
 }

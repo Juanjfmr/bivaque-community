@@ -39,7 +39,14 @@ export function CartoesDeEscolha<T extends string>({
       <span id={id} className="text-corpo-p font-semibold">
         {rotulo}
       </span>
-      <div className={cn("grid gap-2", colunas === 2 ? "grid-cols-2" : "grid-cols-3")}>
+      <div
+        className={cn(
+          "grid gap-2",
+          colunas === 2
+            ? "grid-cols-[repeat(auto-fit,minmax(min(100%,max(8rem,calc(50%-var(--spacing)))),1fr))]"
+            : "grid-cols-[repeat(auto-fit,minmax(min(100%,max(6rem,calc(33%-var(--spacing)*2))),1fr))]",
+        )}
+      >
         {ops.map((o) => {
           const on = valor === o.v
           return (
@@ -47,7 +54,7 @@ export function CartoesDeEscolha<T extends string>({
               key={o.v}
               valor={o.v}
               className={cn(
-                "toque relative flex min-h-16 flex-col items-start gap-1 rounded-medio border p-3 text-left wrap-anywhere",
+                "toque relative flex min-h-16 flex-col items-start gap-1 rounded-medio border p-3 text-left wrap-break-word",
                 on ? "border-primary bg-secondary" : "border-contorno",
               )}
             >

@@ -17,7 +17,7 @@ export function TextoMorph({ texto, className }: { texto: string; className?: st
       <span
         key={texto}
         className={cn(
-          "inline-block wrap-anywhere",
+          "inline-block wrap-break-word",
           trocou && "mov starting:translate-y-1.5 starting:opacity-0",
         )}
       >

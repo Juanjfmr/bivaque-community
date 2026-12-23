@@ -45,10 +45,10 @@ export function LinhaCatalogo({
                 type="button"
                 onClick={abrir}
                 onPointerDown={() => preCarregar(fotos[0]?.src)}
-                className="toque flex min-w-0 flex-[1_1_12rem] items-center gap-3 rounded-grande text-left"
+                className="toque flex min-w-0 flex-[1_1_12rem] flex-wrap items-center gap-3 rounded-grande text-left"
               >
                 {!mostra && <Miniatura negocio={negocio} tamanho={56} />}
-                <span className="min-w-0 flex-1 wrap-anywhere">
+                <span className="min-w-0 flex-[1_1_7rem] wrap-break-word">
                   <b className={mostra ? "disp block text-titulo-3" : "text-corpo font-semibold"}>
                     {negocio.nome}
                   </b>

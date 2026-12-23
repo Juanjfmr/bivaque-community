@@ -20,7 +20,7 @@ export function CartaoFixa({
     <button
       type="button"
       onClick={onAbrir}
-      className="toque relative flex min-h-53 w-62 max-w-[calc(100vw-2rem)] flex-none flex-col justify-end overflow-hidden rounded-folha bg-noite text-left text-noite-foreground"
+      className="toque relative flex min-h-53 w-[min(15.5rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] flex-none flex-col justify-end overflow-hidden rounded-folha bg-noite text-left text-noite-foreground"
     >
       {foto && !falhou ? (
         <img
@@ -42,8 +42,8 @@ export function CartaoFixa({
         ))
       )}
       <span className="relative block w-full bg-linear-to-t from-noite via-noite/85 to-transparent px-4 pt-10 pb-4">
-        <b className="disp text-titulo-3 font-bold text-balance wrap-anywhere">{titulo}</b>
-        <span className="mt-1 block wrap-anywhere text-corpo-p opacity-90">{detalhe}</span>
+        <b className="disp text-titulo-3 font-bold text-balance wrap-break-word">{titulo}</b>
+        <span className="mt-1 block wrap-break-word text-corpo-p opacity-90">{detalhe}</span>
       </span>
     </button>
   )

@@ -30,7 +30,9 @@ export function CartaoVitrine({
       onClick={onAbrir}
       className={cn(
         "toque relative flex max-w-[calc(100vw-2rem)] flex-none flex-col justify-end overflow-hidden rounded-folha bg-noite text-left text-noite-foreground",
-        baixo ? "min-h-52 w-43" : "min-h-73 w-59",
+        baixo
+          ? "min-h-52 w-[min(10.75rem,calc(100vw-2rem))]"
+          : "min-h-73 w-[min(14.75rem,calc(100vw-2rem))]",
       )}
     >
       {foto && !falhou ? (
@@ -47,8 +49,8 @@ export function CartaoVitrine({
         semFoto
       )}
       <span className="relative block w-full bg-linear-to-t from-noite via-noite/90 via-65% to-transparent px-4 pt-16 pb-4">
-        <b className="disp text-subtitulo wrap-anywhere">{nome}</b>
-        <span className="mt-0.5 block wrap-anywhere text-corpo-p opacity-90">{detalhe}</span>
+        <b className="disp text-subtitulo wrap-break-word">{nome}</b>
+        <span className="mt-0.5 block wrap-break-word text-corpo-p opacity-90">{detalhe}</span>
         {nota && (
           <span className="mt-1 flex items-center gap-1 text-rotulo text-ceu">
             <Icon name={nota.icone} fill className="text-corpo" />

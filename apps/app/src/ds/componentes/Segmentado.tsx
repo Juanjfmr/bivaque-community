@@ -52,7 +52,7 @@ export function Segmentado({
             key={k}
             valor={k}
             className={cn(
-              "toque relative min-h-12 min-w-0 rounded-pilula px-1 py-2 text-corpo-p font-semibold wrap-anywhere",
+              "toque relative min-h-12 min-w-0 rounded-pilula px-1 py-2 text-corpo-p font-semibold wrap-break-word",
               valor === k ? "text-primary-foreground" : "text-foreground",
             )}
           >

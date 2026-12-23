@@ -63,7 +63,7 @@ export function FabMenu({
             >
               <Icon name={o.icone} />
             </span>
-            <span className="min-w-0 flex-1 wrap-anywhere">
+            <span className="min-w-0 flex-1 wrap-break-word">
               <b className="block text-corpo font-semibold">{o.titulo}</b>
               <span className="block text-corpo-p text-muted-foreground">{o.texto}</span>
             </span>

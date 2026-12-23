@@ -39,7 +39,7 @@ export function Novidades({
                 <button
                   type="button"
                   onClick={n.onAbrir}
-                  className="toque flex w-full items-center gap-3 rounded-grande py-2 text-left"
+                  className="toque flex w-full flex-wrap items-center gap-3 rounded-grande py-2 text-left"
                 >
                   <span className="relative size-16 flex-none">
                     <span className="grid size-full place-items-center overflow-hidden rounded-grande bg-muted">
@@ -50,16 +50,16 @@ export function Novidades({
                       aria-hidden="true"
                     />
                   </span>
-                  <span className="min-w-0 flex-1 wrap-anywhere">
+                  <span className="min-w-0 flex-[1_1_5rem] wrap-break-word">
                     <span className="block text-corpo-p font-semibold text-primary">
                       {n.rotulo}
                     </span>
-                    <b className="text-corpo font-semibold wrap-anywhere">{n.titulo}</b>
-                    <span className="block wrap-anywhere text-corpo-p text-muted-foreground">
+                    <b className="text-corpo font-semibold wrap-break-word">{n.titulo}</b>
+                    <span className="block wrap-break-word text-corpo-p text-muted-foreground">
                       {n.detalhe}
                     </span>
                   </span>
-                  <Icon name="chevron_right" className="text-muted-foreground" />
+                  <Icon name="chevron_right" className="ml-auto text-muted-foreground" />
                 </button>
               </m.div>
             ))}

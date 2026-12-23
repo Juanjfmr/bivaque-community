@@ -338,7 +338,7 @@ function Conteudo() {
           onTirar={nada}
         />
       </ds.Trilho>
-      <div className="columns-2 gap-3">
+      <div className="columns-2 gap-3 lg:columns-4">
         <ds.CartaoDesapego
           variante="grade"
           titulo="Mesa de jantar"
@@ -391,7 +391,7 @@ function Conteudo() {
           aoFechar={() => setVisor(undefined)}
         />
       )}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,4.5rem),1fr))] gap-2">
         <ds.AtalhoObjeto imagem={fotos[0]?.src ?? ""} titulo="Faxina" marcado onClick={nada} />
         <ds.CartaoObjeto imagem={fotos[1]?.src ?? ""} titulo="Frete" onClick={nada} />
       </div>

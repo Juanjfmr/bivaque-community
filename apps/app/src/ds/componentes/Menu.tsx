@@ -85,7 +85,7 @@ export function FolhaRelatar({
         >
           {opcoes.map((o) => (
             // biome-ignore lint/a11y/noLabelWithoutControl: o rádio está dentro do rótulo
-            <label key={o} className="flex min-h-14 items-center wrap-anywhere">
+            <label key={o} className="flex min-h-14 items-center wrap-break-word">
               <Radio value={o} className="-ml-3" />
               {o}
             </label>

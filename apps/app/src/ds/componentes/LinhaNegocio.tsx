@@ -44,10 +44,10 @@ export function LinhaNegocio({
             }}
             onPointerEnter={aquecer}
             onPointerDown={aquecer}
-            className="toque flex min-w-0 flex-[1_1_12rem] items-start gap-3 rounded-grande py-4 text-left"
+            className="toque flex min-w-0 flex-[1_1_12rem] flex-wrap items-start gap-3 rounded-grande py-4 text-left"
           >
             <Miniatura negocio={negocio} semFoto={semFoto} />
-            <span className="block min-w-0 flex-1 pt-0.5 wrap-anywhere">
+            <span className="block min-w-0 flex-[1_1_7rem] pt-0.5 wrap-break-word">
               <b className="block text-corpo font-semibold text-foreground">
                 {marcar(negocio.nome, destaque)}
               </b>

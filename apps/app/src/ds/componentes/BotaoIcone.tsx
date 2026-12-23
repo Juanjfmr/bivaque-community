@@ -5,7 +5,7 @@ import { CarregandoFormas } from "./Forma"
 import { Icon, type NomeIcone } from "./Icon"
 
 export const botaoIcone = cva(
-  "toque relative grid flex-none place-items-center rounded-pilula text-titulo-3 disabled:text-muted-foreground",
+  "toque relative grid flex-none place-items-center rounded-pilula text-titulo-3 *:max-h-8 *:max-w-8 disabled:text-muted-foreground",
   {
     variants: {
       variante: {

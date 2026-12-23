@@ -13,13 +13,13 @@ export function TituloSecao({
   sub?: string
 }) {
   return (
-    <div className="flex items-end justify-between px-4 pt-8 pb-3">
-      <div>
+    <div className="flex flex-wrap items-end justify-between px-4 pt-8 pb-3">
+      <div className="min-w-0 flex-[1_1_8rem] wrap-break-word">
         <h2 className="disp text-titulo-3">{titulo}</h2>
         {sub && <p className="text-corpo-p text-muted-foreground">{sub}</p>}
       </div>
       {acao && (
-        <Botao variante="texto" tamanho="p" className="-mr-2" onClick={onAcao}>
+        <Botao variante="texto" tamanho="p" className="-mr-2 ml-auto" onClick={onAcao}>
           {acao}
         </Botao>
       )}

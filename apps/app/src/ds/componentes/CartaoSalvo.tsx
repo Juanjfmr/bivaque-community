@@ -19,7 +19,7 @@ export function CartaoSalvo({
   onTirar: () => void
 }) {
   return (
-    <div className="relative w-39">
+    <div className="relative w-[min(9.75rem,calc(100vw-4rem))]">
       <button
         type="button"
         onClick={onAbrir}
@@ -28,8 +28,8 @@ export function CartaoSalvo({
         <span className="block aspect-square w-full overflow-hidden rounded-folha bg-muted">
           {imagem}
         </span>
-        <b className="mt-2 text-corpo leading-5 font-semibold wrap-anywhere">{titulo}</b>
-        <span className="mt-0.5 block wrap-anywhere text-corpo-p text-muted-foreground">
+        <b className="mt-2 text-corpo leading-5 font-semibold wrap-break-word">{titulo}</b>
+        <span className="mt-0.5 block wrap-break-word text-corpo-p text-muted-foreground">
           {detalhe}
         </span>
       </button>

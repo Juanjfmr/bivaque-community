@@ -23,11 +23,11 @@ export function CartaoNegocio({
       onClick={aoAbrir}
       onPointerEnter={aquecer}
       onPointerDown={aquecer}
-      className="toque flex w-39 flex-none flex-col rounded-grande text-left"
+      className="toque flex w-[min(9.75rem,calc(100vw-4rem))] flex-none flex-col rounded-grande text-left"
     >
       <Miniatura negocio={negocio} tamanho={156} semFoto={semFoto} />
-      <b className="mt-2 text-corpo leading-5 font-semibold wrap-anywhere">{negocio.nome}</b>
-      <span className="text-rotulo font-normal text-muted-foreground wrap-anywhere">
+      <b className="mt-2 text-corpo leading-5 font-semibold wrap-break-word">{negocio.nome}</b>
+      <span className="text-rotulo font-normal text-muted-foreground wrap-break-word">
         {negocio.tipo}
       </span>
       {selo && (

@@ -38,7 +38,7 @@ export function Avatar({
       {foto ? (
         <img src={foto} alt="" className="size-full object-cover" />
       ) : (
-        iniciais || <Icon name={icone} className={t.icone} />
+        iniciais || <Icon name={icone} className={cn("max-h-8 max-w-8", t.icone)} />
       )}
     </span>
   )

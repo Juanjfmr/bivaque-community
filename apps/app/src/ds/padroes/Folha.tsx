@@ -55,7 +55,7 @@ export function Folha({
       onSnapPointChange={mudar}
     >
       <Drawer.Portal>
-        <Drawer.Backdrop className="ds-veu z-50" />
+        <Drawer.Backdrop className="ds-veu z-50" data-paradas={ajustavel || undefined} />
         <Drawer.Viewport
           className={cn(
             "fixed inset-0 z-50 flex items-end justify-center",
@@ -149,7 +149,7 @@ export function FolhaCabecalho({
     <div className="sticky top-0 z-20 flex-none bg-popover">
       <FolhaAlca />
       <div className="flex items-center gap-2 pr-3 pb-1 pl-6">
-        <Drawer.Title className="disp min-w-0 flex-1 text-titulo-2 text-balance wrap-anywhere">
+        <Drawer.Title className="disp min-w-0 flex-1 text-titulo-2 text-balance wrap-break-word">
           {titulo}
         </Drawer.Title>
         {onLimpar && (

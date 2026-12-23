@@ -34,7 +34,7 @@ export function FotoDesapego({
   }
   if (!ilustracao) return null
   return (
-    <span className={cn("grid size-full place-items-center", className)}>
+    <span className={cn("grid size-full place-items-center bg-(--bv-il-fundo)", className)}>
       <Ilustracao id={reserva} className="w-1/2 max-w-36" />
     </span>
   )
@@ -74,15 +74,18 @@ export function CartaoDesapego({
       <button
         type="button"
         onClick={onAbrir}
-        className={cn("toque flex w-37 flex-none flex-col text-left", className)}
+        className={cn(
+          "toque flex w-[min(9.25rem,calc(100vw-4rem))] flex-none flex-col text-left",
+          className,
+        )}
       >
         <span className="block aspect-square w-full overflow-hidden rounded-grande bg-muted">
           {foto}
         </span>
         <b className="num mt-2 text-corpo leading-5 font-bold">{rotulo}</b>
-        <span className="text-corpo-p wrap-anywhere">{titulo}</span>
+        <span className="text-corpo-p wrap-break-word">{titulo}</span>
         {bairro && (
-          <span className="text-legenda text-muted-foreground wrap-anywhere">{bairro}</span>
+          <span className="text-legenda text-muted-foreground wrap-break-word">{bairro}</span>
         )}
       </button>
     )
@@ -94,7 +97,7 @@ export function CartaoDesapego({
           {foto}
         </span>
         <b className="num mt-2 block text-subtitulo font-bold">{rotulo}</b>
-        <span className="text-corpo leading-snug font-medium wrap-anywhere">{titulo}</span>
+        <span className="text-corpo leading-snug font-medium wrap-break-word">{titulo}</span>
         {bairro && (
           <span className="mt-1 flex items-center gap-1 text-legenda text-muted-foreground">
             {naVila && <Icon name="holiday_village" fill className="text-legenda text-primary" />}

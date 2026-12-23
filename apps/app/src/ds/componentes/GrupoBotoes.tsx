@@ -33,7 +33,7 @@ export function GrupoBotoes({
   const itens = opcoes.map((o) => {
     const on = ativo(o.valor)
     const classe = cn(
-      "toque inline-flex min-h-12 items-center justify-center gap-1 rounded-pilula px-4 py-2 text-corpo-p font-semibold wrap-anywhere",
+      "toque inline-flex min-h-12 items-center justify-center gap-1 rounded-pilula px-4 py-2 text-corpo-p font-semibold wrap-break-word",
       on ? "bg-primary text-primary-foreground" : "text-foreground",
     )
     const miolo = (

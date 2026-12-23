@@ -17,7 +17,7 @@ export function Faixa({
   return (
     <div
       className={cn(
-        "mx-4 flex items-start gap-3 rounded-grande px-4 py-3 text-corpo-p",
+        "mx-4 flex flex-wrap items-center gap-3 rounded-grande px-4 py-3 text-corpo-p",
         tom === "ceu" && "bg-ceu/40 text-foreground",
         tom === "perigo" && "bg-destructive/10 text-foreground",
         tom === "neutro" && "bg-card text-muted-foreground",
@@ -27,13 +27,13 @@ export function Faixa({
       <Icon
         name={icone}
         className={cn(
-          "mt-0.5 text-subtitulo",
+          "text-subtitulo",
           tom === "ceu" && "text-aviso",
           tom === "perigo" && "text-fechado",
         )}
       />
-      <span className="min-w-0 flex-1">{children}</span>
-      {acao}
+      <span className="min-w-0 flex-[1_1_6rem] wrap-break-word">{children}</span>
+      {acao && <span className="ml-auto">{acao}</span>}
     </div>
   )
 }

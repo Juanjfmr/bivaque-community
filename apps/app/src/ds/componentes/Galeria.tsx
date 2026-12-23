@@ -70,7 +70,7 @@ export function Galeria({
       {fotos.length > 1 && (
         <>
           <BotaoIcone
-            variante="vidro"
+            variante="sobreFoto"
             tamanho="p"
             icone="chevron_left"
             rotulo="Foto anterior"
@@ -79,7 +79,7 @@ export function Galeria({
             className="absolute top-1/2 left-1 -translate-y-1/2 aria-disabled:opacity-40"
           />
           <BotaoIcone
-            variante="vidro"
+            variante="sobreFoto"
             tamanho="p"
             icone="chevron_right"
             rotulo="Próxima foto"

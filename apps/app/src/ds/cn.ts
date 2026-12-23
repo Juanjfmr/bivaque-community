@@ -21,6 +21,8 @@ const GRUPOS: [string, RegExp][] = [
   ["altura", /^h-/],
   ["lado", /^size-/],
   ["altura-minima", /^min-h-/],
+  ["largura-maxima", /^max-w-/],
+  ["altura-maxima", /^max-h-/],
   ["opacidade", /^opacity-/],
   ["p", /^p-/],
   ["px", /^px-/],

@@ -40,11 +40,11 @@ export function AtalhoObjeto({
         />
         {marcado && (
           <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-pilula bg-ceu text-ceu-foreground">
-            <Icon name="close" className="text-corpo-p" />
+            <Icon name="close" className="max-h-4 max-w-4 text-corpo-p" />
           </span>
         )}
       </span>
-      <span className="mt-1 min-h-8 max-w-full text-center text-legenda font-semibold text-balance wrap-anywhere">
+      <span className="mt-1 min-h-8 max-w-full text-center text-legenda font-semibold text-balance wrap-break-word">
         {titulo}
       </span>
     </button>

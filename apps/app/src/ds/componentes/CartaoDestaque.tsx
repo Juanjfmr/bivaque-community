@@ -35,12 +35,19 @@ export function CartaoDestaque({
   )
   const miolo = (
     <>
-      <span className="flex items-center gap-2 text-rotulo tracking-wide uppercase opacity-80 wrap-anywhere">
+      <span
+        className={cn(
+          "flex items-center gap-2 text-rotulo tracking-wide uppercase opacity-80 wrap-break-word",
+          ilustracao && "pr-16",
+        )}
+      >
         <Icon name={icone} className="text-corpo" />
-        {sobretitulo}
+        <span className="min-w-0">{sobretitulo}</span>
       </span>
       {titulo && (
-        <span className={cn("disp mt-1 block text-titulo-2 wrap-anywhere", ilustracao && "pr-16")}>
+        <span
+          className={cn("disp mt-1 block text-titulo-2 wrap-break-word", ilustracao && "pr-16")}
+        >
           {titulo}
         </span>
       )}

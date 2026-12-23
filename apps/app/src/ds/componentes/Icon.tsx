@@ -20,7 +20,10 @@ export function Icon({ name, fill = false, rotulo, className, ...props }: PropsI
     <svg
       viewBox="0 -960 960 960"
       data-icon={name}
-      className={cn("inline-block size-[1.5em] flex-none fill-current", className)}
+      className={cn(
+        "inline-block size-[1.5em] max-h-10 max-w-10 flex-none fill-current",
+        className,
+      )}
       focusable="false"
       {...(rotulo ? { role: "img", "aria-label": rotulo } : { "aria-hidden": true })}
       {...props}

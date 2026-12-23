@@ -42,7 +42,7 @@ export function CartaoResposta({
           className="grid size-8 flex-none place-items-center rounded-pilula bg-secondary text-secondary-foreground"
           aria-hidden="true"
         >
-          <Icon name="family_restroom" className="text-corpo" />
+          <Icon name="family_restroom" className="max-h-6 max-w-6 text-corpo" />
         </span>
         <div className="min-w-0 flex-1">
           <b className="font-semibold text-foreground">{quem}</b>
@@ -50,7 +50,7 @@ export function CartaoResposta({
         </div>
         {menu}
       </div>
-      <p className="mt-1 text-corpo whitespace-pre-wrap wrap-anywhere">{txt}</p>
+      <p className="mt-1 text-corpo whitespace-pre-wrap wrap-break-word">{txt}</p>
       {citacao}
       {onUtil && (
         <button

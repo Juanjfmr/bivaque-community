@@ -207,7 +207,7 @@ export function Visor({
               <span aria-live="polite" className="num text-corpo font-semibold">
                 {i + 1} / {fotos.length}
               </span>
-              <Dialog.Title className="min-w-0 flex-1 text-right wrap-anywhere text-corpo-p font-normal">
+              <Dialog.Title className="min-w-0 flex-1 text-right wrap-break-word text-corpo-p font-normal">
                 {titulo}
               </Dialog.Title>
               {atual?.tipo === "foto" && (
