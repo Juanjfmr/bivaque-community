@@ -3948,6 +3948,13 @@ export type Database = {
         Returns: number
       }
       read_access_level: { Args: { p_user_id: string }; Returns: number }
+      read_event_venues: {
+        Args: { p_event_ids: string[] }
+        Returns: {
+          event_id: string
+          venue: string
+        }[]
+      }
       read_listing_address: { Args: { p_listing_id: string }; Returns: string }
       read_operator_verification_document: {
         Args: { p_document_id: string; p_operator_user_id: string }

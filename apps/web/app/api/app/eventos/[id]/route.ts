@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest, NextResponse } from "next/server"
 import type { Database } from "supabase/database.generated"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -15,6 +16,7 @@ import {
   intencaoDoPatch,
   validateEventForm,
 } from "../../../../../lib/events/event-form"
+import { lerLocaisDosEventos } from "../../../../../lib/events/locais-dos-eventos"
 import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../../lib/logger"
 import { caminhoDeCapaValido, ehUuid, interpretarErroDoBanco } from "../_comum"
@@ -44,7 +46,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
     const result = await client
       .from("events")
       .select(
-        "id,title,description,venue,starts_at,ends_at,status,organizer_id,locality_id,localities(city_name)",
+        "id,title,description,starts_at,ends_at,status,organizer_id,locality_id,localities(city_name)",
       )
       .eq("id", id)
       .maybeSingle()
@@ -54,6 +56,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
     const cidade = await cidadeDaSessao(client, userId)
     const visitante = cidade === null || cidade.id !== result.data.locality_id
     const date = result.data.starts_at.slice(0, 10)
+    const { locais, nivel } = await lerLocaisDosEventos(client, [id])
 
     let presenca: { confirmados: number; minha: string | null } | null = null
     if (!visitante) {
@@ -83,7 +86,8 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
           id: result.data.id,
           titulo: result.data.title,
           descricao: result.data.description,
-          local: result.data.venue,
+          local: locais.get(id) ?? null,
+          localRestrito: result.data.organizer_id !== userId && nivel < 2,
           comecaEm: result.data.starts_at,
           terminaEm: result.data.ends_at,
           situacao: result.data.status,
@@ -168,6 +172,7 @@ export async function PATCH(request: NextRequest, { params }: Context): Promise<
     // deixou de valer): é recusa, não indisponibilidade. Check violado é dado
     // inválido. A mensagem do Postgres nunca chega à pessoa.
     if (result.error) {
+      if (ehNivelDoisNecessario(result.error)) return respostaNivelDois(request)
       const falha = interpretarErroDoBanco(result.error.code, {
         recusado: "Só quem organiza pode mudar este encontro.",
         dados: "Revise os dados do encontro: algo não é aceito.",

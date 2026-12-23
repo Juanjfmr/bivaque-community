@@ -1,5 +1,6 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
+import { lerLocaisDosEventos } from "../../../../../lib/events/locais-dos-eventos"
 import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
 import { ehUuid } from "../../eventos/_comum"
 
@@ -58,7 +59,8 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
   if (alvo === null) return responder(request, { erro: "cidade-nao-encontrada" }, 404)
   try {
     const client = auth.sessao.cliente
-    const atual = await cidadeDaSessao(client, auth.sessao.usuario.id)
+    const userId = auth.sessao.usuario.id
+    const atual = await cidadeDaSessao(client, userId)
     const cidadeId = alvo.tipo === "atual" ? (atual?.id ?? null) : alvo.id
     if (cidadeId === null) return responder(request, { erro: "cidade-nao-encontrada" }, 404)
 
@@ -81,7 +83,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
         .limit(GUIA_NA_CONSULTA),
       client
         .from("events")
-        .select("id, title, venue, starts_at")
+        .select("id, title, starts_at, organizer_id")
         .eq("locality_id", cidadeId)
         .eq("status", "upcoming")
         .gte("starts_at", agora.toISOString())
@@ -109,6 +111,12 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
       throw new Error("leitura indisponível")
     }
 
+    const linhasDeEncontros = encontros.data ?? []
+    const { locais, nivel } = await lerLocaisDosEventos(
+      client,
+      linhasDeEncontros.map((linha) => linha.id),
+    )
+
     return responder(
       request,
       {
@@ -126,11 +134,12 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
           nome: linha.name,
           categoria: linha.category,
         })),
-        encontros: (encontros.data ?? []).map((linha) => ({
+        encontros: linhasDeEncontros.map((linha) => ({
           id: linha.id,
           titulo: linha.title,
           comecaEm: linha.starts_at,
-          local: linha.venue,
+          local: locais.get(linha.id) ?? null,
+          localRestrito: linha.organizer_id !== userId && nivel < 2,
         })),
         desapegos: (desapegos.data ?? []).map((linha) => ({
           id: linha.id,

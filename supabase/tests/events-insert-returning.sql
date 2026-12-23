@@ -42,7 +42,23 @@ select lives_ok(
 -- Negative: someone with no membership in the target locality is still
 -- denied under RETURNING, the same as without it — the fix must not widen
 -- access, only stop it from wrongly narrowing it to nothing.
+reset role;
+select set_config('request.jwt.claim.sub', '', true);
+insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at)
+values (
+  '10000000-0000-4000-8000-000000000005',
+  'verified',
+  'veteran',
+  '2026-08-02 12:00:00+00'
+)
+on conflict (user_id) do nothing;
+insert into private.member_confirmations (user_id, method, confirmed_at)
+values ('10000000-0000-4000-8000-000000000005', 'document', now())
+on conflict do nothing;
+
+set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000005', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
 
 select throws_ok(
   $$
@@ -56,7 +72,7 @@ select throws_ok(
     returning id
   $$,
   '42501',
-  null,
+  'new row violates row-level security policy for table "events"',
   'a non-member is still denied under RETURNING (negative)'
 );
 

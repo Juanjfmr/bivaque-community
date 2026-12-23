@@ -38,6 +38,19 @@ values
 insert into public.event_rsvps (event_id, user_id, status, occurrence_date)
 values ('c3000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002', 'going', (now() + interval '3 days')::date);
 
+insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at)
+values (
+  '10000000-0000-4000-8000-000000000003',
+  'verified',
+  'military_pensioner',
+  '2026-08-02 12:00:00+00'
+)
+on conflict (user_id) do nothing;
+
+insert into private.member_confirmations (user_id, method, confirmed_at)
+values ('10000000-0000-4000-8000-000000000003', 'document', now())
+on conflict do nothing;
+
 insert into public.listings (id, owner_user_id, kind, status, title, description, locality_id, community_id, neighborhood, category, price_cents, condition)
 values
   ('c4000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'property', 'active', 'Apartamento da cidade A', null, '00000000-0000-4000-8000-000000000001', null, 'Centro', null, null, null),
@@ -141,7 +154,7 @@ select throws_ok(
     values ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001', 'Invasão', now() + interval '1 day')
   $$,
   '42501',
-  null,
+  'new row violates row-level security policy for table "events"',
   'o visitante não publica encontro em outra cidade'
 );
 select is_empty(

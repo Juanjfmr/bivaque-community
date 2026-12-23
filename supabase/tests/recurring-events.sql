@@ -119,6 +119,7 @@ select set_config('request.jwt.claim.role', 'authenticated', true);
 insert into public.event_rsvps (event_id, user_id, status)
 values ('30000000-0000-4000-8000-00000000000a', '10000000-0000-4000-8000-000000000002', 'going');
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
 
 -- A completed recurring event, equally overdue — the negative control.
 insert into public.events (
@@ -184,6 +185,7 @@ select results_eq(
 
 -- ── 12-14. the reminder: one day before, respects opt-out, no duplicates ──
 
+select set_config('request.jwt.claim.sub', '', true);
 insert into public.events (
   id, organizer_id, locality_id, title, starts_at, status,
   recurrence_type, recurrence_day_of_month
