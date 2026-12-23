@@ -1,15 +1,58 @@
 <!doctype html>
 <html lang="pt-BR">
-  <body style="margin:0;padding:24px;background:#f3f5f6;color:#1c262b;font-family:'Noto Sans',Arial,Helvetica,sans-serif">
-    <h1 style="font-size:20px;margin:0 0 12px">Seu código do Bivaque</h1>
-    <p style="font-size:16px;line-height:1.5;margin:0 0 16px">
-      Use este código para entrar. Ele vale por 10 minutos e só serve uma vez.
-    </p>
-    <p style="font-size:34px;letter-spacing:10px;font-weight:700;margin:0 0 16px">
-      {{ .Token }}
-    </p>
-    <p style="font-size:14px;line-height:1.5;color:#525e64;margin:0">
-      Se não foi você que pediu, ignore esta mensagem: sem o código ninguém entra na sua conta.
-    </p>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light only">
+    <meta name="supported-color-schemes" content="light only">
+    <title>Seu código do Bivaque</title>
+    <style>
+      @media (min-width: 560px) {
+        .fora { padding: 40px 20px !important; }
+        .carta { border-radius: 28px !important; }
+        .lado { padding-left: 52px !important; padding-right: 52px !important; }
+        .titulo { font-size: 36px !important; line-height: 42px !important; }
+        .codigo { font-size: 68px !important; line-height: 76px !important; letter-spacing: 14px !important; }
+      }
+    </style>
+  </head>
+  <body style="margin:0;padding:0;background-color:#ffffff;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">A porta está aberta. O código vale por 10 minutos.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff">
+      <tr>
+        <td class="fora" align="center" style="padding:0;">
+          <table class="carta" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#1f4a36" style="max-width:600px;background-color:#1f4a36;overflow:hidden;font-family:'Noto Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <tr>
+              <td style="padding:0;font-size:0;line-height:0;">
+                <img src="https://pjgvnfiscwwfhezbqwxi.supabase.co/storage/v1/object/public/email/porta-aberta.jpg" width="600" alt="Bivaque" style="display:block;width:100%;height:auto;border:0;color:#ffffff;font-size:22px;line-height:64px;font-weight:700;text-align:center;">
+              </td>
+            </tr>
+            <tr>
+              <td class="lado" style="padding:0 26px;">
+                <h1 class="titulo" style="margin:0;font-size:29px;line-height:35px;font-weight:700;letter-spacing:-0.4px;color:#ffffff;">A porta está aberta.</h1>
+                <p style="margin:8px 0 0;font-size:17px;line-height:26px;color:#d5e8f4;">Use este código para entrar:</p>
+              </td>
+            </tr>
+            <tr>
+              <td class="lado" style="padding:18px 26px 0;">
+                <div class="codigo" style="font-size:50px;line-height:58px;font-weight:700;letter-spacing:9px;color:#ffffff;white-space:nowrap;">{{ .Token }}</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="lado" style="padding:14px 26px 40px;">
+                <p style="margin:0;font-size:16px;line-height:25px;color:#d5e8f4;">Vale por 10 minutos e só funciona uma vez.</p>
+              </td>
+            </tr>
+          </table>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;font-family:'Noto Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <tr>
+              <td class="lado" style="padding:26px 26px 36px;font-size:14px;line-height:22px;color:#123a50;">
+                <strong>Não passe este código para ninguém.</strong> O Bivaque nunca pede por telefone nem por mensagem. Se não foi você que pediu, ignore este e-mail.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>
