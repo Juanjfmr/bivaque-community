@@ -33,6 +33,8 @@ const ROTAS_DE_DESTINO = new Set([
 
 function destinoSeguro(valor) {
   if (typeof valor !== "string") return DESTINO_SEGURO
+  // A resposta de um chamado abre a Ajuda dentro de Você.
+  if (valor === "/app/voce?opcao=ajuda") return valor
   const partes = /^\/app\/([a-z-]+)(?:\/[^/?#]+)?$/.exec(valor)
   if (partes === null || !ROTAS_DE_DESTINO.has(partes[1])) return DESTINO_SEGURO
   return valor

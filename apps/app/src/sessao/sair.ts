@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core"
 import { sairDaConta } from "@/lib/dados/voce"
+import { apagarRascunhoDeAjuda } from "@/src/ajuda/rascunho"
 import { limparRecentes } from "@/src/busca/recentes"
 import { apagarRascunhosDoDesapego } from "@/src/desapegos/rascunhosDaConta"
 import { apagarRascunhoPerguntar } from "@/src/perguntas/rascunho"
@@ -16,6 +17,7 @@ export function limparContaNoAparelho(escopo: string, cliente: ClienteDeCache): 
   limparRecentes(undefined, escopo)
   apagarRascunhoPerguntar(escopo)
   apagarRascunhosDoDesapego(escopo)
+  apagarRascunhoDeAjuda(escopo)
   limparCache(cliente)
   avisarSaidaDeConta(escopo)
 }

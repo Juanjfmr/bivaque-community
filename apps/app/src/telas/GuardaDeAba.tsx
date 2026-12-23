@@ -39,7 +39,7 @@ export function GuardaDeAba({ rota, children }: { rota: RotaDaGuarda; children: 
   }
   if (dados === undefined) return <RolavelDaGuarda>{conteudoCarregando}</RolavelDaGuarda>
 
-  const decisao = decidirAcesso(rota, dados)
+  const decisao = decidirAcesso(rota, dados, localizacao.searchStr)
   if (decisao.tipo === "ir-para-entrada") {
     return (
       <Redirecionar

@@ -78,6 +78,17 @@ fora.
 - **R9.** A página pública `/ajuda` continua abrindo sem sessão: lista o conteúdo de ajuda e,
   com conta, os próprios chamados (texto e resposta, email nulo tratado). Os rótulos de assunto
   incluem os dois assuntos novos e os antigos. Ela não cria chamado.
+- **R10.** No app, a Ajuda vive em `/voce?opcao=ajuda` e abre pelo endereço, pelo item do menu e
+  pelo aviso `support_answered` (destino `/app/voce?opcao=ajuda`; o leitor de `?opcao=` aceita só
+  valores conhecidos). Voltar e Esc fecham e limpam `opcao`. Visitante abre a Ajuda sem conta; as
+  demais opções do Você continuam pedindo entrada. A folha "Falar com a gente" usa os cinco assuntos
+  na ordem do protótipo, não pede contato com conta e pede sem conta, valida pelo contrato, foca o
+  primeiro erro, bloqueia toque duplo e reaproveita a `chave` do mesmo conteúdo (muda quando o
+  conteúdo muda). O rascunho de assunto e texto fica no aparelho por conta e é apagado ao sair; o
+  contato nunca é guardado. Sem internet a mensagem fica na tela e não promete fila automática.
+  "Suas mensagens" lê `GET /api/app/ajuda` paginado por `depois`, com situação, data, texto e a
+  resposta inteira, recarrega depois de enviar e só aparece com conta. As telas de login, CPF e erro
+  da entrada oferecem "Preciso de ajuda" sob demanda, com o assunto "Não consigo entrar" marcado.
 
 ## Telas e estados
 
@@ -100,6 +111,23 @@ fora.
   `texto`, `situacao` (`aberto` ou `respondido`), `criadoEm`, `respondidoEm` e `resposta`. O
   cursor `depois` é `criadoEm|id` do último chamado da página (as duas colunas da ordenação);
   valor inválido é 400.
+
+### Ajuda dentro do app (`/voce?opcao=ajuda`)
+
+- **Mostra:** perguntas prontas com respostas conferidas no app de hoje, o bloco "Não achou sua
+  resposta?" com "Falar com a gente" (ou "Continuar a mensagem" quando há rascunho) e, com conta,
+  "Suas mensagens" com assunto, situação, data, texto e resposta inteira.
+- **Ações:** abrir cada pergunta, abrir a folha de pedido, enviar, ver mais mensagens e, para
+  visitante, entrar. Voltar e Esc fecham a Ajuda e limpam `opcao`.
+- **Estados:** carregando com esqueleto, vazio com próximo passo, erro com tentar de novo, sem
+  conexão e sem permissão em Suas mensagens; envio em curso com toque duplo bloqueado.
+- **Folha "Falar com a gente":** folha no celular e diálogo no computador; assuntos na ordem do
+  protótipo, campo de texto com contador e, só sem conta, o contato; erro por campo com foco no
+  primeiro, frase própria para CPF no texto, contato inválido ou obrigatório, limite, sem sessão e
+  indisponível; sucesso com confirmação; sem internet o texto fica na tela.
+- **Entrada:** login, CPF e as telas de erro da entrada têm "Preciso de ajuda" discreto, que abre a
+  mesma folha com o assunto "Não consigo entrar" marcado sem perder o que já foi digitado; o código
+  da Ajuda carrega sob demanda.
 
 ### Painel do operador (`/support-tickets`)
 
@@ -139,11 +167,21 @@ fora.
   foi limpo e o banco recusa responder o limpo.
 - O cursor de `GET /api/app/ajuda` usa `created_at` e `id` (linhas empatadas não se perdem).
 - A página pública `/ajuda` continua abrindo sem sessão e mostra os rótulos novos.
+- A Ajuda do app abre em `/voce?opcao=ajuda` pelo endereço, pelo item do menu e pelo aviso
+  `support_answered`, inclusive para visitante; opção desconhecida não abre Ajuda; Voltar e Esc
+  fecham e limpam `opcao`.
+- Com conta o pedido não pede contato; sem conta pede. A validação usa o contrato, foca o primeiro
+  erro e o toque duplo manda um pedido só; a chave é reutilizada no mesmo conteúdo e trocada quando
+  o conteúdo muda; 401 não vira envio de visitante.
+- O rascunho de assunto e texto sobrevive a fechar e abrir por conta, some ao sair e o contato nunca
+  é persistido; sem internet a mensagem fica na tela sem fila.
+- Suas mensagens só aparece com conta, pagina por `depois`, mostra situação, data e resposta
+  inteira, e recarrega depois de enviar.
+- Login, CPF e telas de erro da entrada abrem a mesma folha com o assunto "Não consigo entrar"
+  marcado e sem perder o formulário.
 
 ## Fora do escopo
 
-- Telas próprias do app para pedir ajuda e ver Meus chamados (`/voce?opcao=ajuda`): entram no
-  lote das telas do app; aqui ficam servidor, painel e a página pública já existente.
 - Anexos, número de protocolo, conversa dentro do chamado e envio automático por WhatsApp ou
   SMS para contato de telefone.
 - Resposta automática ao visitante fora do e-mail; telefone é respondido pela operação por

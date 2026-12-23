@@ -52,6 +52,7 @@ export function Entrar() {
     return (
       <MolduraDaEntrada
         passo="sem-conexao"
+        ajuda
         titulo="Sem conexão"
         descricao="Volte à internet para continuar sua entrada."
       >
@@ -65,7 +66,7 @@ export function Entrar() {
   if (falhaDaSessaoSemDado(sessao)) {
     if (sessao.error instanceof FalhaDaEntrada && sessao.error.status === 403) {
       return (
-        <MolduraDaEntrada passo="permissao" titulo="Acesso à entrada">
+        <MolduraDaEntrada passo="permissao" ajuda titulo="Acesso à entrada">
           <Estado
             tipo="sem-permissao"
             titulo="Não foi possível acessar esta etapa"
@@ -76,7 +77,7 @@ export function Entrar() {
       )
     }
     return (
-      <MolduraDaEntrada passo="erro" titulo="Vamos tentar de novo?">
+      <MolduraDaEntrada passo="erro" ajuda titulo="Vamos tentar de novo?">
         <ErroDeLeitura erro={sessao.error} tentar={() => void sessao.refetch()} />
       </MolduraDaEntrada>
     )
@@ -109,7 +110,7 @@ export function Entrar() {
   if (dados.estado !== "entrada") return null
   if (erroAoSair)
     return (
-      <MolduraDaEntrada passo="erro-saida" titulo="Sair da conta">
+      <MolduraDaEntrada passo="erro-saida" ajuda titulo="Sair da conta">
         <ErroDoCampo>{erroAoSair}</ErroDoCampo>
         <Botao disabled={!conectado} onClick={() => void sair()}>
           Tentar de novo

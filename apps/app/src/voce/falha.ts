@@ -20,6 +20,7 @@ export type AcaoQueFalha =
   | "salvar-afiliacao"
   | "sair"
   | "exclusao"
+  | "ajuda"
 
 const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
   perfil: "Não foi possível salvar o perfil. Seu texto continua aqui.",
@@ -39,6 +40,7 @@ const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
   "salvar-afiliacao": "Não foi possível salvar a Força e a OM. Seus dados continuam aqui.",
   sair: "Não foi possível sair da conta. Tente de novo.",
   exclusao: "Não foi possível registrar o pedido de exclusão. Tente de novo.",
+  ajuda: "Não foi possível carregar suas mensagens. Tente de novo.",
 }
 
 /**

@@ -130,6 +130,7 @@ export function Conta({
       <MolduraDaEntrada
         passo={passo}
         cenaAlta
+        ajuda
         titulo="Gente de confiança, perto de casa."
         descricao="O Bivaque aproxima famílias militares que moram na mesma cidade."
       >
@@ -147,6 +148,7 @@ export function Conta({
   return (
     <MolduraDaEntrada
       passo={passo}
+      ajuda
       titulo={noCodigo ? "Digite o código" : "Crie sua conta ou entre"}
       descricao={
         noCodigo

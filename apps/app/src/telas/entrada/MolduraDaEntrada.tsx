@@ -1,5 +1,9 @@
-import { type ReactNode, useCallback, useRef } from "react"
+import { lazy, type ReactNode, Suspense, useCallback, useRef, useState } from "react"
 import { Botao, CenaRua, Passos } from "@/src/ds"
+
+const AjudaDaEntrada = lazy(() =>
+  import("../ajuda/AjudaDaEntrada").then((modulo) => ({ default: modulo.AjudaDaEntrada })),
+)
 
 export function MolduraDaEntrada({
   titulo,
@@ -8,6 +12,7 @@ export function MolduraDaEntrada({
   progresso,
   cenaAlta,
   voltar,
+  ajuda = false,
   children,
 }: {
   titulo: string
@@ -16,9 +21,12 @@ export function MolduraDaEntrada({
   progresso?: { atual: number; total: number }
   cenaAlta?: boolean
   voltar?: () => void
+  /** mostra o caminho discreto "Preciso de ajuda" no fim da tela */
+  ajuda?: boolean
   children?: ReactNode
 }) {
   const miolo = useRef<HTMLDivElement>(null)
+  const [ajudaAberta, setAjudaAberta] = useState(false)
   const focarTitulo = useCallback((elemento: HTMLHeadingElement | null) => {
     if (!elemento) return
     miolo.current?.scrollTo({ top: 0 })
@@ -53,6 +61,24 @@ export function MolduraDaEntrada({
           </div>
           {descricao && <p className="text-corpo text-muted-foreground">{descricao}</p>}
           {children}
+          {ajuda && (
+            <div className="pt-2">
+              <Botao
+                variante="texto"
+                tamanho="p"
+                icone="help"
+                className="justify-self-start"
+                onClick={() => setAjudaAberta(true)}
+              >
+                Preciso de ajuda
+              </Botao>
+              {ajudaAberta && (
+                <Suspense fallback={null}>
+                  <AjudaDaEntrada aberta={ajudaAberta} onFechar={() => setAjudaAberta(false)} />
+                </Suspense>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </main>

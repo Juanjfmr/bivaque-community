@@ -16,14 +16,22 @@ export type DecisaoDaGuarda =
   | Readonly<{ tipo: "ir-para-entrada"; estado: EstadoDaEntrada }>
   | Readonly<{ tipo: "ir-para-retorno" }>
 
+/** `?opcao=ajuda` abre a Ajuda também para quem não tem conta. */
+function abreAjudaSemConta(busca: string): boolean {
+  return /(?:^|[?&])opcao=ajuda(?:&|$)/.test(busca)
+}
+
 /** Regra pura da porta de cada aba: quem entra, quem vê o convite e quem volta ao passo. */
-export function decidirAcesso(rota: RotaDaGuarda, sessao: Sessao): DecisaoDaGuarda {
+export function decidirAcesso(rota: RotaDaGuarda, sessao: Sessao, busca = ""): DecisaoDaGuarda {
   if (rota === "entrar") {
     if (sessao.estado === "conta") return { tipo: "ir-para-retorno" }
     return { tipo: "mostrar" }
   }
   if (sessao.estado === "entrada") return { tipo: "ir-para-entrada", estado: sessao.passo }
-  if (sessao.estado === "visitante") return { tipo: "convite" }
+  if (sessao.estado === "visitante") {
+    if (rota === "voce" && abreAjudaSemConta(busca)) return { tipo: "mostrar" }
+    return { tipo: "convite" }
+  }
   return { tipo: "mostrar" }
 }
 

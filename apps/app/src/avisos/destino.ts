@@ -26,5 +26,5 @@ export function caminhoDoAviso(destino: string): DestinoDoAviso | null {
   if (alvo === null || !TELAS_DE_DESTINO.has(alvo.nome)) return null
   const caminho = caminhoComParametros(alvo.nome, alvo.parametros)
   if (caminho === null) return null
-  return { nome: alvo.nome, caminho }
+  return { nome: alvo.nome, caminho: `${caminho}${alvo.busca ?? ""}` }
 }
