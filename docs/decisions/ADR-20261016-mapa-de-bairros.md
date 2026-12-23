@@ -10,20 +10,13 @@ critic_verdict: pending
 critic_review:
 ---
 
+Situação hoje: Proposta pendente, fora do lançamento conforme o [backlog](../BACKLOG.md). A proposta de não guardar endereço exato conflita com o [ADR de endereço por escolha](ADR-20260925-endereco-por-escolha.md) e com a localização exata de anúncios no código.
+
 # Mapa de bairros com MapLibre, OpenFreeMap e a malha de bairros do IBGE
 
 ## Problem
 
-Quem chega transferido não conhece a cidade. No protótipo (Rodada 31), o mapa de bairros mostra
-quantos anúncios há em cada bairro. Para levar isso ao app real, o Bivaque precisa de três coisas
-que ainda não tem:
-
-- uma biblioteca de mapa;
-- um mapa-base com o Brasil todo;
-- a forma e o centro dos bairros de qualquer cidade.
-
-As três são dependências externas. O servidor do mapa-base também recebe o endereço de internet
-de quem abre o mapa.
+Um mapa de bairros depende de biblioteca, mapa-base e malha, e o fornecedor de tiles recebe o endereço de internet de quem o abre.
 
 ## Decision
 
@@ -50,31 +43,12 @@ Proposta, a aprovar:
 - **MapTiler desde o início:** o plano grátis não permite uso comercial e tem 5 mil sessões por
   mês; o pago custa cerca de US$ 25 por mês.
 
-## Market or reference baseline
-
-Apps de aluguel e de eventos mostram contagem por região num mapa, com a lista numa folha:
-Luma e Rakuten, no Mobbin.
-
-## Proposed divergence from baseline
-
-Contagem por bairro, não por endereço. Os marcadores ficam no centro do bairro, não no imóvel.
-
 ## Evidence and sources
 
-- OpenFreeMap: https://openfreemap.org
-- MapTiler, planos e termos: https://www.maptiler.com/cloud/plans e
-  https://www.maptiler.com/cloud/terms/
-- Malha de Bairros do IBGE, Censo 2022:
-  https://metadadosgeo.ibge.gov.br/geonetwork_ibge/srv/api/records/c0a902c4-1e02-43b3-ac7b-1318cc733da5
-- Política de uso do Nominatim: https://operations.osmfoundation.org/policies/nominatim/
-- Protótipo: `prototypes/bivaque-html/src/features/listings/map.js` e
-  `prototypes/bivaque-html/docs/ROUND_31.md`.
-
-## Benefits
-
-- Decisão de moradia mais rápida para quem não conhece a cidade.
-- Sem custo fixo no início.
-- Troca de fornecedor sem reescrever telas.
+- https://openfreemap.org
+- https://www.maptiler.com/cloud/plans e https://www.maptiler.com/cloud/terms/
+- [Malha de bairros do IBGE, Censo 2022](https://metadadosgeo.ibge.gov.br/geonetwork_ibge/srv/api/records/c0a902c4-1e02-43b3-ac7b-1318cc733da5)
+- https://operations.osmfoundation.org/policies/nominatim/
 
 ## Risks
 
@@ -86,13 +60,7 @@ Contagem por bairro, não por endereço. Os marcadores ficam no centro do bairro
 - **Precisão:** os bairros do IBGE são ajustados a setores censitários e podem diferir do limite
   legal.
 
-## Reversal cost
 
-Baixo. O mapa é uma visualização opcional; desligá-lo mantém a lista.
-
-## Success metric
-
-Parte das buscas de imóvel que passam pelo mapa e terminam em contato com quem anuncia.
 
 ## Reopen condition
 

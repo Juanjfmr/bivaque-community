@@ -1,6 +1,7 @@
 ---
 id: ADR-20260909-guia-artigo-estruturado
 status: approved
+Situação hoje: Vigente. O modelo de artigo e correção consta em `supabase/migrations/20260910202110_guide_article.sql`.
 risk: R3
 owner: Juan
 approved_at: 2026-09-09
@@ -14,18 +15,7 @@ critic_review: Sem critico adversarial nesta rodada. A aprovacao registrada e au
 
 ## Problem
 
-A prancha 25 desenha um **artigo editorial**: título, subtítulo, imagem de capa, data de
-revisão, corpo em seis seções, índice "Neste guia", o cartão "Origem desta referência" ligando à
-conversa que gerou a informação, e o caminho de correção.
-
-A tabela `arrival_guide_entries` guarda `name`, `description`, `phone`, `website_url`,
-`category`, `status` e `source_reply_id`. É um **diretório**, não um artigo.
-
-O handoff de 09/09 registra a causa: o contrato RECON-013 foi escrito lendo o esquema da tabela
-em vez do desenho, e a tela nasceu diretório. `source_reply_id` já existe — e a tela não usa.
-
-Falta também o ciclo da §4.5 R38–R39: sugestão de correção que chega à curadoria, é decidida e
-volta ao solicitante.
+O artigo precisa de seções, origem protegida e correção pela curadoria.
 
 ## Decision
 
@@ -69,22 +59,6 @@ correção. Erro de fornecedor de IA não bloqueia curadoria humana nem vira con
 é o que a §4.5 R39 diz, e o que
 [`ADR-20260815-guia-curadoria-ia`](ADR-20260815-guia-curadoria-ia.md) propôs sem aprovação.
 
-## Alternatives considered
-
-1. **Estender `arrival_guide_entries` com um campo de corpo longo.** Recusada: o índice, as
-   âncoras e a revisão por seção não cabem num campo, e a tabela já tem a semântica de contato.
-2. **Markdown num campo só, renderizado no cliente.** Simples, mas o índice passa a ser
-   derivado de parsing e a correção por seção deixa de existir. Recusada.
-3. **CMS externo.** Recusada: acrescenta fornecedor, credencial e fronteira de dados nova para
-   um conteúdo que já é curado dentro do produto.
-4. **Manter o diretório e não fazer artigo.** É o estado atual. Recusada: contradiz a prancha e
-   a regra do dono sobre regressão.
-
-## Market or reference baseline
-
-Guias de bairro e wikis de comunidade (Nextdoor Neighborhood Guides, wikis locais) usam artigo
-com seções e índice lateral, com sugestão de edição moderada antes de publicar.
-
 ## Proposed divergence from baseline
 
 Não há edição aberta por membro. A sugestão vira protocolo para a curadoria; só a curadoria
@@ -98,11 +72,6 @@ publica.
   "o RECON-013 foi escrito lendo o esquema da tabela em vez do desenho".
 - Colunas atuais de `arrival_guide_entries` em `supabase/database.generated.ts`.
 
-## Benefits
-
-A tela do Guia passa a poder existir como desenhada. A origem deixa de ser uma coluna morta.
-A correção ganha um ciclo com retorno, que é o que fecha o gate W05.
-
 ## Risks
 
 - **Conteúdo:** artigo local com informação legal desatualizada engana quem chega; `reviewed_at`
@@ -110,11 +79,6 @@ A correção ganha um ciclo com retorno, que é o que fecha o gate W05.
 - **Acesso:** a origem aponta para conversa de comunidade; D3 impede vazamento por essa ponte.
 - **Operacional:** invalidação de cache esquecida faz a correção não aparecer — a prova de D4
   precisa observar a versão vigente depois de aplicar.
-
-## Reversal cost
-
-Médio. Artigos são conteúdo próprio, migráveis; as âncoras publicadas viram links quebrados se
-o modelo mudar.
 
 ## Success metric
 

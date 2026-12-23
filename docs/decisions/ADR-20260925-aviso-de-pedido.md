@@ -1,6 +1,7 @@
 ---
 id: ADR-20260925-aviso-de-pedido
 status: accepted
+Situação hoje: Vigente. A migration `20260926022416_aviso_de_pedido.sql` define os avisos e suas janelas.
 risk: R3
 owner: Juan
 approved_at: 2026-09-25
@@ -15,12 +16,7 @@ critic_review: Decisões do dono na sessão de 25/09/2026. Revisão independente
 
 ## Problem
 
-A memória de indicações ([ADR-20260925-memoria-de-indicacoes](ADR-20260925-memoria-de-indicacoes.md))
-guarda o que a cidade já respondeu. Faltava o que faz alguém trocar o grupo de WhatsApp pelo
-Bivaque: a resposta chegar rápido. Até aqui, um pedido novo não avisava ninguém. Só quem pediu era
-avisado, quando alguém respondia. Um pedido sem resposta ficava parado sem que ninguém soubesse
-dele. E uma resposta útil só vira memória quando quem pediu marca "Ajudou a resolver" — e nada
-lembrava a pessoa de fazer isso.
+A [memória de indicações](ADR-20260925-memoria-de-indicacoes.md) depende de respostas e da marcação de resolução.
 
 ## Decision
 
@@ -52,7 +48,7 @@ Forma técnica (migrations `20260926022408_aviso_de_pedido_tipo` e `202609260224
 - `private.dispatch_indication_alerts()` a cada 5 minutos e `private.dispatch_indication_digest()`
   às 11h UTC, os dois pelo `pg_cron`, sem acesso pelo Data API.
 - Janelas curtas: um pedido com mais de 2 h nunca dispara aviso de "novo", nem na primeira
-  execução depois do deploy. A pergunta "ajudou a resolver?" só olha primeiras respostas de 3 a
+  execução depois do deploy. O lembrete sem resposta cobre pedidos de 24 a 26 h. A pergunta "ajudou a resolver?" só olha primeiras respostas de 3 a
   10 dias atrás.
 
 ## Alternatives considered
@@ -71,25 +67,11 @@ Forma técnica (migrations `20260926022408_aviso_de_pedido_tipo` e `202609260224
 - **Privacidade.** O aviso mostra só o título do pedido, que quem recebe já poderia ler. O
   registro de entregas diz quem foi avisado de quê e fica fechado ao cliente.
 
-## Reversal cost
-
-Baixo. Desagendar os dois jobs cala tudo. As tabelas e o tipo de notificação podem ficar sem uso.
-
 ## Success metric
 
 - tempo até a primeira resposta;
 - proporção de pedidos sem resposta em 24 h;
 - proporção de pedidos resolvidos (com "Ajudou a resolver").
-
-## Evidence
-
-- pgTAP `supabase/tests/aviso-de-pedido.sql`, 22/22. Prova: quem recebe e quem não recebe (quem
-  pediu, outra cidade, sem cidade, quem desligou, bloqueio, grupo pendente e aprovado); não
-  repetir; o limite de 3 e o aviso único; o pedido parado com e sem resposta; o "ajudou a
-  resolver?" com e sem marca; o resumo só para quem ligou; a fila recusando quem não ligou; o sino
-  ligado por padrão; o registro fechado ao cliente.
-- Controle negativo: retirar a preferência desligada e o bloqueio faz os casos 5 e 7 falharem.
-- Testes unitários da regra de entrega em TypeScript, do texto e destino no sino e do e-mail.
 
 ## Approval
 

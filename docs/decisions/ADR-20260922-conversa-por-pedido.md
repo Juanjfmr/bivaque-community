@@ -1,6 +1,7 @@
 ---
 id: ADR-20260922-conversa-por-pedido
 status: accepted
+Situação hoje: Vigente. A migration `20260922160100` separa a conversa por pedido.
 risk: R3
 owner: Juan
 approved_at: 2026-09-22
@@ -14,22 +15,7 @@ critic_review: Veredito registrado por aprovação explícita do dono (Juan) em 
 
 ## Problem
 
-`public.dm_conversations` tem `unique (participant_a, participant_b)`, e `create_service_request`
-(`supabase/migrations/20260912063553_reconcile_service_requests.sql`) reaproveita a conversa do par
-com `on conflict (participant_a, participant_b)`. Assim, todos os pedidos entre a mesma pessoa e o
-mesmo prestador caem numa única conversa. Medido no banco local em 22/09/2026 (membro-1 e
-Climatiza Manaus):
-
-- **9 pedidos numa só conversa.**
-- **4 pedidos continuam `open` apesar da resposta do prestador.** `send_conversation_message`
-  localiza o pedido por `conversation_id` com `select ... into` e muda a situação de um qualquer.
-- **Mensagens misturadas.** `/pedidos/[id]` carrega `dm_messages` pela conversa, então cada pedido
-  mostra as 12 mensagens de todos os pedidos do par.
-
-Isso também impede o ADR-20260922-aviso-da-primeira-resposta, que nasce justamente na transição
-`open` → `in_conversation` de um pedido.
-
-É R3: muda o modelo de conversa, uma regra antiabuso de mensagens e dados que outra pessoa lê.
+Cada pedido precisa de conversa própria para preservar seu contexto e permitir o [aviso da primeira resposta](ADR-20260922-aviso-da-primeira-resposta.md).
 
 ## Decision
 
@@ -68,29 +54,9 @@ Migrations novas (as aplicadas não são editadas):
    mostrando mensagens uns dos outros.
 4. **Comportamento atual.** Situação errada e mensagens misturadas.
 
-## Market or reference baseline
-
-Marketplaces de serviço mantêm uma conversa por solicitação ou orçamento, separada do contato geral
-com o profissional.
-
 ## Proposed divergence from baseline
 
 None.
-
-## Evidence and sources
-
-- `supabase/migrations/20260802001500_contextual_dm_abuse_controls.sql`:
-  `dm_conversations_unique_pair`.
-- `supabase/migrations/20260912063553_reconcile_service_requests.sql`: `on conflict
-  (participant_a, participant_b)` em `create_service_request`.
-- `supabase/migrations/20260915101543_account_deletion.sql`: `send_conversation_message` vigente.
-- `apps/web/app/(shell)/pedidos/[id]/page.tsx`: mensagens carregadas por `conversation_id`.
-- Consulta ao banco local em 22/09/2026: 9 pedidos, uma conversa, `open 4 | in_conversation 5`.
-
-## Benefits
-
-Cada acompanhamento mostra só a sua conversa, e a situação acompanha a resposta certa. Libera o
-aviso da primeira resposta.
 
 ## Risks
 
@@ -101,11 +67,6 @@ aviso da primeira resposta.
   como nos precedentes.
 - **Legado misturado:** os pedidos antigos continuam com a conversa compartilhada, e isso fica
   declarado no card.
-
-## Reversal cost
-
-Médio. Voltar à unicidade por par exigiria fundir conversas de pedido já criadas. As mensagens não
-se perdem, porque só mudariam de conversa.
 
 ## Success metric
 

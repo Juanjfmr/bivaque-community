@@ -2,6 +2,8 @@
 
 Status: Aceito por delegação — aguarda ratificação
 
+Situação hoje: Vigente; a emenda AUTHZ-007 estende o veto a prestadores e uploads.
+
 Data: 18/11/2026
 
 ## Contexto
@@ -53,21 +55,6 @@ cartão AUTHZ-006) encontrou a mesma brecha, preexistente, nas outras tabelas de
   a tela sai na troca da fase 6. As rotas do app que usam `.single()` respondem 503 em vez de "sua
   conta não pode…" quando a linha some pela RLS: mensagem errada, sem sucesso falso. Desafixar pela
   rota de ações do grupo devolve 200 com o estado real (ainda fixado), sem gravar nada.
-- Resíduo fora das sete tabelas, para um cartão próprio: a página de negócio
-  (`create_member_business_page`, `update_member_business_page` e as policies de
-  `provider_profiles`, `provider_catalog_items` e `provider_portfolio_photos`) não olha suspensão, e
-  `create_service_request` só veta exclusão pedida. Os buckets de foto de anúncio e de evento não
-  olham suspensão; o objeto enviado fica órfão, porque a linha no banco é vetada.
-
-## Prova
-
-`supabase/tests/authz-veto-escrita-conteudo.sql` (43 asserções): catálogo das 21 restritivas; conta
-ativa edita, apaga, edita imóvel, cria evento, cria grupo e muda situação do anúncio; suspensa lê mas
-não escreve em nenhuma das sete tabelas (inclusive foto nova e detalhes do imóvel) nem por
-`create_group`, `transition_listing`, `set_group_rules`, `delete_group` e
-`mark_recommendation_resolved`; suspensão vencida devolve a escrita; exclusão pedida congela igual,
-inclusive responder pergunta; cancelar o pedido devolve a escrita; outra pessoa ativa não é afetada.
-
 ## Emenda de 18/11, AUTHZ-007
 
 O resíduo "página de negócio e pedido de serviço" (achado M2 do `security-auditor` sobre `f6eca95`)
@@ -99,23 +86,4 @@ vira regra neste lote, com o mesmo predicado e o mesmo erro:
    contagem que precede o INSERT).
 4. Migration `20261118174716_authz_007_veto_prestador`; nenhuma migration aplicada é editada.
 
-Emenda de 18/11, rodada 1: a primeira versão desta emenda vetava a foto por um trigger
-`before insert` em `storage.objects`, derivando a conta responsável do caminho. Saiu: no Supabase
-hospedado o papel que roda a migration não é dono do schema storage, e a migration inteira
-abortaria no push de produção — conceder privilégio ao dono do projeto não resolve, porque o
-schema interno é tratado como somente leitura pela plataforma. O veto passou para o servidor,
-como descrito no item 3; nada da migration toca o schema storage.
-
-Prova: `supabase/tests/authz-007-veto-prestador.sql` (44 asserções): catálogo das 9 restritivas;
-conta ativa cria, edita e apaga página pela RPC e diretamente (inclusive INSERT e UPDATE
-diretos de prestador civil em `provider_profiles`), cria, edita e apaga item de catálogo e foto
-de portfólio, e pede serviço; a RPC de autoverificação responde true. Suspensa lê a própria página
-mas não escreve nada disso, nem por RPC nem diretamente — catálogo e portfólio nos três comandos,
-ficha de prestador civil por INSERT e UPDATE — e a RPC responde false; suspensão vencida devolve.
-Exclusão pedida congela igual (catálogo e portfólio nos três comandos, INSERT e UPDATE diretos
-da ficha) e cancelar o pedido devolve; outra pessoa ativa não é afetada. O veto de FOTO é provado
-fora do banco, nos caminhos de upload: testes unitários em
-`tests/unit/security/uploads-authz.test.ts` (conta ativa passa; suspensa e com exclusão pedida
-recusam antes do upload, um trio por caminho; o portfólio apaga o objeto quando a linha é
-recusada com SQLSTATE depois do upload e o preserva quando a resposta é incerta, com a categoria
-fixa no log; a contagem falhando depois do upload também apaga, na action antiga como na rota).
+Trigger em `storage.objects` foi recusado porque o papel da migration não é dono do schema hospedado.

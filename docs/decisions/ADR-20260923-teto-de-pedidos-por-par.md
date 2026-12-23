@@ -1,6 +1,7 @@
 ---
 id: ADR-20260923-teto-de-pedidos-por-par
 status: accepted
+Situação hoje: Vigente. O RPC em `20261118174716_authz_007_veto_prestador.sql` aplica o teto por par.
 risk: R3
 owner: Juan
 approved_at: 2026-09-23
@@ -14,25 +15,7 @@ critic_review: Veredito registrado por escolha explícita do dono (Juan) em 23/0
 
 ## Problem
 
-Até o ADR-20260922-conversa-por-pedido, `dm_conversations_unique_pair` impunha uma conversa por
-par, e `create_service_request` reaproveitava a conversa existente. O volume de pedidos entre o
-mesmo par ficava limitado por efeito colateral: o segundo pedido não tinha para onde ir.
-
-Esse índice passou a ser parcial em
-`supabase/migrations/20260922160100_conversation_per_request.sql` — cada pedido nasce com a sua
-conversa — e o freio acidental desapareceu. Depois disso, `create_service_request` confere
-visibilidade do prestador, exclusão de conta e bloqueio
-(`20260922162000_service_request_block_checks.sql`), mas **nada limita volume**. A chave de
-idempotência não serve para isso: `p_idempotency_key` é escolhida por quem chama, então basta
-variá-la para criar quantos pedidos se quiser, cada um abrindo uma conversa nova na caixa do
-prestador.
-
-Medido no banco local em 22/09/2026, ainda com a conversa compartilhada: **9 pedidos** entre
-membro-1 e Climatiza Manaus, **4 presos em `open`**. Com uma conversa por pedido, o mesmo volume
-viraria nove conversas.
-
-A auditoria de 22/09/2026 registrou o achado como MEDIUM e o separou como decisão de produto
-(card `PEDIDO-TETO-POR-PAR`), porque escolher o teto não é escolha técnica.
+A [conversa por pedido](ADR-20260922-conversa-por-pedido.md) exige um limite explícito para proteger a fila do prestador.
 
 ## Decision
 

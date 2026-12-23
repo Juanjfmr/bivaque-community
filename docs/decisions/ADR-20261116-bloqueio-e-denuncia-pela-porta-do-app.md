@@ -1,19 +1,12 @@
 # ADR-20261116 — bloqueio e denúncia de mensagem pela porta do app
 
 - Status: Aceito por delegação — aguarda ratificação do dono (16/11/2026, lote RUN-165/F09)
+
+Situação hoje: Vigente como contrato de segurança e produto. A interface do app está em reconstrução.
 - Decisor: agente coordenador (mandato de 02/11); revisão independente e parecer de segurança registrados no card no fechamento
 - Lotes afetados: F09 (conversas, avisos, preferências), fase 6 (troca do `/messages`)
 
-## Contexto
-
-O bloqueio entre pessoas existe no banco (`dm_blocks`, policies próprias provadas em pgTAP) e o
-efeito de escrita é o vigente: bloquear fecha a conversa nos dois sentidos, a caixa mantém o
-histórico legível, e o bloqueado não descobre o bloqueio. Mas o app nunca teve o verbo: a rota
-`/api/app/voce/bloqueados` só lista e desbloqueia, e o gesto existia só na web antiga — hoje
-sombrada pelo 307 de `/messages`, ou seja, quase morto no produto. Denunciar mensagem pelo app
-também não tem rota (o alvo `message` existe no enum de reports e na fila do operador). Critério
-"inteira" do lançamento e a régua de conduta (F04/F09) pedem os dois gestos antes que a tela
-antiga saia de vez (fase 6).
+Bloquear fecha a conversa nos dois sentidos, preserva o histórico legível e não avisa a pessoa bloqueada.
 
 ## Decisão
 
@@ -27,17 +20,11 @@ antiga saia de vez (fase 6).
 3. Gestos na `Conversa.tsx` com o `Confirmacao` existente; o texto promete apenas o que vale hoje
    ("a conversa com esta pessoa fica fechada") — esconder conteúdo/cortar fila de notificação é a
    frente D1/D2 do ADR-20261023, deliberadamente adiada, e não entra aqui.
+
+   A cópia de `Bloqueados.tsx:80` (promete esconder conteúdo) fica marcada para reconciliar no mesmo card: ou o texto é ajustado, ou D1/D2 vira cartão próprio com o dono decidindo no marco.
+
 4. Preferência de avisos do tipo `messages` ("Mensagens") na UI e no contrato do app (coluna e
    matriz tipo×canal já existem; sem migration).
-
-## Consequências
-
-- O gesto existe no app ANTES da remoção da tela web `/messages` (lote RUN-166), sem perda de
-  cobertura no critério 6.
-- Bloquear/desbloquear passa a ser prova E2E de duas sessões (destino do aviso de DM já é
-  `/app/conversa/{id}` por NOTIF-DEEPLINKS; este lote só comprova em runtime).
-- A cópia de `Bloqueados.tsx:80` (promete esconder conteúdo) fica marcada para reconciliar no
-  mesmo card — ou o texto é ajustado, ou D1/D2 vira cartão próprio com o dono decidindo no marco.
 
 ## Emenda de 17/11/2026 — bloqueio depois de denunciar no app (SEC-015)
 
@@ -47,9 +34,6 @@ omitida para autoria própria e, quando a lista de bloqueados foi lida, para que
 leitura da lista falha, a oferta aparece mesmo assim (decisão do coordenador de 17/11): esconder o gesto
 em silêncio é pior, e a porta trata bloqueio repetido de forma idempotente, respondendo "já bloqueado" com
 frase fixa. Nenhum erro expõe detalhe técnico. O bloqueio continua sem avisar a pessoa bloqueada.
-
-A revogação dos INSERT diretos em `dm_messages` e `dm_blocks` fica para o lote 3, depois da saída
-da tela antiga de indicações, que ainda grava diretamente em `dm_blocks`.
 
 ## Emenda de 18/11/2026 — lote 3 (F09-003)
 

@@ -1,17 +1,14 @@
 # ADR-20261119 — cabeçalhos de segurança, CSP e limpeza ao sair
 
 - Status: Aceito por delegação — aguarda ratificação do dono (19/11/2026, lote ENDURECE-002)
+
+Situação hoje: Vigente. A resposta Bearer não recebe `Clear-Site-Data`; a limpeza nativa segue o [ADR de sessão](ADR-20261120-sessao-nativa-do-app-de-loja.md).
 - Decisor: agente coordenador (mandato de 02/11), a pedido do coordenador do projeto (endurecimento parte B, antes do LAN-PROVA)
 - Lotes afetados: web (Next, todas as respostas), app em `/app`, F10 (sair da conta)
 
 ## Contexto
 
-O Next responde hoje só com `Content-Security-Policy: frame-ancestors 'none'` e
-`X-Frame-Options: DENY` (SEC-007). Sem `script-src`, um XSS que escape do React executa sem
-barreira. Sem `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS e COOP, o navegador fica
-nos padrões dele, que variam. Ao sair pelo app, a rota `POST /api/app/voce/sair` apaga os cookies
-da sessão. Rascunhos, preferências e o cache HTTP continuam no aparelho, e isso pesa num aparelho
-compartilhado (público de famílias e de quartel).
+Os cabeçalhos reduzem o risco de execução de scripts e a exposição de dados locais em aparelho compartilhado.
 
 ## Decisão
 

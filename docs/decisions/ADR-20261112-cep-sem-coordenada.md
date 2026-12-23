@@ -2,22 +2,13 @@
 
 Status: Aceito por delegação — aguarda ratificação
 
+Situação hoje: Vigente; o código também pode usar coordenada vencida em cache quando o provedor falha.
+
 Data: 12/11/2026
 
-## Contexto
-
-A localização do perfil segue o [ADR de localização](ADR-20261022-localizacao-padrao-de-mercado.md):
-o CEP e a coordenada são dado de cálculo, privados, gravados só por `public.set_member_location`
-(migração `20261110211702_profile_location.sql`). Hoje o banco exige tudo ou nada: a restrição
-`profiles_location_all_or_nothing` e a função recusam CEP sem latitude e longitude.
-
-A rota `PUT /api/app/voce/localizacao` geocodifica pelo servidor (BrasilAPI v2, com o Google como
-reserva). Quando a BrasilAPI conhece o CEP mas não devolve coordenada — comum fora das capitais — o
-geocodificador trata como `nao-encontrado` e a rota responde 422 «CEP não encontrado». A pessoa que
-digitou um CEP verdadeiro fica travada com uma mensagem falsa (achado MÉDIO do revisor ed9d03ac no
-PR #183; cartão `LOC-CEP-SEM-COORDENADA`).
-
 ## Decisão
+
+CEP e coordenada são dados privados de cálculo, conforme o [ADR de localização](ADR-20261022-localizacao-padrao-de-mercado.md). A interface está em reconstrução e a prova do aviso visual permanece pendente.
 
 1. **O CEP conhecido sem coordenada é guardado sem posição.** Nenhuma coordenada é inventada (nem
    centro da cidade, nem do bairro): o ADR de localização proíbe inventar coordenada.
@@ -28,8 +19,8 @@ PR #183; cartão `LOC-CEP-SEM-COORDENADA`).
    proibida, e latitude e longitude andam juntas. A mudança é uma migração nova que troca a
    restrição e a função `set_member_location`; nenhuma migração aplicada é editada.
 4. A rota responde 200 com a localização marcada como sem coordenada; o CEP que nenhuma fonte
-   conhece continua 422 e a falha das fontes continua 503.
-5. A tela de localização mostra o CEP guardado e avisa, em linguagem da pessoa, que a distância
+   conhece continua 422 e a falha das fontes retorna 503, salvo quando há coordenada vencida em cache disponível.
+5. A tela de localização deve mostrar o CEP guardado e avisar, em linguagem da pessoa, que a distância
    ainda não pode ser calculada para esse CEP. Todo cálculo de distância trata a origem sem
    coordenada como ausente, nunca como zero.
 

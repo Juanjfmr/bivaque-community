@@ -1,6 +1,7 @@
 ---
 id: ADR-20260909-pedidos-e-conversa-contextual
 status: approved
+Situação hoje: Vigente para pedido direto. O ADR-20261015-pedido-aberto-e-propostas alterou D1 e D5 em 15/10/2026 somente para o protótipo HTML; backend exige nova aprovação após teste com pessoas.
 risk: R3
 owner: Juan
 approved_at: 2026-09-09
@@ -14,23 +15,15 @@ critic_review: Sem critico adversarial nesta rodada. A aprovacao registrada e au
 
 ## Problem
 
-As pranchas 17, 23 e 62 desenham o ciclo completo de serviço — cliente descreve, prestador
-recebe em "Novos", conversa acontece, pedido encerra — e o banco não tem pedido nenhum.
-Existem `dm_conversations` / `dm_messages` (conversa direta) e `recommendation_requests`
-(pergunta de recomendação para a comunidade), que são outra coisa.
-
-Três telas mais dependem da mesma conversa contextual: interesse em anúncio (pranchas 63 e 19),
-pergunta ao organizador de evento (prancha 67) e a central de conversas (C12). Se cada uma
-inventar a sua, o produto ganha quatro caixas de entrada e nenhuma autorização coerente.
-
-A §4.6 da especificação já diz o que não pode: *"não usar uma conversa solta como substituto de
-estado do pedido"*.
+O pedido precisa de estado próprio e a conversa precisa de autorização derivada do contexto.
 
 ## Decision
 
+O [ADR de pedido aberto e propostas](ADR-20261015-pedido-aberto-e-propostas.md) altera D1 e D5: há pedido aberto e proposta com valor e prazo. Essa alteração foi aprovada somente para o protótipo HTML e não autoriza backend.
+
 ### D1 — Pedido é um objeto, não uma conversa
 
-`service_requests` com: solicitante, destinatário (o prestador, **fixo na criação**), categoria,
+`service_requests` com: solicitante, destinatário (no pedido direto, o prestador fixo na criação), categoria,
 descrição, "quando" (prazo ou horário desejado, opcional), região, anexos e situação
 `open → in_conversation → closed`, mais `cancelled` pelo solicitante antes de encerrado.
 
@@ -68,27 +61,9 @@ Anexo de pedido usa bucket privado, com a leitura derivada da participação na 
 
 ### D5 — O que o produto não promete
 
-Sem valor, sem pagamento, sem custódia, sem avaliação, sem selo, sem prazo de resposta, sem
+No pedido direto, sem valor estruturado. Sem pagamento, sem custódia, sem avaliação, sem selo, sem prazo de resposta, sem
 compartilhamento automático de telefone. A faixa da prancha 17 — "Valores e pagamento são
 combinados entre vocês" — é texto obrigatório, não decorativo.
-
-## Alternatives considered
-
-1. **Reaproveitar `recommendation_requests` como pedido de serviço.** Recusada: aquele objeto é
-   pergunta aberta à comunidade com respostas de vários; o pedido tem **um** destinatário e
-   situação própria. Fundir os dois estragaria as duas telas.
-2. **Conversa livre entre membros, com o pedido como primeira mensagem.** Recusada pela §4.6 e
-   porque abriria mensagem arbitrária entre contas — hoje impedida.
-3. **Uma tabela de conversa por domínio** (pedido, anúncio, evento). Recusada: triplica a
-   policy de participação, e a central C12 teria de unir três fontes.
-4. **Situação derivada da última mensagem.** Recusada: a prancha 23 conta pedidos por aba;
-   contagem derivada de mensagem muda sozinha quando alguém escreve.
-
-## Market or reference baseline
-
-Marketplaces de serviço (Thumbtack, GetNinjas, Houzz) modelam "request" e "lead" como objeto
-com estado, com a conversa pendurada nele. Plataformas de comunidade (Nextdoor) usam conversa
-direta sem estado — e não conseguem mostrar fila por situação, que é o que a prancha 23 pede.
 
 ## Proposed divergence from baseline
 
@@ -104,11 +79,6 @@ nem ranking. O Bivaque não participa da negociação.
   `recommendation_requests`.
 - [`ADR-20260820-conta-de-prestador`](ADR-20260820-conta-de-prestador.md), aceito.
 
-## Benefits
-
-Uma primitiva de conversa para três telas, com participação derivada — o que faz o teste
-negativo ser um só e valer para todas. A fila do prestador passa a ter situação real.
-
 ## Risks
 
 - **Autorização:** derivar participante é a proteção; um `insert` que aceite `participant_id`
@@ -117,11 +87,6 @@ negativo ser um só e valer para todas. A fila do prestador passa a ter situaç�
 - **Operacional:** a transição na primeira resposta precisa ser transacional; sem isso a aba
   "Novos" mente.
 - **Produto:** `closed` pode ser lido como "serviço concluído"; a copy precisa impedir isso.
-
-## Reversal cost
-
-Médio: os dados são novos, mas a conversa contextual passa a ser referenciada por três telas.
-Desfazer exigiria migrar mensagens de volta para conversa direta.
 
 ## Success metric
 

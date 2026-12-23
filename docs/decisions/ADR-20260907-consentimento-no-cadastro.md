@@ -10,19 +10,9 @@ critic_verdict:
 critic_review:
 ---
 
+Situação hoje: Parcialmente substituída pelo [ADR de entrada única](ADR-20261101-entrada-unica-por-codigo.md): o aceite passou do formulário de cadastro a uma etapa própria; o registro versionado continua.
+
 # Consentimento no cadastro, não como tela de portão
-
-## Problem
-
-O aceite hoje é uma tela inteira em `/consent`, e o proxy manda para ela
-qualquer navegação sem o cookie `bivaque-consent-version` na versão corrente.
-Na prática ela reaparece: cookie limpo, expirado ou de versão antiga devolve a
-pessoa ao portão a cada visita — é o defeito registrado em RUN-001.
-
-O responsável pelo produto determinou, e diz já ter determinado antes, que o
-aceite apareça **somente no cadastro**, como nas plataformas que o público já
-usa. Que isto não estivesse registrado em lugar nenhum do repositório é
-provavelmente a razão de a instrução ter se perdido.
 
 ## Decision
 
@@ -54,31 +44,6 @@ existir a conta, em vez de um portão depois dela.
 3. **Aceite implícito por uso.** Rejeitado: sem registro versionado não há como
    provar o aceite, e é o que a LGPD exige demonstrar.
 
-## Market or reference baseline
-
-Instagram, Facebook, gov.br: uma linha no cadastro, com link para os termos.
-Nenhum deles interrompe a navegação de quem já aceitou.
-
-## Proposed divergence from baseline
-
-Nenhuma.
-
-## Evidence and sources
-
-- Instrução do responsável, 07/09/2026: aceite "somente na hora do cadastro do
-  usuário... um com um link pra versão completa, apenas isso".
-- `apps/web/proxy.ts` — o portão que sai.
-- `apps/web/app/(preauth)/consent/actions.ts` — `record_consent_acceptance`,
-  reaproveitado sem mudança.
-- `packages/domain/src/consent.ts` — `CONSENT_VERSION` e
-  `CODE_OF_CONDUCT_VERSION`, ambas 2.
-- RUN-001 (trabalho em andamento de outra sessão) — o defeito do cookie stale.
-
-## Benefits
-
-Uma barreira a menos entre a pessoa e o produto. O aceite passa a acontecer
-onde a pessoa espera. O defeito do cookie deixa de ter superfície.
-
 ## Risks
 
 - **Mudança de versão dos termos deixa de ter caminho de coleta.** Com o portão
@@ -91,10 +56,6 @@ onde a pessoa espera. O defeito do cookie deixa de ter superfície.
   caminho de exceção para isso.
 - RUN-001 perde quase todo o motivo. O trabalho daquela sessão continua no
   worktree e não foi apagado; quem retomá-lo decide o que sobra.
-
-## Reversal cost
-
-Baixo. O portão é uma condição no proxy e a tela continua existindo.
 
 ## Success metric
 

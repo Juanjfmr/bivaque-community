@@ -1,6 +1,7 @@
 ---
 id: ADR-20260914-exclusao-de-conta
 status: accepted
+Situação hoje: Vigente. A migration `20260915101543_account_deletion.sql` registra que JWT já emitido pode permanecer aceito até expirar, em tensão com a indisponibilidade imediata.
 risk: R3
 owner: Juan
 approved_at: 2026-09-14
@@ -14,15 +15,7 @@ critic_review: Veredito registrado por autorização explícita do dono (Juan) e
 
 ## Problem
 
-A prancha 52 desenha "Excluir conta" nos controles da conta. O runtime mostra a política e **não
-apaga nada** — o [`ADR-20260820-suspensao-de-conta`](ADR-20260820-suspensao-de-conta.md) registra
-explicitamente que "não existe caminho de exclusão de conta no produto hoje". Um produto que
-coleta CPF, identidade e vínculo militar não pode ficar sem caminho de exclusão: além do problema
-de produto, é uma obrigação de titular sob a LGPD.
-
-Isto é R3 pela `RISK_MATRIX.md`: apaga dado pessoal, mexe em retenção e cruza moderação. E tem uma
-armadilha específica do guia: **não inventar prazo de retenção**. A decisão de mecanismo é do
-produto; a de prazo é jurídica — este ADR separa as duas.
+A exclusão deve ser iniciada pelo titular e distinguir indisponibilidade, purga e retenção.
 
 ## Decision
 
@@ -35,8 +28,7 @@ inventado em código.
 2. **Efeito imediato:** ao pedir, a sessão é revogada e a conta fica indisponível — login bloqueado,
    perfil oculto, conteúdo deixa de receber interação nova. Ninguém vê uma conta "meio apagada".
 3. **Purga completa** de conta, perfil, credenciais, mídias pessoais e preferências acontece em
-   job próprio, **no prazo definido pela revisão jurídica** (ver decisão 7). Nenhum prazo de
-   retenção é fixado neste ADR nem no código antes disso.
+   job próprio, **no prazo definido pela revisão jurídica** (ver decisão 7). A tabela abaixo fixa os prazos aprovados, sujeitos à revisão jurídica. O texto original desta decisão dizia: “Nenhum prazo de retenção é fixado neste ADR nem no código antes disso.” A tabela e sua aprovação posterior pelo dono registradas abaixo estabelecem parâmetros sujeitos a revisão jurídica; a relação entre esses registros exige esclarecimento do dono.
 4. **O que permanece, e por quê:** os registros de moderação (denúncias e decisões) já existentes
    permanecem para a operação, porque sustentam segurança de terceiros e obrigação de guarda; o
    conteúdo público do titular permanece atribuído ao `display_name`, salvo se o próprio fluxo de
@@ -53,35 +45,6 @@ inventado em código.
    seção Approval.
 8. **Auditoria mínima:** o pedido e a purga registram evento operacional (sem conteúdo pessoal)
    para provar cumprimento do prazo.
-
-## Alternatives considered
-
-### A. Indisponibilidade imediata + purga no prazo jurídico
-
-**Escolhida.** Protege o titular desde o primeiro segundo, respeita a lei e não transforma o time
-em legislador: o prazo é parâmetro de compliance, não constante de código.
-
-### B. Purga imediata e instantânea
-
-Rejeitada. Irreversível demais para um pedido feito por engano, e incompatível com guarda de
-registros de moderação que protegem terceiros. A ⚠️ advertência do guia é explícita: não prometer
-exclusão instantânea.
-
-### C. Exclusão mediada pela operação
-
-Rejeitada. É o status quo de fato (a política existe; o ato, não) e transforma um direito do
-titular em fila de suporte.
-
-### D. Soft delete permanente (só ocultar)
-
-Rejeitada. Não cumpre o direito de eliminação: ocultar não é apagar.
-
-## Market or reference baseline
-
-Produtos de comunidade costumam oferecer exclusão com janela de arrependimento (30 dias é comum) e
-purga assíncrona; dados de moderação e obrigações legais costumam ser excetuados. A referência
-demonstra o padrão do mecanismo, não define o prazo deste produto — esse fica com a revisão
-jurídica.
 
 ## Proposed divergence from baseline
 
@@ -104,13 +67,6 @@ pagar por segurança comunitária.
 - `.visual/compare/julgamento.md` — 52: item do fluxo de exclusão ausente por falta de job
   aprovado.
 
-## Benefits
-
-- Fecha a lacuna de LGPD que hoje só existe no papel.
-- Define fronteira clara entre suspensão, exclusão e autodefesa — três coisas que estavam
-  coladas em uma só conversa.
-- Protege evidência de moderação sem segurar dado pessoal além do necessário.
-
 ## Risks
 
 - **Exclusão por engano.** Mitigação: confirmação explícita; e, se a revisão jurídica permitir,
@@ -121,12 +77,6 @@ pagar por segurança comunitária.
   tudo" nem "em X dias" antes da decisão jurídica.
 - **Job sem dono.** Purga sem monitoração vira dívida invisível. Mitigação: evento operacional e
   prova de cumprimento por linha.
-
-## Reversal cost
-
-Alto por natureza: exclusão é irreversível para o titular. Reverter o fluxo (desligá-lo) é fácil;
-recuperar contas apagadas não é. Por isso a janela jurídica e a confirmação dupla importam mais
-que a velocidade.
 
 ## Success metric
 

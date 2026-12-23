@@ -12,6 +12,8 @@ critic_review: Veredito registrado em 2026-08-16 por autorizacao explicita do do
 
 # Bivaque nacional no cadastro; Manaus como piloto operacional
 
+**Situação hoje:** Vigente. As partes sobre transferência e forma da admissão foram complementadas pelos respectivos ADRs de 16/08/2026.
+
 > **Emendado em 2026-08-16, depois da sessão de decisões que produziu o plano da P0.** Quatro
 > mudanças, e três delas invalidam texto que está abaixo:
 >
@@ -116,36 +118,9 @@ Rejeitada. Coleta intenção, mas não cria rede, não mede uso real e mantém o
 
 Rejeitada para esta P0. A arquitetura multi-tenant do Bivaque original é uma decisão distinta. Reintroduzir agora toda essa superfície ampliaria drasticamente o escopo e repetiria o problema que motivou o fork menor. A correção necessária aqui é remover o acoplamento geográfico de runtime a Manaus.
 
-## Market or reference baseline
-
-Produtos de rede que operam por geografia normalmente tratam localidade como atributo/escopo do usuário e rollout como decisão operacional separada. O próprio domínio atual do Bivaque já aponta nessa direção ao possuir `localities` genéricas e membership por localidade.
-
 ## Proposed divergence from baseline
 
 Nenhuma divergência relevante. A decisão remove uma restrição artificial introduzida pelo código de lançamento e alinha a implementação ao modelo geográfico nacional/multi-localidade já existente.
-
-## Evidence and sources
-
-- Decisão humana registrada na conversa de 2026-08-16: "Embora Manaus seja o piloto, isso não deveria ser hardcoded. Deveria ser possível se cadastrar em qualquer localidade do Brasil. O diferencial é a atenção que Manaus vai receber pra incorporar os usuários"; aprovação subsequente: "Concordo, registre pois isso deve ser a próxima correção antes de mais nada".
-- Correção conceitual subsequente na mesma conversa: o Bivaque já é concebido para múltiplas localidades e o produto-mãe já é multi-tenant; não tratar essas propriedades como features futuras introduzidas por esta P0.
-- `docs/historico/BIVAQUE.md`
-- `apps/web/lib/locality.ts`
-- `apps/web/lib/onboarding/verifyAndProvision.ts`
-- `apps/web/app/(preauth)/onboarding/page.tsx`
-- `apps/web/app/api/onboarding/route.ts`
-- `docs/historico/PRODUCT_STATUS.md`
-- `supabase/migrations/20260802000100_locality_profile_foundation.sql`
-- `supabase/migrations/20260802000600_onboarding_consent_waitlist.sql`
-
-## Benefits
-
-- Corrige a semântica do produto antes que novas ondas ampliem o acoplamento.
-- Torna efetiva a arquitetura nacional/multi-localidade já prevista no domínio.
-- Permite aquisição orgânica em todo o Brasil desde o primeiro lançamento.
-- Faz a demanda real por localidade virar sinal para priorização de expansão.
-- Preserva Manaus como beachhead operacional sem tornar Manaus uma fronteira arquitetural.
-- Reduz custo futuro de migração de onboarding, feed, eventos, vitrine e métricas.
-- Mantém a P0 focada: resolve o erro geográfico sem reexpandir, nesta correção, toda a camada de tenancy/SaaS do produto-mãe.
 
 ## Risks
 

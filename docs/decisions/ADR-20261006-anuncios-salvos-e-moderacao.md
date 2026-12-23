@@ -8,21 +8,15 @@ critic_verdict: pass
 critic_review: Luna independente confirmou os quatro ajustes na tentativa 2 e aprovou os dois deltas restantes na tentativa 3 em 06/10/2026. Juan aprovou explicitamente as regras propostas nesta conversa depois do PASS.
 ---
 
+Situação hoje: Vigente como contrato aprovado e parcialmente implementado: a relação privada de salvos existe; a entrega integral de moderação e mídia não foi confirmada.
+
 # Salvar e denunciar anúncios do Figma atual
 
 ## Problema e autoridade
 
-As ações Salvar e Reportar estão nas pranchas property-list e property-detail do
-Figma `niuOHiHkyc9eGaIQBY9hq4`, incluídas na entrega autorizada pelo dono.
-Não se solicita novamente aprovação para a existência dessas ações.
-A proposta fecha os comportamentos de dados, acesso e moderação que os ADRs
-aprovados de anúncios, mídia e conversa não especificam.
+Salvar e Reportar constam das pranchas `property-list` e `property-detail` do Figma `niuOHiHkyc9eGaIQBY9hq4` e já integram a entrega autorizada pelo dono; sua existência não requer nova aprovação.
 
-O código possui post_saves e recommendation_saves, mas não listing_saves.
-Reports possui alvos polimórficos, deduplicação e resolução por operador,
-mas listings não está no enum nem nos consumidores de resolução/listagem.
-Anúncios não têm marca dedicada de ocultação pela moderação. Usar closed
-confundiria ação do anunciante com decisão de operador.
+Salvar, denunciar e ocultar exigem contratos de privacidade e moderação distintos do estado comercial do anúncio.
 
 ## Decisão proposta
 
@@ -130,31 +124,9 @@ remoção retroativa de mensagens enviadas por participantes.
 
 ## Alternativas
 
-1. Reutilizar post_saves e alvo report post: rejeitada por FKs e semântica erradas.
-2. Salvar apenas no navegador e denunciar por toast: rejeitada por falta de
-   persistência e operação real; não cumpre o Figma nem o ciclo do usuário.
-3. Fechar/pausar o anúncio para ocultar: rejeitada por confundir moderação com
-   estado comercial e permitir reativação do dono remover a restrição.
-4. Relação privada de saves e marca independente de moderação: proposta,
-   reaproveitando a audiência e infraestrutura de reports existentes.
+Salvar apenas no navegador e denunciar por toast não garantem persistência. Fechar ou pausar anúncio não substitui ocultação de moderação.
 
-## Referência e divergência
-
-Referência concreta: post_saves, recommendation_saves e reports/resolve_report
-versionados neste repositório, confrontados por Luna em 06/10/2026.
-Divergência explícita: ocultação de listing não usa estados comerciais; salvos
-não preservam acesso ao conteúdo quando o público ou estado deixa de permitir.
-Não há afirmação de pesquisa de mercado externo nesta proposta.
-
-## Caminhos e contrato
-
-Ampliar FIGMA-002 antes da implementação: migrations/testes/tipos, lib/listings,
-cards/detalhe/retorno de salvos, report-button.tsx, report-actions.ts,
-apps/web/app/(admin)/reports/targets.ts, page.tsx e actions.ts somente se necessário
-para fechar estes alvos. Não refatorar outros alvos ou alterar suas políticas.
-Incluir endpoint de leitura autenticada de mídia sob /imoveis e consumidores
-de mídia do próprio lote; substituir somente a emissão de signed URLs de listings.
-O card permanece FIGMA-WEB-ATUAL (sucessor de RECON-PRANCHAS-RESTANTES); não há fila paralela.
+Ampliar FIGMA-002 antes da implementação, incluindo os consumidores necessários a estes alvos. Não refatorar outros alvos nem alterar suas políticas. O endpoint autenticado de mídia fica sob `/imoveis`; substituir somente a emissão de signed URLs de listings. O card permanece FIGMA-WEB-ATUAL; não há fila paralela.
 
 ## Riscos, reversão e prova
 
@@ -187,16 +159,7 @@ ocultação e acesso às fotos. Até então o lote continua aberto.
 
 ## Aprovação
 
-Crítica independente, tentativas 1 e 2: FAIL. A primeira exigiu fechamento de
-revogação/cache, trilha durável, save do próprio dono e provas da relação após
-perda de acesso. A segunda confirmou esses deltas e identificou conflito do
-ator auth.uid com RPC chamado via service_role, além de matriz de mídia ambígua.
-O texto atual especifica RPC listing com sessão autenticada e matriz por ator.
-Luna retornou PASS independente em 06/10/2026, depois de confirmar os quatro
-ajustes anteriores e avaliar estes dois deltas. Versão substantiva avaliada:
-Git blob 5d4006ae258ed11e8f059978cf186f2bfff222ce;
-SHA-256 4f680c9f941499422f9cbe8d61eecd39af6c3e4c1965da9d15b0f021e1649e83.
-Esta atualização de metadados registra o parecer; não muda suas decisões.
+Luna deu parecer independente PASS em 06/10/2026. Versão substantiva avaliada: Git blob 5d4006ae258ed11e8f059978cf186f2bfff222ce; SHA-256 4f680c9f941499422f9cbe8d61eecd39af6c3e4c1965da9d15b0f021e1649e83.
 
 Juan aprovou explicitamente nesta conversa, em 06/10/2026, escolhendo
 “Aprovar as regras propostas” após receber o resumo de salvos privados,
