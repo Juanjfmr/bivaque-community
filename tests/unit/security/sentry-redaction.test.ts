@@ -41,6 +41,9 @@ it("desativa captura do corpo apenas nas rotas privadas do servidor", async () =
   for (const path of [
     "/api/app/sessao/token",
     "/api/app/sessao/renovar/?x=1",
+    "/api/app/entry/cpf",
+    "/api/app/entry/invite/",
+    "/api/app/entry/invite/preview?origem=app",
     "/api/app/entry/otp/verify/",
     "/api/app/entry/work-email/?x=1",
     "/api/app/entry/work-email/confirm/",
@@ -51,6 +54,8 @@ it("desativa captura do corpo apenas nas rotas privadas do servidor", async () =
   }
   for (const path of [
     "/api/app/entry/otp",
+    "/api/app/entry/cpf-outro",
+    "/api/app/entry/invite/preview/outro",
     "/api/app/entry/work-email-outro",
     "/api/app/voce/sair-outro",
     "/api/app/sessao-extra",

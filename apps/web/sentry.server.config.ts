@@ -9,6 +9,9 @@ Sentry.init({
         return (
           path.startsWith("/api/app/sessao/") ||
           path === "/api/app/sessao" ||
+          path === "/api/app/entry/cpf" ||
+          path === "/api/app/entry/invite" ||
+          path === "/api/app/entry/invite/preview" ||
           path === "/api/app/entry/otp/verify" ||
           path === "/api/app/entry/work-email" ||
           path === "/api/app/entry/work-email/confirm" ||

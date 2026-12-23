@@ -4,7 +4,7 @@ import { Capacitor } from "@capacitor/core"
 const RENOVACAO = "sessao.renovacao"
 const PKCE = "sessao.pkce"
 
-type FluxoPkce = Readonly<{ verificador: string; criadoEm: number }>
+type FluxoPkce = Readonly<{ verificador: string; criadoEm: number; redirect?: string }>
 
 let configuracao: Promise<void> | null = null
 
@@ -56,7 +56,11 @@ export async function lerPkce(): Promise<FluxoPkce | null> {
     if (typeof dados["verificador"] !== "string" || typeof dados["criadoEm"] !== "number") {
       return null
     }
-    return { verificador: dados["verificador"], criadoEm: dados["criadoEm"] }
+    return {
+      verificador: dados["verificador"],
+      criadoEm: dados["criadoEm"],
+      ...(typeof dados["redirect"] === "string" ? { redirect: dados["redirect"] } : {}),
+    }
   } catch {
     return null
   }

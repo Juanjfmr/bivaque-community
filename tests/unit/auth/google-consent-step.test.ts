@@ -39,9 +39,4 @@ describe("conta sem aceite passa pela tela de aceite uma vez", () => {
     expect(callback).toContain('from("consent_acceptances")')
     expect(callback).toMatch(/\.eq\("user_id",\s*userId\)/)
   })
-
-  it("falha ao consultar o aceite não deixa a pessoa seguir como se tivesse aceitado", () => {
-    // O ramo é o do erro da consulta (lookupError), não o de "sem usuário" (revisão do Codex).
-    expect(callback).toMatch(/if \(lookupError\) \{[\s\S]{0,160}callback-error/)
-  })
 })

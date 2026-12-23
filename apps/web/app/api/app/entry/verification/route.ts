@@ -1,19 +1,22 @@
 import type { NextRequest, NextResponse } from "next/server"
-import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
+import {
+  clienteDeServicoOuNulo,
+  exigirSessao,
+  opcoesDoApp,
+  responder,
+} from "../../../../../lib/app-api/rota-do-app"
 import { log } from "../../../../../lib/logger"
+import {
+  type DocumentSituation,
+  readDocumentStatus,
+} from "../../../../../lib/onboarding/document-status"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
-// Estado da verificação do vínculo, para o app decidir a etapa de espera
-// (LAN-F01). A rota devolve o estado cru do banco; a máquina de etapas do app
-// (apps/app/src/previa-f01/fluxo.ts) traduz para a tela. Nada de CPF, nome do
-// Portal ou motivo técnico sai daqui — só o resultado que a pessoa já vê.
-//
-// A leitura é do USUÁRIO, sob RLS: `my_verification_status()` (escopada por
-// `auth.uid()`, sem parâmetro de id para errar) e a leitura própria de
-// `locality_memberships`. Nenhuma `service_role` aqui — a rota só lê o que a
-// própria pessoa já poderia ler.
+// Vínculo, nível e cidade são lidos com o cliente do usuário sob RLS.
+// Só a consulta opcional do documento usa service_role, com o id da
+// sessão autenticada. A resposta traz apenas a situação do documento.
 
 const STATUS_VALIDOS = ["pending", "verified", "rejected", "temporary_error"] as const
 type Status = (typeof STATUS_VALIDOS)[number]
@@ -58,6 +61,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const linha = (verificacao.data as LinhaDoStatus[] | null)?.[0] ?? null
 
+  let documento: DocumentSituation | undefined
+  if (cidade.data === null && linha?.status !== "verified") {
+    const servico = clienteDeServicoOuNulo()
+    try {
+      if (servico) {
+        documento = (await readDocumentStatus(servico, userId, { requireReader: true })).situation
+      }
+    } catch {
+      // A situação segue desconhecida. A sessão continua disponível.
+    }
+    if (documento === undefined) {
+      log.error("entry verification document status read failed", { userId })
+    }
+  }
+
   return responder(
     request,
     {
@@ -67,6 +85,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       checkedAt: linha?.checked_at ?? null,
       updatedAt: linha?.updated_at ?? null,
       membroDaCidade: cidade.data !== null,
+      ...(documento === undefined ? {} : { documento }),
     },
     200,
     sessao.sessao.cabecalhos,

@@ -126,9 +126,13 @@ export default async function AdminAdmissionsPage({
   const entries = queueRows ?? []
   const usersWithPendingDocument = new Set((documentRows ?? []).map((doc) => doc.user_id))
 
-  let rows = entries.filter((entry) =>
-    tab === "pendentes" ? PENDING_STATUSES.has(entry.status) : entry.status === "rejected",
-  )
+  let rows = entries.filter((entry) => {
+    const recusadaComDocumento =
+      entry.status === "rejected" && usersWithPendingDocument.has(entry.user_id)
+    return tab === "pendentes"
+      ? PENDING_STATUSES.has(entry.status) || recusadaComDocumento
+      : entry.status === "rejected" && !recusadaComDocumento
+  })
   const emailById = new Map<string, string>()
   if (query.length > 0) {
     // A prancha promete busca por nome ou e-mail. O e-mail não vem do RPC da

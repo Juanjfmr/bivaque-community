@@ -24,9 +24,12 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const code = searchParams.get("code")
   const next = sanitizeNext(searchParams.get("next"))
+  const destinoDeFalha = next.startsWith("/app/")
+    ? callbackFailureTarget(next)
+    : "/auth/callback-error"
 
   if (!code) {
-    return NextResponse.redirect(new URL("/auth/callback-error", request.url))
+    return NextResponse.redirect(new URL(destinoDeFalha, request.url))
   }
 
   const url = process.env["NEXT_PUBLIC_SUPABASE_URL"]
@@ -34,7 +37,7 @@ export async function GET(request: Request) {
 
   if (!url || !key) {
     log.error("auth callback failed: missing Supabase environment variables")
-    return NextResponse.redirect(new URL("/auth/callback-error", request.url))
+    return NextResponse.redirect(new URL(destinoDeFalha, request.url))
   }
 
   const cookieStore = await cookies()
@@ -69,7 +72,7 @@ export async function GET(request: Request) {
     const userId = data.user?.id
     if (!userId) {
       log.error("auth callback consent recording failed: no user after exchange")
-      return NextResponse.redirect(new URL("/auth/callback-error", request.url))
+      return NextResponse.redirect(new URL(destinoDeFalha, request.url))
     }
     const service = createServiceClient()
     const { error: consentError } = await service.rpc("record_consent_acceptance", {
@@ -79,7 +82,7 @@ export async function GET(request: Request) {
     })
     if (consentError) {
       log.error("auth callback consent recording failed", { message: consentError.message })
-      return NextResponse.redirect(new URL("/auth/callback-error", request.url))
+      return NextResponse.redirect(new URL(destinoDeFalha, request.url))
     }
   }
 
@@ -90,7 +93,7 @@ export async function GET(request: Request) {
     const userId = data.user?.id
     if (!userId) {
       log.error("auth callback consent lookup failed: no user after exchange")
-      return NextResponse.redirect(new URL("/auth/callback-error", request.url))
+      return NextResponse.redirect(new URL(destinoDeFalha, request.url))
     }
     const service = createServiceClient()
     const { count, error: lookupError } = await service
@@ -99,7 +102,7 @@ export async function GET(request: Request) {
       .eq("user_id", userId)
     if (lookupError) {
       log.error("auth callback consent lookup failed", { message: lookupError.message })
-      return NextResponse.redirect(new URL("/auth/callback-error", request.url))
+      return NextResponse.redirect(new URL(destinoDeFalha, request.url))
     }
     const consentStep = consentStepTarget((count ?? 0) > 0, next)
     if (consentStep) {

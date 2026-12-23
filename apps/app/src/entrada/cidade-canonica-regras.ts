@@ -15,6 +15,12 @@ import type { Momento, Progresso } from "./estrutura/fluxo"
 const CODIGO_IBGE = /^\d{7}$/
 const DATA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/
 const MOMENTOS: readonly string[] = ["chegando", "morando", "saindo"]
+const FORMATO_DA_DATA = new Intl.DateTimeFormat("en-CA", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "America/Rio_Branco",
+})
 
 export type CampoDaCidade =
   | "uf"
@@ -26,7 +32,8 @@ export type CampoDaCidade =
 
 /** O que a tela tem em mãos antes de qualquer regra. */
 export type EntradaDaCidade = Readonly<{
-  uf: string
+  /** Nulo quando a cidade já veio do rascunho com o código do catálogo. */
+  uf: string | null
   cidadeIbge: string
   cidadeNome: string
   /** `Momento` do fluxo; texto solto porque um rascunho antigo pode trazer outro valor. */
@@ -86,9 +93,9 @@ function conferirData(
  */
 export function montarEscolhaDaCidade(
   entrada: EntradaDaCidade,
-  hoje: string = new Date().toISOString().slice(0, 10),
+  hoje: string = FORMATO_DA_DATA.format(new Date()),
 ): EscolhaDaCidade {
-  if (entrada.uf.trim() === "") return { ok: false, campo: "uf", texto: "Escolha o estado." }
+  if (entrada.uf?.trim() === "") return { ok: false, campo: "uf", texto: "Escolha o estado." }
 
   const cidadeIbge = entrada.cidadeIbge.trim()
   const cidade = entrada.cidadeNome.trim()
@@ -122,6 +129,12 @@ export function montarEscolhaDaCidade(
     if (!CODIGO_IBGE.test(destinoIbge)) {
       return { ok: false, campo: "destinoIbge", texto: "Escolha a cidade de destino." }
     }
+    if (destinoIbge === cidadeIbge)
+      return {
+        ok: false,
+        campo: "destinoIbge",
+        texto: "Escolha um destino diferente da cidade atual.",
+      }
     return {
       ok: true,
       mudancas: { ...base, dataChegada: null, dataSaida: entrada.dataSaida.trim(), destinoIbge },

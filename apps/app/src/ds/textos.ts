@@ -45,7 +45,7 @@ export const TEXTOS = {
   fila: {
     selo: "Sai quando a internet voltar",
     curto: "Sai quando a internet voltar",
-    offline: "Sem conexão · Mostrando o que já estava salvo",
+    offline: "Sem conexão",
     offlineFila: (n: number) => `${n} esperando a internet voltar`,
     enviando: "Enviando…",
     enviado: "Enviado",
