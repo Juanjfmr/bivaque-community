@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router"
-import { Avatar, Botao, Esqueleto, LinhaAjuste, Lista } from "@/src/ds"
+import { Avatar, Botao, Esqueleto, LinhaAjuste, Lista, useDisposicao } from "@/src/ds"
 import {
   useAvatarDaConta,
   useBairroDaConta,
@@ -112,6 +112,8 @@ function BlocoDeVerificacao() {
 
 /** A raiz do Você (`/voce`): perfil, verificação e as opções da conta. */
 export function Resumo() {
+  const disposicao = useDisposicao()
+  const umaColuna = disposicao.umaColuna
   const consulta = usePerfilDaConta()
   const avatar = useAvatarDaConta()
   const bairro = useBairroDaConta()
@@ -210,12 +212,14 @@ export function Resumo() {
         </Lista>
       </section>
 
-      <section aria-labelledby="titulo-opcoes" className="grid gap-2 lg:hidden">
-        <h2 id="titulo-opcoes" className="disp text-titulo-3">
-          Opções
-        </h2>
-        <MenuDeVoce />
-      </section>
+      {umaColuna && (
+        <section aria-labelledby="titulo-opcoes" className="grid gap-2">
+          <h2 id="titulo-opcoes" className="disp text-titulo-3">
+            Opções
+          </h2>
+          <MenuDeVoce />
+        </section>
+      )}
     </div>
   )
 }

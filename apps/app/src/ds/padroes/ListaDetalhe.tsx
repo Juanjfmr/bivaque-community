@@ -7,14 +7,21 @@ import {
   useRef,
 } from "react"
 import { estaDigitando, estaOcupado } from "../../navegacao/atalhos"
-import { temMudancaNoDetalhe } from "../../navegacao/detalhe"
+import { registrarValorInicial, temMudancaNoDetalhe } from "../../navegacao/detalhe"
 import {
   guardarRolagemDaColuna,
   lerRolagemDaColuna,
   transferirRolagemDaColunaParaPagina,
   transferirRolagemDaPaginaParaColuna,
 } from "../../navegacao/rolagem-coluna"
-import { acaoDaTeclaDaLista, marcarLinhaPorSeta } from "../../navegacao/teclado"
+import {
+  acaoDaTeclaDaLista,
+  marcarLinhaPorSeta,
+  regiaoDoElemento,
+  rolagemDaTeclaDoDetalhe,
+  type ZonaDaTecla,
+  zonaDaTecla,
+} from "../../navegacao/teclado"
 import { cn } from "../cn"
 import { Botao } from "../componentes/Botao"
 import { Icon, type NomeIcone } from "../componentes/Icon"
@@ -121,11 +128,34 @@ export function Vazio({
   )
 }
 
+const TECLAS_DE_ROLAGEM: ReadonlySet<string> = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+])
+
+function caixaRolavelDoDetalhe(alvo: Element | null): HTMLElement | null {
+  let atual = alvo
+  while (atual !== null) {
+    if (atual instanceof HTMLElement) {
+      const estilo = window.getComputedStyle(atual)
+      if (/(auto|scroll)/.test(estilo.overflowY) && atual.scrollHeight > atual.clientHeight) {
+        return atual
+      }
+    }
+    if (atual.matches("[data-detalhe]")) return null
+    atual = atual.parentElement
+  }
+  return null
+}
+
 /**
- * Setas trocam o item aberto sem tirar a mão do teclado; Esc fecha o detalhe.
- * Campo de texto, menu, folha ou diálogo abertos ficam com as teclas; com o
- * foco no detalhe a seta rola a coluna do detalhe, e formulário com texto no
- * detalhe não é descartado por Esc nem por seta.
+ * Setas trocam o item aberto com o foco na lista; no detalhe, as teclas de
+ * rolagem rolam a coluna do detalhe. Esc fecha o detalhe, sem descartar texto
+ * de formulário. Menu, folha ou diálogo abertos ficam com o teclado.
  */
 export function useTeclado(
   ids: readonly string[],
@@ -135,16 +165,39 @@ export function useTeclado(
   ativo = true,
 ) {
   const r = useRef({ ids, atual, escolher, esc, ativo })
+  const ultimaRegiao = useRef<ZonaDaTecla | null>(null)
+  const ultimoNoDetalhe = useRef<Element | null>(null)
   useLayoutEffect(() => {
     r.current = { ids, atual, escolher, esc, ativo }
   })
   useEffect(() => {
+    const aoApontar = (ev: PointerEvent) => {
+      const alvo = ev.target instanceof Element ? ev.target : null
+      const regiao = regiaoDoElemento(alvo)
+      ultimaRegiao.current = regiao === "fora" ? null : regiao
+      ultimoNoDetalhe.current = regiao === "detalhe" ? alvo : null
+    }
+    const aoFocar = (ev: FocusEvent) => {
+      if (ev.target instanceof Element) registrarValorInicial(ev.target)
+    }
+    document.addEventListener("pointerdown", aoApontar, true)
+    document.addEventListener("focusin", aoFocar, true)
+    return () => {
+      document.removeEventListener("pointerdown", aoApontar, true)
+      document.removeEventListener("focusin", aoFocar, true)
+    }
+  }, [])
+  useEffect(() => {
     const f = (ev: KeyboardEvent) => {
       const { ids, atual, escolher, esc, ativo } = r.current
-      if (!ativo || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return
-      if (ev.key !== "Escape" && ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return
+      if (!ativo) return
+      if (ev.target instanceof Element) registrarValorInicial(ev.target)
+      if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return
+      const rolamento = TECLAS_DE_ROLAGEM.has(ev.key)
+      if (ev.key !== "Escape" && !rolamento) return
       const alvo = ev.target instanceof Element ? ev.target : null
-      const naColunaDaLista = alvo === document.body || alvo?.closest("[data-lista]") !== null
+      const corpo = alvo === null || alvo === document.body || alvo === document.documentElement
+      const zona = zonaDaTecla(alvo, corpo, ultimaRegiao.current)
       const acao = acaoDaTeclaDaLista({
         tecla: ev.key,
         ids,
@@ -152,17 +205,37 @@ export function useTeclado(
         podeFechar: esc !== undefined,
         digitando: estaDigitando(ev.target),
         ocupado: estaOcupado(document),
-        naColunaDaLista,
+        naColunaDaLista: zona === "lista",
         temMudancaNoDetalhe: temMudancaNoDetalhe(document),
       })
-      if (acao === null) return
-      ev.preventDefault()
-      if (acao.tipo === "fechar") {
-        esc?.()
+      if (acao !== null) {
+        ev.preventDefault()
+        if (acao.tipo === "fechar") {
+          esc?.()
+          return
+        }
+        marcarLinhaPorSeta(acao.id)
+        escolher(acao.id, true)
         return
       }
-      marcarLinhaPorSeta(acao.id)
-      escolher(acao.id, true)
+      // Dentro do detalhe (ou com o último toque nele) as teclas de rolagem
+      // rolam a coluna do detalhe, mesmo que o foco tenha ficado no corpo.
+      if (
+        ev.key !== "Escape" &&
+        zona === "detalhe" &&
+        !estaDigitando(ev.target) &&
+        !estaOcupado(document)
+      ) {
+        const base = alvo !== null && !corpo ? alvo : ultimoNoDetalhe.current
+        const caixa = caixaRolavelDoDetalhe(base)
+        if (caixa !== null) {
+          const topo = rolagemDaTeclaDoDetalhe(ev.key, caixa)
+          if (topo !== null) {
+            ev.preventDefault()
+            caixa.scrollTop = topo
+          }
+        }
+      }
     }
     window.addEventListener("keydown", f)
     return () => window.removeEventListener("keydown", f)
@@ -170,7 +243,7 @@ export function useTeclado(
 }
 
 /** Cada coluna guarda a própria rolagem entre trocas de tela e ao cruzar o corte. */
-export function useRolagemGuardada(chave: string, pagina?: string) {
+export function useRolagemGuardada(chave: string, pagina?: string, restaurar = true) {
   const ref = useRef<HTMLDivElement>(null)
   const { umaColuna } = useDisposicao()
   const anterior = useRef({ chave, umaColuna })
@@ -180,7 +253,7 @@ export function useRolagemGuardada(chave: string, pagina?: string) {
     const caixa = ref.current
     if (caixa === null) return
     if (umaColuna) {
-      if (!antes.umaColuna && antes.chave === chave) {
+      if (!antes.umaColuna && antes.chave === chave && pagina !== undefined) {
         const main = caixa.closest("main")
         if (main !== null) main.scrollTop = transferirRolagemDaColunaParaPagina(chave)
       }
@@ -190,8 +263,8 @@ export function useRolagemGuardada(chave: string, pagina?: string) {
       caixa.scrollTop = transferirRolagemDaPaginaParaColuna(chave, pagina)
       return
     }
-    caixa.scrollTop = lerRolagemDaColuna(chave)
-  }, [chave, umaColuna, pagina])
+    if (restaurar) caixa.scrollTop = lerRolagemDaColuna(chave)
+  }, [chave, umaColuna, pagina, restaurar])
   return {
     ref,
     onScroll: (evento: UIEvent<HTMLDivElement>) => {

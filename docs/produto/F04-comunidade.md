@@ -30,7 +30,7 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 ### Comunidade — Perguntas
 
 - **Mostra:** abas Perguntas e Desapegos (a aba na URL), filtros (Precisam de ajuda, Resolvidas, Minhas), busca, cidade, perguntas paginadas e o marcador de salvar (o de cada linha diz de qual pergunta é; o carregamento aparece só no botão tocado). A busca avisa quando chega ao limite de 20 perguntas.
-- **Ações:** trocar filtro, buscar, limpar busca, salvar ou tirar dos salvos, abrir pergunta e fazer uma pergunta.
+- **Ações:** trocar filtro, buscar, limpar busca, salvar ou tirar dos salvos, abrir pergunta, abrir Conversas e fazer uma pergunta.
 - **Estados:** carregando com esqueleto, vazio com próximo passo por filtro, erro recuperável, sem conexão, sem permissão com saída pela entrada e erro de releitura avisando sem apagar a lista.
 
 ### Pergunta

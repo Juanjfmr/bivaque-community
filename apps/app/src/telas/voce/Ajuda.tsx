@@ -10,7 +10,8 @@ import {
   limparMemoriaDeAjuda,
   limparRascunhosDeAjudaOrfaos,
 } from "@/src/ajuda/rascunho"
-import { Acordeao, Botao, Esqueleto, Etiqueta, type ItemDoAcordeao } from "@/src/ds"
+import { Acordeao, Botao, Esqueleto, Etiqueta, type ItemDoAcordeao, useDisposicao } from "@/src/ds"
+import { estaDigitando, estaOcupado } from "@/src/navegacao/atalhos"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { useSessao } from "@/src/sessao/useSessao"
 import { telaDaLeitura } from "@/src/voce/falha"
@@ -171,6 +172,8 @@ export function Ajuda() {
   const sessao = useSessao()
   const cliente = useQueryClient()
   const navegar = useNavigate()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
   const [folhaAberta, setFolhaAberta] = useState(false)
   const [, setRevisaoDoRascunho] = useState(0)
   const folhaAbertaRef = useRef(false)
@@ -178,6 +181,7 @@ export function Ajuda() {
   const comConta =
     sessao.data !== undefined &&
     (sessao.data.estado === "conta" || sessao.data.estado === "entrada")
+  const contaCompleta = sessao.data?.estado === "conta"
   const armazenamento = armazenamentoDeAjuda(comConta)
   const continuar = lerRascunhoDeAjuda(escopo, armazenamento).texto.trim() !== ""
 
@@ -191,14 +195,19 @@ export function Ajuda() {
     }
   }, [sessao.data, comConta, escopo])
 
+  // Em coluna única o Esc volta ao Você; em colunas quem fecha é a casca do
+  // Você, e com a folha aberta o Esc é da folha. Visitante e entrada incompleta
+  // não saem da Ajuda por atalho.
   useEffect(() => {
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key !== "Escape" || evento.defaultPrevented || folhaAbertaRef.current) return
+      if (evento.key !== "Escape" || evento.defaultPrevented) return
+      if (!contaCompleta || emColuna || folhaAbertaRef.current) return
+      if (estaOcupado(document) || estaDigitando(evento.target)) return
       void navegar({ href: "/voce" })
     }
     window.addEventListener("keydown", aoTeclar)
     return () => window.removeEventListener("keydown", aoTeclar)
-  }, [navegar])
+  }, [navegar, contaCompleta, emColuna])
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pt-2 pb-4">

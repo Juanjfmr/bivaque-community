@@ -11,14 +11,26 @@ import {
   mensagemDaFalha,
   telaDaLeitura,
 } from "@/src/conversas/estado"
-import { voltarParaConversas } from "@/src/conversas/navegacao"
+import { CAMINHO_DAS_CONVERSAS, voltarParaConversas } from "@/src/conversas/navegacao"
 import { useTelaVisivel } from "@/src/conversas/visivel"
-import { BotaoIcone, Esqueleto, Estado, TEXTOS } from "@/src/ds"
+import {
+  BotaoIcone,
+  classeDaLista,
+  Esqueleto,
+  Estado,
+  Lado,
+  ListaEDetalhe,
+  TEXTOS,
+  useDisposicao,
+} from "@/src/ds"
+import { cn } from "@/src/ds/cn"
+import { guardarRolagem } from "@/src/navegacao/rolagem"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
 import { ConversaPainel } from "./ConversaPainel"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 import { LateralDeConversas } from "./ListaDeConversas"
+import { veioDaCaixa } from "./origem"
 
 /**
  * A conversa (`/conversa/$id`): no computador a caixa fica ao lado; no celular
@@ -32,6 +44,8 @@ export function Conversa() {
   const navegar = useNavigate()
   const router = useRouter()
   const cliente = useQueryClient()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
   const escopo = escopoDaConta()
   const visivel = useTelaVisivel()
   const consulta = useConversa(id)
@@ -54,7 +68,26 @@ export function Conversa() {
       })
   }, [id, ultimaId, visivel, cliente, escopo])
 
+  // Abrir uma conversa não restaura a rolagem antiga dela no celular.
+  useEffect(() => {
+    const caminho = localizacao.pathname
+    return () => {
+      guardarRolagem(caminho, 0)
+    }
+  }, [localizacao.pathname])
+
   const voltar = () => {
+    // Com a lista ao lado, Fechar/Esc voltam à caixa: pelo histórico quando
+    // veio dela (sem repetir a entrada), senão direto com replace.
+    if (emColuna) {
+      const podeVoltar = router.history.canGoBack === undefined || router.history.canGoBack()
+      if (veioDaCaixa(localizacao.state) && podeVoltar) {
+        router.history.back()
+        return
+      }
+      void navegar({ href: CAMINHO_DAS_CONVERSAS, replace: true })
+      return
+    }
     void voltarParaConversas(router)
   }
   const entrar = () => {
@@ -124,18 +157,31 @@ export function Conversa() {
   }
 
   return (
-    <div className="-mx-4 min-w-0 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-      <aside className="hidden min-w-0 lg:sticky lg:top-0 lg:block lg:max-h-dvh lg:overflow-y-auto lg:border-r lg:border-linha">
-        <LateralDeConversas selecionada={id} />
-      </aside>
-      <div className="min-w-0">
+    <ListaEDetalhe className={emColuna ? "h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "-mx-4 min-w-0"}>
+      {emColuna && (
+        <aside
+          aria-label="Lista de conversas"
+          className={cn(
+            "flex h-full min-h-0 flex-none flex-col",
+            "min-w-0",
+            classeDaLista(disposicao),
+          )}
+        >
+          <LateralDeConversas selecionada={id} aoFechar={voltar} />
+        </aside>
+      )}
+      <Lado aberto className={cn("min-w-0", emColuna && "flex min-h-0 flex-1 flex-col")}>
         {tela !== "dados" && (
-          <header className="flex items-center gap-2 px-2 py-2">
-            <BotaoIcone icone="arrow_back" rotulo="Voltar para as conversas" onClick={voltar} />
+          <header className="flex flex-none items-center gap-2 px-2 py-2">
+            <BotaoIcone
+              icone={emColuna ? "close" : "arrow_back"}
+              rotulo={emColuna ? "Fechar a conversa" : "Voltar para as conversas"}
+              onClick={voltar}
+            />
           </header>
         )}
         {conteudo}
-      </div>
-    </div>
+      </Lado>
+    </ListaEDetalhe>
   )
 }

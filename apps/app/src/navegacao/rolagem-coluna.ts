@@ -24,6 +24,16 @@ export function transferirRolagemDaColunaParaPagina(chave: string): number {
   return lerRolagemDaColuna(chave)
 }
 
+/** Na coluna (computador) a lista lê a rolagem da coluna; no celular, da página. */
+export function lerTopoDaLista(
+  emColuna: boolean,
+  coluna: Readonly<{ scrollTop: number }> | null,
+  pagina: Readonly<{ scrollTop: number }> | null,
+): number {
+  if (emColuna) return coluna?.scrollTop ?? 0
+  return pagina?.scrollTop ?? 0
+}
+
 export function limparRolagensDaColuna(): void {
   COLUNAS.clear()
 }

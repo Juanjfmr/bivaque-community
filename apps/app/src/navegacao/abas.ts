@@ -24,7 +24,18 @@ export function abaDoCaminho(caminho: string): Aba {
   return dono === "comunidade" || dono === "mercado" || dono === "voce" ? dono : "inicio"
 }
 
-const TELAS_DE_COLUNA = [/^\/comunidade$/, /^\/pergunta\/[^/]+$/, /^\/anuncio\/[^/]+$/]
+const TELAS_DE_COLUNA = [
+  /^\/comunidade$/,
+  /^\/pergunta\/[^/]+$/,
+  /^\/anuncio\/[^/]+$/,
+  /^\/negocios$/,
+  /^\/negocio\/[^/]+$/,
+  /^\/voce$/,
+  /^\/salvos$/,
+  /^\/bloqueados$/,
+  /^\/conversas$/,
+  /^\/conversa\/[^/]+$/,
+]
 
 /**
  * Telas que no computador ocupam a altura toda em colunas com rolagem própria

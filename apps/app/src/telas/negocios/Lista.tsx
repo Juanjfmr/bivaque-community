@@ -6,6 +6,7 @@ import {
   Botao,
   CampoBusca,
   Chip,
+  classeDaLista,
   contar,
   Esqueleto,
   Estado,
@@ -13,8 +14,14 @@ import {
   Lista,
   type Negocio,
   TEXTOS,
+  useDisposicao,
+  useRolagemGuardada,
+  useTeclado,
 } from "@/src/ds"
+import { cn } from "@/src/ds/cn"
 import { iconeDaCategoria } from "@/src/inicio/categorias"
+import { lerTopoDaLista } from "@/src/navegacao/rolagem-coluna"
+import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { segmento } from "@/src/negocios/busca"
 import { juntarNegocios, useNegocios } from "@/src/negocios/consulta"
 import { estadoDaFalha } from "@/src/negocios/falha"
@@ -75,10 +82,19 @@ function elementoRolavel(inicio: HTMLElement | null): HTMLElement | null {
  * ficha (`aoLado`); os filtros moram na URL, então trocar de ficha ou voltar
  * mantém o mesmo recorte.
  */
-export function ListaDeNegocios({ aoLado = false }: { aoLado?: boolean }) {
+export function ListaDeNegocios({
+  aoLado = false,
+  aoFechar,
+}: {
+  aoLado?: boolean
+  /** no computador, Esc fecha a página aberta ao lado */
+  aoFechar?: (() => void) | undefined
+}) {
   const localizacao = useLocation()
   const navegar = useNavigate()
   const escopo = escopoDaConta()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
   const filtros = lerFiltrosDaLocalizacao(localizacao)
   const consulta = useNegocios(categoriaDaConsulta(filtros))
   const alternarSalvo = useAlternarSalvo()
@@ -87,6 +103,13 @@ export function ListaDeNegocios({ aoLado = false }: { aoLado?: boolean }) {
   const rolagemAplicada = useRef(false)
   const memoriaDaChave = useRef<string | null>(null)
   const [linhaParaFocar, setLinhaParaFocar] = useState<string | null>(null)
+  const chaveMemoria = chaveDaMemoriaDaLista(escopo, filtros)
+  const rolagem = useRolagemGuardada(`negocios:${chaveMemoria}`, localizacao.pathname)
+  const prefixoDoNegocio = "/negocio/"
+  const idDaRota =
+    aoLado && localizacao.pathname.startsWith(prefixoDoNegocio)
+      ? decodeURIComponent(localizacao.pathname.slice(prefixoDoNegocio.length))
+      : ""
 
   const semPermissao = consulta.isError && estadoDaFalha(consulta.error) === "sem-permissao"
   const erroDeAcesso = semPermissao ? consulta.error : null
@@ -118,7 +141,6 @@ export function ListaDeNegocios({ aoLado = false }: { aoLado?: boolean }) {
     void consulta.fetchNextPage().catch(() => {})
   }, [podeBuscarProxima, consulta.isFetching, consulta.fetchNextPage])
 
-  const chaveMemoria = chaveDaMemoriaDaLista(escopo, filtros)
   // biome-ignore lint/correctness/useExhaustiveDependencies: a memória lê o recorte e os dados carregados
   useEffect(() => {
     if (juntada === null) return
@@ -173,9 +195,25 @@ export function ListaDeNegocios({ aoLado = false }: { aoLado?: boolean }) {
   ])
 
   const irPara = (novos: FiltrosDeNegocios) => {
-    void navegar(
-      destinoDosFiltrosDaLista({ pathname: localizacao.pathname, filtros: novos, aoLado }),
-    )
+    const destino = destinoDosFiltrosDaLista({
+      pathname: localizacao.pathname,
+      filtros: novos,
+      aoLado,
+    })
+    if (!aoLado) {
+      void navegar(destino)
+      return
+    }
+    void navegar({
+      ...destino,
+      state: (anterior: unknown) =>
+        ({
+          ...(typeof anterior === "object" && anterior !== null
+            ? (anterior as Record<string, unknown>)
+            : {}),
+          origemAtualizada: true,
+        }) as Record<string, unknown>,
+    })
   }
   const limpar = () => {
     setTexto("")
@@ -186,11 +224,12 @@ export function ListaDeNegocios({ aoLado = false }: { aoLado?: boolean }) {
     irPara({ ...filtros, q: valor })
   }
 
-  const abrir = (id: string) => {
+  const abrir = (id: string, pelaSeta = false) => {
     const destino = rotaPorNome("negocio")?.caminho
     if (destino === undefined) return
-    const rolagem = elementoRolavel(raiz.current)?.scrollTop ?? 0
-    guardarOrigemDaLista(escopo, filtros, id, rolagem)
+    if (!pelaSeta) limparLinhaPorSeta()
+    const topo = lerTopoDaLista(emColuna, rolagem.ref.current, elementoRolavel(raiz.current))
+    guardarOrigemDaLista(escopo, filtros, id, topo)
     void navegar({
       to: destino,
       params: { id },
@@ -224,6 +263,26 @@ export function ListaDeNegocios({ aoLado = false }: { aoLado?: boolean }) {
   const grupo = grupoDe(filtros.grupo)
   const categorias = juntada?.categorias ?? []
   const visiveis = juntada === null ? [] : filtrarNegocios(juntada.negocios, filtros)
+  const idsDaLista = visiveis.map((negocio) => negocio.id)
+  useTeclado(
+    idsDaLista,
+    idDaRota,
+    abrir,
+    aoLado && idDaRota !== "" ? aoFechar : undefined,
+    emColuna,
+  )
+
+  useEffect(() => {
+    if (idDaRota === "" || juntada === null || visiveis.length === 0) return
+    const linha = raiz.current?.querySelector<HTMLButtonElement>(
+      `[data-linha="${CSS.escape(idDaRota)}"] button`,
+    )
+    if (linha === null || linha === undefined) return
+    if (!consumirFocoNaLinhaPorSeta(idDaRota)) return
+    linha.scrollIntoView({ block: "nearest" })
+    linha.focus({ preventScroll: true })
+  }, [idDaRota, juntada, visiveis.length])
+
   const temFiltro = temFiltroAtivo(filtros)
   const temMais = consulta.hasNextPage || erroDePagina
   const mostrarContagem = juntada !== null && !procurando && (visiveis.length > 0 || !temMais)
@@ -238,8 +297,16 @@ export function ListaDeNegocios({ aoLado = false }: { aoLado?: boolean }) {
     : contar(visiveis.length, "negócio", "negócios")
 
   return (
-    <section ref={raiz} aria-label="Negócios" className="min-w-0">
-      <div className="px-4">
+    <section
+      ref={raiz}
+      aria-label="Negócios"
+      data-lista=""
+      className={cn(
+        "min-w-0",
+        emColuna && cn("flex h-full min-h-0 flex-none flex-col", classeDaLista(disposicao)),
+      )}
+    >
+      <div className={cn("px-4", emColuna && "flex-none px-0")}>
         {aoLado ? (
           <h2 className="disp text-titulo-2">Negócios</h2>
         ) : (
@@ -263,7 +330,10 @@ export function ListaDeNegocios({ aoLado = false }: { aoLado?: boolean }) {
       </div>
 
       <div
-        className="sem-barra flex gap-2 overflow-x-auto px-4 py-3"
+        className={cn(
+          "sem-barra flex gap-2 overflow-x-auto px-4 py-3",
+          emColuna && "flex-none px-0 py-2",
+        )}
         role="toolbar"
         aria-label="Filtros"
       >
@@ -302,135 +372,148 @@ export function ListaDeNegocios({ aoLado = false }: { aoLado?: boolean }) {
         ))}
       </div>
 
-      {carregando && (
-        <div className="px-4">
-          <Esqueleto variante="linha" />
-          <Esqueleto variante="linha" />
-          <Esqueleto variante="linha" />
-        </div>
-      )}
+      <div
+        ref={rolagem.ref}
+        data-rolagem-lista=""
+        onScroll={rolagem.onScroll}
+        className={cn("min-w-0", emColuna && "min-h-0 flex-1 overflow-y-auto")}
+      >
+        {carregando && (
+          <div className={cn("px-4", emColuna && "px-0")}>
+            <Esqueleto variante="linha" />
+            <Esqueleto variante="linha" />
+            <Esqueleto variante="linha" />
+          </div>
+        )}
 
-      {pausada && (
-        <SemConexao tentar={() => void consulta.refetch()} className="mx-auto max-w-2xl" />
-      )}
+        {pausada && (
+          <SemConexao tentar={() => void consulta.refetch()} className="mx-auto max-w-2xl" />
+        )}
 
-      {erroGeral !== null && (
-        <FalhaDeLeitura
-          erro={erroGeral}
-          tentar={() => void consulta.refetch()}
-          acao="lista"
-          tituloSemPermissao="Não foi possível abrir os negócios"
-          className="mx-auto max-w-2xl"
-        />
-      )}
+        {erroGeral !== null && (
+          <FalhaDeLeitura
+            erro={erroGeral}
+            tentar={() => void consulta.refetch()}
+            acao="lista"
+            tituloSemPermissao="Não foi possível abrir os negócios"
+            className="mx-auto max-w-2xl"
+          />
+        )}
 
-      {juntada !== null && procurando && (
-        <div className="px-4 pt-2">
-          <p role="status" className="text-corpo-p text-muted-foreground">
-            Procurando em mais negócios
-          </p>
-          <Esqueleto variante="linha" />
-          <Esqueleto variante="linha" />
-        </div>
-      )}
+        {juntada !== null && procurando && (
+          <div className={cn("px-4 pt-2", emColuna && "px-0")}>
+            <p role="status" className="text-corpo-p text-muted-foreground">
+              Procurando em mais negócios
+            </p>
+            <Esqueleto variante="linha" />
+            <Esqueleto variante="linha" />
+          </div>
+        )}
 
-      {juntada !== null && !procurando && (
-        <>
-          {(mostrarContagem || temFiltro) && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2">
-              {mostrarContagem && (
-                <p className="num text-corpo-p text-muted-foreground" aria-live="polite">
-                  {rotuloDaContagem}
+        {juntada !== null && !procurando && (
+          <>
+            {(mostrarContagem || temFiltro) && (
+              <div
+                className={cn(
+                  "flex flex-wrap items-center justify-between gap-2 px-4 pt-2",
+                  emColuna && "px-0",
+                )}
+              >
+                {mostrarContagem && (
+                  <p className="num text-corpo-p text-muted-foreground" aria-live="polite">
+                    {rotuloDaContagem}
+                  </p>
+                )}
+                {temFiltro && (
+                  <Botao variante="texto" tamanho="p" onClick={limpar}>
+                    {TEXTOS.acoes.limpar}
+                  </Botao>
+                )}
+              </div>
+            )}
+
+            {visiveis.length > 0 && (
+              <Lista variante="linhas" className={emColuna ? "mx-0 mt-2" : "mt-2"}>
+                {visiveis.map((negocio) => (
+                  <div key={negocio.id} data-negocio={negocio.id} data-linha={negocio.id}>
+                    <LinhaNegocio
+                      negocio={comoNegocio(negocio)}
+                      salvo={negocio.salvo === true}
+                      atual={aoLado && idDaRota === negocio.id}
+                      {...(negocio.indicacoes > 0
+                        ? {
+                            indicacoes: {
+                              rotulo: contar(
+                                negocio.indicacoes,
+                                "família indica",
+                                "famílias indicam",
+                              ),
+                            },
+                          }
+                        : {})}
+                      aoAbrir={() => abrir(negocio.id)}
+                      aoAlternarSalvo={() => alternarSalvo(negocio.id, negocio.salvo === true)}
+                    />
+                  </div>
+                ))}
+              </Lista>
+            )}
+
+            {mostrarVazio && (
+              <Estado
+                tipo="vazio"
+                ilustracao="busca"
+                titulo={temFiltro ? TEXTOS.estados.semNegocio : "Nenhum negócio ainda"}
+                descricao={
+                  temFiltro
+                    ? "Tire um filtro para ver mais opções."
+                    : "Quando um negócio da cidade for indicado, aparece aqui."
+                }
+                {...(temFiltro ? { acao: TEXTOS.acoes.limpar, onAcao: limpar } : {})}
+                className="mx-auto max-w-2xl"
+              />
+            )}
+
+            {resultadoParcial && (
+              <div role="alert" className={cn("px-4 pt-4", emColuna && "px-0")}>
+                <p className="text-corpo-p text-fechado">
+                  {recorteEhLocal
+                    ? "Resultado parcial: não foi possível procurar em mais negócios."
+                    : "Não foi possível carregar mais."}
                 </p>
-              )}
-              {temFiltro && (
-                <Botao variante="texto" tamanho="p" onClick={limpar}>
-                  {TEXTOS.acoes.limpar}
+              </div>
+            )}
+
+            {consulta.hasNextPage && !recorteEhLocal && !erroDePagina && (
+              <div className={cn("min-w-0 px-4 pt-4", emColuna && "px-0")}>
+                <Botao
+                  variante="texto"
+                  cheio
+                  carregando={consulta.isFetchingNextPage}
+                  textoCarregando="Carregando"
+                  onClick={() => void consulta.fetchNextPage()}
+                >
+                  Ver mais
                 </Botao>
-              )}
-            </div>
-          )}
+              </div>
+            )}
 
-          {visiveis.length > 0 && (
-            <Lista variante="linhas" className="mt-2">
-              {visiveis.map((negocio) => (
-                <div key={negocio.id} data-negocio={negocio.id}>
-                  <LinhaNegocio
-                    negocio={comoNegocio(negocio)}
-                    salvo={negocio.salvo === true}
-                    {...(negocio.indicacoes > 0
-                      ? {
-                          indicacoes: {
-                            rotulo: contar(
-                              negocio.indicacoes,
-                              "família indica",
-                              "famílias indicam",
-                            ),
-                          },
-                        }
-                      : {})}
-                    aoAbrir={() => abrir(negocio.id)}
-                    aoAlternarSalvo={() => alternarSalvo(negocio.id, negocio.salvo === true)}
-                  />
-                </div>
-              ))}
-            </Lista>
-          )}
-
-          {mostrarVazio && (
-            <Estado
-              tipo="vazio"
-              ilustracao="busca"
-              titulo={temFiltro ? TEXTOS.estados.semNegocio : "Nenhum negócio ainda"}
-              descricao={
-                temFiltro
-                  ? "Tire um filtro para ver mais opções."
-                  : "Quando um negócio da cidade for indicado, aparece aqui."
-              }
-              {...(temFiltro ? { acao: TEXTOS.acoes.limpar, onAcao: limpar } : {})}
-              className="mx-auto max-w-2xl"
-            />
-          )}
-
-          {resultadoParcial && (
-            <div role="alert" className="px-4 pt-4">
-              <p className="text-corpo-p text-fechado">
-                {recorteEhLocal
-                  ? "Resultado parcial: não foi possível procurar em mais negócios."
-                  : "Não foi possível carregar mais."}
-              </p>
-            </div>
-          )}
-
-          {consulta.hasNextPage && !recorteEhLocal && !erroDePagina && (
-            <div className="min-w-0 px-4 pt-4">
-              <Botao
-                variante="texto"
-                cheio
-                carregando={consulta.isFetchingNextPage}
-                textoCarregando="Carregando"
-                onClick={() => void consulta.fetchNextPage()}
-              >
-                Ver mais
-              </Botao>
-            </div>
-          )}
-
-          {(erroDePagina || semConexaoNaBusca) && (
-            <div className="min-w-0 px-4 pt-2">
-              <Botao
-                variante="texto"
-                cheio
-                carregando={consulta.isFetchingNextPage}
-                textoCarregando="Carregando"
-                onClick={() => void consulta.fetchNextPage()}
-              >
-                {TEXTOS.acoes.tentarDeNovo}
-              </Botao>
-            </div>
-          )}
-        </>
-      )}
+            {(erroDePagina || semConexaoNaBusca) && (
+              <div className={cn("min-w-0 px-4 pt-2", emColuna && "px-0")}>
+                <Botao
+                  variante="texto"
+                  cheio
+                  carregando={consulta.isFetchingNextPage}
+                  textoCarregando="Carregando"
+                  onClick={() => void consulta.fetchNextPage()}
+                >
+                  {TEXTOS.acoes.tentarDeNovo}
+                </Botao>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   )
 }

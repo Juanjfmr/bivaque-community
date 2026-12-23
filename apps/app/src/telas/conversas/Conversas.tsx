@@ -9,11 +9,26 @@ import {
   mensagemDaFalha,
   pausadaSemDado,
 } from "@/src/conversas/estado"
-import { abrirConversa, caminhoDosDesapegos } from "@/src/conversas/navegacao"
-import { Esqueleto, Estado, TEXTOS } from "@/src/ds"
+import { caminhoDaConversa, caminhoDosDesapegos } from "@/src/conversas/navegacao"
+import {
+  classeDaLista,
+  Esqueleto,
+  Estado,
+  Lado,
+  ListaEDetalhe,
+  Painel,
+  TEXTOS,
+  useDisposicao,
+  useRolagemGuardada,
+  useTeclado,
+  Vazio,
+} from "@/src/ds"
+import { cn } from "@/src/ds/cn"
+import { limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 import { ListaDeConversas, VerMaisConversas } from "./ListaDeConversas"
+import { estadoComOrigemDaCaixa } from "./origem"
 
 /**
  * A caixa de conversas (`/conversas`): nome público, última mensagem, hora e
@@ -22,6 +37,8 @@ import { ListaDeConversas, VerMaisConversas } from "./ListaDeConversas"
 export function Conversas() {
   const localizacao = useLocation()
   const navegar = useNavigate()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
   const consulta = useCaixaDeConversas()
   const esconder = escondeDadosPorPermissao(consulta)
   const caixaBruta = consulta.data === undefined ? null : juntarCaixa(consulta.data.pages)
@@ -31,13 +48,21 @@ export function Conversas() {
   const carregando = caixa === null && !consulta.isError && !pausada
   const erroReleitura = caixa !== null && avisaComDados(consulta) ? consulta.error : null
   const erroPagina = caixa !== null && consulta.isFetchNextPageError ? consulta.error : null
+  const rolagem = useRolagemGuardada("conversas:caixa", localizacao.pathname)
 
   const irParaDesapegos = () => {
     void navegar({ href: caminhoDosDesapegos() })
   }
-  const abrir = (id: string) => {
-    void abrirConversa({ navegar, id })
+  const abrir = (id: string, pelaSeta = false) => {
+    if (!pelaSeta) limparLinhaPorSeta()
+    const caminho = caminhoDaConversa(id)
+    if (caminho === null) return
+    void navegar({
+      href: caminho,
+      state: (anterior: unknown) => estadoComOrigemDaCaixa(anterior),
+    })
   }
+  useTeclado(caixa?.conversas.map((conversa) => conversa.id) ?? [], "", abrir, undefined, emColuna)
 
   let conteudo: ReactNode = null
   if (carregando) {
@@ -130,14 +155,41 @@ export function Conversas() {
   }
 
   return (
-    <div className="-mx-4 min-w-0 pb-4">
-      <header className="px-4 pt-2">
-        <h1 className="disp text-titulo-1">Conversas</h1>
-        <p className="mt-1 text-corpo text-muted-foreground">
-          Suas conversas sobre anúncios e assuntos da comunidade.
-        </p>
-      </header>
-      {conteudo}
-    </div>
+    <ListaEDetalhe
+      className={emColuna ? "h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "-mx-4 min-w-0 pb-4"}
+    >
+      <section
+        aria-label="Conversas"
+        data-lista=""
+        className={cn(
+          "min-w-0",
+          emColuna && cn("flex h-full min-h-0 flex-none flex-col", classeDaLista(disposicao)),
+        )}
+      >
+        <header className={cn("px-4 pt-2", emColuna && "flex-none px-0 pt-0 pb-2")}>
+          <h1 className="disp text-titulo-1">Conversas</h1>
+          <p className="mt-1 text-corpo text-muted-foreground">
+            Suas conversas sobre anúncios e assuntos da comunidade.
+          </p>
+        </header>
+        <div
+          ref={rolagem.ref}
+          data-rolagem-lista=""
+          onScroll={rolagem.onScroll}
+          className={cn("min-w-0", emColuna && "min-h-0 flex-1 overflow-y-auto")}
+        >
+          {conteudo}
+        </div>
+      </section>
+      <Lado aberto={false} className="min-w-0">
+        <Painel className="flex h-full min-h-0 flex-1 flex-col bg-card">
+          <Vazio
+            icone="chat"
+            titulo="Escolha uma conversa"
+            texto="As mensagens abrem aqui, ao lado da lista."
+          />
+        </Painel>
+      </Lado>
+    </ListaEDetalhe>
   )
 }

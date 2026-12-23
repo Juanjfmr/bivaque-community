@@ -53,6 +53,21 @@ export function ehSecaoDoVoce(valor: string | null): valor is SecaoDoVoce {
   return valor !== null && (SECOES_DO_VOCE as readonly string[]).includes(valor)
 }
 
+/** Atalho da caixa de conversas na área Você. */
+export const ITEM_CONVERSAS: ItemDoMenu = {
+  id: "conversas",
+  href: "/conversas",
+  titulo: "Conversas",
+  icone: "chat",
+}
+
+/** As opções do menu de Você: as seções e o atalho de Conversas. */
+export const OPCOES_DO_MENU_DE_VOCE: readonly ItemDoMenu[] = [
+  ...OPCOES_DE_VOCE.slice(0, 3),
+  ITEM_CONVERSAS,
+  ...OPCOES_DE_VOCE.slice(3),
+]
+
 /** Qual opção está aberta agora (`?opcao=` ou Salvos/Bloqueados), ou `null` no resumo. */
 export function opcaoDaUrl(pathname: string, searchStr: string): string | null {
   if (pathname === "/salvos") return "salvos"

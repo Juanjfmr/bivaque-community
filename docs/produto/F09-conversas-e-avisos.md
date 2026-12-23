@@ -23,7 +23,8 @@ tela certa de cada aviso sem caçar link morto.
   participante, a prévia da última mensagem, a hora relativa (`horaDaCaixa`) e o marcador de
   não lida. A lista é paginada pelo cursor opaco do servidor (`Ver mais conversas`), sem
   repetir conversa entre páginas. Sem conversas, o vazio leva aos Desapegos
-  (`/comunidade?aba=desapegos`).
+  (`/comunidade?aba=desapegos`). O atalho Conversas fica na Comunidade, no Você e nos Avisos,
+  no celular e no computador, sem contagem inventada: sem número na casca, não há contador.
 - **R3.** A conversa (`/conversa/$id`) carrega a última janela de mensagens (50) e acumula as
   janelas recebidas do servidor, sem repetir id e em ordem: quando a janela desliza, nenhuma
   mensagem já carregada some. Marca como lida só com a tela visível (`useTelaVisivel`): ao abrir,
@@ -55,8 +56,9 @@ tela certa de cada aviso sem caçar link morto.
   em 401, 403 e 404, e a tela de "não encontrada" ou "sem permissão" não pisca para o esqueleto.
   429 e 5xx com dados em cache mantêm a conversa e a lista na tela com aviso. Ao chegar mensagem
   nova, a rolagem só desce se a pessoa já estava no fim ou foi ela quem enviou; quem está lendo
-  as antigas continua na mesma posição. Mensagens anteriores entram acima preservando a posição
-  de leitura.
+  as antigas continua na mesma posição. Ao abrir ou reabrir a conversa, o histórico vai sempre
+  ao fim, sem restaurar posição antiga, inclusive no celular. Mensagens anteriores entram
+  acima preservando a posição de leitura.
 - **R7.** Bloqueio usa o mesmo fluxo de `/api/app/voce/bloqueados` (a pessoa bloqueada não é
   avisada; o histórico continua legível e os dois sentidos ficam sem escrita). O aviso de
   sucesso ou falha e a invalidação da lista de bloqueios valem mesmo que a pessoa já tenha
@@ -116,9 +118,22 @@ tela certa de cada aviso sem caçar link morto.
 - **Estados:** carregando, conversa não encontrada, sem permissão, sem conexão, limite, erro
   com tentar de novo, conversa sem mensagens, erro ao carregar anteriores, bloqueada, envio
   recusado, envio em curso ou com erro guardado ao voltar, verificação de documento pedida
-  (`nivel-dois-necessario`) e denúncia (enviando, enviada, já denunciada, falha). No computador
-  (1024 px+) a caixa fica ao lado; no celular é tela cheia com Voltar, que usa o histórico
-  quando há origem.
+  (`nivel-dois-necessario`) e denúncia (enviando, enviada, já denunciada, falha). A partir de
+  62,5 rem (com a fonte raiz em conta), a lista fica ao lado da conversa (22,5 rem; 25,75 rem a
+  partir de 75 rem), cada coluna rola sozinha e guarda a própria rolagem entre trocas e ao
+  cruzar o corte; ao abrir a conversa, o histórico vai sempre ao fim (mensagem mais nova), sem
+  restaurar posição antiga. A caixa `/conversas` usa a mesma coluna com painel vazio até
+  escolher uma conversa, e a conversa aberta marca o item com `aria-current`. Setas trocam de
+  conversa com o foco na lista (ou logo após abrir pela lista, usando `replace`); no detalhe,
+  as teclas de rolagem rolam a conversa e não trocam de item. Esc fecha, e nenhum dos dois
+  descarta rascunho de mensagem. Cruzar o corte troca só classes (mesma árvore, sem remontar
+  mensagens, campo e assunto, preservando foco, estado de envio recusado e posição); a lateral
+  só existe em colunas. O campo de escrever fica no rodapé da coluna da conversa e é alcançável
+  em janela baixa, sem as mensagens sumirem; a chegada de mensagem nova não desce a rolagem de
+  quem está lendo acima. A marcação de lida acontece só com a conversa aberta; a lista ao lado
+  não marca nada. Fechar/Esc voltam à caixa pelo histórico quando a conversa veio da lista (sem
+  repetir a entrada) ou direto com `replace` em link direto; no celular é tela cheia com
+  Voltar, que usa o histórico quando há origem.
 
 ### Avisos (`/avisos`)
 
@@ -164,10 +179,8 @@ tela certa de cada aviso sem caçar link morto.
 
 - Tempo real (WebSocket, canais, push próprio): a atualização é a nova consulta periódica
   com a tela visível.
-- Contagem de não lidas no sino do Início e no atalho da aba Você: sem leitura que sustente
-  o número na casca, não há contador; e a aba Você não é alterada por esta entrega (o atalho
-  de Conversas fica como falta).
-- Atalho de Conversas dentro da aba Comunidade: a tela da Comunidade pertence à jornada F04.
+- Contagem de não lidas no sino do Início e nos atalhos de Conversas: sem leitura que sustente
+  o número na casca, não há contador.
 - Tela própria para evento, grupo, publicação, pedido, chamados e guia: os avisos desses
   destinos aparecem sem link até essas telas existirem.
 - Editar ou excluir mensagem enviada, anexos, "digitando…", contagem por mensagem e
