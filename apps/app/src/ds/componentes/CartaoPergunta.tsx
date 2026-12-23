@@ -10,10 +10,10 @@ export function CartaoPergunta({
   onClick,
   className,
 }: {
-  tag: string
+  tag?: string
   titulo: string
   respostas: number
-  ha: string
+  ha?: string
   onClick: () => void
   className?: string
 }) {
@@ -23,8 +23,8 @@ export function CartaoPergunta({
       onClick={onClick}
       className={cn("toque block w-full rounded-folha bg-card p-4 text-left", className)}
     >
-      <span className="text-legenda font-semibold text-primary">{tag}</span>
-      <b className="mt-0.5 block text-corpo font-semibold">{titulo}</b>
+      {tag && <span className="text-legenda font-semibold text-primary">{tag}</span>}
+      <b className="mt-0.5 block text-corpo font-semibold wrap-break-word">{titulo}</b>
       <span className="mt-2 flex flex-wrap items-center gap-3 text-rotulo font-normal text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <Icon name="chat_bubble" className="text-corpo" />
@@ -32,7 +32,7 @@ export function CartaoPergunta({
             ? `${respostas} ${respostas === 1 ? "resposta" : "respostas"}`
             : "Sem resposta ainda"}
         </span>
-        <span>{ha}</span>
+        {ha && <span>{ha}</span>}
       </span>
     </button>
   )

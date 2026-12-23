@@ -68,6 +68,8 @@ export type RespostaDeProgresso = Readonly<{
   provedor?: "google" | "apple" | "email"
   /** `false` no retorno do provedor sem aceite. */
   aceite?: boolean
+  /** Identidade opaca da conta (hash do id no servidor), só para separar cache no aparelho. */
+  conta?: string
   progresso?: unknown
 }>
 
@@ -89,6 +91,7 @@ export async function lerProgresso(): Promise<RespostaDeProgresso> {
       ? { provedor: resposta.corpo["provedor"] }
       : {}),
     ...(typeof resposta.corpo["aceite"] === "boolean" ? { aceite: resposta.corpo["aceite"] } : {}),
+    ...(typeof resposta.corpo["conta"] === "string" ? { conta: resposta.corpo["conta"] } : {}),
     progresso: resposta.corpo["progresso"],
   }
 }

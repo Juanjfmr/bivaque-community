@@ -39,6 +39,7 @@
   --color-noite: var(--bv-noite);
   --color-noite-foreground: var(--bv-sobre-noite);
   --color-cena: var(--bv-cena);
+  --color-ipe: var(--bv-ipe);
   --color-veu: var(--bv-veu);
 
   --font-sans: var(--bv-fonte);
@@ -276,6 +277,33 @@
 
 .ds-aviso[data-limited] {
   display: none;
+}
+
+/* pétalas da CenaRua: caem devagar, e ficam paradas para quem pede menos movimento */
+@keyframes bv-petala-cair {
+  0% {
+    transform: translate3d(0, -12px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-18px, 150px, 0) rotate(160deg);
+    opacity: 0;
+  }
+}
+
+.bv-petala {
+  animation-name: bv-petala-cair;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-petala {
+    animation: none;
+  }
 }
 
 /* quem pede menos movimento fica só com a troca de opacidade */

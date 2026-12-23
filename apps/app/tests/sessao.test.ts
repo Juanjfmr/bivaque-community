@@ -78,7 +78,11 @@ describe("sessão", () => {
         corpo: { autenticado: true, nivel: 1, status: "pending", membroDaCidade: true },
       },
     })
-    await expect(lerSessao()).resolves.toEqual({ estado: "conta", nivel: 1 })
+    await expect(lerSessao()).resolves.toMatchObject({
+      estado: "conta",
+      nivel: 1,
+      escopo: expect.any(String),
+    })
   })
 
   it("etapa final com nível 2 é conta confirmada", async () => {
@@ -89,7 +93,11 @@ describe("sessão", () => {
         corpo: { autenticado: true, nivel: 2, status: "verified", membroDaCidade: true },
       },
     })
-    await expect(lerSessao()).resolves.toEqual({ estado: "conta", nivel: 2 })
+    await expect(lerSessao()).resolves.toMatchObject({
+      estado: "conta",
+      nivel: 2,
+      escopo: expect.any(String),
+    })
   })
 
   it("falha de rede é erro, nunca visitante", async () => {
@@ -130,7 +138,7 @@ describe("sessão", () => {
 describe("erro de sessão na tela", () => {
   it("falha ao reler não apaga a sessão já carregada", async () => {
     const cliente = new QueryClient()
-    const sessaoDaConta: Sessao = { estado: "conta", nivel: 2 }
+    const sessaoDaConta: Sessao = { estado: "conta", escopo: "conta-a", nivel: 2 }
     let falhar = false
     const observador = new QueryObserver(cliente, {
       queryKey: CHAVE_DA_SESSAO,
@@ -173,7 +181,7 @@ describe("cache do Query ao trocar de conta", () => {
     vi.stubGlobal("window", new EventTarget())
     const cliente = new QueryClient()
     limparCacheAoMudarConta(cliente)
-    let atual: Sessao = { estado: "conta", nivel: 2 }
+    let atual: Sessao = { estado: "conta", escopo: "conta-a", nivel: 2 }
     let consultas = 0
     const observador = new QueryObserver(cliente, {
       queryKey: CHAVE_DA_SESSAO,
@@ -244,7 +252,7 @@ describe("cache do Query ao trocar de conta", () => {
     const cancelar = observador.subscribe(() => {})
     await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(atual))
     cliente.setQueryData(["perfil"], { nome: "Conta anterior" })
-    atual = { estado: "conta", nivel: 1 }
+    atual = { estado: "conta", escopo: "conta-a", nivel: 1 }
 
     await expect(verificarCodigo("pessoa@example.invalid", "123456")).resolves.toEqual({
       estado: "autenticado",
@@ -274,7 +282,7 @@ describe("cache do Query ao trocar de conta", () => {
   it("sair da conta relê a sessão ativa e limpa o cache anterior", async () => {
     fetchFalso.mockResolvedValue({ status: 200, ok: true, json: async () => ({ ok: true }) })
     const cliente = new QueryClient()
-    let atual: Sessao = { estado: "conta", nivel: 2 }
+    let atual: Sessao = { estado: "conta", escopo: "conta-a", nivel: 2 }
     let consultas = 0
     const observador = new QueryObserver(cliente, {
       queryKey: CHAVE_DA_SESSAO,
@@ -301,7 +309,7 @@ describe("cache do Query ao trocar de conta", () => {
   it("falha ao sair sobe o erro e relê a sessão em vez de presumir saída", async () => {
     fetchFalso.mockRejectedValue(new Error("offline"))
     const cliente = new QueryClient()
-    const sessaoDaConta: Sessao = { estado: "conta", nivel: 2 }
+    const sessaoDaConta: Sessao = { estado: "conta", escopo: "conta-a", nivel: 2 }
     let consultas = 0
     const portao: { liberar: (() => void) | null } = { liberar: null }
     const observador = new QueryObserver(cliente, {

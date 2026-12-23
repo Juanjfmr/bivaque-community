@@ -20,7 +20,7 @@ comportamento muda, a especificação muda no mesmo PR.
 | Jornada | Especificação | Status |
 |---|---|---|
 | F01 Entrada e onboarding | — | a escrever |
-| F02 Início e busca | — | a escrever |
+| F02 Início e busca | [Explorar e busca](F02-explorar.md) | rascunho |
 | F03 Criar | — | a escrever |
 | F04 Comunidade e grupos | — | a escrever |
 | F05 Eventos | — | a escrever |

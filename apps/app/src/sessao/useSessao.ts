@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
+import { CHAVE_DA_SESSAO } from "./cache"
 import { lerSessao } from "./sessao"
 
-export const CHAVE_DA_SESSAO = ["sessao"] as const
+export { CHAVE_DA_SESSAO }
 
 /** A sessão num só ponto do app: um erro fica como erro, com "Tentar de novo". */
 export function useSessao() {

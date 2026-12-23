@@ -1,6 +1,7 @@
 import { progressoDoServidor } from "@/src/entrada/estado"
 import type { Progresso } from "@/src/entrada/estrutura/fluxo"
 import { FalhaDaEntrada, lerProgresso, lerVerificacao } from "@/src/entrada/servidor"
+import { fixarEscopoDaConta } from "./cache"
 
 /** Nível de acesso da conta: 0 sem verificação, 1 CPF, 2 documento. */
 export type Nivel = 0 | 1 | 2
@@ -9,11 +10,12 @@ export type Sessao =
   | Readonly<{ estado: "visitante" }>
   | Readonly<{
       estado: "entrada"
+      escopo: string
       passo: Progresso["etapa"]
       nivel: Nivel
       progresso: Progresso
     }>
-  | Readonly<{ estado: "conta"; nivel: Nivel }>
+  | Readonly<{ estado: "conta"; escopo: string; nivel: Nivel }>
 
 /**
  * O único lugar que traduz as rotas reais em quem está usando o app.
@@ -22,13 +24,23 @@ export type Sessao =
  */
 export async function lerSessao(): Promise<Sessao> {
   const progresso = await lerProgresso()
-  if (!progresso.autenticado) return { estado: "visitante" }
+  if (!progresso.autenticado) {
+    fixarEscopoDaConta(undefined)
+    return { estado: "visitante" }
+  }
+
+  // O escopo da conta (e a limpeza do que era da conta anterior) acontece
+  // antes de qualquer tela protegida ser desenhada com esta sessão.
+  const escopo = fixarEscopoDaConta(progresso.conta, undefined, true)
 
   let verificacao: Awaited<ReturnType<typeof lerVerificacao>>
   try {
     verificacao = await lerVerificacao()
   } catch (erro) {
-    if (erro instanceof FalhaDaEntrada && erro.status === 401) return { estado: "visitante" }
+    if (erro instanceof FalhaDaEntrada && erro.status === 401) {
+      fixarEscopoDaConta(undefined)
+      return { estado: "visitante" }
+    }
     throw erro
   }
 
@@ -39,7 +51,7 @@ export async function lerSessao(): Promise<Sessao> {
 
   const atual = progressoDoServidor(progresso)
   if (atual.etapa !== "inicio") {
-    return { estado: "entrada", passo: atual.etapa, nivel, progresso: atual }
+    return { estado: "entrada", escopo, passo: atual.etapa, nivel, progresso: atual }
   }
-  return { estado: "conta", nivel }
+  return { estado: "conta", escopo, nivel }
 }

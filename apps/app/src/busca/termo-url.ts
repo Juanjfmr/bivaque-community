@@ -11,12 +11,16 @@
  * honesto — nunca numa requisição que a rota recusaria.
  */
 
+import { caminhoComParametros } from "@/lib/navegacao/rotas"
+
 /** O mesmo teto da rota `/api/app/busca`: acima dele a resposta é recusa. */
 export const LIMITE_DO_TERMO = 100
 
 /** Parâmetro canônico do endereço (`q`); `search` é a grafia antiga, só lida. */
 const CHAVE_DO_TERMO = "q"
 const CHAVE_ANTIGA = "search"
+
+const CAMINHO_DA_BUSCA = caminhoComParametros("busca") ?? ""
 
 const CABE_NO_TERMO = /[\p{L}\p{N}]/u
 
@@ -34,7 +38,13 @@ export function termoAceito(valor: string): string | null {
   return CABE_NO_TERMO.test(termo) && semControle(termo) ? termo : null
 }
 
-function daUrl(busca: Record<string, unknown>): string | null {
+function daUrl(busca: string | Readonly<Record<string, unknown>>): string | null {
+  if (typeof busca === "string") {
+    // Texto bruto: o roteador converte "42" em número e "true" em booleano.
+    const parametros = new URLSearchParams(busca)
+    const q = parametros.get(CHAVE_DO_TERMO)
+    return q !== null ? q : parametros.get(CHAVE_ANTIGA)
+  }
   const q = busca[CHAVE_DO_TERMO]
   if (typeof q === "string") return q
   const antigo = busca[CHAVE_ANTIGA]
@@ -46,7 +56,15 @@ function daUrl(busca: Record<string, unknown>): string | null {
  * letra nem número, com caractere de controle ou acima do limite vira `""`: a
  * tela abre no estado vazio, como um `/app/busca` sem link.
  */
-export function termoDaUrl(busca: Record<string, unknown>): string {
+export function termoDaUrl(busca: string | Readonly<Record<string, unknown>>): string {
   const bruto = daUrl(busca)
   return bruto === null ? "" : (termoAceito(bruto) ?? "")
+}
+
+/** Endereço da Busca pelo catálogo, com o termo aceito em `q` quando houver. */
+export function caminhoDaBusca(termo: string): string {
+  const aceito = termoAceito(termo)
+  return aceito === null || CAMINHO_DA_BUSCA === ""
+    ? CAMINHO_DA_BUSCA
+    : `${CAMINHO_DA_BUSCA}?q=${encodeURIComponent(aceito)}`
 }

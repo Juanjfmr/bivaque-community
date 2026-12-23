@@ -61,4 +61,18 @@ describe("termoDaUrl", () => {
     expect(termoDaUrl({ q: null })).toBe("")
     expect(termoDaUrl({ q: ["ipiranga", "outro"] })).toBe("")
   })
+
+  it("lê o texto bruto do searchStr: 42, true e null são termos válidos", () => {
+    expect(termoDaUrl("?q=42")).toBe("42")
+    expect(termoDaUrl("?q=true")).toBe("true")
+    expect(termoDaUrl("?q=null")).toBe("null")
+    expect(termoDaUrl("search=42")).toBe("42")
+    expect(termoDaUrl("?q=Ber%C3%A7o")).toBe("Berço")
+  })
+
+  it("no texto bruto vale o mesmo critério de termo aceito (negativo)", () => {
+    expect(termoDaUrl("?q=")).toBe("")
+    expect(termoDaUrl("?q=x")).toBe("")
+    expect(termoDaUrl(`?q=${"a".repeat(LIMITE_DO_TERMO + 1)}`)).toBe("")
+  })
 })

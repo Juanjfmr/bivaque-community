@@ -3,6 +3,34 @@ import { cn } from "../cn"
 import { BotaoIcone } from "./BotaoIcone"
 import { Icon } from "./Icon"
 
+/** Campo grande que abre a busca: o mesmo desenho do campo, como atalho. */
+export function CampoBuscaBotao({
+  texto,
+  rotulo,
+  onClick,
+  className,
+}: {
+  texto: string
+  rotulo: string
+  onClick: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={rotulo}
+      onClick={onClick}
+      className={cn(
+        "toque flex min-h-14 w-full min-w-0 items-center gap-3 rounded-pilula bg-card px-4 text-left text-corpo text-muted-foreground shadow-[inset_0_0_0_1px_var(--bv-contorno)]",
+        className,
+      )}
+    >
+      <Icon name="search" className="text-foreground" />
+      <span className="min-w-0 flex-1 wrap-break-word">{texto}</span>
+    </button>
+  )
+}
+
 export type PropsCampoBusca = {
   valor: string
   onChange: (v: string) => void

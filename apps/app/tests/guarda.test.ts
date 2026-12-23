@@ -21,10 +21,11 @@ import {
 import type { Sessao } from "../src/sessao/sessao"
 
 const visitante: Sessao = { estado: "visitante" }
-const conta: Sessao = { estado: "conta", nivel: 2 }
-const contaZero: Sessao = { estado: "conta", nivel: 0 }
+const conta: Sessao = { estado: "conta", escopo: "conta-a", nivel: 2 }
+const contaZero: Sessao = { estado: "conta", escopo: "conta-a", nivel: 0 }
 const entrada: Sessao = {
   estado: "entrada",
+  escopo: "conta-a",
   passo: "cidade",
   nivel: 0,
   progresso: { ...progressoInicial(), etapa: "cidade", autenticado: true },
@@ -135,6 +136,7 @@ describe("retorno da entrada", () => {
   it("a tela de entrada escolhe o passo certo sem perder o retorno", () => {
     const naEntrada: Sessao = {
       estado: "entrada",
+      escopo: "conta-a",
       passo: "cidade",
       nivel: 0,
       progresso: { ...progressoInicial(), etapa: "cidade", autenticado: true },

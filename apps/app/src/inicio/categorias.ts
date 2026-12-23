@@ -3,6 +3,8 @@
  * o rótulo de cada código e os grupos da grade "Explorar" da Busca.
  */
 
+import type { NomeIcone } from "@/src/ds"
+
 const ROTULOS: Readonly<Record<string, string>> = {
   alimentacao: "Alimentação",
   casa_e_reformas: "Casa e reformas",
@@ -26,7 +28,7 @@ export function rotuloDaCategoria(codigo: string): string {
 export type GrupoDeCategoria = Readonly<{
   id: string
   rotulo: string
-  icone: string
+  icone: NomeIcone
   codigos: readonly string[]
 }>
 
@@ -46,7 +48,7 @@ export const EXPLORAR: readonly GrupoDeCategoria[] = [
     codigos: ["mudanca_e_transporte"],
   },
   { id: "beleza", rotulo: "Beleza", icone: "person", codigos: ["beleza"] },
-  { id: "automotivo", rotulo: "Automotivo", icone: "local_shipping", codigos: ["automotivo"] },
+  { id: "automotivo", rotulo: "Automotivo", icone: "directions_car", codigos: ["automotivo"] },
   { id: "imoveis", rotulo: "Imóveis", icone: "home", codigos: ["imoveis"] },
   {
     id: "documentacao",
@@ -66,4 +68,9 @@ export const EXPLORAR: readonly GrupoDeCategoria[] = [
 export function negocioDoGrupo(grupoId: string | null, categoria: string): boolean {
   const grupo = EXPLORAR.find((item) => item.id === grupoId)
   return grupo !== undefined && grupo.codigos.includes(categoria)
+}
+
+/** Ícone do grupo da categoria; código desconhecido cai na loja genérica. */
+export function iconeDaCategoria(codigo: string): NomeIcone {
+  return EXPLORAR.find((grupo) => grupo.codigos.includes(codigo))?.icone ?? "storefront"
 }
