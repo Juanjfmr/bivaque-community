@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 create extension if not exists dblink with schema extensions;
-select plan(93);
+select plan(99);
 
 \ir fixtures/foundation.inc
 
@@ -415,15 +415,41 @@ select throws_ok($$ select public.operator_decide_provider_suggestion(pg_temp.op
   '22023', 'O bairro precisa ter entre 2 e 60 caracteres.',
   'publicação recusa bairro fora de 2 a 60 dizendo o campo');
 
+-- O detalhe do erro não pode trazer a linha recusada, que mostraria a triagem.
+create function pg_temp.detalhe_da_recusa(p_bairro text) returns text language plpgsql as $f$
+declare v_detalhe text;
+begin
+  perform public.submit_provider_suggestion('00000000-0000-4000-8000-000000000001',
+    'Detalhe', 'alimentacao', p_bairro, '0800 000 0054');
+  return 'aceita';
+exception when others then
+  get stacked diagnostics v_detalhe = pg_exception_detail;
+  return v_detalhe;
+end $f$;
 select pg_temp.membro('09');
 select throws_ok($$ select public.submit_provider_suggestion(
   '00000000-0000-4000-8000-000000000001', 'Bairro curto', 'alimentacao', 'A',
   '0800 000 0051') $$,
-  '23514', null, 'fila recusa bairro de um caractere');
+  '22023', 'invalid suggestion', 'fila recusa bairro de um caractere');
 select throws_ok($$ select public.submit_provider_suggestion(
   '00000000-0000-4000-8000-000000000001', 'Bairro longo', 'alimentacao',
   repeat('B', 61), '0800 000 0052') $$,
-  '23514', null, 'fila recusa bairro com mais de 60 caracteres');
+  '22023', 'invalid suggestion', 'fila recusa bairro com mais de 60 caracteres');
+select throws_ok($$ select public.submit_provider_suggestion(
+  '00000000-0000-4000-8000-000000000001', 'N', 'alimentacao', 'Flores', '0800 000 0053') $$,
+  '22023', 'invalid suggestion', 'fila recusa nome curto');
+select throws_ok($$ select public.submit_provider_suggestion(
+  '00000000-0000-4000-8000-000000000001', 'Sem categoria', null, 'Flores', '0800 000 0053') $$,
+  '22023', 'invalid suggestion', 'fila recusa categoria nula');
+select throws_ok($$ select public.submit_provider_suggestion(
+  '00000000-0000-4000-8000-000000000001', null, 'alimentacao', 'Flores', '0800 000 0053') $$,
+  '22023', 'invalid suggestion', 'fila recusa nome nulo');
+select throws_ok($$ select public.submit_provider_suggestion(
+  '00000000-0000-4000-8000-000000000001', 'Sem bairro', 'alimentacao', null, '0800 000 0053') $$,
+  '22023', 'invalid suggestion', 'fila recusa bairro nulo');
+
+select is(pg_temp.detalhe_da_recusa('A'), '', 'recusa por bairro sai sem detalhe da linha');
+select is(pg_temp.detalhe_da_recusa(null), '', 'recusa por nulo sai sem detalhe da linha');
 reset role;
 
 select * from finish();
