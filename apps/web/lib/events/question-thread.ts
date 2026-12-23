@@ -19,6 +19,8 @@ export function friendlyQuestionError(message: string | undefined): string {
     return "Você não tem acesso a este evento."
   if (message.includes("organizer cannot ask")) return "Você organiza este evento."
   if (message.includes("unauthenticated")) return "Sua sessão expirou. Entre novamente para enviar."
+  if (message.includes("account cannot write content"))
+    return "Sua conta não pode enviar perguntas agora."
   return QUESTION_SEND_FAILURE_COPY
 }
 

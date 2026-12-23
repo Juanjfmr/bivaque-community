@@ -233,8 +233,26 @@ select throws_ok(
 
 reset role;
 
+-- O grupo e a participação aprovada de member-one são a preparação mínima para
+-- inserir um evento de grupo sob a policy de participação.
+insert into public.groups (id, name, visibility, locality_id, created_by, owner_user_id)
+values (
+  '30000000-0000-4000-8000-000000000010',
+  'Grupo do evento',
+  'private',
+  '00000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001'
+);
+insert into public.group_memberships (group_id, user_id, role, status)
+values (
+  '30000000-0000-4000-8000-000000000010',
+  '10000000-0000-4000-8000-000000000001',
+  'owner',
+  'approved'
+);
+
 -- Insert a group-scoped (group_id non-null) event as member-one.
--- group_id is opaque until groups migration wires membership RLS.
 set local role authenticated;
 select set_config(
   'request.jwt.claim.sub',

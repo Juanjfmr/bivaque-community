@@ -119,6 +119,9 @@ describe("friendlyQuestionError", () => {
     expect(friendlyQuestionError("cannot access event")).toBe("Você não tem acesso a este evento.")
     expect(friendlyQuestionError("organizer cannot ask")).toBe("Você organiza este evento.")
     expect(friendlyQuestionError("unauthenticated")).toContain("sessão expirou")
+    expect(friendlyQuestionError("account cannot write content")).toBe(
+      "Sua conta não pode enviar perguntas agora.",
+    )
   })
 
   it("sem motivo técnico, cai na copy da prancha", () => {

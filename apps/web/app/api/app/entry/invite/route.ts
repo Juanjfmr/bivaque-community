@@ -151,6 +151,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (codigoDoErro(erro) === "22023") {
       return responder(request, { erro: "nome-invalido" }, 400)
     }
+    if (codigoDoErro(erro) === "42501") {
+      return responder(request, { erro: "convite-invalido" }, 400)
+    }
     return responder(request, { erro: "convite-indisponivel" }, 503)
   }
 }

@@ -254,6 +254,7 @@ export async function POST(request: Request) {
     if (action === "accept-family-invite") {
       switch (err.code) {
         case "P0001":
+        case "42501":
           return NextResponse.json(
             { error: "Este convite não existe. Peça um novo ao titular." },
             { status: 404 },
