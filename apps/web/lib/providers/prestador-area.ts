@@ -1,6 +1,7 @@
 import { telefoneE164 } from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
+import { tipoDaConta } from "./ficha-do-prestador"
 import { validateContactPhone } from "./showcase"
 
 type Cliente = SupabaseClient<Database>
@@ -65,6 +66,33 @@ export async function contaDoPrestador(
   }
 }
 
+function falhaMapeada(code: string | undefined): Extract<ResultadoSimples, { ok: false }> | null {
+  // O índice único é interno: quem já usa o número não recebe a informação de
+  // que outra ficha o tem (SEC-002). A recusa é genérica.
+  if (code === "23505") {
+    return {
+      ok: false,
+      motivo: "dados-invalidos",
+      mensagem: "Não foi possível salvar este contato agora. Revise o número e tente de novo.",
+    }
+  }
+  if (code === "42501") {
+    return {
+      ok: false,
+      motivo: "sem-permissao",
+      mensagem: "Esta conta não edita o contato do negócio.",
+    }
+  }
+  if (code === "22023" || code === "23514") {
+    return {
+      ok: false,
+      motivo: "dados-invalidos",
+      mensagem: "Revise o número e tente de novo.",
+    }
+  }
+  return null
+}
+
 export async function salvarContaDoPrestador(
   client: Cliente,
   userId: string,
@@ -84,27 +112,35 @@ export async function salvarContaDoPrestador(
       mensagem: "Crie a página do negócio antes de editar a conta.",
     }
   }
-  // `.select("id")` + contagem: para conta de membro a policy owner-only filtra
-  // o UPDATE em silêncio (zero linhas, sem erro); sem contar linhas isso virava
-  // "Conta salva." com o telefone descartado (achado 1 da correção 3).
+  const publico = entrada.telefonePublico && e164 !== null
+  if ((await tipoDaConta(client, userId)) === "membro") {
+    // O membro grava pela RPC: a policy direta de `provider_profiles` é do
+    // prestador e filtra o UPDATE do membro em silêncio.
+    const { error } = await client.rpc("set_member_business_contact", {
+      p_provider_id: ficha.id,
+      p_contact_phone: e164 ?? "",
+      p_is_public: publico,
+    })
+    if (error) {
+      const falha = falhaMapeada(error.code)
+      if (falha !== null) return falha
+      throw error
+    }
+    return { ok: true }
+  }
+  // `.select("id")` + contagem: update que não toca linha nenhuma (policy,
+  // linha removida entre a leitura e a escrita) é recusa, nunca sucesso
+  // silencioso (achado 1 da correção 3).
   const { data: gravadas, error } = await client
     .from("provider_profiles")
-    .update({
-      contact_phone: e164,
-      contact_is_public: entrada.telefonePublico && e164 !== null,
-    })
+    .update({ contact_phone: e164, contact_is_public: publico })
     .eq("id", ficha.id)
     .select("id")
-  // O índice único é interno: quem já usa o número não recebe a informação de
-  // que outra ficha o tem (SEC-002). A recusa é genérica.
-  if (error?.code === "23505") {
-    return {
-      ok: false,
-      motivo: "dados-invalidos",
-      mensagem: "Não foi possível salvar este contato agora. Revise o número e tente de novo.",
-    }
+  if (error) {
+    const falha = falhaMapeada(error.code)
+    if (falha !== null) return falha
+    throw error
   }
-  if (error) throw error
   if ((gravadas ?? []).length === 0) {
     return {
       ok: false,

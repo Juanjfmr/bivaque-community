@@ -325,7 +325,7 @@ describe("TROCA-005 — conta do prestador", () => {
     })
   })
 
-  it("conta de membro grava zero linhas e recebe 403 honesto", async () => {
+  it("update filtrado pela RLS (zero linhas) vira 403 honesto", async () => {
     const mock = cliente({ linhaNaoGravada: true })
     autenticar(mock)
     const resposta = await salvarConta(
@@ -336,6 +336,57 @@ describe("TROCA-005 — conta do prestador", () => {
       erro: "sem-permissao",
       mensagem: "Esta conta não edita o contato do negócio.",
     })
+  })
+
+  it("conta de membro grava pela RPC set_member_business_contact, não pela tabela", async () => {
+    const mock = cliente({ semContaDePrestador: true })
+    autenticar(mock)
+    const resposta = await salvarConta(
+      req("prestador/conta", "PATCH", '{"telefone":"92 98888-7777","telefonePublico":true}'),
+    )
+    expect(resposta.status).toBe(200)
+    expect(mock.rpc).toHaveBeenCalledWith("set_member_business_contact", {
+      p_provider_id: FICHA,
+      p_contact_phone: "+5592988887777",
+      p_is_public: true,
+    })
+    expect(mock.gravacoes).toHaveLength(0)
+  })
+
+  it("membro apaga o telefone mandando vazio para a RPC", async () => {
+    const mock = cliente({ semContaDePrestador: true })
+    autenticar(mock)
+    const resposta = await salvarConta(
+      req("prestador/conta", "PATCH", '{"telefone":null,"telefonePublico":true}'),
+    )
+    expect(resposta.status).toBe(200)
+    expect(mock.rpc).toHaveBeenCalledWith("set_member_business_contact", {
+      p_provider_id: FICHA,
+      p_contact_phone: "",
+      p_is_public: false,
+    })
+  })
+
+  it.each([
+    ["23505", 400, "dados-invalidos"],
+    ["42501", 403, "sem-permissao"],
+    ["22023", 400, "dados-invalidos"],
+    ["23514", 400, "dados-invalidos"],
+  ])("erro da RPC do membro (%s) vira %i %s sem eco", async (codigo, status, erro) => {
+    const mock = cliente({
+      semContaDePrestador: true,
+      erroRpc: { nome: "set_member_business_contact", code: codigo },
+    })
+    autenticar(mock)
+    const resposta = await salvarConta(
+      req("prestador/conta", "PATCH", '{"telefone":"92988887777","telefonePublico":true}'),
+    )
+    expect(resposta.status).toBe(status)
+    const texto = await resposta.text()
+    expect(texto).not.toContain("segredo")
+    expect(texto).not.toContain("92988887777")
+    expect(texto).not.toContain("+5592988887777")
+    expect(JSON.parse(texto).erro).toBe(erro)
   })
 
   it("telefone já usado (23505) vira 400 genérico, sem eco do número", async () => {
