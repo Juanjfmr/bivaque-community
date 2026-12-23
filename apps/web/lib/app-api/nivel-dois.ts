@@ -34,7 +34,9 @@ export async function conferirNivelParaUpload(
     if (nivel.error || ![0, 1, 2].includes(nivel.data)) return "indisponivel"
     if (nivel.data === 2) return "ok"
     if (prestador !== undefined) {
-      const resultado = await prestador.servico.rpc("is_provider_account", { p_user_id: prestador.userId })
+      const resultado = await prestador.servico.rpc("is_provider_account", {
+        p_user_id: prestador.userId,
+      })
       if (resultado.error || typeof resultado.data !== "boolean") return "indisponivel"
       if (resultado.data) return "ok"
     }
