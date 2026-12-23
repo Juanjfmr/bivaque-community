@@ -354,7 +354,7 @@ describe("verificação: CPF e documento", () => {
     vi.stubGlobal("fetch", buscar)
     const resultado = await tentarConfirmarCpf({
       guarda: criarGuardaDeEnvio(chaveDeEnvio(ESCOPO, "verificacao", "cpf-invalido")),
-      cpf: "111.111.111-11",
+      cpf: "1".repeat(11),
       mensagem: (falha) => mensagemDaFalha(falha, "cpf"),
     })
     expect(resultado.tipo).toBe("falha")
