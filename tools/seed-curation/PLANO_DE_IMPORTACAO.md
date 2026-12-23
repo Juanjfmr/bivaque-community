@@ -1,5 +1,7 @@
 # Plano de importação futura
 
+> Retrato de 12/2026. O importador envia contagem zero, a projeção devolve zero e a lista ordena por ID. Confira `scripts/seed-negocios-manaus.mjs` e `apps/web/app/api/app/negocios/route.ts`. A situação no banco ainda precisa ser comprovada.
+
 **Estado bloqueado.** A ferramenta de curadoria não concede permissão para importar. Este plano não executa operações de banco.
 
 1. Aprovar o piloto ampliado por dimensão após revisão humana independente. Reprovar se houver associação falsa, exposição de dado pessoal, falsa recomendação ou vínculo territorial inventado. Registrar separadamente o que não pôde ser medido.

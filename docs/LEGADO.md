@@ -1,6 +1,6 @@
 # Legado removido
 
-Tudo o que saiu na limpeza de dezembro de 2026 (branch `limpeza/legado`). O último commit em que cada item existia é `adb8939` (main de 10/12/2026).
+Tudo o que saiu na limpeza de dezembro de 2026 (branch `limpeza/legado`). O último commit em que cada item existia é `adb8939` (commit datado de 09/12/2026; a data em que a main apontava para ele não foi confirmada).
 
 Para recuperar um arquivo: `git show adb8939:<caminho>`. Uma pasta inteira: `git checkout adb8939 -- <pasta>`.
 
@@ -263,7 +263,7 @@ A aparência nova vem só do Design System Bivaque.
 | `packages/tokens/src/` | 3 | `adb8939` | packages/tokens/package.json |
 | `packages/tokens/tsconfig.json` | 1 | `adb8939` | packages/tokens/package.json |
 | `scripts/agents/prova-fila.mjs` | 1 | `adb8939` | serializa banco local e porta 3000 entre frentes paralelas (prova-fila.mjs:1-19); chamadores: .opencode/opencode.json:11-12, scripts/agents/… |
-| `scripts/agents/prova-sequencia.mjs` | 1 | `adb8939` | so roda dentro da fila (prova-sequencia.mjs:11-12; docs/agents/LICOES.md:144-145); existe para ordenar reset e pgTAP entre frentes paralelas… |
+| `scripts/agents/prova-sequencia.mjs` | 1 | `adb8939` | so roda dentro da fila (prova-sequencia.mjs:11-12; docs/agents/LICOES.md no commit `adb8939`); existe para ordenar reset e pgTAP entre frentes paralelas… |
 | `scripts/app/` | 4 | `adb8939` | tests/scope/app-instrumentos.test.mjs:9 |
 | `scripts/captura-beta.mjs` | 1 | `adb8939` | docs/CONTRATO-VISUAL-UI.md:8 |
 | `scripts/check-react-singleton.cjs` | 1 | `adb8939` | knip: arquivo sem uso. rg por 'check-react-singleton' em todo o repositório (package.json, .github, docs, scripts): zero referências |
@@ -301,7 +301,7 @@ A aparência nova vem só do Design System Bivaque.
 | `tests/e2e/f10-voce-real.spec.ts` | 1 | `adb8939` | tests/e2e/f10-voce-real.spec.ts:58 |
 | `tests/e2e/global-search-flow.spec.ts` | 1 | `adb8939` | tests/e2e/global-search-flow.spec.ts:51 |
 | `tests/e2e/group-event-detail-denials.spec.ts` | 1 | `adb8939` | tests/e2e/group-event-detail-denials.spec.ts:132 |
-| `tests/e2e/helpers/composer.ts` | 1 | `adb8939` | usado por tests/e2e/audience-selector.spec.ts, que fica. |
+| `tests/e2e/helpers/composer.ts` | 1 | `adb8939` | usado por tests/e2e/audience-selector.spec.ts, também removido. |
 | `tests/e2e/helpers/pedidos.ts` | 1 | `adb8939` | importado só por tests/e2e/journey-pedir-servico.spec.ts:3, f09-rpc-real.spec.ts:3, f07-negocios-real.spec.ts:11 (todos REMOVER) |
 | `tests/e2e/helpers/recon032-fixtures.ts` | 1 | `adb8939` | importado só por tests/e2e/recon-032-messages.spec.ts (todos REMOVER) |
 | `tests/e2e/helpers/recon032.ts` | 1 | `adb8939` | importado só por tests/e2e/recon-032-messages.spec.ts (todos REMOVER) |

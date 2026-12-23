@@ -42,13 +42,13 @@ Do not edit an applied migration. Add a later migration instead.
 ## Privacy boundary
 
 The Data API exposes only `public` and `graphql_public`. Public profiles contain
-only display name, locality, visibility, and timestamps. Verification outcomes,
+display name, locality, visibility, timestamps, and bio among other fields. Verification outcomes,
 family invitations, and family account links live in the unexposed `private`
 schema. Neither `anon` nor `authenticated` has private table privileges; the
-only authenticated capability there is execution of the boolean RLS helper.
+authenticated role can execute authorized helpers, including `private.is_locality_member` and `private.is_operator`.
 
-Portal source data is not part of this baseline. In a future server-only mapper,
-the source label `reformado` may map transiently to the private `veteran` value;
+Portal source data is not part of this baseline. The server-only mapper classifies
+the source label `reformado` transiently to the private `veteran` value;
 the source label itself must never be stored or exposed as a public label. Raw
 identifiers, source payloads, military organization, rank, personal address, and
 documents must never be persisted.
@@ -79,10 +79,10 @@ npx supabase test db
 ## Dados de demonstração (só local)
 
 `supabase/dev/demo-manaus.sql` põe conteúdo fictício de Manaus no banco local
-para o app poder ser visto funcionando de verdade: 25 membros com famílias,
+para desenvolvimento local: 25 membros com famílias,
 30 anúncios no Mercado, 15 perguntas de Indicação com respostas, 8 negócios com
 catálogo, 6 grupos com publicações, 10 conversas, 4 encontros na Agenda e alguns
-avisos. Nada de CPF, documento, OM, posto ou graduação; sem vila/comunidade e
+avisos. A interface `/app` está em reconstrução. Nada de CPF, documento, OM, posto ou graduação; sem vila/comunidade e
 sem foto (mídia exigiria upload no Storage).
 
 Roda à mão, **depois** de `supabase db reset --local` (o banco local com seed):
