@@ -350,6 +350,8 @@ select ok((select removed from private.provider_referral_moderation
   where provider_id = pg_temp.ficha() and family_id = '10000000-0000-4000-8000-000000000002'),
   'purga preserva a decisao de moderacao por familia');
 
+-- O servico nao carrega sessao de membro.
+select set_config('request.jwt.claim.sub', '', true);
 insert into public.provider_claim_or_removal_requests (id, provider_id, action, requester_contact, note)
 values ('92000000-0000-4000-8000-000000000001', pg_temp.outra_ficha(), 'remove', 'teste@example.invalid', 'Remover ficha');
 set local role service_role;
