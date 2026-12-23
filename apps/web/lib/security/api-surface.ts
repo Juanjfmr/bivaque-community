@@ -1,5 +1,5 @@
 /**
- * A postura de cada rota de `apps/web/app/api/**` — as 102 rotas, uma por linha,
+ * A postura de cada rota de `apps/web/app/api/**`,
  * com a guarda que a rota de fato usa e a prova negativa (ou o motivo explícito
  * de ser pública).
  *
@@ -85,8 +85,8 @@ export type RotaClassificada = Readonly<{
   readonly prova: ProvaDaRota
 }>
 
-/** Quantas rotas o manifesto cobre. Um rota nova exige classificação explícita. */
-export const TOTAL_DE_ROTAS = 136
+/** Quantas rotas o manifesto cobre. Uma rota nova exige classificação explícita. */
+export const TOTAL_DE_ROTAS = 138
 
 function teste(arquivo: string, caso: string): ProvaDaRota {
   return { tipo: "teste", arquivo, caso }
@@ -234,6 +234,22 @@ const SESSAO: readonly Linha[] = [
     ),
   ],
   ["/api/app/negocios/[id]/pedidos", "exigirSessao(", PORTA],
+  [
+    "/api/app/negocios/[id]/indicacoes",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocios/indicacoes.test.ts",
+      "recusa sessão e cursor inválido antes de chamar o banco",
+    ),
+  ],
+  [
+    "/api/app/negocios/[id]/indicacoes/[indicacaoId]/denuncia",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocios/indicacoes.test.ts",
+      "recusa denúncia sem sessão antes de chamar o banco",
+    ),
+  ],
   [
     "/api/app/negocios/[id]/notas",
     "exigirSessao(",

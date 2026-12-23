@@ -22,7 +22,13 @@ const IDLE_STATE: DecisionState = { status: "idle", message: "" }
 // decisão está marcada; a justificativa é opcional e validada no servidor.
 // O alvo da decisão vem do fechamento da página,
 // nunca deste formulário.
-export function DecisionForm({ action }: { action: DecisionAction }) {
+export function DecisionForm({
+  action,
+  notaDeIndicacao,
+}: {
+  action: DecisionAction
+  notaDeIndicacao: boolean
+}) {
   const [state, formAction, isPending] = useActionState(action, IDLE_STATE)
   const [decision, setDecision] = useState<string | null>(null)
   const justificativaId = useId()
@@ -57,8 +63,12 @@ export function DecisionForm({ action }: { action: DecisionAction }) {
               <Radio.Indicator />
             </Radio.Control>
             <div className="flex flex-col gap-0.5">
-              <span>Ocultar conteúdo</span>
-              <span className="text-xs text-muted">O conteúdo será ocultado da comunidade.</span>
+              <span>{notaDeIndicacao ? "Ocultar nota" : "Ocultar conteúdo"}</span>
+              <span className="text-xs text-muted">
+                {notaDeIndicacao
+                  ? "A nota sai da ficha e a indicação continua contando."
+                  : "O conteúdo será ocultado da comunidade."}
+              </span>
             </div>
           </Radio.Content>
         </Radio>
@@ -68,9 +78,11 @@ export function DecisionForm({ action }: { action: DecisionAction }) {
               <Radio.Indicator />
             </Radio.Control>
             <div className="flex flex-col gap-0.5">
-              <span>Remover conteúdo</span>
+              <span>{notaDeIndicacao ? "Remover indicação" : "Remover conteúdo"}</span>
               <span className="text-xs text-muted">
-                Remove da comunidade, preservando o registro da decisão.
+                {notaDeIndicacao
+                  ? "A indicação e a nota saem da ficha."
+                  : "Remove da comunidade, preservando o registro da decisão."}
               </span>
             </div>
           </Radio.Content>

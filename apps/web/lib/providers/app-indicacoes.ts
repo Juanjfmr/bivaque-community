@@ -1,0 +1,72 @@
+import type { SupabaseClient } from "@supabase/supabase-js"
+import type { Database } from "supabase/database.generated"
+
+type Indicacao = { id: string; nota: string | null; bairro: string | null; dia: string }
+type MinhaIndicacao = Indicacao & { mostrarBairro: boolean; notaOcultada: boolean }
+type Pagina = {
+  total: number
+  situacao: "nenhuma" | "minha" | "outra-da-familia"
+  podeIndicar: boolean
+  podeEditar: boolean
+  podeEscreverNota: boolean
+  minhaIndicacao: MinhaIndicacao | null
+  indicacoes: Indicacao[]
+  proximo: string | null
+}
+
+type Ficha = { p_provider_id: string }
+type Escrita = Ficha & { p_body: string | null; p_show_neighborhood: boolean }
+
+// A geração tipa JSONB como Json e não expressa argumentos SQL anuláveis.
+type RpcsDeIndicacoes = {
+  read_provider_referrals: {
+    Args: Database["public"]["Functions"]["read_provider_referrals"]["Args"]
+    Returns: Pagina
+  }
+  add_provider_referral: { Args: Escrita; Returns: MinhaIndicacao }
+  edit_provider_referral: { Args: Escrita; Returns: MinhaIndicacao | null }
+}
+
+type BancoDeIndicacoes = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Functions"> & {
+    Functions: Omit<Database["public"]["Functions"], keyof RpcsDeIndicacoes> & RpcsDeIndicacoes
+  }
+}
+
+export function clienteDeIndicacoes(cliente: SupabaseClient<Database>) {
+  return cliente as unknown as SupabaseClient<BancoDeIndicacoes>
+}
+
+export async function contarIndicacoes(cliente: SupabaseClient<Database>, ids: string[]) {
+  if (ids.length === 0) return new Map<string, number>()
+  const { data, error } = await cliente.rpc("count_provider_referrals", {
+    p_provider_ids: ids,
+  })
+  if (error) throw error
+  return new Map(data.map(({ provider_id, total }) => [provider_id, total]))
+}
+
+function indicacaoPublica({ id, nota, bairro, dia }: Indicacao): Indicacao {
+  return { id, nota, bairro, dia }
+}
+
+export function minhaIndicacaoPublica(indicacao: MinhaIndicacao): MinhaIndicacao {
+  return {
+    ...indicacaoPublica(indicacao),
+    mostrarBairro: indicacao.mostrarBairro,
+    notaOcultada: indicacao.notaOcultada,
+  }
+}
+
+export function paginaPublica(pagina: Pagina): Pagina {
+  return {
+    total: pagina.total,
+    situacao: pagina.situacao,
+    podeIndicar: pagina.podeIndicar,
+    podeEditar: pagina.podeEditar,
+    podeEscreverNota: pagina.podeEscreverNota,
+    minhaIndicacao: pagina.minhaIndicacao ? minhaIndicacaoPublica(pagina.minhaIndicacao) : null,
+    indicacoes: pagina.indicacoes.map(indicacaoPublica),
+    proximo: pagina.proximo,
+  }
+}

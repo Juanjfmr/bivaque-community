@@ -7,6 +7,7 @@ import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
+import { contarIndicacoes } from "../../../../lib/providers/app-indicacoes"
 import {
   alcanceDaCidade,
   consultaNegocios,
@@ -82,8 +83,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       if (favoritos.error) throw favoritos.error
       for (const f of favoritos.data ?? []) salvos.add(f.provider_id)
     }
+    const indicacoes = await contarIndicacoes(
+      client,
+      pagina.map((n) => n.id),
+    )
     const negocios = pagina.map((n) => ({
-      ...resumoDoNegocio(n),
+      ...resumoDoNegocio(n, indicacoes.get(n.id) ?? 0),
       ...(lote ? { salvo: salvos.has(n.id) } : {}),
     }))
     const ultimo = pagina.at(-1)

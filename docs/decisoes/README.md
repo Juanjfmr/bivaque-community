@@ -51,6 +51,7 @@ cabeçalho, status, seções e índice.
 | ADR | Título | Status |
 |---|---|---|
 | [0001](0001-indicacao-direta-na-ficha.md) | Indicação direta na ficha do negócio | aceita |
+| [0002](0002-sugestao-de-negocio-por-membro.md) | Sugestão de negócio por membro, com revisão do operador | aceita |
 
 ## Decisões antigas
 
