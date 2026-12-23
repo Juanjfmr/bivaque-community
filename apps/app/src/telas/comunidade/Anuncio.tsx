@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams, useRouter } from "@tanstack/react-
 import { useEffect, useRef, useState } from "react"
 import { enviarDenuncia } from "@/lib/dados/denuncias"
 import { type AnuncioDetalhado, abrirInteresse, mudarSituacao } from "@/lib/dados/mercado"
+import { caminhoDaConversa } from "@/src/conversas/navegacao"
 import {
   type AcaoDoSituacao,
   acoesDoDono,
@@ -159,7 +160,9 @@ function DetalheDoAnuncio({
         if (!montado.current) return
         setPedindo(false)
         if (resultado.tipo === "enviado") {
-          avisar({ texto: "Conversa aberta com quem anunciou." })
+          const caminho = caminhoDaConversa(resultado.valor)
+          if (caminho === null) avisar({ texto: "Conversa aberta com quem anunciou." })
+          else void navegar({ href: caminho })
         } else if (resultado.tipo === "falha") {
           avisar({ texto: mensagemDaFalha(resultado.falha, "interesse"), tipo: "erro" })
         }

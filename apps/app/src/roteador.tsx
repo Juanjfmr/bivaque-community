@@ -130,6 +130,28 @@ const editarAnuncio = createRoute({
   errorComponent: ErroDaTela,
 })
 
+// F09: caixa de conversas, conversa e avisos entram sob demanda.
+const conversas = createRoute({
+  getParentRoute: () => abas,
+  path: "/conversas",
+  component: lazyRouteComponent(() => import("./telas/conversas/Conversas"), "Conversas"),
+  errorComponent: ErroDaTela,
+})
+
+const conversa = createRoute({
+  getParentRoute: () => abas,
+  path: "/conversa/$id",
+  component: lazyRouteComponent(() => import("./telas/conversas/Conversa"), "Conversa"),
+  errorComponent: ErroDaTela,
+})
+
+const avisos = createRoute({
+  getParentRoute: () => abas,
+  path: "/avisos",
+  component: lazyRouteComponent(() => import("./telas/avisos/Avisos"), "Avisos"),
+  errorComponent: ErroDaTela,
+})
+
 const carregarVoce = () => import("./telas/Voce")
 
 const voce = createRoute({
@@ -210,6 +232,9 @@ export const roteador = createRouter({
       anuncio,
       anunciar,
       editarAnuncio,
+      conversas,
+      conversa,
+      avisos,
       voce,
       salvos,
       bloqueados,

@@ -8,7 +8,7 @@ export function contexto(tipo: string): OrigemDaConversa | null {
     event_question: ["Pergunta sobre evento", "texto"],
     shared_event: ["Evento em comum", "texto"],
     shared_group: ["Grupo em comum", "texto"],
-    recommendation_thread: ["Indicação da comunidade", "texto"],
+    recommendation_thread: ["Pergunta da comunidade", "texto"],
     accepted_family: ["Família", "texto"],
   }
   const item = nomes[tipo]

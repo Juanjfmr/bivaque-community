@@ -1,9 +1,10 @@
 /**
- * A tela de conversas ainda não existe: enquanto for falsa, o detalhe não
- * mostra o botão de interesse nem promete contato. Para religar, basta virar
- * `true` — o fluxo de interesse já está pronto em `Anuncio.tsx`.
+ * A caixa e a conversa existem no app (`/conversas` e `/conversa/$id`): o
+ * detalhe do anúncio mostra "Tenho interesse" para quem não é o dono e, depois
+ * de abrir a conversa, leva a pessoa direto para ela — quem escreve a primeira
+ * mensagem é a pessoa, nunca a tela.
  */
-export const conversasDisponiveis = false
+export const conversasDisponiveis = true
 
 export function mostraInteresse(
   meu: boolean,
