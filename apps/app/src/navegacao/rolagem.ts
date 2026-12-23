@@ -10,6 +10,15 @@ export function lerRolagem(caminho: string): number {
   return POSICOES.get(caminho) ?? 0
 }
 
+/** Posição de rolagem que o conteúdo atual comporta (nunca negativa). */
+export function rolagemQueCabe(
+  alvo: number,
+  alturaDoConteudo: number,
+  alturaVisivel: number,
+): number {
+  return Math.min(Math.max(0, alvo), Math.max(0, alturaDoConteudo - alturaVisivel))
+}
+
 export function limparRolagens(): void {
   POSICOES.clear()
 }

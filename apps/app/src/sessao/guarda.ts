@@ -7,7 +7,7 @@ export type RotaDaGuarda = "inicio" | "comunidade" | "negocios" | "voce" | "entr
 export type DecisaoDaGuarda =
   | Readonly<{ tipo: "mostrar" }>
   | Readonly<{ tipo: "convite" }>
-  | Readonly<{ tipo: "ir-para-entrada"; estado: string }>
+  | Readonly<{ tipo: "ir-para-entrada"; estado: EstadoDaEntrada }>
   | Readonly<{ tipo: "ir-para-retorno" }>
 
 /** Regra pura da porta de cada aba: quem entra, quem vê o convite e quem volta ao passo. */
@@ -39,12 +39,48 @@ export function passoConhecido(valor: string | null | undefined): EstadoDaEntrad
 
 /**
  * Endereço interno da entrada levando o lugar para onde a pessoa volta.
- * O retorno só passa se for um endereço do próprio app (`retornoValido`).
+ * O retorno só passa se for um endereço do próprio app (`retornoValido`); o
+ * passo, quando informado, também precisa ser conhecido.
  */
-export function caminhoDeEntrada(caminho: string, busca = ""): string {
+export function caminhoDeEntrada(caminho: string, busca = "", estado?: EstadoDaEntrada): string {
   const atual = `${BASE_PUBLICA}${caminho === "/" ? "/" : caminho}${busca}`
   const retorno = retornoValido(atual)
-  return retorno === null ? "/entrar" : `/entrar?redirect=${encodeURIComponent(retorno)}`
+  const passo = estado === undefined ? null : passoConhecido(estado)
+  const base = passo === null ? "/entrar" : `/entrar/${passo}`
+  return retorno === null ? base : `${base}?redirect=${encodeURIComponent(retorno)}`
+}
+
+/** Um passo da entrada com o retorno da URL, só quando ele é do próprio app. */
+export function caminhoDoPassoDaEntrada(estado: EstadoDaEntrada | null, redirect: unknown): string {
+  const passo = passoConhecido(estado)
+  const base = passo === null ? "/entrar" : `/entrar/${passo}`
+  const retorno = typeof redirect === "string" ? retornoValido(redirect) : null
+  return retorno === null ? base : `${base}?redirect=${encodeURIComponent(retorno)}`
+}
+
+function passoDaTela(caminho: string): string | null {
+  return caminho.startsWith("/entrar/") ? caminho.slice("/entrar/".length) : null
+}
+
+/**
+ * Para onde a tela de entrada navega ao abrir, ou `null` se já está no lugar
+ * certo. Troca de passo e limpeza de passo desconhecido levam o `redirect`
+ * validado junto, para o retorno não se perder no meio da entrada.
+ */
+export function alvoDaTelaDeEntrada(
+  caminho: string,
+  redirect: unknown,
+  sessao: Sessao,
+): string | null {
+  const estadoNaUrl = passoDaTela(caminho)
+  const conhecido = passoConhecido(estadoNaUrl)
+  if (decidirAcesso("entrar", sessao).tipo === "ir-para-retorno") {
+    return destinoDoRetorno(redirect)
+  }
+  if (sessao.estado === "entrada") {
+    return conhecido === sessao.passo ? null : caminhoDoPassoDaEntrada(sessao.passo, redirect)
+  }
+  return estadoNaUrl !== null && conhecido === null ? caminhoDoPassoDaEntrada(null, redirect) : null
 }
 
 /** O retorno validado vira caminho do roteador; qualquer endereço externo cai no Explorar. */
@@ -55,5 +91,6 @@ export function destinoDoRetorno(redirect: unknown): string {
   const url = new URL(valido, "https://bivaque.example.invalid")
   if (!url.pathname.startsWith("/app/")) return "/"
   const caminho = url.pathname.slice("/app".length) || "/"
+  if (caminho.startsWith("//")) return "/"
   return `${caminho}${url.search}${url.hash}`
 }

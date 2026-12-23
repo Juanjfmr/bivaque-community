@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest"
 import { progressoInicial } from "../src/entrada/estrutura/fluxo"
 import { ABAS_PRINCIPAIS, abaDoCaminho } from "../src/navegacao/abas"
-import { guardarRolagem, lerRolagem, limparRolagens } from "../src/navegacao/rolagem"
+import {
+  guardarRolagem,
+  lerRolagem,
+  limparRolagens,
+  rolagemQueCabe,
+} from "../src/navegacao/rolagem"
 import { tituloDaPagina } from "../src/navegacao/titulo"
 import { aoVoltarNoAparelho } from "../src/navegacao/voltar"
 import {
+  alvoDaTelaDeEntrada,
   caminhoDeEntrada,
+  caminhoDoPassoDaEntrada,
   decidirAcesso,
   destinoDoRetorno,
   passoConhecido,
@@ -106,6 +113,44 @@ describe("retorno da entrada", () => {
     expect(caminhoDeEntrada("/comunidade", "?aba=1")).toBe(
       "/entrar?redirect=%2Fapp%2Fcomunidade%3Faba%3D1",
     )
+    expect(caminhoDeEntrada("/voce", "", "cidade")).toBe("/entrar/cidade?redirect=%2Fapp%2Fvoce")
+  })
+
+  it("trocar de passo preserva o retorno validado e descarta o inválido", () => {
+    expect(caminhoDoPassoDaEntrada("cidade", "/app/voce?aba=1")).toBe(
+      "/entrar/cidade?redirect=%2Fapp%2Fvoce%3Faba%3D1",
+    )
+    expect(caminhoDoPassoDaEntrada(null, "/app/voce")).toBe("/entrar?redirect=%2Fapp%2Fvoce")
+    for (const externo of [
+      "https://exemplo.invalid/app/voce",
+      "//exemplo.invalid",
+      null,
+      undefined,
+    ]) {
+      expect(caminhoDoPassoDaEntrada("cidade", externo), String(externo)).toBe("/entrar/cidade")
+    }
+    expect(caminhoDoPassoDaEntrada(null, "https://exemplo.invalid")).toBe("/entrar")
+  })
+
+  it("a tela de entrada escolhe o passo certo sem perder o retorno", () => {
+    const naEntrada: Sessao = {
+      estado: "entrada",
+      passo: "cidade",
+      nivel: 0,
+      progresso: { ...progressoInicial(), etapa: "cidade", autenticado: true },
+    }
+    expect(alvoDaTelaDeEntrada("/entrar/conta", "/app/voce?aba=1", naEntrada)).toBe(
+      "/entrar/cidade?redirect=%2Fapp%2Fvoce%3Faba%3D1",
+    )
+    expect(alvoDaTelaDeEntrada("/entrar/cidade", "/app/voce", naEntrada)).toBeNull()
+    expect(alvoDaTelaDeEntrada("/entrar/nao-existe", "/app/voce", visitante)).toBe(
+      "/entrar?redirect=%2Fapp%2Fvoce",
+    )
+    expect(alvoDaTelaDeEntrada("/entrar/nao-existe", "https://exemplo.invalid", visitante)).toBe(
+      "/entrar",
+    )
+    expect(alvoDaTelaDeEntrada("/entrar", "/app/voce", conta)).toBe("/voce")
+    expect(alvoDaTelaDeEntrada("/entrar", "https://exemplo.invalid", conta)).toBe("/")
   })
 
   it("devolve para o caminho do roteador quando o retorno é do próprio app", () => {
@@ -120,6 +165,7 @@ describe("retorno da entrada", () => {
       "https://exemplo.invalid/app/voce",
       "http://exemplo.invalid",
       "//exemplo.invalid/app/voce",
+      "/app//exemplo.invalid",
       "javascript:alert(1)",
       "/app/../login",
       "/login",
@@ -145,6 +191,10 @@ describe("moldura e Voltar do aparelho", () => {
     expect(lerRolagem("/comunidade")).toBe(0)
     guardarRolagem("/", 0)
     expect(lerRolagem("/")).toBe(0)
+    expect(rolagemQueCabe(400, 1200, 800)).toBe(400)
+    expect(rolagemQueCabe(400, 300, 800)).toBe(0)
+    expect(rolagemQueCabe(400, 500, 100)).toBe(400)
+    expect(rolagemQueCabe(400, 200, 100)).toBe(100)
     limparRolagens()
   })
 

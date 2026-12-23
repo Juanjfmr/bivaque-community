@@ -2,8 +2,8 @@ import { useLocation, useNavigate } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
 import { Botao, Esqueleto, Passos, TEXTOS } from "@/src/ds"
 import { caminho, FLUXO_F01, type IdDaEtapa } from "@/src/entrada/estrutura/fluxo"
-import { decidirAcesso, destinoDoRetorno, passoConhecido } from "@/src/sessao/guarda"
-import { useSessao } from "@/src/sessao/useSessao"
+import { alvoDaTelaDeEntrada, destinoDoRetorno } from "@/src/sessao/guarda"
+import { falhaDaSessaoSemDado, useSessao } from "@/src/sessao/useSessao"
 import { ErroDeLeitura } from "./ErroDeLeitura"
 
 const PASSOS: Readonly<Record<IdDaEtapa, { titulo: string; descricao: string }>> = {
@@ -12,10 +12,6 @@ const PASSOS: Readonly<Record<IdDaEtapa, { titulo: string; descricao: string }>>
   cidade: { titulo: "Sua cidade", descricao: "Escolha a cidade que você acompanha." },
   grupos: { titulo: "Grupos de interesse", descricao: "Escolha o que você quer acompanhar." },
   inicio: { titulo: "Tudo pronto", descricao: "Sua entrada foi concluída." },
-}
-
-function passoDaUrl(caminhoDaTela: string): string | null {
-  return caminhoDaTela.startsWith("/entrar/") ? caminhoDaTela.slice("/entrar/".length) : null
 }
 
 function TelaDaEntrada({ voltar, children }: { voltar?: () => void; children: ReactNode }) {
@@ -42,29 +38,17 @@ export function Entrar() {
   const sessao = useSessao()
   const localizacao = useLocation()
   const navegar = useNavigate()
-  const estadoNaUrl = passoDaUrl(localizacao.pathname)
-  const conhecido = passoConhecido(estadoNaUrl)
   const redirect = (localizacao.search as Readonly<Record<string, unknown>>)["redirect"]
   const retorno = destinoDoRetorno(redirect)
-
   const dados = sessao.data
-  let alvo: string | null = null
-  if (dados !== undefined) {
-    const decisao = decidirAcesso("entrar", dados)
-    if (decisao.tipo === "ir-para-retorno") {
-      alvo = retorno
-    } else if (dados.estado === "entrada") {
-      if (conhecido !== dados.passo) alvo = `/entrar/${dados.passo}`
-    } else if (estadoNaUrl !== null && conhecido === null) {
-      alvo = "/entrar"
-    }
-  }
+  const alvo =
+    dados === undefined ? null : alvoDaTelaDeEntrada(localizacao.pathname, redirect, dados)
 
   useEffect(() => {
     if (alvo !== null) void navegar({ href: alvo, replace: true })
   }, [alvo, navegar])
 
-  if (sessao.isError) {
+  if (falhaDaSessaoSemDado(sessao)) {
     return (
       <TelaDaEntrada>
         <ErroDeLeitura erro={sessao.error} tentar={() => void sessao.refetch()} />

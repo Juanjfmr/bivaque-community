@@ -1,3 +1,4 @@
+import { QueryClient, QueryObserver } from "@tanstack/react-query"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { FalhaDaEntrada, verificarCodigo } from "../src/entrada/servidor"
 import {
@@ -6,7 +7,8 @@ import {
   limparCacheAoMudarConta,
 } from "../src/sessao/cache"
 import { sairDaContaNoApp } from "../src/sessao/sair"
-import { lerSessao } from "../src/sessao/sessao"
+import { lerSessao, type Sessao } from "../src/sessao/sessao"
+import { CHAVE_DA_SESSAO, falhaDaSessaoSemDado } from "../src/sessao/useSessao"
 
 // A sessão é o único lugar que diz visitante, meio da entrada ou conta, com o
 // nível vindo de /entry/verification. Falha de leitura nunca vira "visitante".
@@ -105,6 +107,14 @@ describe("sessão", () => {
     await expect(lerSessao()).rejects.toMatchObject({ codigo: "leitura-indisponivel", status: 503 })
   })
 
+  it("verificação 401 é saída: visitante, nunca erro", async () => {
+    responderPorRota({
+      progress: { status: 200, corpo: progresso("inicio") },
+      verification: { status: 401, corpo: { erro: "sem-sessao" } },
+    })
+    await expect(lerSessao()).resolves.toEqual({ estado: "visitante" })
+  })
+
   it("nível fora de 0, 1 e 2 é erro de leitura, nunca um nível inventado", async () => {
     responderPorRota({
       progress: { status: 200, corpo: progresso("inicio") },
@@ -117,16 +127,133 @@ describe("sessão", () => {
   })
 })
 
-describe("cache do Query ao trocar de conta", () => {
-  it("o aviso de troca de conta limpa o cache", () => {
-    vi.stubGlobal("window", new EventTarget())
-    const clear = vi.fn()
-    const cancelar = limparCacheAoMudarConta({ clear })
-    avisarMudancaDeSessao()
-    expect(clear).toHaveBeenCalledTimes(1)
+describe("erro de sessão na tela", () => {
+  it("falha ao reler não apaga a sessão já carregada", async () => {
+    const cliente = new QueryClient()
+    const sessaoDaConta: Sessao = { estado: "conta", nivel: 2 }
+    let falhar = false
+    const observador = new QueryObserver(cliente, {
+      queryKey: CHAVE_DA_SESSAO,
+      queryFn: async () => {
+        if (falhar) throw new FalhaDaEntrada("rede", 0)
+        return sessaoDaConta
+      },
+      retry: false,
+    })
+    const cancelar = observador.subscribe(() => {})
+    await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(sessaoDaConta))
+
+    falhar = true
+    await observador.refetch().catch(() => undefined)
+    const resultado = observador.getCurrentResult()
+    expect(resultado.isError).toBe(true)
+    expect(resultado.data).toEqual(sessaoDaConta)
+    expect(falhaDaSessaoSemDado(resultado)).toBe(false)
     cancelar()
+  })
+
+  it("sem sessão carregada, o erro ocupa a tela", async () => {
+    const cliente = new QueryClient()
+    const observador = new QueryObserver(cliente, {
+      queryKey: CHAVE_DA_SESSAO,
+      queryFn: async (): Promise<Sessao> => {
+        throw new FalhaDaEntrada("rede", 0)
+      },
+      retry: false,
+    })
+    const cancelar = observador.subscribe(() => {})
+    await vi.waitFor(() => expect(observador.getCurrentResult().isError).toBe(true))
+    expect(falhaDaSessaoSemDado(observador.getCurrentResult())).toBe(true)
+    cancelar()
+  })
+})
+
+describe("cache do Query ao trocar de conta", () => {
+  it("o aviso relê a sessão ativa sem mostrar o dado da conta anterior", async () => {
+    vi.stubGlobal("window", new EventTarget())
+    const cliente = new QueryClient()
+    limparCacheAoMudarConta(cliente)
+    let atual: Sessao = { estado: "conta", nivel: 2 }
+    let consultas = 0
+    const observador = new QueryObserver(cliente, {
+      queryKey: CHAVE_DA_SESSAO,
+      queryFn: async () => {
+        consultas += 1
+        await Promise.resolve()
+        return atual
+      },
+      retry: false,
+    })
+    const cancelar = observador.subscribe(() => {})
+    await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(atual))
+    expect(consultas).toBe(1)
+
+    atual = { estado: "visitante" }
     avisarMudancaDeSessao()
-    expect(clear).toHaveBeenCalledTimes(1)
+
+    expect(observador.getCurrentResult().status).toBe("pending")
+    expect(observador.getCurrentResult().data).toBeUndefined()
+    await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(atual))
+    expect(consultas).toBe(2)
+    cancelar()
+  })
+
+  it("o aviso descarta consultas inativas da conta anterior", () => {
+    vi.stubGlobal("window", new EventTarget())
+    const cliente = new QueryClient()
+    limparCacheAoMudarConta(cliente)
+    cliente.setQueryData(["perfil"], { nome: "Conta antiga" })
+
+    avisarMudancaDeSessao()
+
+    expect(cliente.getQueryData(["perfil"])).toBeUndefined()
+    expect(cliente.getQueryCache().find({ queryKey: ["perfil"] })).toBeUndefined()
+  })
+
+  it("cancelar o aviso para de reler o cache", () => {
+    vi.stubGlobal("window", new EventTarget())
+    const cliente = new QueryClient()
+    const cancelar = limparCacheAoMudarConta(cliente)
+    cliente.setQueryData(["perfil"], { nome: "Conta antiga" })
+    cancelar()
+
+    avisarMudancaDeSessao()
+
+    expect(cliente.getQueryData(["perfil"])).toEqual({ nome: "Conta antiga" })
+  })
+
+  it("entrar com código relê a sessão ativa e descarta o cache anterior", async () => {
+    vi.stubGlobal("window", new EventTarget())
+    fetchFalso.mockResolvedValue({
+      status: 200,
+      ok: true,
+      json: async () => ({ autenticado: true }),
+    })
+    const cliente = new QueryClient()
+    limparCacheAoMudarConta(cliente)
+    let atual: Sessao = { estado: "visitante" }
+    let consultas = 0
+    const observador = new QueryObserver(cliente, {
+      queryKey: CHAVE_DA_SESSAO,
+      queryFn: async () => {
+        consultas += 1
+        return atual
+      },
+      retry: false,
+    })
+    const cancelar = observador.subscribe(() => {})
+    await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(atual))
+    cliente.setQueryData(["perfil"], { nome: "Conta anterior" })
+    atual = { estado: "conta", nivel: 1 }
+
+    await expect(verificarCodigo("pessoa@example.invalid", "123456")).resolves.toEqual({
+      estado: "autenticado",
+    })
+
+    await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(atual))
+    expect(consultas).toBe(2)
+    expect(cliente.getQueryData(["perfil"])).toBeUndefined()
+    cancelar()
   })
 
   it("entrar com código avisa a troca de conta", async () => {
@@ -136,46 +263,72 @@ describe("cache do Query ao trocar de conta", () => {
       ok: true,
       json: async () => ({ autenticado: true }),
     })
-    const clear = vi.fn()
-    limparCacheAoMudarConta({ clear })
+    const evento = vi.fn()
+    window.addEventListener(AVISO_DE_TROCA_DE_CONTA, evento)
     await expect(verificarCodigo("pessoa@example.invalid", "123456")).resolves.toEqual({
       estado: "autenticado",
     })
-    expect(clear).toHaveBeenCalledTimes(1)
+    expect(evento).toHaveBeenCalledTimes(1)
   })
 
-  it("sair da conta limpa o cache e avisa a troca", async () => {
+  it("sair da conta relê a sessão ativa e limpa o cache anterior", async () => {
     fetchFalso.mockResolvedValue({ status: 200, ok: true, json: async () => ({ ok: true }) })
-    const eventos: string[] = []
-    vi.stubGlobal("window", {
-      dispatchEvent: (evento: Event) => {
-        eventos.push(evento.type)
-        return true
+    const cliente = new QueryClient()
+    let atual: Sessao = { estado: "conta", nivel: 2 }
+    let consultas = 0
+    const observador = new QueryObserver(cliente, {
+      queryKey: CHAVE_DA_SESSAO,
+      queryFn: async () => {
+        consultas += 1
+        return atual
       },
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
+      retry: false,
     })
-    const clear = vi.fn()
-    await sairDaContaNoApp({ clear })
-    expect(clear).toHaveBeenCalledTimes(1)
-    expect(eventos).toEqual([AVISO_DE_TROCA_DE_CONTA])
+    const cancelar = observador.subscribe(() => {})
+    await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(atual))
+    cliente.setQueryData(["perfil"], { nome: "Conta anterior" })
+    atual = { estado: "visitante" }
+
+    await sairDaContaNoApp(cliente)
+
+    expect(cliente.getQueryData(["perfil"])).toBeUndefined()
+    await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(atual))
+    expect(consultas).toBe(2)
     expect(String((fetchFalso.mock.calls[0] as [string])[0])).toBe("/api/app/voce/sair")
+    cancelar()
   })
 
-  it("mesmo sem rede, sair limpa o cache local", async () => {
+  it("falha ao sair sobe o erro e relê a sessão em vez de presumir saída", async () => {
     fetchFalso.mockRejectedValue(new Error("offline"))
-    const eventos: string[] = []
-    vi.stubGlobal("window", {
-      dispatchEvent: (evento: Event) => {
-        eventos.push(evento.type)
-        return true
+    const cliente = new QueryClient()
+    const sessaoDaConta: Sessao = { estado: "conta", nivel: 2 }
+    let consultas = 0
+    const portao: { liberar: (() => void) | null } = { liberar: null }
+    const observador = new QueryObserver(cliente, {
+      queryKey: CHAVE_DA_SESSAO,
+      queryFn: async () => {
+        consultas += 1
+        if (consultas === 2) {
+          await new Promise<void>((resolve) => {
+            portao.liberar = resolve
+          })
+        }
+        return sessaoDaConta
       },
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
+      retry: false,
     })
-    const clear = vi.fn()
-    await expect(sairDaContaNoApp({ clear })).rejects.toBeDefined()
-    expect(clear).toHaveBeenCalledTimes(1)
-    expect(eventos).toEqual([AVISO_DE_TROCA_DE_CONTA])
+    const cancelar = observador.subscribe(() => {})
+    await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(sessaoDaConta))
+    expect(consultas).toBe(1)
+
+    await expect(sairDaContaNoApp(cliente)).rejects.toBeDefined()
+    await vi.waitFor(() => expect(portao.liberar).not.toBeNull())
+    expect(observador.getCurrentResult().status).toBe("pending")
+    expect(observador.getCurrentResult().data).toBeUndefined()
+    portao.liberar?.()
+    await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(sessaoDaConta))
+    expect(observador.getCurrentResult().isError).toBe(false)
+    expect(consultas).toBe(2)
+    cancelar()
   })
 })

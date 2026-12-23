@@ -1,8 +1,8 @@
 import { Outlet, useLocation, useNavigate } from "@tanstack/react-router"
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react"
 import { BarraNav } from "@/src/ds"
 import { ABAS_PRINCIPAIS, abaDoCaminho } from "@/src/navegacao/abas"
-import { guardarRolagem, lerRolagem } from "@/src/navegacao/rolagem"
+import { guardarRolagem, lerRolagem, rolagemQueCabe } from "@/src/navegacao/rolagem"
 import { rotaDaGuarda } from "@/src/sessao/guarda"
 import { GuardaDeAba } from "./GuardaDeAba"
 
@@ -20,20 +20,14 @@ export function MolduraDasAbas() {
     const caixa = area.current
     const alvo = alvoDaRolagem.current
     if (caixa === null || alvo === null) return
-    if (alvo === 0) {
-      caixa.scrollTop = 0
-      alvoDaRolagem.current = null
-      restaurando.current = false
-      return
-    }
-    if (caixa.scrollHeight - caixa.clientHeight >= alvo) {
-      caixa.scrollTop = alvo
-      alvoDaRolagem.current = null
-      restaurando.current = false
-    }
+    // Conteúdo ainda mais baixo que o alvo: aplica o que cabe e solta a
+    // restauração para não prender a gravação da rolagem nem pular depois.
+    caixa.scrollTop = rolagemQueCabe(alvo, caixa.scrollHeight, caixa.clientHeight)
+    alvoDaRolagem.current = null
+    restaurando.current = false
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     restaurando.current = true
     alvoDaRolagem.current = lerRolagem(localizacao.pathname)
     aplicarRolagem()
@@ -81,7 +75,7 @@ export function MolduraDasAbas() {
               <Outlet />
             </GuardaDeAba>
           </div>
-          <aside aria-label="Mais da cidade" className="hidden min-w-0 lg:block" />
+          <aside aria-hidden="true" className="hidden min-w-0 lg:block" />
         </div>
       </main>
       <BarraNav
