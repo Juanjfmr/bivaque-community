@@ -3,6 +3,13 @@
 @theme inline {
   /* o passo do espaço é em px: letra grande aumenta o texto, não o respiro nem as caixas */
   --spacing: 4px;
+  /* entrelinha das classes leading-5..10 acompanha a letra em rem, não o passo em px */
+  --leading-5: 1.25rem;
+  --leading-6: 1.5rem;
+  --leading-7: 1.75rem;
+  --leading-8: 2rem;
+  --leading-9: 2.25rem;
+  --leading-10: 2.5rem;
   --color-*: initial;
   --color-transparent: transparent;
   --color-current: currentColor;
