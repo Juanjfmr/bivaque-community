@@ -1,5 +1,7 @@
 # Auditoria estática da V2
 
+> Retrato de 12/2026. O importador envia contagem zero, a projeção devolve zero e a lista ordena por ID. Confira `scripts/seed-negocios-manaus.mjs`, `apps/web/lib/providers/app-negocios.ts` e `apps/web/app/api/app/negocios/route.ts`. A situação no banco ainda precisa ser comprovada.
+
 Base `04b0d7d4d66360dcf3c0a13135d0a97399a5f0d8`. As linhas citadas descrevem o código da revisão. Não houve consulta a produção. Os números da base privada pertencem ao comparativo da rodada.
 
 ## Reputação e ordenação

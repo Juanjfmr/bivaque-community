@@ -2,7 +2,7 @@
 
 Comunidade de acesso verificado para militares federais, veteranos, pensionistas e famílias,
 organizada por cidade, em todo o Brasil. App em React (`apps/app`) sobre um servidor Next.js
-(`apps/web`) e Supabase.
+(`apps/web`) e Supabase. A interface de `/app` está em reconstrução.
 
 Não é pacote publicado: não existe `npm install bivaque-community`.
 
@@ -34,8 +34,8 @@ Node 22 ou superior. **`pnpm` e `corepack` não estão no PATH** — sempre via 
 
 ```sh
 npx pnpm@11.18.0 install
-npx pnpm@11.18.0 gate          # porta única: lint, typecheck, testes e varredura de segredo
-npx pnpm@11.18.0 gate --fast   # só lint e typecheck, para o loop de edição
+npx pnpm@11.18.0 gate          # porta única: lint, typecheck, typecheck:e2e, build, testes e varredura de segredo
+npx pnpm@11.18.0 gate --fast   # lint, typecheck e typecheck:e2e, para o loop de edição
 npx pnpm@11.18.0 gate --release # exige o mesmo build integrado da publicação
 ```
 
