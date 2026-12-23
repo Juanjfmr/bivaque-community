@@ -61,6 +61,7 @@ const HAPPY_BODY = {
 describe("POST /api/onboarding accept-family-invite sad paths (D2 Task 5)", () => {
   it.each([
     { code: "P0001", status: 404, label: "not_found or email mismatch" },
+    { code: "42501", status: 404, label: "unavailable holder" },
     { code: "P0002", status: 410, label: "expired" },
     { code: "P0003", status: 409, label: "already used" },
     { code: "P0004", status: 410, label: "revoked" },

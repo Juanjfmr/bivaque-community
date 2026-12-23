@@ -22,7 +22,7 @@ type Context = { params: Promise<{ id: string }> }
 
 /** O que a função do banco recusa e a tela precisa traduzir. */
 const RECUSA_DA_FUNCAO =
-  /another context|blocked|organizer|cannot access|event not found|unauthenticated/i
+  /another context|blocked|organizer|cannot access|event not found|unauthenticated|account cannot write content/i
 
 export async function POST(request: NextRequest, { params }: Context): Promise<NextResponse> {
   const auth = await exigirSessao(request)

@@ -1,13 +1,14 @@
 -- Nível 2 em eventos (migration 20261223010000_level_two_events).
 --
--- Nível 1 lista e abre eventos, confirma presença, pergunta e cancela/conclui o
--- próprio; criar/editar e ver o local exato (`venue`) são do nível 2. O local
--- sai pela função (`read_event_venues`), que respeita a RLS da sessão.
+-- Nível 1 lista e abre eventos, confirma presença e cancela/conclui o próprio;
+-- perguntar a quem organiza abre conversa e é do nível 2; criar/editar e ver o
+-- local exato (`venue`) também são do nível 2. O local sai pela função
+-- (`read_event_venues`), que respeita a RLS da sessão.
 
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(27);
 
 \ir fixtures/foundation.inc
 \ir fixtures/events.inc
@@ -69,6 +70,17 @@ values (
   'Segredo',
   now() + interval '5 days',
   'upcoming'
+);
+
+-- O familiar (002) é testado SEM verificação própria: o acesso vem só da
+-- herança do titular 001. A fixture trust.inc semeia uma linha própria para
+-- ele, que sai aqui antes do caso.
+delete from private.verification_outcomes
+where user_id = '10000000-0000-4000-8000-000000000002';
+select is_empty(
+  $$ select 1 from private.verification_outcomes
+     where user_id = '10000000-0000-4000-8000-000000000002' $$,
+  'familiar não tem verificação própria'
 );
 
 select is(

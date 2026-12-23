@@ -267,6 +267,17 @@ describe("POST /api/app/entry/invite", () => {
     expect(prever).not.toHaveBeenCalled()
   })
 
+  it("traduz 42501 de convite de titular indisponível para convite inválido", async () => {
+    const erro = new Error("account cannot write content") as Error & { code: string }
+    erro.code = "42501"
+    aceitar.mockRejectedValue(erro)
+
+    const resposta = await POST(requisicao({ cabecalho: CABECALHO }))
+
+    expect(resposta.status).toBe(400)
+    expect(await resposta.json()).toEqual({ erro: "convite-invalido" })
+  })
+
   it("traduz o erro de nome do banco sem vazar detalhe", async () => {
     const erro = new Error("nome inválido") as Error & { code: string }
     erro.code = "22023"

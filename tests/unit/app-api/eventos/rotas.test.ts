@@ -1035,6 +1035,27 @@ describe("rotas de eventos do app", () => {
       })
     })
 
+    it.each(["abertura", "mensagem"])(
+      "conta sem escrita na %s é 403 com frase, nunca 503",
+      async (etapa) => {
+        const erro = { code: "42501", message: "account cannot write content" }
+        const mock = mockClient({
+          event: foraDoProprio,
+          ...(etapa === "abertura" ? { aberturaError: erro } : { mensagemError: erro }),
+        })
+        authenticate(mock)
+        const resposta = await perguntar(
+          req("POST", `${BASE}/${ID}/perguntas`, JSON.stringify({ texto: "Oi" })),
+          context,
+        )
+        expect(resposta.status).toBe(403)
+        expect(await json(resposta)).toEqual({
+          erro: "recusado",
+          mensagem: "Sua conta não pode enviar perguntas agora.",
+        })
+      },
+    )
+
     it.each([
       [
         { code: "42501", message: "blocked" },

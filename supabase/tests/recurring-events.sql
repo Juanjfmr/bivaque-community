@@ -219,6 +219,8 @@ insert into public.notification_preferences (user_id, events)
 values ('10000000-0000-4000-8000-000000000004', false)
 on conflict (user_id) do update set events = false;
 
+-- Em produção o job roda sem ninguém logado.
+select set_config('request.jwt.claim.sub', '', true);
 select private.send_recurring_event_reminders();
 
 select ok(
@@ -243,6 +245,7 @@ select ok(
 
 -- Running the job again the same day must not send a second reminder to
 -- the same person for the same occurrence.
+select set_config('request.jwt.claim.sub', '', true);
 select private.send_recurring_event_reminders();
 
 select is(
