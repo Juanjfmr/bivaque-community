@@ -86,7 +86,7 @@ export type RotaClassificada = Readonly<{
 }>
 
 /** Quantas rotas o manifesto cobre. Um rota nova exige classificação explícita. */
-export const TOTAL_DE_ROTAS = 134
+export const TOTAL_DE_ROTAS = 136
 
 function teste(arquivo: string, caso: string): ProvaDaRota {
   return { tipo: "teste", arquivo, caso }
@@ -137,6 +137,8 @@ const SESSAO: readonly Linha[] = [
   ["/api/app/entry/progress", "exigirSessao(", PORTA],
   ["/api/app/entry/provision", "exigirSessao(", PORTA],
   ["/api/app/entry/verification", "exigirSessao(", PORTA],
+  ["/api/app/entry/work-email", "exigirSessao(", PORTA],
+  ["/api/app/entry/work-email/confirm", "exigirSessao(", PORTA],
   ["/api/app/eventos", "exigirSessao(", PORTA],
   ["/api/app/eventos/[id]", "exigirSessao(", PORTA],
   ["/api/app/eventos/[id]/perguntas", "exigirSessao(", PORTA],

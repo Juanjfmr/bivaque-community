@@ -14,16 +14,22 @@ describe.each(["server", "edge"])("Sentry %s", (runtime) => {
     else await import("../../../apps/web/sentry.edge.config")
     const options = sentry.init.mock.calls[0]?.[0]
     for (const hook of [options.beforeSend, options.beforeBreadcrumb]) {
-      const result = hook({
-        request: {
-          url: "https://example.test/api/app/entry/otp/verify",
-          data: { code: "segredo" },
-        },
-        data: { url: "bivaque://auth-callback?code=segredo", code: "erro-comum" },
-      })
-      expect(JSON.stringify(result)).not.toContain("segredo")
-      expect(result.data.code).toBe("erro-comum")
-      expect(result.request.data).toBeUndefined()
+      for (const path of [
+        "/api/app/entry/otp/verify",
+        "/api/app/entry/work-email/?origem=teste",
+        "/api/app/entry/work-email/confirm/",
+      ]) {
+        const result = hook({
+          request: {
+            url: `https://example.test${path}`,
+            data: { code: "segredo" },
+          },
+          data: { url: "bivaque://auth-callback?code=segredo", code: "erro-comum" },
+        })
+        expect(JSON.stringify(result)).not.toContain("segredo")
+        expect(result.data.code).toBe("erro-comum")
+        expect(result.request.data).toBeUndefined()
+      }
     }
   })
 })
@@ -36,6 +42,8 @@ it("desativa captura do corpo apenas nas rotas privadas do servidor", async () =
     "/api/app/sessao/token",
     "/api/app/sessao/renovar/?x=1",
     "/api/app/entry/otp/verify/",
+    "/api/app/entry/work-email/?x=1",
+    "/api/app/entry/work-email/confirm/",
     "/api/app/voce/sair",
     "/api/app/negocios/10000000-0000-4000-8000-000000000001/reivindicacao",
   ]) {
@@ -43,6 +51,7 @@ it("desativa captura do corpo apenas nas rotas privadas do servidor", async () =
   }
   for (const path of [
     "/api/app/entry/otp",
+    "/api/app/entry/work-email-outro",
     "/api/app/voce/sair-outro",
     "/api/app/sessao-extra",
     "/api/app/negocios/10000000-0000-4000-8000-000000000001/pedidos",
