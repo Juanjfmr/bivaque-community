@@ -1,11 +1,12 @@
+import { Capacitor } from "@capacitor/core"
 import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { lazy, type ReactElement, Suspense, useEffect, useState } from "react"
 import { Botao, ErroDoCampo, Esqueleto, Estado } from "@/src/ds"
 import { mensagemDaFalha } from "@/src/entrada/respostas"
 import { retornoValido } from "@/src/entrada/retorno"
 import { FalhaDaEntrada } from "@/src/entrada/servidor"
-import { destinoDoRetorno } from "@/src/sessao/entrada-destinos"
+import { navegacaoDoRetorno } from "@/src/sessao/entrada-destinos"
 import { useConectado } from "@/src/sessao/rede"
 import { sairDaContaNoApp } from "@/src/sessao/sair"
 import { falhaDaSessaoSemDado, useSessao } from "@/src/sessao/useSessao"
@@ -13,6 +14,12 @@ import { ErroDeLeitura } from "./ErroDeLeitura"
 import { Conta } from "./entrada/Conta"
 import { EntradaAutenticada } from "./entrada/EntradaAutenticada"
 import { MolduraDaEntrada } from "./entrada/MolduraDaEntrada"
+
+// A folha da entrada entra sob demanda; depois de aberta uma vez, fica montada
+// acima da troca de estado da tela para não ser desmontada no meio do envio.
+const AjudaDaEntrada = lazy(() =>
+  import("./ajuda/AjudaDaEntrada").then((modulo) => ({ default: modulo.AjudaDaEntrada })),
+)
 
 export function Entrar() {
   const sessao = useSessao()
@@ -22,9 +29,11 @@ export function Entrar() {
   const conectado = useConectado()
   const [erroAoSair, setErroAoSair] = useState("")
   const [saindo, setSaindo] = useState(false)
+  const [ajudaAberta, setAjudaAberta] = useState(false)
+  const [ajudaCarregada, setAjudaCarregada] = useState(false)
   const busca = localizacao.search as Readonly<Record<string, unknown>>
   const redirect = retornoValido(typeof busca["redirect"] === "string" ? busca["redirect"] : null)
-  const retorno = destinoDoRetorno(redirect)
+  const retorno = navegacaoDoRetorno(redirect, Capacitor.isNativePlatform())
   const dados = sessao.data
   const atualizar = () => sessao.refetch({ throwOnError: true })
   const estado = dados?.estado
@@ -32,8 +41,10 @@ export function Entrar() {
     localizacao.pathname === "/entrar" || localizacao.pathname.startsWith("/entrar/")
 
   useEffect(() => {
-    if (naEntrada && estado === "conta") void navegar({ href: retorno, replace: true })
-  }, [naEntrada, estado, retorno, navegar])
+    if (!naEntrada || estado !== "conta") return
+    if (retorno.completa) window.location.replace(retorno.href)
+    else void navegar({ href: retorno.href, replace: true })
+  }, [naEntrada, estado, retorno.completa, retorno.href, navegar])
 
   async function sair(negocios = false) {
     setSaindo(true)
@@ -48,68 +59,94 @@ export function Entrar() {
     }
   }
 
+  const abrirAjuda = () => {
+    setAjudaCarregada(true)
+    setAjudaAberta(true)
+  }
+  const folhaDeAjuda = ajudaCarregada ? (
+    <Suspense fallback={null}>
+      <AjudaDaEntrada aberta={ajudaAberta} onFechar={() => setAjudaAberta(false)} />
+    </Suspense>
+  ) : null
+  const comFolha = (tela: ReactElement): ReactElement =>
+    folhaDeAjuda === null ? (
+      tela
+    ) : (
+      <>
+        {tela}
+        {folhaDeAjuda}
+      </>
+    )
+
   if (!dados && !conectado && !saindo) {
-    return (
+    return comFolha(
       <MolduraDaEntrada
         passo="sem-conexao"
+        ajuda
+        aoAbrirAjuda={abrirAjuda}
         titulo="Sem conexão"
         descricao="Volte à internet para continuar sua entrada."
       >
         <Botao cheio onClick={() => void sessao.refetch()}>
           Tentar de novo
         </Botao>
-      </MolduraDaEntrada>
+      </MolduraDaEntrada>,
     )
   }
 
   if (falhaDaSessaoSemDado(sessao)) {
     if (sessao.error instanceof FalhaDaEntrada && sessao.error.status === 403) {
-      return (
-        <MolduraDaEntrada passo="permissao" titulo="Acesso à entrada">
+      return comFolha(
+        <MolduraDaEntrada
+          passo="permissao"
+          ajuda
+          aoAbrirAjuda={abrirAjuda}
+          titulo="Acesso à entrada"
+        >
           <Estado
             tipo="sem-permissao"
             titulo="Não foi possível acessar esta etapa"
             acao="Tentar de novo"
             onAcao={() => void sessao.refetch()}
           />
-        </MolduraDaEntrada>
+        </MolduraDaEntrada>,
       )
     }
-    return (
-      <MolduraDaEntrada passo="erro" titulo="Vamos tentar de novo?">
+    return comFolha(
+      <MolduraDaEntrada passo="erro" ajuda aoAbrirAjuda={abrirAjuda} titulo="Vamos tentar de novo?">
         <ErroDeLeitura erro={sessao.error} tentar={() => void sessao.refetch()} />
-      </MolduraDaEntrada>
+      </MolduraDaEntrada>,
     )
   }
 
   if (!dados || estado === "conta" || saindo) {
-    return (
+    return comFolha(
       <MolduraDaEntrada
         passo="carregando"
         titulo={saindo ? "Saindo da conta" : "Carregando sua entrada"}
       >
         <Esqueleto variante="cartao" />
-      </MolduraDaEntrada>
+      </MolduraDaEntrada>,
     )
   }
 
   if (dados.estado === "visitante") {
     const erroGoogle = busca["erro"] === "provedor"
-    return (
+    return comFolha(
       <Conta
         key={redirect ?? ""}
         redirect={redirect}
         erroGoogle={erroGoogle}
         conectado={conectado}
         verNegocios={() => void navegar({ href: "/negocios" })}
-      />
+      />,
     )
   }
 
   if (dados.estado !== "entrada") return null
   if (erroAoSair)
-    return (
-      <MolduraDaEntrada passo="erro-saida" titulo="Sair da conta">
+    return comFolha(
+      <MolduraDaEntrada passo="erro-saida" ajuda aoAbrirAjuda={abrirAjuda} titulo="Sair da conta">
         <ErroDoCampo>{erroAoSair}</ErroDoCampo>
         <Botao disabled={!conectado} onClick={() => void sair()}>
           Tentar de novo
@@ -117,10 +154,10 @@ export function Entrar() {
         <Botao variante="texto" onClick={() => setErroAoSair("")}>
           Continuar na entrada
         </Botao>
-      </MolduraDaEntrada>
+      </MolduraDaEntrada>,
     )
 
-  return (
+  return comFolha(
     <EntradaAutenticada
       key={dados.escopo}
       progresso={dados.progresso}
@@ -130,6 +167,6 @@ export function Entrar() {
         await atualizar()
       }}
       sair={(negocios) => void sair(negocios)}
-    />
+    />,
   )
 }

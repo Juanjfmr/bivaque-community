@@ -15,7 +15,7 @@ pedir a exclusão com o prazo que o servidor informa. Só o próprio dono vê es
 
 ## Regras
 
-- **R1.** Visitante em `/voce` e nas opções é convidado a entrar; a área inteira lê pela sessão sob RLS e cada consulta leva o escopo da conta na chave, então a conta A nunca lê o cache da conta B. Toda escrita é feita pelo cliente único com o cabeçalho do app.
+- **R1.** Visitante em `/voce` e nas opções é convidado a entrar, exceto em `/voce?opcao=ajuda`, que abre para pedir ajuda sem conta (F11); quem está com a entrada incompleta também só abre `/voce?opcao=ajuda` nessa área (F11). A área inteira lê pela sessão sob RLS e cada consulta leva o escopo da conta na chave, então a conta A nunca lê o cache da conta B. Toda escrita é feita pelo cliente único com o cabeçalho do app.
 - **R2.** O resumo do Você mostra nome, foto (quando há), cidade e bairro do próprio perfil, o estado da verificação vindo de `GET /api/app/entry/verification` e atalhos. Não existe porcentagem, contagem ou selo inventado. Bairro vem da leitura do Início; se ela falhar, a cidade continua e o bairro não é inventado. Se houver saída em transferência registrada no perfil, a tela mostra a cidade de saída e a data quando o servidor a informa.
 - **R3.** O estado da verificação fala a verdade do nível 0/1/2 e da situação do documento: nível 0 pede CPF ou documento como próximo passo; nível 1 sem documento pede documento; documento em análise pede espera; documento recusado pede outro; nível 2 está confirmado. O CPF só vai no corpo da consulta, nunca em URL, log, rascunho ou armazenamento, e o campo é limpo depois de cada consulta; CPF inválido não chega à rede. O documento aceita PDF, JPEG ou PNG de até 10 MB e é enviado em multipart.
 - **R4.** Editar perfil e foto grava nome de 2 a 80 caracteres (espaços colapsados), sem CPF nem CEP, e apresentação de até 300 caracteres, sem CPF nem CEP. A mesma varredura de CPF/CEP vale para o nome gravado no provisionamento da entrada. A foto é opcional: pode ser enviada (multipart) ou removida. O rascunho fica em memória por conta e não vaza para outra conta; falha mantém o texto digitado; toque duplo grava uma vez. Falha na foto depois do perfil gravado mantém o perfil gravado e avisa; prévia de foto torta falha antes de qualquer chamada.
@@ -92,6 +92,13 @@ pedir a exclusão com o prazo que o servidor informa. Só o próprio dono vê es
 - **Ações:** abrir documento legal, sair, ir para apagar a conta.
 - **Estados:** saindo, falha ao sair com mensagem e a tela ainda montada (sessão invalidada para reler, nunca presumida visitante), saída nativa limpando tudo no aparelho.
 
+### Ajuda (`/voce?opcao=ajuda`)
+
+- **Mostra:** o descrito em F11 (perguntas prontas, "Falar com a gente" e "Suas mensagens").
+- **Ações:** abrir as perguntas, pedir ajuda, paginar as mensagens e, para visitante, entrar.
+- **Estados:** os de F11; visitante vê a Ajuda sem conta e quem está com a entrada incompleta também
+  abre a Ajuda em `/voce?opcao=ajuda`, sem laço pela barra de abas nem pelo voltar.
+
 ### Apagar a conta (`/apagar-conta`)
 
 - **Mostra:** aviso completo em três blocos, campo de confirmação e botão desabilitado até a palavra APAGAR.
@@ -118,7 +125,7 @@ pedir a exclusão com o prazo que o servidor informa. Só o próprio dono vê es
 ## Fora do escopo
 
 - Mudança de cidade e edição de CEP/bairro no perfil: o formulário de transferência e a localização continuam fora desta entrega.
-- Meu negócio, Avisos, Ajuda, Conversas e Mudança: sem tela nesta entrega, não viram botão morto no Você.
+- Meu negócio, Avisos, Conversas e Mudança: sem tela nesta entrega, não viram botão morto no Você.
 - Itens ocultados: há leitura e remoção no servidor, mas a tela própria não entrou nesta entrega.
 - Troca de e-mail, senha e recuperação de conta: fora do lançamento pelo ADR-20261117.
 - Confirmação de nível 2 por e-mail funcional: a tela oferece o envio de documento, que já tem rota; o caminho do e-mail funcional não tem tela no app.

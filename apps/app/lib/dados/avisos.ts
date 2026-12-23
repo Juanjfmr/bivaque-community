@@ -1,3 +1,4 @@
+import { SECOES_DO_VOCE } from "../../src/voce/opcoes"
 import { enviar, FalhaDaApi, ler } from "../api/cliente"
 import { ESTADOS_DA_ENTRADA, estadoCanonicoDaEntrada } from "../navegacao/rotas"
 
@@ -248,20 +249,39 @@ const ROTAS_DE_DESTINO = new Map<string, "id" | "estado" | undefined>([
 export type DestinoNoApp = Readonly<{
   nome: string
   parametros: Readonly<Record<string, string>> | undefined
+  /** Busca já validada para a rota (ex.: `?opcao=ajuda` em Você). */
+  busca?: string
 }>
 
 /**
  * `/app/publicacao/<id>` vira `{ nome: "publicacao", parametros: { id } }`;
  * `/app/entrar/analise` vira `{ nome: "entrar", parametros: { estado: "analise" } }`.
+ * Em `/app/voce?opcao=<conhecida>`, só `opcao` e uma seção conhecida passam.
  * Fora do contrato, `null` — quem chama decide a tela segura. Nunca se navega
  * para endereço inventado.
  */
 export function destinoEmRota(destino: string): DestinoNoApp | null {
-  const partes = /^\/app\/([a-z-]+)(?:\/([^/?#]+))?$/.exec(destino)
+  const partes = /^\/app\/([a-z-]+)(?:\/([^/?#]+))?(?:\?([^#]*))?$/.exec(destino)
   if (partes === null) return null
   const nome = partes[1]
   const valor = partes[2]
+  const consulta = partes[3]
   if (nome === undefined || !ROTAS_DE_DESTINO.has(nome)) return null
+  if (consulta !== undefined) {
+    if (nome !== "voce" || valor !== undefined) return null
+    const parametros = new URLSearchParams(consulta)
+    const opcao = parametros.get("opcao")
+    const chaves = [...parametros.keys()]
+    if (
+      opcao === null ||
+      chaves.length !== 1 ||
+      chaves[0] !== "opcao" ||
+      !(SECOES_DO_VOCE as readonly string[]).includes(opcao)
+    ) {
+      return null
+    }
+    return { nome, parametros: undefined, busca: `?opcao=${opcao}` }
+  }
   const chave = ROTAS_DE_DESTINO.get(nome)
   if (chave === undefined || valor === undefined) return { nome, parametros: undefined }
   const parametro = decodeURIComponent(valor)

@@ -2,6 +2,7 @@
    ficam embrulhados pelos componentes deste módulo. */
 
 export * from "./componentes/Abas"
+export * from "./componentes/Acordeao"
 export * from "./componentes/AreaDeTexto"
 export * from "./componentes/ArteNegocio"
 export * from "./componentes/AtalhoIcone"

@@ -44,6 +44,7 @@ export function VinculoMilitar({
     return (
       <MolduraDaEntrada
         passo={passo}
+        ajuda
         titulo={semSituacao ? "Situação do vínculo" : "Documento em análise"}
         descricao={
           semSituacao
@@ -76,6 +77,7 @@ export function VinculoMilitar({
     return (
       <MolduraDaEntrada
         passo={passo}
+        ajuda
         titulo="Envie seu documento"
         descricao="Escolha um documento que comprove seu vínculo militar."
         progresso={progresso}
@@ -139,6 +141,7 @@ export function VinculoMilitar({
   return (
     <MolduraDaEntrada
       passo={passo}
+      ajuda
       titulo="Qual é seu CPF?"
       descricao="Conferimos no Portal da Transparência se você é militar."
       progresso={progresso}

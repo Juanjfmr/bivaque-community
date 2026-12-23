@@ -57,10 +57,16 @@ describe("destino da falha do callback", () => {
     "preserva o retorno do app na falha com código %s",
     async (code) => {
       deps.troca.mockResolvedValue({ error: { message: "detalhe interno" } })
-      const redirect = "/app/negocios?busca=bolo#lista"
-      const resposta = await GET(pedido(`/app/entrar?${new URLSearchParams({ redirect })}`, code))
-      const busca = new URLSearchParams({ erro: "provedor", redirect })
-      expect(resposta.headers.get("location")).toBe(`${ORIGEM}/app/entrar?${busca}`)
+      const redirects = [
+        "/app/negocios?busca=bolo#lista",
+        "/admissions?tab=pendentes",
+        "/reports/60000000-0000-4000-8000-000000000001?estado=aberto",
+      ]
+      for (const redirect of redirects) {
+        const resposta = await GET(pedido(`/app/entrar?${new URLSearchParams({ redirect })}`, code))
+        const busca = new URLSearchParams({ erro: "provedor", redirect })
+        expect(resposta.headers.get("location")).toBe(`${ORIGEM}/app/entrar?${busca}`)
+      }
     },
   )
 

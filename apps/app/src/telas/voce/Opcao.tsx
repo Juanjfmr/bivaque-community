@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
-import type { ComponentType } from "react"
-import { Estado } from "@/src/ds"
+import { type ComponentType, lazy, Suspense } from "react"
+import { Esqueleto, Estado } from "@/src/ds"
 import type { SecaoDoVoce } from "@/src/voce/opcoes"
 import { Conta } from "./Conta"
 import { Contribuicoes } from "./Contribuicoes"
@@ -10,7 +10,9 @@ import { ForcaOm } from "./ForcaOm"
 import { Preferencias } from "./Preferencias"
 import { Verificacao } from "./Verificacao"
 
-const TELAS: Readonly<Record<SecaoDoVoce, ComponentType>> = {
+const Ajuda = lazy(() => import("./Ajuda").then((modulo) => ({ default: modulo.Ajuda })))
+
+const TELAS: Readonly<Record<Exclude<SecaoDoVoce, "ajuda">, ComponentType>> = {
   editar: EditarPerfil,
   verificacao: Verificacao,
   contribuicoes: Contribuicoes,
@@ -23,6 +25,24 @@ const TELAS: Readonly<Record<SecaoDoVoce, ComponentType>> = {
 /** A opção aberta no Você: o chunk do Você já traz as telas da conta sob demanda. */
 export function Opcao({ nome }: { nome: SecaoDoVoce }) {
   const navegar = useNavigate()
+  if (nome === "ajuda") {
+    return (
+      <Suspense
+        fallback={
+          <div
+            className="mx-auto grid w-full max-w-2xl gap-3 px-4 pt-2"
+            role="status"
+            aria-label="Carregando"
+          >
+            <Esqueleto variante="titulo" />
+            <Esqueleto variante="cartao" />
+          </div>
+        }
+      >
+        <Ajuda />
+      </Suspense>
+    )
+  }
   const Tela = TELAS[nome]
   if (Tela === undefined) {
     return (

@@ -9,6 +9,7 @@ export const SECOES_DO_VOCE = [
   "familia",
   "forca-om",
   "conta",
+  "ajuda",
 ] as const
 
 export type SecaoDoVoce = (typeof SECOES_DO_VOCE)[number]
@@ -45,6 +46,7 @@ export const OPCOES_DE_VOCE: readonly ItemDoMenu[] = [
   { id: "bloqueados", href: "/bloqueados", titulo: "Pessoas bloqueadas", icone: "block" },
   { id: "forca-om", href: "/voce?opcao=forca-om", titulo: "Força e OM", icone: "badge" },
   { id: "conta", href: "/voce?opcao=conta", titulo: "Conta e privacidade", icone: "lock" },
+  { id: "ajuda", href: "/voce?opcao=ajuda", titulo: "Ajuda", icone: "help" },
 ]
 
 export function ehSecaoDoVoce(valor: string | null): valor is SecaoDoVoce {

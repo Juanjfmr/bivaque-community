@@ -16,6 +16,7 @@ describe("opções da área Você", () => {
       "Pessoas bloqueadas": "/bloqueados",
       "Força e OM": "/voce?opcao=forca-om",
       "Conta e privacidade": "/voce?opcao=conta",
+      Ajuda: "/voce?opcao=ajuda",
     })
   })
 
@@ -24,6 +25,7 @@ describe("opções da área Você", () => {
     expect(opcaoDaUrl("/voce", "?opcao=editar")).toBe("editar")
     expect(opcaoDaUrl("/voce", "?opcao=contribuicoes&outro=1")).toBe("contribuicoes")
     expect(opcaoDaUrl("/voce", "?opcao=verificacao")).toBe("verificacao")
+    expect(opcaoDaUrl("/voce", "?opcao=ajuda")).toBe("ajuda")
     expect(opcaoDaUrl("/voce", "?opcao=inventada")).toBeNull()
     expect(opcaoDaUrl("/salvos", "")).toBe("salvos")
     expect(opcaoDaUrl("/bloqueados", "")).toBe("bloqueados")
@@ -32,6 +34,7 @@ describe("opções da área Você", () => {
 
   it("só as seções do Você viram tela interna; salvos, bloqueados e verificação têm regra própria", () => {
     for (const secao of SECOES_DO_VOCE) expect(ehSecaoDoVoce(secao)).toBe(true)
+    expect(ehSecaoDoVoce("ajuda")).toBe(true)
     expect(ehSecaoDoVoce("salvos")).toBe(false)
     expect(ehSecaoDoVoce("bloqueados")).toBe(false)
     expect(ehSecaoDoVoce(null)).toBe(false)

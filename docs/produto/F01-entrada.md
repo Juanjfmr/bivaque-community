@@ -19,7 +19,7 @@ Famílias militares criam uma conta, confirmam o vínculo e chegam ao Bivaque da
 - **R4.** O fluxo militar segue abertura, conta, aceite, CPF ou documento, cidade, nome, momento e pronto. O fluxo familiar segue conta, aceite, Chave Familiar e nome, com a cidade herdada de quem convidou.
 - **R5.** O servidor decide a retomada da entrada autenticada (ADR-20261102-progresso-da-entrada). Rascunhos em grupos seguem para a conclusão pelo servidor.
 - **R6.** Cidade e destino vêm do catálogo nacional por UF e nome. Chegando exige data de chegada. Saindo exige data e outra cidade de destino. Morando dispensa data e destino.
-- **R7.** O retorno aceito pelo app acompanha a entrada, incluindo autenticação por provedor. Destinos externos são recusados. No aparelho, um retorno do provedor sem código ou com erro preserva a tentativa de entrada em curso até ela vencer.
+- **R7.** O retorno aceito pelo app acompanha a entrada, incluindo autenticação por provedor, e o servidor filtra com a mesma lista. Aceita só endereço interno da lista fechada: telas do app, caminhos e subrotas reais do painel do operador e grupo, comparados segmento a segmento (sem prefixo solto). Host, `//`, barra invertida, controle, credencial e caminho codificado são recusados. Destino fora do app é do Next: no navegador troca a página inteira com `replace`; no aparelho o painel não abre e cai no início do app. O retorno não dá acesso ao painel (o painel continua decidindo quem é operador) e não devolve quem já tem sessão à entrada em ciclo. No aparelho, um retorno do provedor sem código ou com erro preserva a tentativa de entrada em curso até ela vencer.
 - **R8.** A análise do documento continua mesmo se a consulta do CPF se encerrar. Um documento pendente segue na fila do operador. Se a situação do documento estiver indisponível, a entrada oferece “Tentar de novo” e a consulta de negócios continua disponível.
 - **R9.** Ao trocar de conta, os formulários da entrada recomeçam com os dados da conta atual.
 
@@ -49,6 +49,7 @@ Famílias militares criam uma conta, confirmam o vínculo e chegam ao Bivaque da
 - Confirmar que CPF inválido nunca vai à rede e que o válido só vai no corpo da requisição.
 - Verificar as mensagens de código, vínculo, chave e conclusão. Recusas do servidor deixam a entrada recuperável.
 - Preservar a volta ao destino da entrada no e-mail e no Google. Focar o título a cada etapa e associar o erro ao campo.
+- Voltar ao painel depois de entrar, cada caminho e subrota com query: positivo para a lista aceita, negativo para externo, `//`, barra invertida, prefixo parecido, codificado e no aparelho nativo (cai no início do app). Quem já tem sessão não operador sai do painel para o app, sem ciclo.
 
 ## Fora do escopo
 
