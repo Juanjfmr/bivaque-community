@@ -1,5 +1,6 @@
 import { sairDaConta } from "@/lib/dados/voce"
-import { type ClienteDeCache, limparCache } from "./cache"
+import { limparRecentes } from "@/src/busca/recentes"
+import { avisarSaidaDeConta, type ClienteDeCache, escopoDaConta, limparCache } from "./cache"
 
 /**
  * Sai da conta e limpa o cache do Query, mesmo se o servidor falhar. O erro
@@ -10,6 +11,9 @@ export async function sairDaContaNoApp(cliente: ClienteDeCache): Promise<void> {
   try {
     await sairDaConta()
   } finally {
+    const escopo = escopoDaConta()
+    limparRecentes(undefined, escopo)
     limparCache(cliente)
+    avisarSaidaDeConta(escopo)
   }
 }

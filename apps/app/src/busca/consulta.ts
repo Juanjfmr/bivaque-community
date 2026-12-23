@@ -3,8 +3,7 @@ import { useEffect, useRef } from "react"
 import { buscarNaCidade } from "@/lib/dados/inicio"
 import { escopoDaConta } from "@/src/sessao/cache"
 
-/** Espera curta ao digitar antes de consultar a cidade. */
-export const ESPERA_DA_BUSCA_MS = 300
+export { ESPERA_DA_BUSCA_MS } from "./fluxo"
 
 /** A conta e o termo entram na chave: resultado velho nunca cobre o termo novo. */
 export function chaveDaBusca(escopo: string, termo: string) {

@@ -1,4 +1,5 @@
-import { Outlet, useLocation, useNavigate } from "@tanstack/react-router"
+import { useIsFetching } from "@tanstack/react-query"
+import { Outlet, useLocation, useNavigate, useRouterState } from "@tanstack/react-router"
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react"
 import { BarraNav } from "@/src/ds"
 import { ABAS_PRINCIPAIS, abaDoCaminho } from "@/src/navegacao/abas"
@@ -19,13 +20,25 @@ export function MolduraDasAbas() {
   const conteudo = useRef<HTMLDivElement>(null)
   const alvoDaRolagem = useRef<number | null>(null)
   const restaurando = useRef(false)
+  const buscando = useIsFetching() > 0
+  const rotaCarregando = useRouterState({
+    select: (estado) => estado.status === "pending" || estado.isLoading,
+  })
+  const emCarregamento = buscando || rotaCarregando
+  const carregandoRef = useRef(emCarregamento)
+  carregandoRef.current = emCarregamento
   const abaAtual = abaDoCaminho(localizacao.pathname)
 
   const aplicarRolagem = useCallback(() => {
     const caixa = area.current
     const alvo = alvoDaRolagem.current
     if (caixa === null || alvo === null) return
-    const medida = aposMedirRolagem(alvo, caixa.scrollHeight, caixa.clientHeight)
+    const medida = aposMedirRolagem(
+      alvo,
+      caixa.scrollHeight,
+      caixa.clientHeight,
+      carregandoRef.current,
+    )
     caixa.scrollTop = medida.topo
     alvoDaRolagem.current = medida.alvo
     restaurando.current = medida.restaurando
@@ -42,6 +55,11 @@ export function MolduraDasAbas() {
     alvoDaRolagem.current = lerRolagem(localizacao.pathname)
     aplicarRolagem()
   }, [localizacao.pathname, aplicarRolagem])
+
+  useEffect(() => {
+    if (emCarregamento) return
+    aplicarRolagem()
+  }, [emCarregamento, aplicarRolagem])
 
   useEffect(() => {
     const miolo = conteudo.current
@@ -76,6 +94,11 @@ export function MolduraDasAbas() {
         }}
         onWheel={interromperRolagem}
         onTouchMove={interromperRolagem}
+        onPointerDown={(evento) => {
+          if (gestoInterrompeRolagem("ponteiro") && evento.target === evento.currentTarget) {
+            interromperRolagem()
+          }
+        }}
         onKeyDown={(evento) => {
           if (gestoInterrompeRolagem("tecla", evento.key)) interromperRolagem()
         }}

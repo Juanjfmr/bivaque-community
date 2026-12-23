@@ -28,6 +28,13 @@ describe("grupo na URL da aba Negócios", () => {
     expect(lerGrupoDaUrl({ grupo: ["reparos"] })).toBeNull()
   })
 
+  it("lê o texto bruto do searchStr sem o roteador converter o valor", () => {
+    expect(lerGrupoDaUrl("?grupo=reparos")?.id).toBe("reparos")
+    expect(lerGrupoDaUrl("grupo=saude")?.id).toBe("saude")
+    expect(lerGrupoDaUrl("?grupo=42")).toBeNull()
+    expect(lerGrupoDaUrl("?grupo=true")).toBeNull()
+  })
+
   it("todos os grupos do catálogo têm id único e ícone próprio onde dois disputavam", () => {
     const ids = EXPLORAR.map((grupo) => grupo.id)
     expect(new Set(ids).size).toBe(ids.length)

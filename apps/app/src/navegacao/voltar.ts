@@ -7,3 +7,9 @@ export function aoVoltarNoAparelho(
   if (podeVoltar) voltar()
   else sair()
 }
+
+/** De onde a Busca volta: a origem guardada; aberta direto pela URL, vai ao Explorar. */
+export function destinoDeVoltaDaBusca(origem: unknown): string {
+  if (typeof origem !== "string" || !origem.startsWith("/") || origem.startsWith("//")) return "/"
+  return origem
+}

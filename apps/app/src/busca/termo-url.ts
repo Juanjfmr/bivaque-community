@@ -38,7 +38,13 @@ export function termoAceito(valor: string): string | null {
   return CABE_NO_TERMO.test(termo) && semControle(termo) ? termo : null
 }
 
-function daUrl(busca: Record<string, unknown>): string | null {
+function daUrl(busca: string | Readonly<Record<string, unknown>>): string | null {
+  if (typeof busca === "string") {
+    // Texto bruto: o roteador converte "42" em número e "true" em booleano.
+    const parametros = new URLSearchParams(busca)
+    const q = parametros.get(CHAVE_DO_TERMO)
+    return q !== null ? q : parametros.get(CHAVE_ANTIGA)
+  }
   const q = busca[CHAVE_DO_TERMO]
   if (typeof q === "string") return q
   const antigo = busca[CHAVE_ANTIGA]
@@ -50,7 +56,7 @@ function daUrl(busca: Record<string, unknown>): string | null {
  * letra nem número, com caractere de controle ou acima do limite vira `""`: a
  * tela abre no estado vazio, como um `/app/busca` sem link.
  */
-export function termoDaUrl(busca: Record<string, unknown>): string {
+export function termoDaUrl(busca: string | Readonly<Record<string, unknown>>): string {
   const bruto = daUrl(busca)
   return bruto === null ? "" : (termoAceito(bruto) ?? "")
 }

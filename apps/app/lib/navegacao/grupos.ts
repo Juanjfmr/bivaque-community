@@ -19,8 +19,13 @@ export function caminhoDosNegociosDoGrupo(grupoId: string): string | null {
  * O grupo que veio em `?grupo=`, validado contra `EXPLORAR`. Ausente, torto ou
  * desconhecido vira `null`; a tela Negócios decide mostrar todos os negócios.
  */
-export function lerGrupoDaUrl(busca: Readonly<Record<string, unknown>>): GrupoDeCategoria | null {
-  const valor = busca[CHAVE_DO_GRUPO]
+export function lerGrupoDaUrl(
+  busca: string | Readonly<Record<string, unknown>>,
+): GrupoDeCategoria | null {
+  const valor =
+    typeof busca === "string"
+      ? new URLSearchParams(busca).get(CHAVE_DO_GRUPO)
+      : busca[CHAVE_DO_GRUPO]
   if (typeof valor !== "string") return null
   return EXPLORAR.find((item) => item.id === valor) ?? null
 }

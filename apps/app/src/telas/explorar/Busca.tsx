@@ -1,8 +1,13 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
-import { type ReactNode, useEffect, useRef, useState } from "react"
-import { ESPERA_DA_BUSCA_MS, useBusca } from "@/src/busca/consulta"
-import { apagarRecente, lerRecentes, limparRecentes, registrarRecente } from "@/src/busca/recentes"
-import { caminhoDaBusca, termoAceito, termoDaUrl } from "@/src/busca/termo-url"
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useBusca } from "@/src/busca/consulta"
+import {
+  criarFluxoDaBusca,
+  type FluxoDaBusca,
+  focoAposApagar,
+  termoEmTela,
+} from "@/src/busca/fluxo"
+import { termoAceito, termoDaUrl } from "@/src/busca/termo-url"
 import {
   Botao,
   BotaoIcone,
@@ -18,9 +23,13 @@ import {
 } from "@/src/ds"
 import { descricaoDoAnuncio } from "@/src/inicio/apresentacao"
 import { iconeDaCategoria, rotuloDaCategoria } from "@/src/inicio/categorias"
+import { destinoDeVoltaDaBusca } from "@/src/navegacao/voltar"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { useIrPara } from "./navegacao"
+
+const ID_DO_CAMPO = "busca-campo"
+const idDoApagar = (indice: number) => `busca-apagar-${indice}`
 
 function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -35,63 +44,39 @@ export function Busca() {
   const localizacao = useLocation()
   const navegar = useNavigate()
   const ir = useIrPara()
-  const escopo = escopoDaConta()
-  const termoNaUrl = termoDaUrl(localizacao.search as Readonly<Record<string, unknown>>)
-  const [texto, setTexto] = useState(termoNaUrl)
-  const [termo, setTermo] = useState(termoNaUrl)
-  const [recentes, setRecentes] = useState<string[]>(() => lerRecentes(undefined, escopo))
-  const ultimoEnviado = useRef<string | null>(null)
-  const pularEspera = useRef(false)
-  const consulta = useBusca(termo)
+  const navegarRef = useRef(navegar)
+  navegarRef.current = navegar
 
-  useEffect(() => {
-    const daUrl = termoDaUrl(localizacao.search as Readonly<Record<string, unknown>>)
-    if (ultimoEnviado.current !== null && ultimoEnviado.current === caminhoDaBusca(daUrl)) {
-      ultimoEnviado.current = null
-      setTermo(daUrl)
-      return
-    }
-    setTexto(daUrl)
-    setTermo(daUrl)
-  }, [localizacao.search])
-
-  useEffect(() => {
-    setRecentes(lerRecentes(undefined, escopo))
-  }, [escopo])
-
-  useEffect(() => {
-    if (pularEspera.current) {
-      pularEspera.current = false
-      return
-    }
-    const aceito = termoAceito(texto) ?? ""
-    const espera = window.setTimeout(() => {
-      setTermo(aceito)
-      const destino = caminhoDaBusca(aceito)
-      ultimoEnviado.current = destino
-      void navegar({ href: destino, replace: true })
-    }, ESPERA_DA_BUSCA_MS)
-    return () => window.clearTimeout(espera)
-  }, [texto, navegar])
-
-  const buscarAgora = (valor: string) => {
-    if (valor !== texto) {
-      pularEspera.current = true
-      setTexto(valor)
-    }
-    const aceito = termoAceito(valor) ?? ""
-    setTermo(aceito)
-    const destino = caminhoDaBusca(aceito)
-    ultimoEnviado.current = destino
-    void navegar({ href: destino, replace: true })
-    if (aceito !== "") setRecentes(registrarRecente(aceito, undefined, escopo))
+  const fluxoRef = useRef<FluxoDaBusca | null>(null)
+  if (fluxoRef.current === null) {
+    fluxoRef.current = criarFluxoDaBusca({
+      termoInicial: termoDaUrl(localizacao.searchStr),
+      escopo: escopoDaConta,
+      navegar: (destino) => {
+        void navegarRef.current({ href: destino, replace: true, state: true })
+      },
+    })
   }
+  const fluxo = fluxoRef.current
+  const estado = useSyncExternalStore(fluxo.inscrever, fluxo.obterEstado, fluxo.obterEstado)
+  const [focoPendente, setFocoPendente] = useState<string | null>(null)
 
-  const abrirResultado = (destino: () => void) => {
-    if (termo !== "") setRecentes(registrarRecente(termo, undefined, escopo))
-    destino()
-  }
+  useEffect(() => () => fluxo.destruir(), [fluxo])
 
+  useEffect(() => {
+    fluxo.sincronizarUrl(termoDaUrl(localizacao.searchStr))
+  }, [fluxo, localizacao.searchStr])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refoca depois que a lista de recentes muda no DOM
+  useEffect(() => {
+    if (focoPendente === null) return
+    setFocoPendente(null)
+    if (typeof document !== "undefined") document.getElementById(focoPendente)?.focus()
+  }, [focoPendente, estado.recentes])
+
+  const consulta = useBusca(estado.termo)
+  const termoVisivel = termoEmTela(estado.texto, estado.termo)
+  const aceito = termoAceito(estado.texto) ?? ""
   const dados = consulta.data
   const vazioNaBusca =
     dados !== undefined &&
@@ -101,17 +86,33 @@ export function Busca() {
     dados.grupos.length === 0 &&
     dados.guia.length === 0
 
+  const voltar = () => {
+    const origem = (localizacao.state as { origem?: unknown }).origem
+    void navegar({ href: destinoDeVoltaDaBusca(origem) })
+  }
+
+  const apagar = (recente: string) => {
+    const indice = estado.recentes.indexOf(recente)
+    setFocoPendente(
+      focoAposApagar(indice, estado.recentes.length) === "proximo"
+        ? idDoApagar(indice)
+        : ID_DO_CAMPO,
+    )
+    fluxo.apagarRecente(recente)
+  }
+
   return (
     <div className="-mx-4 min-w-0">
       <h1 className="sr-only">Busca</h1>
       <header className="vidro sticky top-0 z-20 flex items-center gap-2 px-2 py-2">
-        <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={() => ir("inicio")} />
+        <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={voltar} />
         <CampoBusca
+          id={ID_DO_CAMPO}
           autoFocus
-          valor={texto}
-          onChange={setTexto}
+          valor={estado.texto}
+          onChange={(valor) => fluxo.digitar(valor)}
           onKeyDown={(evento) => {
-            if (evento.key === "Enter" && !evento.nativeEvent.isComposing) buscarAgora(texto)
+            if (evento.key === "Enter" && !evento.nativeEvent.isComposing) fluxo.enter()
           }}
           rotulo="Buscar em tudo"
           placeholder="Buscar em tudo"
@@ -119,9 +120,9 @@ export function Busca() {
         />
       </header>
 
-      {texto.trim() === "" && (
+      {estado.texto.trim() === "" && (
         <div className="px-4 pt-4">
-          {recentes.length > 0 ? (
+          {estado.recentes.length > 0 ? (
             <section aria-label="Buscas recentes">
               <div className="flex items-center justify-between pb-2">
                 <h2 className="text-corpo-p font-semibold text-muted-foreground">Recentes</h2>
@@ -129,24 +130,25 @@ export function Busca() {
                   variante="texto"
                   tamanho="p"
                   onClick={() => {
-                    limparRecentes(undefined, escopo)
-                    setRecentes([])
+                    setFocoPendente(ID_DO_CAMPO)
+                    fluxo.limparRecentes()
                   }}
                 >
                   Limpar
                 </Botao>
               </div>
               <ul className="flex flex-wrap gap-2">
-                {recentes.map((recente) => (
+                {estado.recentes.map((recente, indice) => (
                   <li key={recente} className="flex items-center gap-1">
-                    <Chip icone="history" onClick={() => buscarAgora(recente)}>
+                    <Chip icone="history" onClick={() => fluxo.abrirRecente(recente)}>
                       {recente}
                     </Chip>
                     <BotaoIcone
+                      id={idDoApagar(indice)}
                       icone="close"
                       rotulo={`Apagar busca ${recente}`}
                       className="text-muted-foreground"
-                      onClick={() => setRecentes(apagarRecente(recente, undefined, escopo))}
+                      onClick={() => apagar(recente)}
                     />
                   </li>
                 ))}
@@ -160,28 +162,28 @@ export function Busca() {
         </div>
       )}
 
-      {texto.trim() !== "" && termo === "" && (
+      {estado.texto.trim() !== "" && aceito === "" && (
         <p className="px-4 pt-4 text-corpo-p text-muted-foreground">
           Digite ao menos duas letras para buscar.
         </p>
       )}
 
-      {termo !== "" && consulta.isPending && (
+      {termoVisivel !== "" && consulta.isPending && (
         <div className="grid gap-4 px-4 pt-4">
           <Esqueleto variante="linha" />
           <Esqueleto variante="linha" />
         </div>
       )}
 
-      {consulta.isError && (
+      {termoVisivel !== "" && consulta.isError && (
         <ErroDeLeitura erro={consulta.error} tentar={() => void consulta.refetch()} />
       )}
 
-      {termo !== "" && consulta.isSuccess && vazioNaBusca && (
+      {termoVisivel !== "" && consulta.isSuccess && vazioNaBusca && (
         <Estado
           tipo="vazio"
           ilustracao="busca"
-          titulo={TEXTOS.estados.semResultadoBusca(termo)}
+          titulo={TEXTOS.estados.semResultadoBusca(termoVisivel)}
           descricao="Tente outra palavra ou veja os negócios da cidade."
           acao="Ver negócios"
           onAcao={() => ir("negocios")}
@@ -189,7 +191,7 @@ export function Busca() {
         />
       )}
 
-      {dados !== undefined && !vazioNaBusca && (
+      {dados !== undefined && termoVisivel !== "" && !vazioNaBusca && (
         <>
           {dados.negocios.length > 0 && (
             <Bloco titulo="Negócios">
@@ -200,7 +202,7 @@ export function Busca() {
                     icone={iconeDaCategoria(negocio.categoria)}
                     titulo={negocio.nome}
                     desc={rotuloDaCategoria(negocio.categoria)}
-                    onClick={() => abrirResultado(() => ir("negocio", { id: negocio.id }))}
+                    onClick={() => fluxo.abrirResultado(() => ir("negocio", { id: negocio.id }))}
                   />
                 ))}
               </Lista>
@@ -220,7 +222,7 @@ export function Busca() {
                         ? contar(pergunta.respostas, "resposta", "respostas")
                         : "Sem resposta ainda"
                     }
-                    onClick={() => abrirResultado(() => ir("pergunta", { id: pergunta.id }))}
+                    onClick={() => fluxo.abrirResultado(() => ir("pergunta", { id: pergunta.id }))}
                   />
                 ))}
               </Lista>
@@ -236,7 +238,7 @@ export function Busca() {
                     icone="sell"
                     titulo={anuncio.title}
                     desc={descricaoDoAnuncio(anuncio)}
-                    onClick={() => abrirResultado(() => ir("anuncio", { id: anuncio.id }))}
+                    onClick={() => fluxo.abrirResultado(() => ir("anuncio", { id: anuncio.id }))}
                   />
                 ))}
               </Lista>
@@ -252,7 +254,7 @@ export function Busca() {
                     icone="group"
                     titulo={grupo.nome}
                     desc={contar(grupo.membros, "membro", "membros")}
-                    onClick={() => abrirResultado(() => ir("grupo", { id: grupo.id }))}
+                    onClick={() => fluxo.abrirResultado(() => ir("grupo", { id: grupo.id }))}
                   />
                 ))}
               </Lista>
@@ -268,7 +270,7 @@ export function Busca() {
                     icone="menu_book"
                     titulo={item.title}
                     {...(item.detalhe !== null ? { desc: item.detalhe } : {})}
-                    onClick={() => abrirResultado(() => ir("verbete", { id: item.id }))}
+                    onClick={() => fluxo.abrirResultado(() => ir("verbete", { id: item.id }))}
                   />
                 ))}
               </Lista>

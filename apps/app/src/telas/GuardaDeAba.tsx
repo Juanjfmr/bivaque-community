@@ -1,5 +1,5 @@
 import { useLocation } from "@tanstack/react-router"
-import type { ReactNode } from "react"
+import { Fragment, type ReactNode } from "react"
 import { Esqueleto } from "@/src/ds"
 import { caminhoDeEntrada, decidirAcesso, type RotaDaGuarda } from "@/src/sessao/guarda"
 import { falhaDaSessaoSemDado, useSessao } from "@/src/sessao/useSessao"
@@ -34,5 +34,7 @@ export function GuardaDeAba({ rota, children }: { rota: RotaDaGuarda; children: 
   if (decisao.tipo === "convite") {
     return <ConviteParaEntrar caminho={localizacao.pathname} busca={localizacao.searchStr} />
   }
-  return <>{children}</>
+  return (
+    <Fragment key={dados.estado === "visitante" ? "visitante" : dados.escopo}>{children}</Fragment>
+  )
 }

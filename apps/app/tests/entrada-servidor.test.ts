@@ -64,6 +64,14 @@ describe("progresso", () => {
     expect(await lerProgresso()).toEqual({ autenticado: false })
   })
 
+  it("lê a identidade opaca da conta quando o servidor manda", async () => {
+    const conta = "a".repeat(32)
+    responda(200, { autenticado: true, conta })
+    expect((await lerProgresso()).conta).toBe(conta)
+    responda(200, { autenticado: true })
+    expect((await lerProgresso()).conta).toBeUndefined()
+  })
+
   it("PUT grava o rascunho no corpo", async () => {
     responda(200, { ok: true })
     await salvarProgresso({ versao: 2, etapa: "cidade", estado: { cidade: "Manaus" } })

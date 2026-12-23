@@ -4,8 +4,10 @@ import {
   descricaoDoAnuncio,
   diasAteAData,
   mostrarDesapegos,
+  mostrarSeletorDeLente,
   mostrarVazioGeral,
   negocioDoInicio,
+  podeVoltarParaCidade,
   rotuloDoEvento,
   separarPerguntas,
   tituloDaChegada,
@@ -97,6 +99,12 @@ describe("rótulos do Início", () => {
     expect(mostrarDesapegos(null, true)).toBe(true)
   })
 
+  it("o caminho de volta à Cidade aparece na lente Bairro com bairro confirmado", () => {
+    expect(podeVoltarParaCidade("bairro", "Centro")).toBe(true)
+    expect(podeVoltarParaCidade("bairro", null)).toBe(false)
+    expect(podeVoltarParaCidade("cidade", "Centro")).toBe(false)
+  })
+
   it("o vazio curto fala do bairro só na lente Bairro", () => {
     expect(vazioDosDesapegos("bairro", "Centro")).toBe("Nenhum desapego no bairro Centro ainda")
     expect(vazioDosDesapegos("cidade", "Centro")).toBe("Nenhum desapego na cidade ainda")
@@ -107,6 +115,17 @@ describe("rótulos do Início", () => {
     expect(mostrarVazioGeral("cidade", true)).toBe(true)
     expect(mostrarVazioGeral("bairro", true)).toBe(false)
     expect(mostrarVazioGeral("cidade", false)).toBe(false)
+  })
+
+  it("o seletor de lente fica no vazio geral e na falha da troca de lente, com bairro confirmado", () => {
+    // Vazio geral: tem dados (vazios), mas o seletor continua visível.
+    expect(mostrarSeletorDeLente(true, true, true, false)).toBe(true)
+    // Falha da troca de lente: sem dados e com erro, o seletor também fica.
+    expect(mostrarSeletorDeLente(true, false, false, true)).toBe(true)
+    // Sem bairro confirmado não há pílula para mostrar (negativo).
+    expect(mostrarSeletorDeLente(false, true, true, false)).toBe(false)
+    // Conteúdo normal já renderiza o seletor dentro da seção de desapegos.
+    expect(mostrarSeletorDeLente(true, false, true, false)).toBe(false)
   })
 
   it("negócio do Início ganha rótulo e ícone da categoria; código desconhecido não some", () => {

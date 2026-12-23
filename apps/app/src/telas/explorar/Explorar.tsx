@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import type { InicioDaCidade } from "@/lib/dados/inicio"
 import { rotuloDeData } from "@/lib/formato"
@@ -29,18 +30,20 @@ import {
   descricaoDoAnuncio,
   diasAteAData,
   mostrarDesapegos,
+  mostrarSeletorDeLente,
   mostrarVazioGeral,
   negocioDoInicio,
+  podeVoltarParaCidade,
   rotuloDoEvento,
   separarPerguntas,
-  temBairro,
   tituloDaChegada,
   tituloDosDesapegos,
   vazioDosDesapegos,
 } from "@/src/inicio/apresentacao"
 import { EXPLORAR } from "@/src/inicio/categorias"
-import { erroDoInicio, juntarInicio, useInicio } from "@/src/inicio/consulta"
+import { bairroConfirmado, erroDoInicio, juntarInicio, useInicio } from "@/src/inicio/consulta"
 import { inicioVazio, vazioDoInicio } from "@/src/inicio/vazio"
+import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { useAbrirBusca, useAbrirGrupoDeNegocios, useIrPara } from "./navegacao"
 
@@ -103,8 +106,11 @@ export function Explorar() {
   const [compacto, setCompacto] = useState(false)
   const [luz, setLuz] = useState<LuzRua>(() => luzDaHora())
   const raiz = useRef<HTMLDivElement>(null)
+  const cliente = useQueryClient()
+  const escopo = escopoDaConta()
   const consulta = useInicio(lente)
   const dados = consulta.data === undefined ? null : juntarInicio(consulta.data.pages)
+  const bairro = dados !== null ? dados.bairro : bairroConfirmado(cliente, escopo)
   const abrirBusca = useAbrirBusca()
   const abrirGrupo = useAbrirGrupoDeNegocios()
   const ir = useIrPara()
@@ -125,17 +131,18 @@ export function Explorar() {
 
   const cidade = dados?.cidade ?? ""
   const dias = dados?.chegada ? diasAteAData(dados.chegada.data) : null
-  const opcoes = dados === null ? [] : opcoesDeLente(dados.bairro)
+  const opcoes = opcoesDeLente(bairro)
   const vazio =
     dados !== null &&
     lente === "cidade" &&
     dados.lente === "cidade" &&
     mostrarVazioGeral(lente, inicioVazio(dados))
-  const temDesapegos = dados !== null && mostrarDesapegos(dados.bairro, dados.anuncios.length > 0)
+  const temDesapegos = dados !== null && mostrarDesapegos(bairro, dados.anuncios.length > 0)
   const carregando = consulta.isPending && dados === null
   const erro = erroDoInicio(dados !== null, consulta)
   const erroGeral = erro === "geral"
   const erroDePagina = erro === "pagina"
+  const pilulasSoltas = mostrarSeletorDeLente(opcoes.length > 1, vazio, dados !== null, erroGeral)
 
   const abrirBuscaDaCidade = () => abrirBusca("")
 
@@ -209,6 +216,22 @@ export function Explorar() {
           </div>
         )}
 
+        {pilulasSoltas && (
+          <div className="flex min-w-0 flex-col items-start gap-2 lg:col-span-2">
+            <Pilulas
+              ops={opcoes.map((opcao) => [opcao.id, opcao.rotulo] as [string, string])}
+              valor={lente}
+              onChange={(valor) => setLente(valor as Lente)}
+              rotulo="Onde procurar os desapegos"
+            />
+            {podeVoltarParaCidade(lente, bairro) && (
+              <Botao variante="tonal" className="mx-4" onClick={() => setLente("cidade")}>
+                Ver na cidade
+              </Botao>
+            )}
+          </div>
+        )}
+
         {erroGeral && (
           <div className="min-w-0 px-4 lg:col-span-2">
             <ErroDeLeitura erro={consulta.error} tentar={() => void consulta.refetch()} />
@@ -260,7 +283,7 @@ export function Explorar() {
 
             {temDesapegos && (
               <section aria-label="Desapegos" className="min-w-0">
-                <TituloSecao titulo={tituloDosDesapegos(lente, dados.bairro)} />
+                <TituloSecao titulo={tituloDosDesapegos(lente, bairro)} />
                 {opcoes.length > 1 && (
                   <Pilulas
                     ops={opcoes.map((opcao) => [opcao.id, opcao.rotulo] as [string, string])}
@@ -286,7 +309,7 @@ export function Explorar() {
                     <p className="text-corpo-p text-muted-foreground">
                       {vazioDosDesapegos(lente, dados.bairro)}
                     </p>
-                    {lente === "bairro" && temBairro(dados.bairro) && (
+                    {podeVoltarParaCidade(lente, dados.bairro) && (
                       <Botao variante="tonal" onClick={() => setLente("cidade")}>
                         Ver na cidade
                       </Botao>

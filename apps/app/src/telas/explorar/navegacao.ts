@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router"
+import { useLocation, useNavigate } from "@tanstack/react-router"
 import { caminhoDosNegociosDoGrupo } from "@/lib/navegacao/grupos"
 import { caminhoComParametros, type NomeDeRota } from "@/lib/navegacao/rotas"
 import { caminhoDaBusca } from "@/src/busca/termo-url"
@@ -15,9 +15,14 @@ export function useIrPara() {
 /** Abre a Busca pelo catálogo, já com o termo aceito quando houver. */
 export function useAbrirBusca() {
   const navegar = useNavigate()
+  const localizacao = useLocation()
   return (termo = "") => {
     const caminho = caminhoDaBusca(termo)
-    if (caminho !== "") void navegar({ href: caminho })
+    if (caminho === "") return
+    void navegar({
+      href: caminho,
+      state: (anterior) => Object.assign({}, anterior, { origem: localizacao.pathname }),
+    })
   }
 }
 

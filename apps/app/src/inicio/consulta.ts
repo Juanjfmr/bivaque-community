@@ -1,4 +1,5 @@
-import { useInfiniteQuery } from "@tanstack/react-query"
+import { type QueryClient, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect } from "react"
 import { type InicioDaCidade, lerInicio } from "@/lib/dados/inicio"
 import type { Lente } from "@/lib/lentes"
 import { escopoDaConta } from "@/src/sessao/cache"
@@ -19,22 +20,65 @@ function semRepetir<T extends { id: string }>(itens: readonly T[]): T[] {
   return saida
 }
 
-/** Junta as páginas do Início sem repetir item; negócios e grupos só vêm na primeira. */
+/** A página seguinte só soma se for o mesmo recorte (cidade, lente e bairro) da primeira. */
+export function mesmoRecorte(primeira: InicioDaCidade, pagina: InicioDaCidade): boolean {
+  return (
+    pagina.cidade === primeira.cidade &&
+    pagina.lente === primeira.lente &&
+    pagina.bairro === primeira.bairro
+  )
+}
+
+export function recorteMudou(paginas: readonly InicioDaCidade[]): boolean {
+  const primeira = paginas[0]
+  if (primeira === undefined) return false
+  return paginas.slice(1).some((pagina) => !mesmoRecorte(primeira, pagina))
+}
+
+/**
+ * Junta as páginas do Início sem repetir item; negócios e grupos só vêm na
+ * primeira. Página com outro recorte não é juntada: só vale a página 1.
+ */
 export function juntarInicio(paginas: readonly InicioDaCidade[]): InicioDaCidade | null {
   const primeira = paginas[0]
-  const ultima = paginas[paginas.length - 1]
-  if (primeira === undefined || ultima === undefined) return null
+  if (primeira === undefined) return null
+  const compativeis: InicioDaCidade[] = [primeira]
+  for (const pagina of paginas.slice(1)) {
+    if (!mesmoRecorte(primeira, pagina)) break
+    compativeis.push(pagina)
+  }
+  const ultima = compativeis[compativeis.length - 1] ?? primeira
+  const todas = compativeis.length === paginas.length
   return {
     ...primeira,
-    perguntas: semRepetir(paginas.flatMap((pagina) => pagina.perguntas)),
-    eventos: semRepetir(paginas.flatMap((pagina) => pagina.eventos)),
-    anuncios: semRepetir(paginas.flatMap((pagina) => pagina.anuncios)),
+    perguntas: semRepetir(compativeis.flatMap((pagina) => pagina.perguntas)),
+    eventos: semRepetir(compativeis.flatMap((pagina) => pagina.eventos)),
+    anuncios: semRepetir(compativeis.flatMap((pagina) => pagina.anuncios)),
     negocios: primeira.negocios,
     grupos: primeira.grupos,
-    proximo: ultima.proximo,
-    lente: ultima.lente,
-    bairro: ultima.bairro,
+    proximo: todas ? ultima.proximo : primeira.proximo,
+    lente: primeira.lente,
+    bairro: primeira.bairro,
   }
+}
+
+/**
+ * Último bairro confirmado da conta no cache do Início; mantém o seletor de
+ * lente à mão quando a troca de lente falha.
+ */
+export function bairroConfirmado(cliente: QueryClient, escopo: string): string | null {
+  const comDados = cliente
+    .getQueryCache()
+    .findAll({ queryKey: ["inicio", escopo] })
+    .flatMap((consulta) => {
+      const dados = consulta.state.data as
+        | { readonly pages?: readonly InicioDaCidade[] }
+        | undefined
+      const pagina = dados?.pages?.[0]
+      return pagina === undefined ? [] : [{ pagina, atualizadoEm: consulta.state.dataUpdatedAt }]
+    })
+    .sort((a, b) => b.atualizadoEm - a.atualizadoEm)
+  return comDados[0]?.pagina.bairro ?? null
 }
 
 /**
@@ -67,7 +111,8 @@ export function dadosAnterioresDaConta<T>(
 
 export function useInicio(lente: Lente) {
   const escopo = escopoDaConta()
-  return useInfiniteQuery({
+  const cliente = useQueryClient()
+  const consulta = useInfiniteQuery({
     queryKey: chaveDoInicio(escopo, lente),
     queryFn: ({ signal, pageParam }) => lerInicio({ signal, pagina: pageParam, lente }),
     initialPageParam: 1,
@@ -77,4 +122,12 @@ export function useInicio(lente: Lente) {
     retry: false,
     staleTime: 30_000,
   })
+
+  const precisaRecomecar = consulta.data !== undefined && recorteMudou(consulta.data.pages)
+  useEffect(() => {
+    if (!precisaRecomecar) return
+    void cliente.resetQueries({ queryKey: chaveDoInicio(escopo, lente), exact: true })
+  }, [precisaRecomecar, cliente, escopo, lente])
+
+  return consulta
 }

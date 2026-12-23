@@ -75,6 +75,11 @@ export function mostrarDesapegos(bairro: string | null, temAnuncios: boolean): b
   return temAnuncios || temBairro(bairro)
 }
 
+/** Na lente Bairro com bairro confirmado, "Ver na cidade" devolve a pessoa à Cidade. */
+export function podeVoltarParaCidade(lente: Lente, bairro: string | null): boolean {
+  return lente === "bairro" && temBairro(bairro)
+}
+
 /** Texto curto do vazio dentro da seção de desapegos. */
 export function vazioDosDesapegos(lente: Lente, bairro: string | null): string {
   return lente === "bairro" && temBairro(bairro)
@@ -82,9 +87,22 @@ export function vazioDosDesapegos(lente: Lente, bairro: string | null): string {
     : "Nenhum desapego na cidade ainda"
 }
 
-/** O vazio geral só vale na lente Cidade; na Bairro as pílulas precisam ficar à mão. */
+/** O vazio geral só vale na lente Cidade. */
 export function mostrarVazioGeral(lente: Lente, dadosDoInicio: boolean): boolean {
   return lente === "cidade" && dadosDoInicio
+}
+
+/**
+ * O seletor de lente fica à mão mesmo quando o conteúdo é o vazio geral ou o
+ * erro da troca de lente: é por ele que a pessoa volta à Cidade.
+ */
+export function mostrarSeletorDeLente(
+  temOpcoes: boolean,
+  vazio: boolean,
+  temDados: boolean,
+  erroGeral: boolean,
+): boolean {
+  return temOpcoes && (vazio || !temDados || erroGeral)
 }
 
 export function negocioDoInicio(negocio: NegocioDoInicio): Negocio {

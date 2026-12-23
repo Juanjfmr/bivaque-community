@@ -1,13 +1,19 @@
 const POSICOES = new Map<string, number>()
 
-/** A rolagem de cada aba fica na memória do app, por caminho. */
+/** `/app/` e `/app/inicio` são a mesma tela Explorar e dividem a posição guardada. */
+export function chaveDeRolagem(caminho: string): string {
+  return caminho === "/inicio" ? "/" : caminho
+}
+
+/** A rolagem de cada aba fica na memória do app, por caminho canônico. */
 export function guardarRolagem(caminho: string, topo: number): void {
-  if (topo <= 0) POSICOES.delete(caminho)
-  else POSICOES.set(caminho, topo)
+  const chave = chaveDeRolagem(caminho)
+  if (topo <= 0) POSICOES.delete(chave)
+  else POSICOES.set(chave, topo)
 }
 
 export function lerRolagem(caminho: string): number {
-  return POSICOES.get(caminho) ?? 0
+  return POSICOES.get(chaveDeRolagem(caminho)) ?? 0
 }
 
 /** Posição de rolagem que o conteúdo atual comporta (nunca negativa). */
@@ -26,18 +32,21 @@ export type MedidaDaRolagem = Readonly<{
 }>
 
 /**
- * Depois de medir o conteúdo: o alvo salvo só é solto quando o conteúdo já o
- * comporta (ou é zero). Enquanto o conteúdo ainda é um esqueleto, o alvo fica
- * guardado para a próxima medição.
+ * Depois de medir o conteúdo: enquanto a tela ainda carrega, o alvo salvo fica
+ * guardado para a próxima medição; quando o carregamento termina, a restauração
+ * acaba na altura disponível, mesmo que o conteúdo seja mais curto.
  */
 export function aposMedirRolagem(
   alvo: number,
   alturaDoConteudo: number,
   alturaVisivel: number,
+  carregando: boolean,
 ): MedidaDaRolagem {
   const topo = rolagemQueCabe(alvo, alturaDoConteudo, alturaVisivel)
   const alcancado = alvo <= 0 || alturaDoConteudo - alturaVisivel >= alvo
-  return alcancado ? { topo, alvo: null, restaurando: false } : { topo, alvo, restaurando: true }
+  return alcancado || !carregando
+    ? { topo, alvo: null, restaurando: false }
+    : { topo, alvo, restaurando: true }
 }
 
 const TECLAS_QUE_ROLAAM: ReadonlySet<string> = new Set([
@@ -50,8 +59,11 @@ const TECLAS_QUE_ROLAAM: ReadonlySet<string> = new Set([
   " ",
 ])
 
-/** Roda, toque ou tecla de rolagem: a pessoa assumiu o controle e o alvo salvo sai. */
-export function gestoInterrompeRolagem(gesto: "roda" | "toque" | "tecla", tecla?: string): boolean {
+/** Roda, toque, barra de rolagem ou tecla: a pessoa assumiu o controle e o alvo salvo sai. */
+export function gestoInterrompeRolagem(
+  gesto: "roda" | "toque" | "tecla" | "ponteiro",
+  tecla?: string,
+): boolean {
   if (gesto === "tecla") return tecla !== undefined && TECLAS_QUE_ROLAAM.has(tecla)
   return true
 }

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { CODE_OF_CONDUCT_VERSION, CONSENT_VERSION } from "@bivaque/domain"
 import { NextRequest as RequisicaoDoNext } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -22,6 +23,8 @@ const PESSOA = {
   email: "pessoa@example.invalid",
   appMetadata: {},
 }
+// Identidade opaca devolvida ao app: sha256 de "bivaque-app:" + id, 32 hex.
+const CONTA = createHash("sha256").update(`bivaque-app:${PESSOA.id}`).digest("hex").slice(0, 32)
 // O NextRequest normaliza o host do URL para localhost no runner de teste; o que
 // importa é a origem do cabeçalho bater com a do request, como no runtime.
 const ORIGEM = "http://localhost:3000"
@@ -117,8 +120,17 @@ describe("GET /api/app/entry/progress", () => {
       autenticado: true,
       via: "cookie",
       aceite: true,
+      conta: CONTA,
       progresso: { versao: 3, etapa: "conta", estado: {} },
     })
+  })
+
+  it("identidade opaca não expõe id nem e-mail e tem 32 hex", async () => {
+    const corpo = (await (await GET(requisicao("GET"))).json()) as Record<string, unknown>
+    expect(corpo["conta"]).toBe(CONTA)
+    expect(corpo["conta"]).toMatch(/^[0-9a-f]{32}$/)
+    expect(JSON.stringify(corpo)).not.toContain(PESSOA.id)
+    expect(JSON.stringify(corpo)).not.toContain(PESSOA.email)
   })
 
   it("devolve aceite da própria sessão com as versões oficiais", async () => {
@@ -141,6 +153,7 @@ describe("GET /api/app/entry/progress", () => {
       autenticado: true,
       via: "cookie",
       aceite: false,
+      conta: CONTA,
       progresso: { versao: 3, etapa: "conta", estado: {} },
     })
   })
@@ -221,6 +234,7 @@ describe("GET /api/app/entry/progress", () => {
       autenticado: true,
       via: "cookie",
       aceite: true,
+      conta: CONTA,
       provedor,
       progresso: { versao: 3, etapa: "conta", estado: {} },
     })
@@ -238,6 +252,7 @@ describe("GET /api/app/entry/progress", () => {
       autenticado: true,
       via: "cookie",
       aceite: true,
+      conta: CONTA,
       progresso: { versao: 3, etapa: "conta", estado: {} },
     })
   })
@@ -252,6 +267,7 @@ describe("GET /api/app/entry/progress", () => {
       autenticado: true,
       via: "cookie",
       aceite: true,
+      conta: CONTA,
       progresso: { versao: 3, etapa: "conta", estado: { convite: true } },
     })
   })
@@ -268,6 +284,7 @@ describe("GET /api/app/entry/progress", () => {
       autenticado: true,
       via: "cookie",
       aceite: true,
+      conta: CONTA,
       progresso: { versao: 3, etapa: "vinculo", estado: { cidade: "Manaus" } },
     })
   })
@@ -304,6 +321,7 @@ describe("GET /api/app/entry/progress", () => {
       autenticado: true,
       via: "cookie",
       aceite: true,
+      conta: CONTA,
       progresso: { versao: 3, etapa: "inicio", estado: {} },
     })
 

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { CODE_OF_CONDUCT_VERSION, CONSENT_VERSION } from "@bivaque/domain"
 import type { NextRequest, NextResponse } from "next/server"
 import type { Json } from "supabase/database.generated"
@@ -136,12 +137,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       ? provedorBruto
       : undefined
 
+  // Identidade opaca da conta neste aparelho: a chave deriva do id no servidor
+  // e nunca sai crua. O app usa só para separar cache e buscas recentes entre contas.
+  const conta = createHash("sha256").update(`bivaque-app:${userId}`).digest("hex").slice(0, 32)
+
   return responder(
     request,
     {
       autenticado: true,
       via: sessao.sessao.via,
       aceite,
+      conta,
       ...(provedor === undefined ? {} : { provedor }),
       progresso,
     },
