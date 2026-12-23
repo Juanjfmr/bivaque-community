@@ -1,5 +1,4 @@
 const POSICOES = new Map<string, number>()
-
 /** `/app/` e `/app/inicio` são a mesma tela Explorar e dividem a posição guardada. */
 export function chaveDeRolagem(caminho: string): string {
   return caminho === "/inicio" ? "/" : caminho
@@ -14,6 +13,12 @@ export function guardarRolagem(caminho: string, topo: number): void {
 
 export function lerRolagem(caminho: string): number {
   return POSICOES.get(chaveDeRolagem(caminho)) ?? 0
+}
+
+/** Em colunas a página não tem rolagem própria: o zero da main não sobrescreve o que estava guardado. */
+export function guardarRolagemDaPagina(caminho: string, topo: number, emColunas: boolean): void {
+  if (emColunas) return
+  guardarRolagem(caminho, topo)
 }
 
 /** Posição de rolagem que o conteúdo atual comporta (nunca negativa). */

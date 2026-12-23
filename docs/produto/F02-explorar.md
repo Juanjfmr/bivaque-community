@@ -29,12 +29,13 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 - **R14.** Toda contagem exibida vem do servidor; sem dado não há número inventado.
 - **R15.** As pílulas Cidade/Bairro continuam visíveis no vazio geral e quando a troca de lente falha, usando o último bairro confirmado da conta, com o caminho de volta à Cidade.
 - **R16.** Voltar da Busca volta à origem com a posição de rolagem guardada; aberta direto pela URL, vai ao Explorar. `/app/` e `/app/inicio` usam a mesma chave de rolagem. A restauração de rolagem termina quando o conteúdo sai do carregamento, mesmo mais curto, e arrastar a barra de rolagem (pointerdown) a interrompe.
+- **R17.** No computador (a partir de 62,5 rem, com a fonte raiz em conta) o casco usa menu lateral de 6 rem com ícone e nome embaixo, e de 100 rem em diante 15 rem com o nome ao lado; o botão Criar abre só as ações que já têm tela no app. A tela usa a largura toda e o texto corrido mantém a medida de leitura. Folhas curtas abrem no centro e longas ao lado, com movimento reduzido respeitado. A tecla `/` foca o campo de busca da tela sem roubar a tecla de campo de texto; sem campo de busca, vai direto à Busca com o cursor no campo, sem temporizador. Nenhum atalho (`/`, setas, Esc) age com folha, menu, diálogo ou alerta aberto. Tocar a aba atual em colunas volta a lista ao topo; cruzar o corte (girar o tablet, redimensionar) mantém a rolagem da lista e do detalhe nos dois sentidos, sem a main em colunas gravar zero por cima, e a folha de filtros aberta não perde o rascunho. Falha ao baixar o MenuCriar mostra aviso com nova tentativa sem derrubar a tela, e o carregamento, o erro e o convite da guarda rolam em janela baixa. Abaixo de 62,5 rem o celular continua igual.
 
 ## Telas e estados
 
 ### Explorar (`/app/`)
 
-- **Mostra:** cena da rua sob a luz da hora, nome da cidade como h1 e botão de avisos; ao rolar mais de 24 px, topo compacto fixo com cidade, busca e avisos. Abaixo: "Do que você precisa hoje?", campo de busca, dez atalhos de grupo, cartão Minha Mudança quando há chegada recente, perguntas, negócios, desapegos, eventos e seus grupos. No computador as seções se dividem em duas colunas.
+- **Mostra:** cena da rua sob a luz da hora, nome da cidade como h1 e botão de avisos; ao rolar mais de 24 px, topo compacto fixo com cidade, busca e avisos. Abaixo: "Do que você precisa hoje?", campo de busca, dez atalhos de grupo, cartão Minha Mudança quando há chegada recente, perguntas, negócios, desapegos, eventos e seus grupos. No computador (62,5 rem ou mais) a tela usa a largura toda e as seções se dividem em duas colunas: perguntas, eventos e grupos à esquerda (1fr); negócios e desapegos à direita (2fr).
 - **Ações:** abrir a Busca pelo campo ou pela lupa do topo; atalho de grupo abre a aba Negócios com `?grupo=<id>`; cartão de chegada abre o guia; pergunta, negócio, desapego, evento e grupo abrem sua rota; pílulas Cidade/Bairro trocam a lente; "Ver na cidade" volta à lente Cidade; "Ver todas" abre a Comunidade; "Ver mais" carrega a página seguinte.
 - **Estados:** carregando com esqueleto; vazio geral na lente Cidade quando as cinco seções vêm vazias, com "Buscar na cidade" e as pílulas de lente quando há bairro; vazio curto dos desapegos por lente; erro com tentar de novo e as pílulas de lente para voltar à Cidade; sem conexão com aviso próprio; sem permissão pela guarda da aba.
 - **Perguntas:** a primeira sem resposta fica em destaque; as outras sem resposta aparecem até 3 em "Esperando resposta", só com o título; as respondidas aparecem até 3 em "Já têm resposta", com a contagem de respostas.
@@ -53,6 +54,7 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 - Provar que termo inválido não consulta e que o recente só é gravado no Enter, no toque ou ao abrir resultado; texto bruto 42/true/null vale na URL.
 - Provar com relógio controlado que a Busca espera a pausa, Enter cancela o temporizador, limpar tudo é imediato e resultado antigo não corresponde ao texto novo.
 - Provar que a cena escolhe a luz pela hora e que o ícone desenha com `viewBox` 0 0 960 960.
+- Provar em 375, 768, 1024, 1366 (768 e 600 de altura) e 1920, normal e com texto a 200%, que a coluna e o menu lateral respeitam as medidas em rem, a tecla `/` não rouba campo de texto e leva à Busca com cursor no campo quando não há campo, a folha curta abre no centro e a longa ao lado, a guarda rola em janela baixa, o MenuCriar falho avisa com nova tentativa, e que o celular (375) não muda.
 
 ## Fora do escopo
 

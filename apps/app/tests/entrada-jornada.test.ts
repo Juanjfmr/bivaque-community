@@ -18,7 +18,7 @@ import {
   provisionar,
   verificarCodigo,
 } from "@/src/entrada/servidor"
-import { caminhoDoPassoDaEntrada, destinoDoRetorno } from "@/src/sessao/guarda"
+import { caminhoDoPassoDaEntrada, destinoDoRetorno } from "@/src/sessao/entrada-destinos"
 import {
   callbackFailureTarget,
   callbackSuccessTarget,

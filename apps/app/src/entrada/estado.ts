@@ -1,13 +1,13 @@
 import {
   etapaDaVersao2,
-  FLUXO_F01,
+  etapaValida,
   type IdDaEtapa,
   type Momento,
   type Progresso,
   progressoInicial,
   VERSAO_DO_FLUXO,
   type Verificacao,
-} from "@/src/entrada/estrutura/fluxo"
+} from "./estrutura/base"
 
 /**
  * Tradução entre o progresso do fluxo (`Progresso`) e o rascunho do servidor
@@ -22,8 +22,6 @@ import {
  *   e CPF nunca entram no rascunho. A verificação vem da rota própria e o CPF
  *   nunca é persistido.
  */
-
-const ETAPAS: readonly IdDaEtapa[] = FLUXO_F01.map((etapa) => etapa.id)
 
 const MOMENTOS: readonly string[] = ["chegando", "morando", "saindo"]
 const AVISOS: readonly string[] = ["ativados", "agora-nao"]
@@ -63,12 +61,6 @@ function dataIso(valor: unknown): string | undefined {
     data.getUTCDate() === dia
     ? valor
     : undefined
-}
-
-function etapaValida(valor: unknown): IdDaEtapa | null {
-  return typeof valor === "string" && (ETAPAS as readonly string[]).includes(valor)
-    ? (valor as IdDaEtapa)
-    : null
 }
 
 function nomes(valor: unknown): { nome: string; sobrenome: string } | undefined {

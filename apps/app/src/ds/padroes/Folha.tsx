@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useContext, useState } from "react"
 import { cn } from "../cn"
 import { Botao } from "../componentes/Botao"
 import { Icon } from "../componentes/Icon"
+import { modoDaFolha, useDisposicao } from "../disposicao"
 
 type Ponto = string | number | null
 
@@ -19,7 +20,7 @@ export function Folha({
   cheia,
   ponto,
   onPontoChange,
-  noComputador = "centro",
+  noComputador,
   children,
 }: {
   aberta: boolean
@@ -37,10 +38,21 @@ export function Folha({
 }) {
   const [interno, setInterno] = useState<Ponto>(0.55)
   const atual = ponto !== undefined ? ponto : interno
+  const disposicao = useDisposicao()
+  const noPc = !disposicao.umaColuna
+  /* no computador a folha não tem pontos de parada: só abre e fecha */
+  const arrastavel = (ajustavel ?? false) && !noPc
+  const modo = modoDaFolha({ cheia, alta, ajustavel, noComputador })
   const mudar = (p: Ponto) => {
     setInterno(p)
     onPontoChange?.(p)
   }
+  const classeNoComputador =
+    modo === "lado"
+      ? "ds-folha-lado h-dvh max-h-dvh w-[30rem] max-w-full rounded-l-folha"
+      : modo === "cheia"
+        ? "ds-folha-cheia h-[min(53.75rem,calc(100dvh-3rem))] max-h-[calc(100dvh-3rem)] w-[30rem] max-w-full rounded-folha"
+        : "ds-folha-centro h-auto max-h-[calc(100dvh-6rem)] w-[35rem] max-w-full rounded-folha"
   return (
     <Drawer.Root
       open={aberta}
@@ -50,34 +62,41 @@ export function Folha({
         onFechar()
       }}
       /* sempre controlado: a mesma folha pode abrir ajustável ou não */
-      {...(ajustavel ? { snapPoints: PONTOS } : {})}
-      snapPoint={ajustavel ? atual : null}
+      {...(arrastavel ? { snapPoints: PONTOS } : {})}
+      snapPoint={arrastavel ? atual : null}
       onSnapPointChange={mudar}
     >
       <Drawer.Portal>
-        <Drawer.Backdrop className="ds-veu z-50" data-paradas={ajustavel || undefined} />
+        <Drawer.Backdrop className="ds-veu z-50" data-paradas={arrastavel || undefined} />
         <Drawer.Viewport
           className={cn(
-            "fixed inset-0 z-50 flex items-end justify-center",
-            noComputador === "centro" ? "lg:items-center" : "lg:items-stretch lg:justify-end",
+            "fixed inset-0 z-50 flex",
+            noPc
+              ? modo === "lado"
+                ? "items-stretch justify-end"
+                : "items-center justify-center"
+              : "items-end justify-center",
           )}
         >
           <Drawer.Popup
+            data-folha={modo}
             className={cn(
-              "ds-folha flex w-full max-w-xl flex-col overflow-hidden bg-popover text-corpo shadow-elevacao-3",
-              cheia ? "h-dvh" : "max-h-[calc(100dvh-2.75rem)] rounded-t-folha",
-              (alta || ajustavel) && !cheia && "h-[calc(100dvh-2.75rem)]",
-              /* parada em 55%: o que fica abaixo da tela vira recuo, e o fim continua à vista */
-              ajustavel && "pb-(--drawer-snap-point-offset) lg:pb-0",
-              noComputador === "centro"
-                ? "ds-folha-centro lg:h-auto lg:max-h-[calc(100dvh-4rem)] lg:rounded-folha"
-                : "ds-folha-lado lg:h-dvh lg:max-h-dvh lg:max-w-md lg:rounded-none",
+              "ds-folha flex flex-col overflow-hidden bg-popover text-corpo shadow-elevacao-3",
+              noPc
+                ? classeNoComputador
+                : cn(
+                    "w-full max-w-xl",
+                    cheia ? "h-dvh" : "max-h-[calc(100dvh-2.75rem)] rounded-t-folha",
+                    (alta || ajustavel) && !cheia && "h-[calc(100dvh-2.75rem)]",
+                    /* parada em 55%: o que fica abaixo da tela vira recuo */
+                    arrastavel && "pb-(--drawer-snap-point-offset)",
+                  ),
             )}
           >
             <Drawer.Content className="flex min-h-0 flex-1 flex-col">
               <Ajuste.Provider
                 value={
-                  ajustavel
+                  arrastavel
                     ? {
                         ampliada: atual === 0.94,
                         alternar: () => mudar(atual === 0.94 ? 0.55 : 0.94),
@@ -98,13 +117,14 @@ export function Folha({
 /** Alça visual do topo da folha. */
 export function FolhaAlca() {
   const ajuste = useContext(Ajuste)
-  if (ajuste) {
+  const disposicao = useDisposicao()
+  if (ajuste && disposicao.umaColuna) {
     return (
       <button
         type="button"
         aria-label={ajuste.ampliada ? "Reduzir folha" : "Ampliar folha"}
         onClick={ajuste.alternar}
-        className="toque mx-auto grid min-h-12 w-24 flex-none place-items-center rounded-pilula lg:hidden"
+        className="toque mx-auto grid min-h-12 w-24 flex-none place-items-center rounded-pilula"
       >
         <span className="h-1 w-8 rounded-pilula bg-contorno" />
       </button>
@@ -112,7 +132,10 @@ export function FolhaAlca() {
   }
   return (
     <div
-      className="mx-auto mt-2 mb-3 h-1 w-8 flex-none rounded-pilula bg-contorno lg:invisible"
+      className={cn(
+        "mx-auto mt-2 mb-3 h-1 w-8 flex-none rounded-pilula bg-contorno",
+        !disposicao.umaColuna && "invisible",
+      )}
       aria-hidden="true"
     />
   )

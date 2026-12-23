@@ -11,7 +11,7 @@ export type AbaNav = {
   novas?: number | undefined
 }
 
-/** Navegação principal: embaixo no celular, menu lateral em tela larga (a tela reserva `lg:pl-[var(--bv-largura-barra,7rem)]`). Tocar na aba atual é com quem usa (voltar ao topo).
+/** Navegação principal do celular: embaixo, nas telas de aba. No computador o casco usa o menu lateral. Tocar na aba atual é com quem usa (voltar ao topo).
  *  Troca repetida o dia todo: a pílula aparece na aba, sem deslizar. */
 export function BarraNav({
   abas,
@@ -44,7 +44,7 @@ export function BarraNav({
     <nav
       ref={barra}
       aria-label="Navegação principal"
-      className="fixed inset-x-0 bottom-0 z-30 grid min-h-20 auto-cols-fr grid-flow-col bg-barra px-2 pt-3 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--bv-linha)] lg:top-0 lg:right-auto lg:flex lg:w-28 lg:flex-col lg:justify-start lg:gap-2 lg:overflow-y-auto lg:pt-4 lg:shadow-[1px_0_0_var(--bv-linha)]"
+      className="fixed inset-x-0 bottom-0 z-30 grid min-h-20 auto-cols-fr grid-flow-col bg-barra px-2 pt-3 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--bv-linha)]"
     >
       {abas.map((a) => {
         const on = a.id === atual
@@ -82,7 +82,7 @@ export function BarraNav({
               )}
             </span>
             {/* o rótulo para de crescer para os quatro caberem numa linha; o nome segue inteiro */}
-            <span className="max-w-full truncate text-[length:min(var(--bv-text-legenda),max(12px,3.6vw))] leading-tight lg:text-[length:min(var(--bv-text-legenda),14px)]">
+            <span className="max-w-full truncate text-[length:min(var(--bv-text-legenda),max(12px,3.6vw))] leading-tight">
               {a.rotulo}
             </span>
             {novas > 0 && (

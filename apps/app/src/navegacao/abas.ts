@@ -1,4 +1,4 @@
-import { type Aba, rotaPeloCaminho, rotaPorNome } from "@/lib/navegacao/rotas"
+import { type Aba, type NomeDeRota, rotaPeloCaminho, rotaPorNome } from "@/lib/navegacao/rotas"
 import type { NomeIcone } from "@/src/ds"
 
 export type AbaPrincipal = Readonly<{
@@ -23,3 +23,26 @@ export function abaDoCaminho(caminho: string): Aba {
   const dono = nome === undefined ? undefined : rotaPorNome(nome)?.dono
   return dono === "comunidade" || dono === "mercado" || dono === "voce" ? dono : "inicio"
 }
+
+const TELAS_DE_COLUNA = [/^\/comunidade$/, /^\/pergunta\/[^/]+$/, /^\/anuncio\/[^/]+$/]
+
+/**
+ * Telas que no computador ocupam a altura toda em colunas com rolagem própria
+ * (lista e detalhe). Nas demais a própria moldura rola a página.
+ */
+export function temColunasProprias(caminho: string): boolean {
+  return TELAS_DE_COLUNA.some((padrao) => padrao.test(caminho))
+}
+
+/** O botão Criar do menu lateral: só o que já tem tela no app. */
+export const ACOES_DE_CRIAR: readonly { nome: NomeDeRota; rotulo: string; icone: NomeIcone }[] = [
+  { nome: "perguntar", rotulo: "Fazer uma pergunta", icone: "forum" },
+  { nome: "anunciar", rotulo: "Anunciar um desapego", icone: "sell" },
+  { nome: "sugerir-negocio", rotulo: "Sugerir um negócio", icone: "add_business" },
+]
+
+export type AcaoDeCriar = Readonly<{
+  rotulo: string
+  icone: NomeIcone
+  aoEscolher: () => void
+}>

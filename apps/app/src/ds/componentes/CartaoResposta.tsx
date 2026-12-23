@@ -50,7 +50,7 @@ export function CartaoResposta({
         </div>
         {menu}
       </div>
-      <p className="mt-1 text-corpo whitespace-pre-wrap wrap-break-word">{txt}</p>
+      <p className="mt-1 max-w-[62ch] text-corpo whitespace-pre-wrap wrap-break-word">{txt}</p>
       {citacao}
       {onUtil && (
         <button

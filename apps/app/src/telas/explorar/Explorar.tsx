@@ -24,6 +24,7 @@ import {
   TEXTOS,
   TituloSecao,
   Trilho,
+  useDisposicao,
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import {
@@ -51,7 +52,7 @@ function Perguntas({ dados, ir }: { dados: InicioDaCidade; ir: ReturnType<typeof
   const { destaque, esperando, respondidas } = separarPerguntas(dados.perguntas)
   if (destaque === null) return null
   return (
-    <section aria-label="Perguntas" className="min-w-0 lg:col-span-2">
+    <section aria-label="Perguntas" className="min-w-0">
       <TituloSecao titulo="Perguntas" />
       <div className="mx-4">
         <CartaoPergunta
@@ -106,6 +107,8 @@ export function Explorar() {
   const [compacto, setCompacto] = useState(false)
   const [luz, setLuz] = useState<LuzRua>(() => luzDaHora())
   const raiz = useRef<HTMLDivElement>(null)
+  const disposicao = useDisposicao()
+  const umaColuna = disposicao.umaColuna
   const cliente = useQueryClient()
   const escopo = escopoDaConta()
   const consulta = useInicio(lente)
@@ -146,6 +149,125 @@ export function Explorar() {
 
   const abrirBuscaDaCidade = () => abrirBusca("")
 
+  const blocoPerguntas = dados !== null && !vazio ? <Perguntas dados={dados} ir={ir} /> : null
+  const blocoNegocios =
+    dados !== null && !vazio && dados.negocios.length > 0 ? (
+      <section aria-label="Negócios" className="min-w-0">
+        <TituloSecao titulo="Negócios" />
+        <Trilho rotulo="Negócios">
+          {dados.negocios.map((negocio) => (
+            <CartaoNegocio
+              key={negocio.id}
+              negocio={negocioDoInicio(negocio)}
+              aoAbrir={() => ir("negocio", { id: negocio.id })}
+            />
+          ))}
+        </Trilho>
+      </section>
+    ) : null
+  const blocoDesapegos =
+    dados !== null && !vazio && temDesapegos ? (
+      <section aria-label="Desapegos" className="min-w-0">
+        <TituloSecao titulo={tituloDosDesapegos(lente, bairro)} />
+        {opcoes.length > 1 && (
+          <Pilulas
+            ops={opcoes.map((opcao) => [opcao.id, opcao.rotulo] as [string, string])}
+            valor={lente}
+            onChange={(valor) => setLente(valor as Lente)}
+            rotulo="Onde procurar os desapegos"
+          />
+        )}
+        {dados.anuncios.length > 0 ? (
+          <Lista variante="linhas" className="mt-2">
+            {dados.anuncios.map((anuncio) => (
+              <LinhaAjuste
+                key={anuncio.id}
+                icone="sell"
+                titulo={anuncio.title}
+                desc={descricaoDoAnuncio(anuncio)}
+                onClick={() => ir("anuncio", { id: anuncio.id })}
+              />
+            ))}
+          </Lista>
+        ) : (
+          <div className="flex flex-col items-start gap-2 px-4 pt-2">
+            <p className="text-corpo-p text-muted-foreground">
+              {vazioDosDesapegos(lente, dados.bairro)}
+            </p>
+            {podeVoltarParaCidade(lente, dados.bairro) && (
+              <Botao variante="tonal" onClick={() => setLente("cidade")}>
+                Ver na cidade
+              </Botao>
+            )}
+          </div>
+        )}
+      </section>
+    ) : null
+  const blocoEventos =
+    dados !== null && !vazio && dados.eventos.length > 0 ? (
+      <section aria-label="Eventos" className="min-w-0">
+        <TituloSecao titulo="Eventos" />
+        <Lista variante="linhas">
+          {dados.eventos.map((evento) => {
+            const descricao = rotuloDoEvento(evento.comecaEm, evento.local)
+            return (
+              <LinhaAjuste
+                key={evento.id}
+                icone="event"
+                titulo={evento.title}
+                {...(descricao !== "" ? { desc: descricao } : {})}
+                onClick={() => ir("evento", { id: evento.id })}
+              />
+            )
+          })}
+        </Lista>
+      </section>
+    ) : null
+  const blocoGrupos =
+    dados !== null && !vazio && dados.grupos.length > 0 ? (
+      <section aria-label="Seus grupos" className="min-w-0">
+        <TituloSecao titulo="Seus grupos" />
+        <Lista variante="linhas">
+          {dados.grupos.map((grupo) => (
+            <LinhaAjuste
+              key={grupo.id}
+              icone="group"
+              titulo={grupo.nome}
+              desc={contar(grupo.membros, "membro", "membros")}
+              onClick={() => ir("grupo", { id: grupo.id })}
+            />
+          ))}
+        </Lista>
+      </section>
+    ) : null
+  const blocoVerMais =
+    dados !== null && !vazio && (consulta.hasNextPage || erroDePagina) ? (
+      <div className={cn("min-w-0", umaColuna && "px-4")}>
+        {erroDePagina && (
+          <p role="alert" className="pb-2 text-center text-corpo-p text-fechado">
+            Não foi possível carregar mais.
+          </p>
+        )}
+        {consulta.hasNextPage ? (
+          <Botao
+            variante="texto"
+            cheio
+            carregando={consulta.isFetchingNextPage}
+            textoCarregando="Carregando"
+            onClick={() => void consulta.fetchNextPage()}
+          >
+            Ver mais
+          </Botao>
+        ) : (
+          erroDePagina && (
+            <Botao variante="texto" cheio onClick={() => void consulta.fetchNextPage()}>
+              {TEXTOS.acoes.tentarDeNovo}
+            </Botao>
+          )
+        )}
+      </div>
+    ) : null
+
   return (
     <div ref={raiz} className="-mx-4 min-w-0">
       <header className="sticky top-0 z-30 h-0">
@@ -163,7 +285,12 @@ export function Explorar() {
 
       <div className="relative overflow-hidden rounded-b-folha">
         <CenaRua luz={luz} viva={!compacto} className="absolute inset-0 size-full" />
-        <div className="relative flex min-h-[220px] flex-col px-4 pt-6 pb-12 lg:min-h-[160px] lg:pt-4 lg:pb-10">
+        <div
+          className={cn(
+            "relative flex flex-col",
+            umaColuna ? "min-h-[220px] px-4 pt-6 pb-12" : "min-h-[160px] px-6 pt-4 pb-10",
+          )}
+        >
           <div className="flex min-w-0 items-start justify-between gap-2">
             <h1
               className={cn(
@@ -183,7 +310,12 @@ export function Explorar() {
         </div>
       </div>
 
-      <div className="relative -mt-6 rounded-t-folha bg-background px-4 pt-6">
+      <div
+        className={cn(
+          "relative -mt-6 rounded-t-folha bg-background px-4 pt-6",
+          !umaColuna && "px-6",
+        )}
+      >
         <section aria-labelledby="titulo-preciso" className="min-w-0">
           <h2 id="titulo-preciso" className="disp text-titulo-2">
             Do que você precisa hoje?
@@ -194,7 +326,13 @@ export function Explorar() {
             onClick={abrirBuscaDaCidade}
             className="mt-3"
           />
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-x-2 gap-y-3 pt-6 sm:grid-cols-5 lg:grid-cols-10">
+          <div
+            className={
+              umaColuna
+                ? "grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-x-2 gap-y-3 pt-6 sm:grid-cols-5"
+                : "grid grid-cols-10 gap-x-2 gap-y-3 pt-6"
+            }
+          >
             {EXPLORAR.map((grupo) => (
               <AtalhoIcone
                 key={grupo.id}
@@ -207,9 +345,9 @@ export function Explorar() {
         </section>
       </div>
 
-      <div className="grid min-w-0 gap-8 pt-6 lg:grid-cols-2 lg:gap-x-8">
+      <div className={cn("grid min-w-0 gap-8 pt-6", !umaColuna && "gap-6 px-6")}>
         {carregando && (
-          <div className="grid min-w-0 gap-4 px-4 lg:col-span-2">
+          <div className={cn("grid min-w-0 gap-4 px-4", !umaColuna && "col-span-2")}>
             <Esqueleto variante="titulo" />
             <Esqueleto variante="cartao" />
             <Esqueleto variante="cartao" />
@@ -217,7 +355,9 @@ export function Explorar() {
         )}
 
         {pilulasSoltas && (
-          <div className="flex min-w-0 flex-col items-start gap-2 lg:col-span-2">
+          <div
+            className={cn("flex min-w-0 flex-col items-start gap-2", !umaColuna && "col-span-2")}
+          >
             <Pilulas
               ops={opcoes.map((opcao) => [opcao.id, opcao.rotulo] as [string, string])}
               valor={lente}
@@ -233,7 +373,7 @@ export function Explorar() {
         )}
 
         {erroGeral && (
-          <div className="min-w-0 px-4 lg:col-span-2">
+          <div className={cn("min-w-0 px-4", !umaColuna && "col-span-2")}>
             <ErroDeLeitura erro={consulta.error} tentar={() => void consulta.refetch()} />
           </div>
         )}
@@ -241,7 +381,7 @@ export function Explorar() {
         {dados !== null && dados.chegada !== null && dias !== null && (
           <CartaoDestaque
             variante="mudanca"
-            className="min-w-0 px-4 pt-4 lg:col-span-2"
+            className={cn("min-w-0 px-4 pt-4", !umaColuna && "col-span-2")}
             sobretitulo="Minha Mudança"
             icone="local_shipping"
             titulo={tituloDaChegada(dias)}
@@ -258,132 +398,37 @@ export function Explorar() {
             descricao={vazioDoInicio(dados.cidade).texto}
             acao="Buscar na cidade"
             onAcao={abrirBuscaDaCidade}
-            className="mx-auto max-w-2xl lg:col-span-2"
+            className={cn("mx-auto max-w-2xl", !umaColuna && "col-span-2")}
           />
         )}
 
-        {dados !== null && !vazio && (
-          <>
-            <Perguntas dados={dados} ir={ir} />
-
-            {dados.negocios.length > 0 && (
-              <section aria-label="Negócios" className="min-w-0">
-                <TituloSecao titulo="Negócios" />
-                <Trilho rotulo="Negócios">
-                  {dados.negocios.map((negocio) => (
-                    <CartaoNegocio
-                      key={negocio.id}
-                      negocio={negocioDoInicio(negocio)}
-                      aoAbrir={() => ir("negocio", { id: negocio.id })}
-                    />
-                  ))}
-                </Trilho>
-              </section>
-            )}
-
-            {temDesapegos && (
-              <section aria-label="Desapegos" className="min-w-0">
-                <TituloSecao titulo={tituloDosDesapegos(lente, bairro)} />
-                {opcoes.length > 1 && (
-                  <Pilulas
-                    ops={opcoes.map((opcao) => [opcao.id, opcao.rotulo] as [string, string])}
-                    valor={lente}
-                    onChange={(valor) => setLente(valor as Lente)}
-                    rotulo="Onde procurar os desapegos"
-                  />
-                )}
-                {dados.anuncios.length > 0 ? (
-                  <Lista variante="linhas" className="mt-2">
-                    {dados.anuncios.map((anuncio) => (
-                      <LinhaAjuste
-                        key={anuncio.id}
-                        icone="sell"
-                        titulo={anuncio.title}
-                        desc={descricaoDoAnuncio(anuncio)}
-                        onClick={() => ir("anuncio", { id: anuncio.id })}
-                      />
-                    ))}
-                  </Lista>
-                ) : (
-                  <div className="flex flex-col items-start gap-2 px-4 pt-2">
-                    <p className="text-corpo-p text-muted-foreground">
-                      {vazioDosDesapegos(lente, dados.bairro)}
-                    </p>
-                    {podeVoltarParaCidade(lente, dados.bairro) && (
-                      <Botao variante="tonal" onClick={() => setLente("cidade")}>
-                        Ver na cidade
-                      </Botao>
-                    )}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {dados.eventos.length > 0 && (
-              <section aria-label="Eventos" className="min-w-0">
-                <TituloSecao titulo="Eventos" />
-                <Lista variante="linhas">
-                  {dados.eventos.map((evento) => {
-                    const descricao = rotuloDoEvento(evento.comecaEm, evento.local)
-                    return (
-                      <LinhaAjuste
-                        key={evento.id}
-                        icone="event"
-                        titulo={evento.title}
-                        {...(descricao !== "" ? { desc: descricao } : {})}
-                        onClick={() => ir("evento", { id: evento.id })}
-                      />
-                    )
-                  })}
-                </Lista>
-              </section>
-            )}
-
-            {dados.grupos.length > 0 && (
-              <section aria-label="Seus grupos" className="min-w-0">
-                <TituloSecao titulo="Seus grupos" />
-                <Lista variante="linhas">
-                  {dados.grupos.map((grupo) => (
-                    <LinhaAjuste
-                      key={grupo.id}
-                      icone="group"
-                      titulo={grupo.nome}
-                      desc={contar(grupo.membros, "membro", "membros")}
-                      onClick={() => ir("grupo", { id: grupo.id })}
-                    />
-                  ))}
-                </Lista>
-              </section>
-            )}
-
-            {(consulta.hasNextPage || erroDePagina) && (
-              <div className="min-w-0 px-4 lg:col-span-2">
-                {erroDePagina && (
-                  <p role="alert" className="pb-2 text-center text-corpo-p text-fechado">
-                    Não foi possível carregar mais.
-                  </p>
-                )}
-                {consulta.hasNextPage ? (
-                  <Botao
-                    variante="texto"
-                    cheio
-                    carregando={consulta.isFetchingNextPage}
-                    textoCarregando="Carregando"
-                    onClick={() => void consulta.fetchNextPage()}
-                  >
-                    Ver mais
-                  </Botao>
-                ) : (
-                  erroDePagina && (
-                    <Botao variante="texto" cheio onClick={() => void consulta.fetchNextPage()}>
-                      {TEXTOS.acoes.tentarDeNovo}
-                    </Botao>
-                  )
-                )}
+        {dados !== null && !vazio ? (
+          umaColuna ? (
+            <>
+              {blocoPerguntas}
+              {blocoNegocios}
+              {blocoDesapegos}
+              {blocoEventos}
+              {blocoGrupos}
+              {blocoVerMais}
+            </>
+          ) : (
+            <>
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-6">
+                <div className="grid min-w-0 content-start gap-6">
+                  {blocoPerguntas}
+                  {blocoEventos}
+                  {blocoGrupos}
+                </div>
+                <div className="grid min-w-0 content-start gap-6">
+                  {blocoNegocios}
+                  {blocoDesapegos}
+                </div>
               </div>
-            )}
-          </>
-        )}
+              {blocoVerMais}
+            </>
+          )
+        ) : null}
       </div>
     </div>
   )

@@ -20,7 +20,9 @@ import {
   TEXTOS,
   TituloSecao,
   useAvisos,
+  useDisposicao,
 } from "@/src/ds"
+import { cn } from "@/src/ds/cn"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { mensagemDaFalha, pausadaSemDado } from "@/src/perguntas/estado"
 import { dadosDaPergunta, errosDoFormularioDaPergunta } from "@/src/perguntas/formulario"
@@ -43,6 +45,8 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
   const navegar = useNavigate()
   const cliente = useQueryClient()
   const avisar = useAvisos()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
   const escopo = escopoDaConta()
   const guarda = useRef(criarGuardaDeEnvio(chaveDeEnvio(escopo, "publicar"))).current
   const montado = useRef(true)
@@ -162,7 +166,7 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
         />
       }
     >
-      <div className="grid gap-4 px-4 pt-2">
+      <div className={cn("grid gap-4 px-4 pt-2", emColuna && "mx-auto w-full max-w-2xl")}>
         <p className="text-corpo text-muted-foreground">
           As famílias da cidade respondem. Quem responde aparece com o nome público.
         </p>
@@ -263,10 +267,16 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
 export function Perguntar() {
   const localizacao = useLocation()
   const router = useRouter()
+  const disposicao = useDisposicao()
   const origem = (localizacao.state as { origem?: unknown }).origem
   return (
     <div className="-mx-4 min-w-0">
-      <header className="flex items-center gap-2 px-2 py-2">
+      <header
+        className={cn(
+          "flex items-center gap-2 px-2 py-2",
+          !disposicao.umaColuna && "mx-auto w-full max-w-2xl",
+        )}
+      >
         <BotaoIcone
           icone="arrow_back"
           rotulo="Voltar"

@@ -1,6 +1,5 @@
-import { progressoDoServidor, verificacaoDoStatus } from "@/src/entrada/estado"
-import type { Progresso } from "@/src/entrada/estrutura/fluxo"
-import { FalhaDaEntrada, lerProgresso, lerVerificacao } from "@/src/entrada/servidor"
+import { FalhaDaEntrada, lerProgresso, lerVerificacao } from "@/src/entrada/abertura"
+import type { Progresso } from "@/src/entrada/estrutura/base"
 import { fixarEscopoDaConta } from "./cache"
 
 /** Nível de acesso da conta: 0 sem verificação, 1 CPF, 2 documento. */
@@ -49,6 +48,9 @@ export async function lerSessao(): Promise<Sessao> {
     throw new FalhaDaEntrada("verificacao-indisponivel", 200)
   }
 
+  // A leitura do progresso e da verificação é da sessão; a tradução para o
+  // fluxo (e o resto da entrada) entra sob demanda.
+  const { progressoDoServidor, verificacaoDoStatus } = await import("@/src/entrada/estado")
   const atual = progressoDoServidor(progresso)
   atual.verificacao = verificacaoDoStatus(verificacao.status)
   if (!verificacao.membroDaCidade && verificacao.status !== "verified") {

@@ -35,6 +35,7 @@ export function LinhaDaLista({
   id,
   titulo,
   descricao,
+  atual = false,
   salva,
   salvando,
   aoAbrir,
@@ -43,17 +44,19 @@ export function LinhaDaLista({
   id: string
   titulo: string
   descricao: string
+  atual?: boolean
   salva: boolean | undefined
   salvando: boolean
   aoAbrir: () => void
   aoAlternarSalvar: (() => void) | undefined
 }) {
   return (
-    <div className="flex items-center gap-1 pr-2" data-pergunta={id}>
+    <div className="flex items-center gap-1 pr-2" data-pergunta={id} data-linha={id}>
       <LinhaAjuste
         icone="forum"
         titulo={titulo}
         desc={descricao}
+        atual={atual}
         onClick={aoAbrir}
         className="min-w-0 flex-1"
       />
