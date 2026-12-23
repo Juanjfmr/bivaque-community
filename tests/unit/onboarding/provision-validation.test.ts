@@ -84,6 +84,21 @@ describe("validateProvisionInput (P0 Task 5)", () => {
     )
     expect(result.displayName).toBe("Ana Maria")
   })
+
+  it("recusa nome com CPF ou CEP", () => {
+    expect(
+      validateProvisionInput(
+        { displayName: "Ana 529.982.247-25", ibgeCode: MANAUS, moment: "resident" },
+        TODAY,
+      ),
+    ).toEqual({ ok: false, error: "display_name contains cpf" })
+    expect(
+      validateProvisionInput(
+        { displayName: "Ana 69050-000", ibgeCode: MANAUS, moment: "resident" },
+        TODAY,
+      ),
+    ).toEqual({ ok: false, error: "display_name contains cep" })
+  })
 })
 
 describe("momento: chegando", () => {

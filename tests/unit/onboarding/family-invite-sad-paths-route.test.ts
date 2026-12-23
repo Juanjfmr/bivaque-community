@@ -92,6 +92,18 @@ describe("POST /api/onboarding accept-family-invite sad paths (D2 Task 5)", () =
     expect(JSON.stringify(body)).not.toContain("family_invitation_")
   })
 
+  it("rejects a display name with CPF or CEP before calling the database", async () => {
+    for (const displayName of ["Maria 529.982.247-25", "Maria 69050-000"]) {
+      const response = await POST(
+        makeRequest("token", { ...HAPPY_BODY, display_name: displayName }),
+      )
+      expect(response.status).toBe(400)
+      const body = (await response.json()) as { error: string }
+      expect(body.error).toMatch(/CPF|CEP/)
+    }
+    expect(mockRpc).not.toHaveBeenCalledWith("accept_family_invitation", expect.anything())
+  })
+
   it("maps an unrecognised database error to a generic 500 (no echo)", async () => {
     mockRpc.mockImplementation(async (name: string) => {
       if (name === "has_accepted_consent") {

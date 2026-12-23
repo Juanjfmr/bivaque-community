@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query"
 import { limparRecentes } from "@/src/busca/recentes"
-import { apagarRascunhosDoDesapego } from "@/src/desapegos/rascunho"
+import { apagarRascunhosDoDesapego } from "@/src/desapegos/rascunhosDaConta"
 
 export const AVISO_DE_TROCA_DE_CONTA = "bivaque:autenticacao"
 export const CHAVE_DA_SESSAO = ["sessao"] as const

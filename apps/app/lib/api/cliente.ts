@@ -31,7 +31,7 @@ const enderecoInicial =
 let encaminhouParaEntrada = false
 let reciboDeExclusao: AbortSignal | undefined
 
-/** O pedido encerra a sessão. A tela encerra esta exceção ao sair ou se o pedido falhar. */
+/** O pedido encerra a sessão. A tela encerra esta exceção ao sair ou quando a falha é definitiva. */
 export function preservarReciboDeExclusao(enquanto: AbortSignal): void {
   reciboDeExclusao = enquanto
 }
@@ -111,7 +111,6 @@ async function interpretar(
     resposta.status === 401 &&
     typeof window !== "undefined" &&
     !(
-      redirecionar === "leitura" &&
       reciboDeExclusao?.aborted === false &&
       window.location.pathname.replace(/\/$/, "") === "/app/apagar-conta"
     ) &&
