@@ -197,8 +197,11 @@ const linhas = NOMES.map((nome) => {
   const arquivo = ARQUIVO[nome] ?? nome
   const linha = caminho(arquivo)
   const cheio = caminho(`${arquivo}-fill`)
-  const valores = linha === cheio ? `["${linha}"]` : `["${linha}", "${cheio}"]`
-  return `  ${nome}: ${valores},`
+  const valores = linha === cheio ? [linha] : [linha, cheio]
+  const curto = `  ${nome}: [${valores.map((d) => `"${d}"`).join(", ")}],`
+  // quebra como o biome, para o arquivo gerado passar no lint
+  if (curto.length <= 100) return curto
+  return `  ${nome}: [\n${valores.map((d) => `    "${d}",`).join("\n")}\n  ],`
 })
 
 const saida = `// GERADO por scripts/gerar-icones.mjs — não edite à mão.
