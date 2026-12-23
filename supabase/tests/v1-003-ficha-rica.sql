@@ -999,6 +999,8 @@ delete from public.provider_neighbor_notes where provider_id = current_setting('
 
 -- ── Autor apagado: a nota cai junto com a conta.
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
+select set_config('request.jwt.claims', '', true);
 select is((
   select count(*)::integer from public.provider_neighbor_notes
   where author_user_id = '10000000-0000-4000-8000-000000000004'
@@ -1019,6 +1021,8 @@ select is((
   select count(*)::integer from public.list_provider_neighbor_notes(current_setting('test.negocio')::uuid)
 ), 0, 'negocio ocultado leva as notas junto na leitura');
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
+select set_config('request.jwt.claims', '', true);
 update public.provider_profiles set is_deleted = false
 where id = current_setting('test.negocio')::uuid;
 

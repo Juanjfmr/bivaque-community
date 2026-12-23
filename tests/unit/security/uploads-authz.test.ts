@@ -18,6 +18,7 @@ const mock = vi.hoisted(() => ({
   moradiaFrom: vi.fn(),
   moradiaRpc: vi.fn(),
   appRpc: vi.fn(),
+  servicoRpc: vi.fn(),
   appFrom: vi.fn(),
   servicoFrom: vi.fn(),
   upload: vi.fn(),
@@ -56,6 +57,7 @@ vi.mock("web/lib/app-api/rota-do-app", () => ({
   opcoesDoApp: () => ({}),
   responder: async (_pedido: unknown, corpo: unknown, status: number) => ({ status, corpo }),
   clienteDeServicoOuNulo: () => ({
+    rpc: mock.servicoRpc,
     storage: { from: () => ({ upload: mock.upload, remove: mock.remove }) },
   }),
 }))
@@ -113,6 +115,7 @@ beforeEach(() => {
     error: null,
   }))
 
+  mock.servicoRpc.mockResolvedValue({ data: false, error: null })
   mock.servicoFrom.mockImplementation(() => consulta({ id: LISTING }))
   mock.ssrFrom.mockImplementation((tabela: string) => {
     if (tabela === "locality_memberships") return consulta({ locality_id: "localidade" })
@@ -218,7 +221,6 @@ describe("foto de portfólio pela porta do app (POST /api/app/negocio/fotos)", (
   ] as const)("recusa upload quando nivel ou leitura nao permitem", async (nivel, erro, status) => {
     mock.appRpc.mockImplementation(async (nome: string) => {
       if (nome === "my_access_level") return { data: nivel, error: erro }
-      if (nome === "is_provider_account") return { data: false, error: null }
       return { data: true, error: null }
     })
     const resposta = await POST(pedido())
@@ -226,18 +228,21 @@ describe("foto de portfólio pela porta do app (POST /api/app/negocio/fotos)", (
     if (status === 403)
       expect(resposta.corpo).toEqual({
         erro: "nivel-dois-necessario",
-        motivo: "Confirme com um documento para usar esta parte.",
-        caminhos: ["documento"],
+        motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+        caminhos: ["email-funcional", "documento"],
       })
     expect(mock.upload).not.toHaveBeenCalled()
   })
 
   it("permite foto para prestador de nivel um", async () => {
+    mock.servicoRpc.mockResolvedValue({ data: true, error: null })
     mock.appRpc.mockImplementation(async (nome: string) => ({
       data: nome === "my_access_level" ? 1 : true,
       error: null,
     }))
     expect((await POST(pedido())).status).toBe(201)
+    expect(mock.servicoRpc).toHaveBeenCalledWith("is_provider_account", { p_user_id: ID })
+    expect(mock.appRpc).not.toHaveBeenCalledWith("is_provider_account", expect.anything())
     expect(mock.upload).toHaveBeenCalledOnce()
   })
 

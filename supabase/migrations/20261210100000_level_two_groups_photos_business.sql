@@ -108,9 +108,11 @@ begin
   if private.is_provider_account(auth.uid()) then return new; end if;
   if tg_op = 'UPDATE' then
     if new is not distinct from old then return new; end if;
-    if tg_table_name = 'provider_catalog_items' and new.photo_path is null
-      and (pg_catalog.to_jsonb(new) - 'photo_path') = (pg_catalog.to_jsonb(old) - 'photo_path') then
-      return new;
+    if tg_table_name = 'provider_catalog_items' then
+      if new.photo_path is null
+        and (pg_catalog.to_jsonb(new) - 'photo_path') = (pg_catalog.to_jsonb(old) - 'photo_path') then
+        return new;
+      end if;
     end if;
     if tg_table_name = 'provider_profiles' then
       if (new.is_deleted is not distinct from old.is_deleted or (new.is_deleted = true and old.is_deleted = false))
