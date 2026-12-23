@@ -57,6 +57,7 @@ const FIXURAS: Readonly<Record<string, Readonly<{ acao: string; alvoTipo: string
   service_request: { acao: "cancelled", alvoTipo: "service_request" },
   listing_alert: { acao: "created", alvoTipo: "listing" },
   report_resolved: { acao: "resolved", alvoTipo: "report" },
+  provider_suggestion_reviewed: { acao: "reviewed", alvoTipo: "provider_suggestion" },
   admission_rejected: { acao: "rejected", alvoTipo: "user" },
   support_answered: { acao: "answered", alvoTipo: "support_ticket" },
   verification_decision: { acao: "approved", alvoTipo: "user" },

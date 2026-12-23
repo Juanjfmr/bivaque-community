@@ -241,6 +241,7 @@ const ROTAS_DE_DESTINO = new Map<string, "id" | "estado" | undefined>([
   ["entrar", "estado"],
   ["comunidade", undefined],
   ["chamados", undefined],
+  ["negocios", undefined],
   ["voce", undefined],
 ])
 

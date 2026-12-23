@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto"
 import { NextResponse } from "next/server"
 import { removeColdStartPhotos } from "../../../../lib/admin/cold-start-photo-removals"
 import { removeReviewedDocuments } from "../../../../lib/admin/document-removals"
+import { removeProviderSuggestionPhotos } from "../../../../lib/admin/provider-suggestion-photo-removals"
 import { createServerClient } from "../../../../lib/supabase/server"
 
 export const runtime = "nodejs"
@@ -18,10 +19,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 })
   }
   const client = createServerClient()
-  const [documents, photos] = await Promise.all([
+  const [documents, photos, suggestionPhotos] = await Promise.all([
     removeReviewedDocuments(client, null),
     removeColdStartPhotos(client),
+    removeProviderSuggestionPhotos(client),
   ])
-  const ok = documents && photos
+  const ok = documents && photos && suggestionPhotos
   return NextResponse.json({ ok }, { status: ok ? 200 : 503 })
 }

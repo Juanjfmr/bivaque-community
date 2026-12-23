@@ -40,10 +40,19 @@ O servidor, a leitura de dados e a busca já existem. As telas entram com os com
 - **Limites aceitos:** se duas pessoas se vincularem como família depois de indicar a mesma ficha, aparece uma indicação só. Se quem aparece retirar a sua, a outra nota pode aparecer. A denúncia guarda a referência à nota. O operador vê a versão atual do texto, que pode ter sido editado depois da denúncia.
 - **Estados:** carregando, indisponível, sem permissão, erro com nova tentativa e confirmação.
 
+### Sugerir um negócio
+
+- **Envio:** membro com associação ativa pode sugerir um negócio da própria cidade, com nome, categoria, bairro de 2 a 60 caracteres e telefone. Cada família pode enviar até cinco sugestões por dia; o limite é conferido antes de guardar a foto. A foto é opcional e exige nível 2. Quando o envio é recusado por limite, permissão ou dado inválido, a foto recém-guardada é descartada; em falha ambígua ela fica para a limpeza.
+- **Acompanhamento:** o autor vê as próprias sugestões como recebidas ou analisadas. O andamento e o aviso de análise têm a mesma apresentação em todos os desfechos. Telefone, foto, identificação do operador e motivo da decisão ficam fora do acompanhamento.
+- **Operação:** o operador confere a fila e recebe um alerta de nome parecido no mesmo bairro. Pode corrigir os campos, publicar ou recusar. A publicação cria uma ficha comunitária sem dono, com alcance gratuito na cidade, telefone público e as ações de assumir ou remover. A ficha pública não identifica quem sugeriu. Com pedido de exclusão de conta do autor, a publicação é recusada e não gera aviso.
+- **Oposição e duplicatas:** o envio descarta o contato e a foto quando o telefone está na lista de oposição ou em uma ficha ativa ou sugestão pendente. A publicação confere novamente a oposição e as duplicatas. O recibo e a fila seguem o mesmo fluxo de análise. Quando a oposição é registrada depois de uma sugestão pendente, os contatos e a foto das pendentes com o mesmo telefone são anulados sem mudar o que o autor vê.
+- **Retenção:** a decisão descarta o telefone e a foto da fila. Sugestões ainda pendentes ao completar 90 dias expiram. A operação descarta as fotos privadas pelo job de limpeza. A exclusão de conta apaga as sugestões do autor antes dos avisos.
+
 ## Critérios de aceite
 
 - Conferir sessão, paginação, filtros, ausência de contatos na lista, retorno da ficha e erros de acesso.
 - Conferir a persistência de favoritos e solicitações em ambiente isolado antes da publicação.
+- Conferir a cota por família, a oposição durante a análise, a remoção da ficha publicada e a privacidade do acompanhamento.
 
 ## Fora do escopo
 

@@ -124,6 +124,7 @@ export function destinoDoAviso(
   // O convite de família aceito: o app não tem jornada própria de família —
   // ela vive na tela Você. Decisão RUN-027, registrada no relatório.
   if (aviso.tipo === "invitation_accepted") return DESTINO_SEGURO
+  if (aviso.tipo === "provider_suggestion_reviewed") return "/app/negocios"
   // A denúncia aponta para a linha do report, que não é tela no app. Abre o
   // conteúdo denunciado só se ele ainda é lido (conferido na rota); apagado,
   // oculto, sem alvo ou tipo sem tela endereçável, a tela segura. A frase é

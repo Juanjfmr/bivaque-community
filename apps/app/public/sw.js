@@ -27,6 +27,7 @@ const ROTAS_DE_DESTINO = new Set([
   "entrar",
   "comunidade",
   "chamados",
+  "negocios",
   "voce",
 ])
 

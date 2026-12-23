@@ -115,6 +115,8 @@ export function formatNotificationLabel(notification: NotificationRow): string {
       // Confirma a análise, nunca o desfecho aplicado ao conteúdo (runbook §6:
       // "sem revelar a ação tomada"). Frase impessoal: o ator é o operador.
       return "Sua denúncia foi analisada"
+    case "provider_suggestion_reviewed":
+      return "Sua sugestão de negócio foi analisada"
     case "admission_rejected":
       // A recusa mostra orientação permitida, nunca motivo técnico privado
       // (spec R13). O estado completo fica em /onboarding/status.
@@ -176,6 +178,8 @@ export function resolveNotificationHref(
         : `/app/pergunta/${notification.target_id}`
     case "report_resolved":
       return resolveReportTargetHref(reportTarget)
+    case "provider_suggestion_reviewed":
+      return "/app/negocios"
     case "admission_rejected":
       // reject_pending_user (20260821000041): a pessoa vê o estado do pedido em
       // /onboarding/status — rota existente, construída na D2.
