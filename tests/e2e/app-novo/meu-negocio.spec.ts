@@ -4,9 +4,12 @@ import {
   criarPersona,
   criarPersonaEmOutroContexto,
   lerCorpoDaApi,
+  registrarDiagnosticoDeFalha,
   telefoneSintetico,
   textoUnico,
 } from "./apoio"
+
+registrarDiagnosticoDeFalha()
 
 test("criar a página do negócio, telefone privado e público, e a visibilidade por cidade", async ({
   page,

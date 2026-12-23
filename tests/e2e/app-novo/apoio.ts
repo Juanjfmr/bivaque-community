@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { type Browser, type BrowserContext, expect, type Page } from "@playwright/test"
+import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test"
 import {
   criarContaVerificada,
   enderecoSintetico,
@@ -21,6 +21,13 @@ import { readEnvLocal, signInAsWithPassword } from "../helpers/session"
 export const CIDADE_MANAUS = { ibge: "1302603", nome: "Manaus" } as const
 export const CIDADE_RIO = { ibge: "3304557", nome: "Rio de Janeiro" } as const
 
+/**
+ * A Climatiza Manaus (seed) só tem alcance na comunidade Vila Ajuricaba, e a
+ * RLS de `provider_profiles` (`private.can_see_provider`) esconde a ficha de
+ * quem não é membro aprovado dela. A jornada de Negócios entra nessa vila.
+ */
+export const COMUNIDADE_VILA_AJURICABA = "71000000-0000-4000-8000-000000000001"
+
 export type Cidade = Readonly<{ ibge: string; nome: string }>
 
 export type Persona = Readonly<{
@@ -34,6 +41,8 @@ export type OpcoesDaPersona = Readonly<{
   prefixo?: string
   nome?: string
   cidade?: Cidade
+  /** Comunidade cuja aprovação a persona recebe (necessária para ver negócios de alcance comunitário). */
+  comunidade?: string
 }>
 
 /** Sufixo curto e único por chamada (os três projetos rodam ao mesmo tempo). */
@@ -103,6 +112,32 @@ async function confirmarNivelDois(email: string, userId: string): Promise<void> 
   }
 }
 
+/** Aprova a persona numa comunidade pelo papel de serviço (dado sintético, chip local). */
+async function entrarNaComunidade(userId: string, comunidadeId: string): Promise<void> {
+  const chave = chaveDeServico()
+  const resposta = await fetch(`${urlDoSupabase()}/rest/v1/community_memberships`, {
+    method: "POST",
+    headers: {
+      apikey: chave,
+      Authorization: `Bearer ${chave}`,
+      "content-type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify({
+      community_id: comunidadeId,
+      user_id: userId,
+      role: "member",
+      status: "approved",
+    }),
+  })
+  if (!resposta.ok) {
+    throw new Error(
+      `A entrada na comunidade ${comunidadeId} falhou (HTTP ${resposta.status}): ` +
+        `${(await resposta.text()).slice(0, 200)}`,
+    )
+  }
+}
+
 /** Cria uma conta nova (nível 2) já membro da cidade escolhida, com a sessão instalada. */
 export async function criarPersona(
   page: Page,
@@ -116,6 +151,7 @@ export async function criarPersona(
   const nome = opcoes.nome ?? `Pessoa ${marca()}`
   await provisionarMembroDescartavel(page, baseURL, { nome, ibge: cidade.ibge })
   await confirmarNivelDois(conta.email, conta.userId)
+  if (opcoes.comunidade !== undefined) await entrarNaComunidade(conta.userId, opcoes.comunidade)
   return { email: conta.email, userId: conta.userId, senha: conta.senha, nome }
 }
 
@@ -132,6 +168,7 @@ export async function criarPersonaEmOutroContexto(
     ...(viewport === null ? {} : { viewport }),
   })
   const outraPagina = await context.newPage()
+  observarParaDiagnostico(outraPagina)
   const persona = await criarPersona(outraPagina, baseURL, opcoes)
   return { context, page: outraPagina, persona }
 }
@@ -253,4 +290,51 @@ export async function lerCorpoDaApi(page: Page, caminho: string): Promise<unknow
   const resposta = await page.request.get(caminho)
   expect(resposta.status(), `GET ${caminho}`).toBe(200)
   return resposta.json()
+}
+
+// ── Diagnóstico de falha (só no log; nunca cookies nem chaves) ──────────────
+
+const paginasObservadas = new Set<Page>()
+const falhasDaApi = new WeakMap<Page, string[]>()
+
+function observarParaDiagnostico(page: Page): void {
+  if (paginasObservadas.has(page)) return
+  paginasObservadas.add(page)
+  const falhas: string[] = []
+  falhasDaApi.set(page, falhas)
+  page.on("response", (resposta) => {
+    if (!resposta.url().includes("/api/app/") || resposta.status() < 400) return
+    const caminho = new URL(resposta.url()).pathname
+    falhas.push(`${resposta.request().method()} ${caminho} -> ${resposta.status()}`)
+  })
+}
+
+/**
+ * Numa falha do teste, imprime URL, chamadas `/api/app/*` com erro e os
+ * primeiros 600 caracteres da tela de cada página observada. Dados sintéticos;
+ * nunca lê cookie nem cabeçalho. Registrar no topo do spec que importa apoio.
+ */
+export function registrarDiagnosticoDeFalha(): void {
+  test.beforeEach(async ({ page }) => {
+    observarParaDiagnostico(page)
+  })
+  test.afterEach(async ({ page }, testInfo) => {
+    observarParaDiagnostico(page)
+    if (testInfo.status === testInfo.expectedStatus) {
+      paginasObservadas.clear()
+      return
+    }
+    for (const observada of paginasObservadas) {
+      const erros = (falhasDaApi.get(observada) ?? []).join(", ") || "nenhuma"
+      const texto = await observada
+        .locator("body")
+        .innerText({ timeout: 2_000 })
+        .then((valor) => valor.replace(/\s+/g, " ").slice(0, 600))
+        .catch(() => "(tela indisponível)")
+      console.log(
+        `[11d] ${testInfo.title} | URL=${observada.url()} | /api/app com erro: ${erros} | tela: ${texto}`,
+      )
+    }
+    paginasObservadas.clear()
+  })
 }

@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test"
-import { criarPersona, textoUnico } from "./apoio"
+import { criarPersona, registrarDiagnosticoDeFalha, textoUnico } from "./apoio"
 
 const TRANSPORTADORA = "a0000000-0000-4000-8000-000000000003"
+
+registrarDiagnosticoDeFalha()
 
 test("Guia lista, abre a referência, salva em Salvos e sugere uma atualização", async ({
   page,
@@ -22,7 +24,7 @@ test("Guia lista, abre a referência, salva em Salvos e sugere uma atualização
 
   const salvo = page.waitForResponse(
     (resposta) =>
-      resposta.request().method() === "POST" &&
+      resposta.request().method() === "PUT" &&
       resposta.url().includes(`/api/app/guia/${TRANSPORTADORA}/salvo`) &&
       resposta.ok(),
   )

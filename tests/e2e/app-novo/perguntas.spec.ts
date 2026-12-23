@@ -3,9 +3,12 @@ import {
   criarPersona,
   criarPersonaEmOutroContexto,
   publicarPergunta,
+  registrarDiagnosticoDeFalha,
   responderPergunta,
   textoUnico,
 } from "./apoio"
+
+registrarDiagnosticoDeFalha()
 
 test("perguntar, outra conta responde e a autora marca a que resolveu", async ({
   page,

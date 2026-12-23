@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test"
-import { criarPersona } from "./apoio"
+import { criarPersona, registrarDiagnosticoDeFalha } from "./apoio"
+
+registrarDiagnosticoDeFalha()
 
 test("membro com sessão chega ao Explorar, visitante recebe o convite e sair funciona", async ({
   page,

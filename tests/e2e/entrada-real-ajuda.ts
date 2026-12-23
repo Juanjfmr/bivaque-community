@@ -977,9 +977,13 @@ export async function semearSessaoDeMembro(
 
 /**
  * Deixa a conta da sessão instalada no estado de membro sem percorrer as cinco
- * etapas da entrada: chama as duas rotas que a tela chama — o aceite
- * (`/api/app/entry/consent`) e o provisionamento (`/api/app/entry/provision`) —
- * com o cookie do contexto. Serve à spec que precisa de um membro descartável e
+ * etapas da entrada: chama as três rotas que a tela chama — o aceite
+ * (`/api/app/entry/consent`), o provisionamento (`/api/app/entry/provision`) e o
+ * "Entrar no Bivaque" (`DELETE /api/app/entry/notices`, que apaga o rascunho) —
+ * com o cookie do contexto. O rascunho do provisionamento fica em
+ * `previa-cidade`, que a leitura v3 converte no passo `grupos` (= tela de
+ * boas-vindas); sem a saída, a guarda devolve o membro para `/app/entrar` e
+ * nenhuma tela do app abre. Serve à spec que precisa de um membro descartável e
  * NÃO está provando a entrada; essa é a `f01-entrada-real.spec.ts`, pela tela.
  *
  * A conta precisa já estar verificada (criarContaVerificada) e assinada no
@@ -1021,6 +1025,18 @@ export async function provisionarMembroDescartavel(
     throw new Error(
       `O provisionamento recusou a conta descartável: HTTP ${provisionamento.status()} ` +
         `(${(await provisionamento.text()).slice(0, 200)}). O vínculo está verificado?`,
+    )
+  }
+
+  // Encerra a entrada como o botão "Entrar no Bivaque" faz: sem isso o rascunho
+  // `previa-cidade` continua valendo e a guarda manda o membro para /app/entrar.
+  const encerramento = await page.request.delete(`${origem}/api/app/entry/notices`, {
+    headers: cabecalhos,
+  })
+  if (encerramento.status() !== 200) {
+    throw new Error(
+      `O encerramento da entrada recusou a conta descartável: HTTP ${encerramento.status()} ` +
+        `(${(await encerramento.text()).slice(0, 200)}).`,
     )
   }
 }

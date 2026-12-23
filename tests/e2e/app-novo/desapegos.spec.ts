@@ -5,8 +5,11 @@ import {
   criarPersonaEmOutroContexto,
   enviarMensagem,
   idDaUrl,
+  registrarDiagnosticoDeFalha,
   textoUnico,
 } from "./apoio"
+
+registrarDiagnosticoDeFalha()
 
 test("anunciar com foto, outra conta demonstra interesse, responder e o aviso abrir a conversa", async ({
   page,

@@ -4,8 +4,11 @@ import {
   criarPersonaEmOutroContexto,
   lerCorpoDaApi,
   publicarPergunta,
+  registrarDiagnosticoDeFalha,
   textoUnico,
 } from "./apoio"
+
+registrarDiagnosticoDeFalha()
 
 type DenunciaDaLista = Readonly<{
   id: string

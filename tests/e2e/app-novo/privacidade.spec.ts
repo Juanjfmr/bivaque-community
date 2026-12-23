@@ -7,8 +7,11 @@ import {
   lerCorpoDaApi,
   marca,
   publicarPergunta,
+  registrarDiagnosticoDeFalha,
   textoUnico,
 } from "./apoio"
+
+registrarDiagnosticoDeFalha()
 
 const CPF_FORMATADO = /\d{3}\.\d{3}\.\d{3}-\d{2}/
 

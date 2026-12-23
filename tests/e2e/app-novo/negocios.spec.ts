@@ -1,11 +1,23 @@
 import { expect, test } from "@playwright/test"
-import { criarPersona, telefoneSintetico, textoUnico } from "./apoio"
+import {
+  COMUNIDADE_VILA_AJURICABA,
+  criarPersona,
+  registrarDiagnosticoDeFalha,
+  telefoneSintetico,
+  textoUnico,
+} from "./apoio"
+
+registrarDiagnosticoDeFalha()
 
 test("lista de negócios abre a ficha, salva, indica e sugere um negócio", async ({
   page,
   baseURL,
 }) => {
-  await criarPersona(page, baseURL, { prefixo: "negocios" })
+  // A Climatiza Manaus (seed) só é visível para membros aprovados da Vila Ajuricaba.
+  await criarPersona(page, baseURL, {
+    prefixo: "negocios",
+    comunidade: COMUNIDADE_VILA_AJURICABA,
+  })
 
   await page.goto("/app/negocios")
   await expect(page.getByRole("heading", { name: "Negócios", level: 1 })).toBeVisible()

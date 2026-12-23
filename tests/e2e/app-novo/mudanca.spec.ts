@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test"
-import { criarPersona } from "./apoio"
+import { criarPersona, registrarDiagnosticoDeFalha } from "./apoio"
+
+registrarDiagnosticoDeFalha()
 
 const PRIMEIRO_PASSO = "Fechar o frete e a descarga"
 

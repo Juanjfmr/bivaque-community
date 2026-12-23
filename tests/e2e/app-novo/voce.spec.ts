@@ -5,9 +5,12 @@ import {
   criarPersona,
   criarPersonaEmOutroContexto,
   publicarPergunta,
+  registrarDiagnosticoDeFalha,
   responderPergunta,
   textoUnico,
 } from "./apoio"
+
+registrarDiagnosticoDeFalha()
 
 test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir exclusão", async ({
   page,
@@ -65,7 +68,9 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
         `Você bloqueou ${outra.persona.nome}. A conversa fica fechada nos dois sentidos.`,
       ),
     ).toBeVisible()
-    await expect(page.getByText(`Você bloqueou ${outra.persona.nome}`)).toBeVisible()
+    await expect(
+      page.getByText(`Você bloqueou ${outra.persona.nome}`, { exact: true }),
+    ).toBeVisible()
 
     await page.goto("/app/bloqueados")
     await expect(page.getByRole("heading", { name: "Pessoas bloqueadas" })).toBeVisible()
