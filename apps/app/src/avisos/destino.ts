@@ -1,0 +1,30 @@
+import { destinoEmRota } from "@/lib/dados/avisos"
+import { caminhoComParametros } from "@/lib/navegacao/rotas"
+
+/**
+ * Telas de destino que existem no app novo. Evento, grupo, publicação, pedido,
+ * chamados e guia ainda não têm tela: o aviso aparece sem link, nunca um 404.
+ */
+export const TELAS_DE_DESTINO: ReadonlySet<string> = new Set([
+  "conversa",
+  "pergunta",
+  "anuncio",
+  "comunidade",
+  "negocios",
+  "voce",
+  "entrar",
+])
+
+export type DestinoDoAviso = Readonly<{ nome: string; caminho: string }>
+
+/**
+ * O destino que o servidor devolve vira caminho do roteador só quando a rota
+ * existe no app. Fora da lista, `null`: o aviso continua legível, sem link.
+ */
+export function caminhoDoAviso(destino: string): DestinoDoAviso | null {
+  const alvo = destinoEmRota(destino)
+  if (alvo === null || !TELAS_DE_DESTINO.has(alvo.nome)) return null
+  const caminho = caminhoComParametros(alvo.nome, alvo.parametros)
+  if (caminho === null) return null
+  return { nome: alvo.nome, caminho }
+}

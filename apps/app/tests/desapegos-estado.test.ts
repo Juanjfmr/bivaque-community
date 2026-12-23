@@ -167,12 +167,11 @@ describe("preço, situação e encerramento", () => {
     expect(rotuloDaCondicao(null)).toBeNull()
   })
 
-  it("sem tela de conversas, o detalhe não mostra nem promete interesse", () => {
-    expect(conversasDisponiveis).toBe(false)
-    expect(mostraInteresse(false)).toBe(false)
+  it("com tela de conversas, o detalhe mostra interesse só para quem não é o dono", () => {
+    expect(conversasDisponiveis).toBe(true)
+    expect(mostraInteresse(false)).toBe(true)
     expect(mostraInteresse(true)).toBe(false)
-    // Religar é só virar a constante: o fluxo continua pronto.
-    expect(mostraInteresse(false, true)).toBe(true)
+    expect(mostraInteresse(false, false)).toBe(false)
     expect(mostraInteresse(true, true)).toBe(false)
   })
 
