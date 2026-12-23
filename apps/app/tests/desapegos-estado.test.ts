@@ -4,6 +4,7 @@ import {
   acoesDoDono,
   anuncioEncerradoParaOutro,
   descricaoDoEncerrado,
+  enderecoDoDetalhe,
   rotuloDaAcaoDeVenda,
   rotuloDaSituacao,
   rotuloDoPreco,
@@ -11,6 +12,7 @@ import {
   tituloDoEncerrado,
 } from "@/src/desapegos/anuncio"
 import { rotuloDaCategoria, rotuloDaCondicao } from "@/src/desapegos/catalogo"
+import { conversasDisponiveis, mostraInteresse } from "@/src/desapegos/conversa"
 import {
   dataDeCalendarioValida,
   hojeEmDataLocal,
@@ -163,5 +165,20 @@ describe("preço, situação e encerramento", () => {
     expect(rotuloDaCondicao("new")).toBe("Novo")
     expect(rotuloDaCondicao("used")).toBe("Usado")
     expect(rotuloDaCondicao(null)).toBeNull()
+  })
+
+  it("sem tela de conversas, o detalhe não mostra nem promete interesse", () => {
+    expect(conversasDisponiveis).toBe(false)
+    expect(mostraInteresse(false)).toBe(false)
+    expect(mostraInteresse(true)).toBe(false)
+    // Religar é só virar a constante: o fluxo continua pronto.
+    expect(mostraInteresse(false, true)).toBe(true)
+    expect(mostraInteresse(true, true)).toBe(false)
+  })
+
+  it("mostra o endereço só quando o servidor o devolve", () => {
+    expect(enderecoDoDetalhe(null)).toBeNull()
+    expect(enderecoDoDetalhe("   ")).toBeNull()
+    expect(enderecoDoDetalhe(" Rua X, 100 ")).toBe("Rua X, 100")
   })
 })

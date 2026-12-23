@@ -3,6 +3,8 @@ import { FalhaDaApi } from "@/lib/api/cliente"
 import { mensagemDaFalha } from "@/src/negocios/falha"
 import {
   AVISO_ANTES_DO_ENVIO,
+  acompanharLimpezaDoRascunhoDaSugestao,
+  apagarRascunhoDaSugestao,
   arquivoDaFotoDaSugestao,
   CAMPOS_DA_SUGESTAO_VAZIOS,
   CATEGORIAS_DA_SUGESTAO,
@@ -141,6 +143,36 @@ describe("rascunho da sugestão só em memória, por conta", () => {
     expect(lerRascunhoDaSugestao("conta-b").nome).toBe("Y")
     guardarRascunhoDaSugestao("conta-b", RASCUNHO_DA_SUGESTAO_VAZIO)
     expect(lerRascunhoDaSugestao("conta-b")).toEqual(RASCUNHO_DA_SUGESTAO_VAZIO)
+  })
+
+  it("confirmação limpa a instância remontada, mas não apaga texto novo digitado durante o envio", () => {
+    const enviado = {
+      nome: "Padaria Central",
+      categoria: "alimentacao",
+      bairro: "Centro",
+      foto: null,
+    }
+    guardarRascunhoDaSugestao("conta-a", enviado)
+    let tela = { ...lerRascunhoDaSugestao("conta-a") }
+    const parar = acompanharLimpezaDoRascunhoDaSugestao("conta-a", () => {
+      tela = {
+        nome: tela.nome === enviado.nome ? "" : tela.nome,
+        categoria: tela.categoria === enviado.categoria ? "" : tela.categoria,
+        bairro: tela.bairro === enviado.bairro ? "" : tela.bairro,
+        foto: tela.foto === enviado.foto ? null : tela.foto,
+      }
+    })
+
+    apagarRascunhoDaSugestao("conta-a", enviado)
+    expect(lerRascunhoDaSugestao("conta-a")).toEqual(RASCUNHO_DA_SUGESTAO_VAZIO)
+    expect(tela).toEqual(RASCUNHO_DA_SUGESTAO_VAZIO)
+
+    // Texto novo durante o envio: a confirmação não pode apagá-lo.
+    const novo = { ...enviado, nome: "Padaria Nova" }
+    guardarRascunhoDaSugestao("conta-a", novo)
+    apagarRascunhoDaSugestao("conta-a", enviado)
+    expect(lerRascunhoDaSugestao("conta-a").nome).toBe("Padaria Nova")
+    parar()
   })
 })
 

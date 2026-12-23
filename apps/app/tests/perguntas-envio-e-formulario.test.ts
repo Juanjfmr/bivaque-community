@@ -296,6 +296,37 @@ describe("rascunho do perguntar por conta", () => {
     parar()
   })
 
+  it("campos vazios removem o rascunho sem avisar; só o apagamento explícito avisa", () => {
+    const local = armazenamento()
+    let avisos = 0
+    const parar = acompanharApagamentoDoRascunhoPerguntar("conta-a", () => {
+      avisos += 1
+    })
+    // Escolher assunto com título e detalhes vazios: o registro automático remove
+    // o rascunho direto, sem devolver o assunto para "outros".
+    guardarRascunhoPerguntar("conta-a", { titulo: "", texto: "", topico: "servicos_locais" }, local)
+    expect(avisos).toBe(0)
+    expect(local.length).toBe(0)
+    // Apagar o título para reescrever também remove direto, sem avisar.
+    guardarRascunhoPerguntar(
+      "conta-a",
+      { titulo: "Pergunta", texto: "", topico: "servicos_locais" },
+      local,
+    )
+    guardarRascunhoPerguntar("conta-a", { titulo: "", texto: "", topico: "servicos_locais" }, local)
+    expect(avisos).toBe(0)
+    expect(local.length).toBe(0)
+    // O apagamento explícito (publicar ou sair da conta) avisa a instância montada.
+    guardarRascunhoPerguntar(
+      "conta-a",
+      { titulo: "Pergunta", texto: "", topico: "servicos_locais" },
+      local,
+    )
+    apagarRascunhoPerguntar("conta-a", local)
+    expect(avisos).toBe(1)
+    parar()
+  })
+
   it("duas instâncias: confirmação antiga não apaga texto novo digitado depois", () => {
     const local = armazenamento()
     const enviado = { titulo: "Pergunta antiga", texto: "detalhe", topico: "servicos_locais" }

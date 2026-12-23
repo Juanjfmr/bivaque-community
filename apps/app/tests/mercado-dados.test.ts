@@ -317,7 +317,7 @@ describe("detalhe do anúncio", () => {
     expect(anuncio.fotos).toEqual(["https://exemplo.invalid/1"])
     expect(anuncio.salvo).toBe(true)
     expect(anuncio.meu).toBe(false)
-    // O endereço chega, mas é dado que a tela nunca mostra.
+    // O endereço chega e a tela mostra só quando o servidor o devolve.
     expect(anuncio.endereco).toBe("Rua X, 100")
   })
 

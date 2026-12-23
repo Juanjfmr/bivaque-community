@@ -18,6 +18,15 @@ export function rotuloDaRetirada(retirada: string | null): string {
   return texto === "" ? "A combinar" : texto
 }
 
+/**
+ * O endereço só aparece quando o servidor o devolve: ele já aplica a escolha
+ * do anunciante e o nível de quem lê.
+ */
+export function enderecoDoDetalhe(endereco: string | null): string | null {
+  const texto = (endereco ?? "").trim()
+  return texto === "" ? null : texto
+}
+
 export type AnuncioDeSituacao = Readonly<{
   status: string
   precoCents: number | null

@@ -5,7 +5,7 @@ import { useAnuncio } from "@/src/desapegos/consulta"
 import { mensagemDaFalha, telaDaLeitura } from "@/src/desapegos/estado"
 import { camposDoAnuncio } from "@/src/desapegos/formulario"
 import { caminhoDoAnuncio, LISTA_DE_DESAPEGOS, voltarDaTela } from "@/src/desapegos/navegacao"
-import { lerRascunhoDoDesapego, rascunhoVazio } from "@/src/desapegos/rascunho"
+import { camposDaEdicao, lerRascunhoDoDesapego, rascunhoVazio } from "@/src/desapegos/rascunho"
 import { Esqueleto, Estado, TEXTOS } from "@/src/ds"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { SemConexao } from "./Estados"
@@ -21,8 +21,9 @@ function FormularioNovo() {
 
 function FormularioDeEdicao({ anuncio }: { anuncio: AnuncioDetalhado }) {
   const escopo = escopoDaConta()
-  const [inicial] = useState(
-    () => lerRascunhoDoDesapego(escopo, anuncio.id)?.campos ?? camposDoAnuncio(anuncio),
+  const [originais] = useState(() => camposDoAnuncio(anuncio))
+  const [inicial] = useState(() =>
+    camposDaEdicao(originais, lerRascunhoDoDesapego(escopo, anuncio.id)),
   )
   const fotoOriginal = anuncio.fotos[0] ?? anuncio.foto
   return (
@@ -30,6 +31,7 @@ function FormularioDeEdicao({ anuncio }: { anuncio: AnuncioDetalhado }) {
       modo="edicao"
       id={anuncio.id}
       inicial={inicial}
+      originais={originais}
       fotoOriginal={fotoOriginal}
     />
   )

@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest"
 import { rotuloDaRetirada } from "@/src/desapegos/anuncio"
 import {
   bairroValido,
+  bloqueioDaFoto,
   CAMPOS_DO_DESAPEGO_VAZIOS,
   type CamposDoDesapego,
   camposDoAnuncio,
+  camposIguais,
   centavosDoPreco,
   normalizarRetirada,
   precoDoAnuncio,
@@ -15,8 +17,11 @@ import {
 import {
   apagarRascunhoDoDesapego,
   apagarRascunhosDoDesapego,
+  camposDaEdicao,
   guardarRascunhoDoDesapego,
   lerRascunhoDoDesapego,
+  rascunhoIgual,
+  salvarRascunhoDaEdicao,
 } from "@/src/desapegos/rascunho"
 import { escopoDaConta, fixarEscopoDaConta } from "@/src/sessao/cache"
 
@@ -248,6 +253,67 @@ describe("rascunho por conta", () => {
       storage,
     )
     expect(storage.getItem("bivaque:desapego:conta-a:novo")).toBeNull()
+  })
+
+  it("apagar todos os campos apaga o rascunho, mesmo com chave de envio guardada", () => {
+    const storage = armazenamento()
+    guardarRascunhoDoDesapego("conta-a", { campos: campos(), chave: "chave-1" }, undefined, storage)
+    expect(lerRascunhoDoDesapego("conta-a", undefined, storage)).not.toBeNull()
+    guardarRascunhoDoDesapego(
+      "conta-a",
+      { campos: CAMPOS_DO_DESAPEGO_VAZIOS, chave: "chave-1" },
+      undefined,
+      storage,
+    )
+    expect(lerRascunhoDoDesapego("conta-a", undefined, storage)).toBeNull()
+  })
+
+  it("edição: rascunho só é guardado quando difere do anúncio; iguais, apaga", () => {
+    const storage = armazenamento()
+    const originais = campos()
+    salvarRascunhoDaEdicao("conta-a", "a1", originais, originais, storage)
+    expect(lerRascunhoDoDesapego("conta-a", "a1", storage)).toBeNull()
+    const mudado = { ...originais, titulo: "Estante nova" }
+    salvarRascunhoDaEdicao("conta-a", "a1", mudado, originais, storage)
+    const guardado = lerRascunhoDoDesapego("conta-a", "a1", storage)
+    expect(guardado?.campos).toEqual(mudado)
+    expect(guardado?.base).toEqual(originais)
+    // Voltou a ficar igual ao anúncio: o rascunho some.
+    salvarRascunhoDaEdicao("conta-a", "a1", originais, originais, storage)
+    expect(lerRascunhoDoDesapego("conta-a", "a1", storage)).toBeNull()
+  })
+
+  it("edição: se o anúncio mudou no servidor desde o rascunho, só os campos mudados pela pessoa entram", () => {
+    const base = campos({ titulo: "Estante", descricao: "Descrição antiga do anúncio." })
+    const rascunho = {
+      campos: { ...base, titulo: "Estante nova" },
+      chave: null,
+      base,
+    }
+    // O servidor atualizou a descrição depois do rascunho: não pode ser sobrescrita.
+    const originais = { ...base, descricao: "Descrição nova do servidor." }
+    expect(camposDaEdicao(originais, rascunho)).toEqual({
+      ...originais,
+      titulo: "Estante nova",
+    })
+    // Sem rascunho ou sem base, vale o anúncio atual, nunca um palpite.
+    expect(camposDaEdicao(originais, null)).toEqual(originais)
+    expect(camposDaEdicao(originais, { campos: rascunho.campos, chave: null })).toEqual(originais)
+    // Rascunho sobre a mesma base do anúncio atual: os campos inteiros voltam.
+    expect(camposDaEdicao(base, rascunho)).toEqual(rascunho.campos)
+    expect(camposIguais(base, { ...base })).toBe(true)
+    expect(camposIguais(base, originais)).toBe(false)
+    expect(rascunhoIgual({ campos: base, chave: "k" }, { campos: base, chave: "k" })).toBe(true)
+    expect(rascunhoIgual({ campos: base, chave: "k" }, { campos: base, chave: "outra" })).toBe(
+      false,
+    )
+  })
+
+  it("enquanto a foto é preparada, o rodapé bloqueia e diz por quê", () => {
+    expect(bloqueioDaFoto(false, false)).toBe("")
+    expect(bloqueioDaFoto(true, false)).toContain("Preparando a foto")
+    expect(bloqueioDaFoto(true, false)).toContain("publicar")
+    expect(bloqueioDaFoto(true, true)).toContain("salvar")
   })
 
   it("apaga todos os rascunhos do escopo, sem tocar em outra conta nem em outras chaves", () => {

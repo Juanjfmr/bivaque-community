@@ -7,6 +7,7 @@ import {
   acoesDoDono,
   anuncioEncerradoParaOutro,
   descricaoDoEncerrado,
+  enderecoDoDetalhe,
   rotuloDaAcaoDeVenda,
   rotuloDaRetirada,
   rotuloDaSituacao,
@@ -16,6 +17,7 @@ import {
 } from "@/src/desapegos/anuncio"
 import { rotuloDaCategoria, rotuloDaCondicao } from "@/src/desapegos/catalogo"
 import { useAnuncio } from "@/src/desapegos/consulta"
+import { mostraInteresse } from "@/src/desapegos/conversa"
 import { rotuloDaDisponibilidade } from "@/src/desapegos/datas"
 import { acaoDePermissao, mensagemDaFalha, telaDaLeitura } from "@/src/desapegos/estado"
 import { abrirEdicaoDoAnuncio, LISTA_DE_DESAPEGOS, voltarDaTela } from "@/src/desapegos/navegacao"
@@ -106,6 +108,7 @@ function DetalheDoAnuncio({
   const situacao = rotuloDaSituacao(anuncio)
   const categoria = rotuloDaCategoria(anuncio.categoria)
   const condicao = rotuloDaCondicao(anuncio.condicao) ?? "Não informada"
+  const endereco = enderecoDoDetalhe(anuncio.endereco)
   const acoes = acoesDoDono(anuncio.status)
 
   const editar = () => {
@@ -195,6 +198,9 @@ function DetalheDoAnuncio({
           rotulo="Disponível até"
           valor={rotuloDaDisponibilidade(anuncio.disponivelAte)}
         />
+        {endereco !== null && (
+          <LinhaDeInformacao icone="location_on" rotulo="Endereço" valor={endereco} />
+        )}
         {categoria !== null && (
           <LinhaDeInformacao icone="sell" rotulo="Categoria" valor={categoria} />
         )}
@@ -247,7 +253,7 @@ function DetalheDoAnuncio({
             </Botao>
           )}
         </section>
-      ) : (
+      ) : mostraInteresse(anuncio.meu) ? (
         <section
           aria-label="Falar com quem anunciou"
           className="grid gap-2 border-t border-linha pt-4"
@@ -257,7 +263,7 @@ function DetalheDoAnuncio({
           </Botao>
           <p className="text-corpo-p text-muted-foreground">A conversa fica no Bivaque.</p>
         </section>
-      )}
+      ) : null}
     </div>
   )
 }

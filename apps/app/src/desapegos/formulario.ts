@@ -204,16 +204,28 @@ export function camposDoAnuncio(anuncio: AnuncioParaCampos): CamposDoDesapego {
   }
 }
 
-export function camposVazios(campos: CamposDoDesapego): boolean {
+export function camposIguais(a: CamposDoDesapego, b: CamposDoDesapego): boolean {
   return (
-    campos.titulo === CAMPOS_DO_DESAPEGO_VAZIOS.titulo &&
-    campos.categoria === CAMPOS_DO_DESAPEGO_VAZIOS.categoria &&
-    campos.condicao === CAMPOS_DO_DESAPEGO_VAZIOS.condicao &&
-    campos.modo === CAMPOS_DO_DESAPEGO_VAZIOS.modo &&
-    campos.preco === CAMPOS_DO_DESAPEGO_VAZIOS.preco &&
-    campos.descricao === CAMPOS_DO_DESAPEGO_VAZIOS.descricao &&
-    campos.bairro === CAMPOS_DO_DESAPEGO_VAZIOS.bairro &&
-    campos.retirada === CAMPOS_DO_DESAPEGO_VAZIOS.retirada &&
-    campos.disponivelAte === CAMPOS_DO_DESAPEGO_VAZIOS.disponivelAte
+    a.titulo === b.titulo &&
+    a.categoria === b.categoria &&
+    a.condicao === b.condicao &&
+    a.modo === b.modo &&
+    a.preco === b.preco &&
+    a.descricao === b.descricao &&
+    a.bairro === b.bairro &&
+    a.retirada === b.retirada &&
+    a.disponivelAte === b.disponivelAte
   )
+}
+
+export function camposVazios(campos: CamposDoDesapego): boolean {
+  return camposIguais(campos, CAMPOS_DO_DESAPEGO_VAZIOS)
+}
+
+/** Enquanto a foto está sendo preparada, o rodapé explica por que não dá para enviar. */
+export function bloqueioDaFoto(fotoOcupada: boolean, edicao: boolean): string {
+  if (!fotoOcupada) return ""
+  return edicao
+    ? "Preparando a foto… aguarde para salvar."
+    : "Preparando a foto… aguarde para publicar."
 }

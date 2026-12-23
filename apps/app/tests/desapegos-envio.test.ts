@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { FalhaDaApi } from "@/lib/api/cliente"
-import { editarDesapegoComGuarda, publicarDesapegoComGuarda } from "@/src/desapegos/envio"
+import {
+  editarDesapegoComGuarda,
+  publicarDesapegoComGuarda,
+  repeticaoConfere,
+} from "@/src/desapegos/envio"
 import { mensagemDaFalha } from "@/src/desapegos/estado"
 import type { CamposDoDesapego } from "@/src/desapegos/formulario"
 import {
@@ -273,6 +277,44 @@ describe("publicar desapego sob a trava de envio", () => {
       mensagem: "Não foi possível salvar a alteração. Seu texto continua aqui.",
     })
     expect(buscar.mock.calls.length).toBe(antes)
+  })
+
+  it("a repetição devolve jaExistia e só confere como sucesso quando a chave e os campos são os do envio perdido", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ anuncio: { id: "antigo" }, jaExistia: true }), {
+            status: 200,
+          }),
+      ),
+    )
+    const guarda = criarGuardaDeEnvio(chaveDeEnvio(ESCOPO, "desapego", "novo"))
+    const resultado = await publicarDesapegoComGuarda({
+      guarda,
+      dados: dados(),
+      chave: "55555555-5555-4555-8555-555555555555",
+      foto: "",
+      mensagem: (falha) => mensagemDaFalha(falha, "publicar"),
+    })
+    expect(resultado).toEqual({ tipo: "publicado", id: "antigo", jaExistia: true })
+
+    const campos: CamposDoDesapego = {
+      titulo: "Sofá de 3 lugares",
+      categoria: "casa_moveis",
+      condicao: "used",
+      modo: "vender",
+      preco: "650",
+      descricao: "Bom estado.",
+      bairro: "Centro",
+      retirada: "Na portaria",
+      disponivelAte: "2026-12-30",
+    }
+    const enviado = { chave: "k1", campos }
+    expect(repeticaoConfere(enviado, "k1", campos)).toBe(true)
+    expect(repeticaoConfere(enviado, "k1", { ...campos, titulo: "Mudou" })).toBe(false)
+    expect(repeticaoConfere({ ...enviado, chave: "k2" }, "k1", campos)).toBe(false)
+    expect(repeticaoConfere(null, "k1", campos)).toBe(false)
   })
 
   it("401 no envio vira falha de sessão sem limpar a trava para o próximo envio", async () => {

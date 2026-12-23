@@ -22,6 +22,8 @@ import { buscaDoRoteador, lerFiltrosDaLocalizacao } from "@/src/negocios/filtros
 import { veioDaSugestao } from "@/src/negocios/navegacao"
 import {
   AVISO_ANTES_DO_ENVIO,
+  acompanharLimpezaDoRascunhoDaSugestao,
+  apagarRascunhoDaSugestao,
   arquivoDaFotoDaSugestao,
   CAMPOS_DA_SUGESTAO_VAZIOS,
   CATEGORIAS_DA_SUGESTAO,
@@ -30,7 +32,6 @@ import {
   errosDaSugestao,
   guardarRascunhoDaSugestao,
   lerRascunhoDaSugestao,
-  limparRascunhoDaSugestao,
   rotuloDaCategoriaDaSugestao,
   TITULO_DA_SUGESTAO_RECEBIDA,
   tentarSugerir,
@@ -74,9 +75,24 @@ export function Sugerir() {
   const cidadeId = cidade.data?.cidade.id ?? null
 
   // O rascunho guarda só o que não é contato de terceiro; o telefone fica no estado da tela.
+  const ultimoRascunho = useRef({ nome, categoria, bairro, foto: foto ?? null })
+  ultimoRascunho.current = { nome, categoria, bairro, foto: foto ?? null }
   useEffect(() => {
     guardarRascunhoDaSugestao(escopo, { nome, categoria, bairro, foto: foto ?? null })
   }, [escopo, nome, categoria, bairro, foto])
+
+  // Instância remontada durante o envio: a confirmação limpa só o que ainda é o enviado.
+  useEffect(
+    () =>
+      acompanharLimpezaDoRascunhoDaSugestao(escopo, () => {
+        const salvo = ultimoRascunho.current
+        setNome((atual) => (atual === salvo.nome ? "" : atual))
+        setCategoria((atual) => (atual === salvo.categoria ? "" : atual))
+        setBairro((atual) => (atual === salvo.bairro ? "" : atual))
+        setFoto((atual) => ((atual ?? null) === salvo.foto ? undefined : atual))
+      }),
+    [escopo],
+  )
 
   const campos = { ...CAMPOS_DA_SUGESTAO_VAZIOS, nome, categoria, bairro, telefone }
   const erros = errosDaSugestao(campos)
@@ -111,6 +127,8 @@ export function Sugerir() {
       return
     }
     setEnviando(true)
+    const enviado = { nome, categoria, bairro, foto: foto ?? null }
+    const telefoneEnviado = telefone
     const resultado = await tentarSugerir({
       guarda,
       dados: dadosDaSugestao({ cidadeId, campos, foto: arquivo }),
@@ -121,12 +139,9 @@ export function Sugerir() {
       setErro(resultado.mensagem)
       return
     }
-    limparRascunhoDaSugestao(escopo)
-    setNome("")
-    setCategoria("")
-    setBairro("")
-    setTelefone("")
-    setFoto(undefined)
+    // Só limpa o que ainda é o enviado: texto novo digitado durante o envio fica.
+    apagarRascunhoDaSugestao(escopo, enviado)
+    setTelefone((atual) => (atual === telefoneEnviado ? "" : atual))
     setTentou(false)
     setErro("")
     setRecebida(true)

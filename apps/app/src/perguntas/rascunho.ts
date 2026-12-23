@@ -60,13 +60,24 @@ export function lerRascunhoPerguntar(
   }
 }
 
+function removerRascunhoPerguntar(escopo: string, armazenamento: Storage | null): void {
+  if (armazenamento === null) return
+  try {
+    armazenamento.removeItem(chaveDe(escopo))
+  } catch {
+    /* A pergunta já foi publicada. */
+  }
+}
+
 export function guardarRascunhoPerguntar(
   escopo: string,
   rascunho: RascunhoDaPergunta,
   armazenamento: Storage | null = padrao(),
 ): void {
   if (rascunho.titulo === "" && rascunho.texto === "") {
-    apagarRascunhoPerguntar(escopo, armazenamento)
+    // Guardar os campos vazios é só o registro automático do formulário: remove
+    // sem avisar a instância montada, que assim mantém o assunto escolhido.
+    removerRascunhoPerguntar(escopo, armazenamento)
     return
   }
   if (armazenamento === null) return
@@ -95,12 +106,6 @@ export function apagarRascunhoPerguntar(
       return
     }
   }
-  if (armazenamento !== null) {
-    try {
-      armazenamento.removeItem(chaveDe(escopo))
-    } catch {
-      /* A pergunta já foi publicada. */
-    }
-  }
+  removerRascunhoPerguntar(escopo, armazenamento)
   avisarApagamento(escopo)
 }

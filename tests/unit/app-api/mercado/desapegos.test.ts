@@ -699,6 +699,30 @@ describe("criar desapego: retirada e prazo", () => {
     })
   })
 
+  it("repetir a chave de anúncio já ativo devolve o mesmo id marcado como repetição, sem regravar", async () => {
+    const mock = mockClient({
+      unica: item({
+        id: ID,
+        owner_user_id: USER,
+        locality_id: CIDADE,
+        kind: "item",
+        status: "active",
+      }),
+    })
+    authenticate(mock)
+    const resposta = await anunciar(
+      req(
+        "POST",
+        BASE,
+        JSON.stringify({ ...CORPO, titulo: "Título novo que não pode sobrescrever" }),
+      ),
+    )
+    expect(resposta.status).toBe(200)
+    expect(await json(resposta)).toEqual({ anuncio: { id: ID }, jaExistia: true })
+    expect(mock.calls.insert).toHaveLength(0)
+    expect(mock.calls.update).toHaveLength(0)
+  })
+
   it("sem retirada, sem prazo ou vazios grava null, não inventa dado", async () => {
     const semCampos = mockClient({ unica: null })
     authenticate(semCampos)

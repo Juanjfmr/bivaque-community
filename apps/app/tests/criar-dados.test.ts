@@ -42,12 +42,24 @@ describe("porta de criação", () => {
       .fn()
       .mockResolvedValue(new Response(JSON.stringify({ anuncio: { id: "gravado" } })))
     vi.stubGlobal("fetch", fetch)
-    expect(await publicarDesapego({ ...dados, foto: "data:image/png;base64,YWJj" })).toBe("gravado")
+    expect(await publicarDesapego({ ...dados, foto: "data:image/png;base64,YWJj" })).toEqual({
+      id: "gravado",
+      jaExistia: false,
+    })
     expect(JSON.parse(fetch.mock.calls[0]?.[1].body)).toMatchObject({
       chave: dados.chave,
       preco: "750,50",
       foto: { tipo: "image/png", conteudo: "YWJj" },
     })
+  })
+  it("desapego marca a repetição que o servidor devolve", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ anuncio: { id: "antigo" }, jaExistia: true })),
+      )
+    vi.stubGlobal("fetch", fetch)
+    expect(await publicarDesapego(dados)).toEqual({ id: "antigo", jaExistia: true })
   })
   it("desapego leva retirada e prazo quando informados", async () => {
     const fetch = vi
