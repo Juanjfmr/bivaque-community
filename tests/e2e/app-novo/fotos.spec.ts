@@ -16,6 +16,7 @@ import {
   criarPersona,
   criarPersonaEmOutroContexto,
   enviarMensagem,
+  esperarResposta,
   idDaUrl,
   marca,
   publicarPergunta,
@@ -187,7 +188,10 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     })
     const conversaId = await abrirInteresse(paginaB, anuncioId)
     const mensagemB = textoUnico("Ainda está disponível para retirada?")
+    // Espera o servidor: navegar antes disso aborta o envio.
+    const envio = esperarResposta(paginaB, "POST", "/mensagens", 201)
     await enviarMensagem(paginaB, mensagemB)
+    await envio
 
     // Pergunta e anúncio da outra conta: lista padrão da Comunidade, salvos e denúncia na ficha de outra pessoa.
     const tituloPerguntaB = textoUnico("Indicam chaveiro perto do mercado?")
