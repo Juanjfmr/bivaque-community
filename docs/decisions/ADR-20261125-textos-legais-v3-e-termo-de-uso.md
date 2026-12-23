@@ -2,30 +2,13 @@
 
 Status: Aceito por delegação — aguarda ratificação
 
+Situação hoje: Vigente; o dono ratificou especificamente a decisão 7A sobre CPF, e a ratificação integral segue pendente.
+
 Data: 25/11/2026
 
 ## Contexto
 
-A revisão jurídica dos textos legais da entrada (bloco entregue ao dono em 25/11, card
-BLOCK-LEGAL-ENTRY) encontrou: aceite do app citando "os Termos" sem documento existente (o link
-abria `/ajuda`), nenhuma base legal declarada por finalidade, contradição de versão/data entre os
-documentos ("Versão 2 · 31 de agosto de 2026") e as telas ("01/11/2026"), frases de aceite em
-contradição com a política ("apagar a conta apaga seus dados" × retenção de registros;
-"não guardamos" × "sem guardar em texto aberto"), incidentes sem o prazo da Resolução CD/ANPD
-nº 15/2024 e transferência internacional sem tratativa (art. 33 da LGPD, Resolução CD/ANPD
-nº 19/2024).
-
-O dono decidiu em 25/11: Termo de Uso completo (decisão 1C), versão datada da publicação (2A),
-consentimento como base da consulta de elegibilidade (3A — o dono confirmou que o aceite existente
-na entrada é o consentimento), maiores de 18 (4A), cláusulas-padrão dos provedores como mecanismo de
-transferência (5A), canal bivaque.suporte@gmail.com (6) e retenção do CPF em forma não reversível
-(7B).
-
-Sobre o 7B, o código diz outra coisa: `verifyEligibility`
-(`apps/web/lib/onboarding/verifyAndProvision.ts`) grava só status e classe de elegibilidade em
-`private.verification_outcomes`, sem coluna de CPF; o número não fica guardado em nenhuma forma, e
-o SEC-007 já evita re-consulta de quem está verificado. A política passa a declarar a realidade
-(nada retido) em vez de prometer um recurso que não existe.
+Os textos e o aceite precisavam refletir as finalidades, o tratamento de dados e os três documentos legais. O dono decidiu os itens 1C, 2A, 3A, 4A, 5A, 6 e 7B em 25/11; depois ratificou 7A para CPF. O aceite da entrada é o consentimento para a consulta de elegibilidade (3A).
 
 ## Decisão
 
@@ -82,17 +65,3 @@ o SEC-007 já evita re-consulta de quem está verificado. A política passa a de
   Google) cobrem os dados do Bivaque; revisão final por advogado habilitado (OAB) é ato do dono e
   pré-requisito da abertura pública; auditoria do `security-auditor` deste lote fica pendente no
   card BLOCK-LEGAL-ENTRY.
-
-## Prova
-
-- Textos: `docs/legal/PRIVACIDADE.md`, `docs/legal/TERMOS_DE_USO.md`,
-  `docs/legal/CODIGO_DE_CONDUTA.md` (Versão 3/1 · 25/11/2026).
-- Versões: `packages/domain/src/consent.ts` (3/3); `tests/e2e/helpers/session.ts` (`CURRENT_CONSENT
-  = "3"`); guarda de escopo `tests/scope/consent-version.test.mjs` verde.
-- Página pública do Termo: `/termos-de-uso` na superfície pública do proxy
-  (`lib/security/route-surface.ts`, prova em `tests/unit/security/route-surface.test.ts`) e
-  rota de resumo no app (`lib/navegacao/rotas.ts` + `telas/Termos.tsx`); E2E de páginas legais
-  públicas cobre as três (`tests/e2e/entrada-convite-publica.spec.ts`).
-- Não há coluna de CPF em `private.verification_outcomes`
-  (`supabase/migrations/20260802000200_private_trust_family_foundation.sql`); `verifyEligibility`
-  grava só `p_status` e `p_eligibility_class`.

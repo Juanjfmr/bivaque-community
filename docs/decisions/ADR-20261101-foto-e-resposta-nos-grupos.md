@@ -1,6 +1,7 @@
 ---
 id: ADR-20261101-foto-e-resposta-nos-grupos
 status: proposed
+Situação hoje: "Proposta com implementação parcial de fotos e respostas; aceite pendente em [RATIFICACAO](RATIFICACAO.md)."
 risk: R3
 owner: Juan
 approved_at:
@@ -14,12 +15,7 @@ critic_review:
 
 ## Problem
 
-Pela régua Nextdoor (01/11/2026), três flows de grupo ficaram abaixo da régua:
-- **Group detail** e **Post detail:** publicação só com texto e sem resposta a comentário;
-- **Adding a comment:** a caixa de comentar fica no fim da página.
-
-O ADR-20261024-redesenho-da-comunidade não prevê foto em publicação nem resposta encadeada. Os dois mudam o
-domínio: armazenamento, tratamento de imagem e regras de leitura e escrita.
+Fotos e respostas encadeadas mudam o armazenamento e as regras de leitura e escrita dos grupos.
 
 ## Decision
 
@@ -60,15 +56,6 @@ A matriz de permissão do ADR da Comunidade (§3.2) ganha as linhas de foto e de
 3. **Sem resposta, só citar o comentário.** Rejeitada: mantém o grupo abaixo da régua.
 4. **Sem foto.** Rejeitada: é a maior lacuna de funcionalidade do grupo.
 
-## Market or reference baseline
-
-- Nextdoor:
-  - [Post detail](https://mobbin.com/flows/f2e0310e-3db2-4ff5-94bf-c056533b7d79): foto, barra de comentar fixa,
-    Curtir e Responder;
-  - [Adding a comment](https://mobbin.com/flows/a0263dfd-ec72-4a91-b9b1-d9bce04e99ba);
-  - [Joining a group](https://mobbin.com/flows/88ee2616-ba57-4ea9-a45f-5944cfeb116d): "Diga olá" e "Divulgue o grupo".
-- Instagram e Facebook: resposta em um nível, com o nome de quem foi respondido.
-
 ## Proposed divergence from baseline
 
 - Sem foto no comentário (o Nextdoor permite).
@@ -79,12 +66,6 @@ A matriz de permissão do ADR da Comunidade (§3.2) ganha as linhas de foto e de
 - `docs/agents/regua-nextdoor/HANDOFF.md` §5; `AVALIACAO-79-FLOWS.md` (Grupos; Publicar e interagir).
 - ADR-20261024-redesenho-da-comunidade (§1, §3.2); ADR-20261024-front-react-spa §5.4.
 - Prévia clicável: `apps/app/src/previa-grupos/`.
-
-## Benefits
-
-- O grupo fica no nível da régua em funcionalidade.
-- A conversa fica legível no celular.
-- A foto resolve publicações que hoje precisam de três parágrafos (desapego, festa, problema na casa).
 
 ## Risks
 

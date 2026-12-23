@@ -10,27 +10,9 @@ critic_verdict: PASS
 critic_review: Revisao adversarial executada em 2026-08-20 na mesma sessao que escreveu o ADR — o critico NAO foi independente, e isso fica registrado aqui em vez de ser omitido. A revisao achou e corrigiu seis defeitos de implementabilidade antes da aprovacao (helper inalcancavel por policy, leitura de display_name negada pela RLS, sync_paid_reach contradizendo a tolerancia de 7 dias, recurso sem tabela, revogacao de ficha sem task, e uma citacao de migration errada sobre exclusao de conta). Nenhum defeito atingiu as decisoes em si. Veredito PASS.
 ---
 
+Situação hoje: Vigente, com divergências: o [ADR técnico de suspensão](ADR-20260901-account-suspension.md) veta denúncia, enquanto a decisão 4 deste ADR a permite. A operação aceita 1 a 365 dias, enquanto a decisão 2 fixa 7 dias, 30 dias ou prazo indeterminado.
+
 # Suspender uma pessoa: quem decide, por quanto tempo, o que ela ainda pode, e como recorre
-
-## Problem
-
-A D24 decidiu que o operador age sobre conteúdo **e** pessoa, *"porque ação sobre conteúdo não
-resolve quando o problema é a pessoa"*. A D38 decidiu o mecanismo: flag em `profiles` mais
-helper na RLS, entrando em toda policy de escrita na mesma migration.
-
-Nenhuma das duas decidiu o **devido processo**, e sem ele a implementação decide sozinha o que
-é, na prática, a punição mais severa que este produto pode aplicar a alguém — num público onde
-a conta está atada a uma verificação de CPF contra o Estado e onde a comunidade é a vila real
-em que a pessoa mora.
-
-Hoje não existe nada: `grep -ri "suspend" supabase/ apps/web/` devolve apenas o `Suspense` do
-React e a constante `PORTAL_SUSPENSION_MS`. O `BIVAQUE.md` §10.2 é explícito sobre o custo
-disso — *"H incompleta significa abrir sem suspensão de conta"* —, e §11.7 repete que essa
-decisão é do dono.
-
-A `RISK_MATRIX.md` classifica isto como R3 por três motivos somados: mexe em RLS de escrita,
-trata de exclusão de escopo, e é irreversível do ponto de vista de quem a sofre no momento em
-que a sofre.
 
 ## Decision
 
@@ -127,48 +109,12 @@ alternativa que o §10.2 avalia explicitamente ao dizer que **H é a que não de
 Rejeitada porque o custo não é feature, é o primeiro incidente — e o §5.1 diz o que um incidente
 custa: não um usuário, uma vila.
 
-## Market or reference baseline
-
-- **Nextdoor**: moderação em camadas com prazo público de resposta a denúncia — o §2 manda
-  copiar isso, e manda **não** copiar a moderação por voluntário sem regra escrita.
-- **Prática corrente de plataformas comunitárias**: suspensão temporária escalonada, com aviso
-  do motivo por categoria e canal de recurso — o padrão que o DSA europeu tornou obrigatório
-  para plataformas grandes e que virou expectativa geral de usuário.
-- **ANPD**: [guia de segurança para agentes de pequeno porte](https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/guia-orientativo-sobre-seguranca-da-informacao-para-agentes-de-tratamento-de-pequeno-porte)
-  e os [direitos dos titulares](https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados-1/direito-dos-titulares)
-  — que sustentam a decisão 4, terceiro item.
-
 ## Proposed divergence from baseline
 
 **Uma, e é honestidade sobre o tamanho do produto:** não há segunda instância de recurso. O
 padrão de mercado é escalonar para um time; aqui existe um operador. O recurso é real — muda o
 desfecho, tem prazo, e é julgado por uma pessoa — mas quem o julga é quem decidiu. Isso está
 declarado ao suspenso na própria tela, em vez de descrito como um processo que não existe.
-
-## Evidence and sources
-
-- `docs/historico/BIVAQUE.md` §2 (o que copiar e o que não copiar do Nextdoor), §4.4 (os três prazos e a
-  governança), §5.1, §10.2, §11.7, §11.11, §12 regras 3, 6 e 7.
-- Decisões D12, D14, D24, D25, D38, D51 na tabela do §9.
-- `docs/historico/PRODUCT_STATUS.md` §9 — as oito linhas de moderação, com "Ação sobre pessoa: não
-  existe".
-- `docs/historico/red-team/lote-2-moderacao.md`, achados F160 a F165.
-- `docs/PILOT_RUNBOOK.md` §6 (resolução de denúncia, "sem revelar a ação tomada") e §10.
-- `supabase/migrations/20260820045749_locality_switcher_write_guard.sql:1-7` — o precedente que
-  prova o risco de execução: a onda T injetou um guard em três tabelas de escrita e **esqueceu
-  `events`**, e a correção veio dias depois.
-- `supabase/migrations/20260819010000_self_delete_policies.sql` — as policies que a decisão 4
-  preserva.
-- `apps/web/lib/support.ts:12` — `SUPPORT_SLA_HOURS = 48`, o prazo que a decisão 7 reutiliza.
-
-## Benefits
-
-- **O operador consegue agir sobre a causa.** Ocultar dez mensagens não resolve uma pessoa.
-- **O ato tem dono e motivo**, e isso é o que separa moderação de arbítrio (D24).
-- **É reversível.** Suspensão errada se levanta com uma linha; banimento não.
-- **O suspenso sabe o que aconteceu e tem o que fazer.** Sem isso, a linha do
-  `PRODUCT_STATUS.md` não fecha — capacidade no banco não fecha linha (§12 regra 3).
-- **O lançamento deixa de depender de sorte.** O §5.1 avisa: um tiro por vila.
 
 ## Risks
 
@@ -185,17 +131,6 @@ declarado ao suspenso na própria tela, em vez de descrito como um processo que 
 - **O suspenso exclui a conta e some com a evidência.** Aceito: o `moderation_actions` guarda o
   ato por 2 anos e `subject_user_id` vira nulo por cascade; o direito de eliminação prevalece.
 - **Suporte.** Suspensão gera contato humano, sempre, e sempre com quem está bravo.
-
-## Reversal cost
-
-**Baixo tecnicamente, alto socialmente.** Tecnicamente: a flag é nula por padrão, o helper sai
-das policies numa migration reversa, e nada de conteúdo se perde. Socialmente: a primeira
-suspensão numa vila de 600 pessoas que se conhecem é um evento social, não uma linha de log —
-e se ela for mal aplicada ou mal explicada, o custo cai sobre a confiança que é o único ativo
-do produto (§7.4 filtro 3).
-
-Por isso a ordem importa: código de conduta assinado **antes** da primeira suspensão, e não
-depois.
 
 ## Success metric
 

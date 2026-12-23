@@ -1,6 +1,7 @@
 ---
 id: ADR-20260922-aprovacao-por-identidade-sem-cidade
 status: accepted
+Situação hoje: Vigente. A aprovação sem cidade está prevista na migration `20260922153901`.
 risk: R3
 owner: Juan
 approved_at: 2026-09-22
@@ -14,22 +15,7 @@ critic_review: Veredito registrado por aprovação explícita do dono (Juan) em 
 
 ## Problem
 
-`public.decide_verification_document` (versão vigente em
-`supabase/migrations/20260822215307_outbox_verification_decision.sql`) só aprova quem já tem linha em
-`public.locality_memberships`. Sem ela, o RPC levanta `cannot approve: no locality for the user` e usa
-essa cidade para criar a membership e o perfil.
-
-O onboarding atual pede a cidade **depois** da verificação: quem é verificado e não tem membership é
-levado pelo proxy a `/onboarding/locality`, e `provision_member_locality` cria membership e perfil.
-Os dois contratos se contradizem, e por isso **nenhuma pessoa nova consegue ser admitida por
-identidade**. Isso vale para o caminho do Portal indisponível
-(ADR-20260922-identidade-quando-portal-falha) e para o CPF recusado, que já existia.
-
-Medido em 22/09/2026 na jornada simulada `tests/e2e/journey-entrar-e-ser-admitido.spec.ts`: o
-operador clica "Aprovar documento" e recebe "Não foi possível registrar agora". O log do servidor
-registra `admission decide failed` com o erro do RPC.
-
-É R3: muda um RPC `security definer` que grava no schema `private` e decide admissão.
+A verificação precede a escolha da cidade, inclusive no caminho de [identidade quando o Portal falha](ADR-20260922-identidade-quando-portal-falha.md).
 
 ## Decision
 
@@ -59,28 +45,9 @@ aprovação:
    uma escolha que é dela.
 4. **Comportamento atual.** Ninguém novo é aprovado por identidade.
 
-## Market or reference baseline
-
-Verificação de elegibilidade e escolha de contexto (cidade, unidade) são passos separados em
-produtos de comunidade verificada: primeiro se prova quem é, depois se escolhe onde participar.
-
 ## Proposed divergence from baseline
 
 None.
-
-## Evidence and sources
-
-- `supabase/migrations/20260822215307_outbox_verification_decision.sql`: a exigência de
-  `locality_memberships` na aprovação.
-- `apps/web/proxy.ts`: verificado sem membership vai para `/onboarding/locality`.
-- `apps/web/app/(preauth)/onboarding/locality/page.tsx`: a cidade é escolhida depois da
-  verificação.
-- `supabase/migrations/20260820000007_verification_document_decision.sql`: `reviewed_locality_id`
-  aceita nulo.
-
-## Benefits
-
-A alternativa por identidade passa a funcionar de ponta a ponta, inclusive quando o Portal cai.
 
 ## Risks
 
@@ -89,10 +56,6 @@ A alternativa por identidade passa a funcionar de ponta a ponta, inclusive quand
 - **`reviewed_locality_id` nulo:** relatórios que assumem cidade no documento aprovado precisam
   tolerar o nulo. Mitigação: pgTAP da aprovação sem cidade, e grep de leitores da coluna na
   implementação.
-
-## Reversal cost
-
-Baixo. Uma migration que volta à exigência de cidade. As aprovações já feitas continuam válidas.
 
 ## Success metric
 

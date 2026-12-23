@@ -1,6 +1,7 @@
 ---
 id: ADR-20261105-entrada-enxuta-e-r3-sem-parada
 status: Aceito por delegação — aguarda ratificação
+Situação hoje: "O congelamento da entrada foi substituído em parte pelo [ADR-20261122](ADR-20261122-entrada-enxuta.md) e pelo [ADR-20261120](ADR-20261120-sessao-nativa-do-app-de-loja.md)."
 risk: R3
 owner: Juan
 approved_at: 2026-11-05 (por delegação do dono; pedido explícito de 05/11 para simplificar e não parar em R3)
@@ -11,14 +12,6 @@ critic_review: decisão do dono em 05/11 ("super engenharia", "retrabalho à toa
 ---
 
 # A entrada fica como está, sem novas camadas antes do lançamento; R3 deixa de parar o trabalho
-
-## Problem
-
-A entrada (F01) consumiu desde 02/08 cerca de 588 commits e 43 migrations ligadas a entrada, limites,
-convites e verificação. O desenho mudou quatro vezes (senha em 07/09, protótipo em 22/10, código sem senha
-em 01/11, web antiga para o app) e cada lote R3 passou por várias rodadas: implementação, revisão,
-auditoria, emenda (SEC-007, SEC-008, RUN-004 rodadas 1 e 2), nova revisão. Cada ressalva baixa virava mais
-uma rodada. O dono chamou isso de super engenharia em 05/11 e pediu para simplificar e acelerar.
 
 ## Decision
 
@@ -57,20 +50,3 @@ do portão do F01.
   médio e baixo viram cartão no quadro, não outra rodada.
 - Continuam fora da delegação: dado pessoal real ou CPF real em teste, banco de produção, segredo no
   repositório.
-
-## Alternatives
-
-1. **Manter o processo e só cortar escopo** — cortaria o Turnstile e o hook, mas as próximas jornadas
-   repetiriam as várias rodadas por R3. Rejeitado: o atraso vem tanto do processo quanto do escopo.
-2. **Rebaixar entrada, convite e acesso para R1 no validador** — mais rápido, mas tira a auditoria de
-   segurança de RLS e dado pessoal. Rejeitado: a auditoria única por PR é barata e pega o que importa.
-3. **Refazer a entrada com o Auth padrão puro, sem limitador próprio** — mais simples no papel, mas joga
-   fora código integrado e provado. Rejeitado: seria mais um retrabalho, o que o dono pediu para parar.
-4. **Escolhida:** congelar a entrada, cortar o que é endurecimento sem uso real e enxugar o processo.
-
-## Risks and reversal
-
-- Sem desafio humano, um abuso de volume pode bater no disjuntor global e travar envios por um tempo.
-  Mitigação: limites do painel em produção e o cartão congelado, pronto para reabrir.
-- Menos rodadas podem deixar passar um achado médio. Mitigação: ele fica registrado como cartão.
-- Reverter é editar este ADR e a seção da matriz; nenhum dado ou migration muda.

@@ -12,21 +12,13 @@ critic_review: PASS independente em 26/09/2026 após explicitar ownership, prese
 supersedes_in_part: ADR-20260820-alcance-pago (D1 e D2 — o que se vende); ADR-20260820-conta-de-prestador (entrada só por convite)
 ---
 
+Situação hoje: Vigente como decisão de produto, parcialmente substituída em D3 pelo [ADR de fichas não reivindicadas](ADR-20261203-fichas-de-negocio-nao-reivindicadas.md). A primeira fatia para membros existe; as demais decisões não são prova de entrega. D8 prevê pedidos a todos os negócios da categoria e D10 limita respostas gratuitas; o [ADR de pedido aberto](ADR-20261015-pedido-aberto-e-propostas.md), aprovado apenas para protótipo, restringe destinatários a prestadores elegíveis e não cobra por proposta.
+
 # Página do negócio, Explorar por intenção e o que se cobra
 
 ## Problem
 
-O Explorar virou um menu de seis verticais, e três delas respondem à mesma pergunta — "quem ou
-onde para X?": Indicações (conversa e memória), Guia (referência revisada) e Serviços (ficha de
-prestador). A pessoa não sabe em qual procurar.
-
-O comércio real da vila — peixe, marmita, bolo, ar-condicionado — é feito por membros e
-familiares, não por prestadores civis convidados. Hoje essa pessoa não tem onde existir como
-negócio: anuncia item por item no Mercado, e nada junta os anúncios, o contato e o que ela faz.
-O prestador civil, por outro lado, só entra por convite de uma comunidade.
-
-A monetização aprovada em 20/08 vendia uma assinatura única de R$ 49/mês para levar a ficha à
-cidade inteira. O Mercado, porém, já alcança a cidade inteira para todos, de graça.
+Membros precisam reunir sua atividade comercial em uma página, com alcance gratuito e monetização separada.
 
 ## Decision
 
@@ -130,29 +122,7 @@ separado e rotulado; ele nunca muda a ordem de uma busca nem de uma lista de ind
 
 ## Alternatives considered
 
-- **Uma assinatura só, de R$ 49** (20/08). Porta cara para quem vende bolo, e vendia um alcance que
-  o Mercado já dá de graça.
-- **Cobrança por lead (GetNinjas).** Recusada em 20/08: incentiva gerar conversa. Revista em
-  26/09 com pacote de créditos e com modelo híbrido; ficou o limite no grátis (D10), porque a
-  receita vem da assinatura e não do volume de pedidos.
-- **Moradia dentro do Mercado.** Recusada em 26/09: esconde os filtros de imóvel um nível abaixo.
-- **Desconto local só para pagantes.** Recusado em 26/09: deixaria a cidade pior para quem não
-  paga.
-- **Juntar Mercado e Moradia.** Recusada: Moradia tem filtros próprios (quartos, valor, bairro).
-- **Reconhecer o negócio nas respostas por IA.** Fica para depois; a marcação por quem responde é a
-  fonte da contagem.
-
-## Market or reference baseline
-
-Nextdoor: página de negócio grátis; o pago são ofertas locais em unidades pequenas (a partir de
-US$ 1/dia, média de US$ 75 por campanha). OLX: planos mensais por perfil, com saldo de destaques.
-GetNinjas: cadastro grátis, cobrança por contato.
-
-Referências de interface consultadas em 26/09/2026 no Mobbin: [Nextdoor — perfil de negócio](https://mobbin.com/flows/3c5a68e8-7886-4458-ad9f-403304ed73ec), [Fresha — criação de perfil no marketplace](https://mobbin.com/flows/2246ab8a-c605-47ff-ac30-45c2e3fb3d17), [Fresha — prévia do perfil](https://mobbin.com/flows/ef0e19c8-6f36-4f5a-8fc7-bfddff4943cc) e [Airtasker — cadastrar serviços](https://mobbin.com/flows/a88dcee0-07d7-4a93-aafe-fe4ac56e1072). Elas orientam a apresentação pública, a criação pelo dono, a prévia e a descoberta de serviços; vínculo à identidade admitida e alcance derivado da localidade são decisões próprias do Bivaque.
-
-**Divergência deliberada do baseline:** o Bivaque não usa claim de ficha de terceiro nem converte
-o membro em uma conta comercial separada. A página nasce vinculada à identidade autenticada já
-admitida; o alcance inicial do membro é derivado da sua cidade atual.
+Foram recusadas cobrança por contato, fusão de Mercado e Moradia e desconto local exclusivo para pagantes. O reconhecimento automático de negócios por IA fica para depois.
 
 ## Risks
 
@@ -165,7 +135,7 @@ admitida; o alcance inicial do membro é derivado da sua cidade atual.
 
 ## Reversal cost
 
-Médio. Voltar a cobrar alcance exigiria tirar de quem já tem. Por isso D5 vale como compromisso.
+Voltar a cobrar alcance retiraria um benefício já concedido; D5 é um compromisso.
 
 ## Success metric and reopen condition
 

@@ -1,6 +1,7 @@
 ---
 id: ADR-20261203-fichas-de-negocio-nao-reivindicadas
 status: Substituído — pelo plano do dono de 03/12/2026 (fichas comunitárias em provider_profiles, emenda do ADR-20261130)
+Situação hoje: "Histórica; substituída em 03/12 pela emenda de cold-start do ADR-20261130."
 risk: R3
 owner: Juan
 approved_at: 2026-12-03
@@ -17,11 +18,9 @@ supersedes_in_part: ADR-20260925-pagina-do-negocio (D3 — quem pode ter página
 
 ## Problem
 
-O plano de cold start de Manaus (decisão do dono em 03/12/2026) exige que a busca por negócios
-já responda no primeiro dia: 400 a 600 negócios reais das seis categorias âncora, antes de
-qualquer dono se cadastrar. Hoje o banco não aceita isso. `provider_profiles.owner_user_id` é
-`not null unique` e aponta para `auth.users`, e a conta de prestador só nasce por convite de um
-membro (ADR-20260820-conta-de-prestador). Uma ficha sem dono não tem onde existir.
+O cold-start precisava de fichas de negócios antes do cadastro dos responsáveis.
+
+Na decisão histórica do dono de 03/12, a meta para Manaus era ter de 400 a 600 negócios reais das seis categorias âncora na busca desde o primeiro dia, antes do cadastro dos responsáveis.
 
 ## Decision
 
@@ -111,44 +110,7 @@ ficha não reivindicada) e a cobrança, que continua fora do lançamento.
 
 ## Alternatives considered
 
-1. **Dono nulo em `provider_profiles`.** Reaproveita telas e busca, mas reescreve todas as
-   policies que assumem dono e mistura dado importado com dado declarado pelo membro. Recusada
-   pelo risco de regressão de RLS.
-2. **Google Places como fonte gravada.** Mais completo em Manaus, mas os termos proíbem guardar
-   o conteúdo. Recusada como fonte gravada; aceita como cruzamento e exibição ao vivo (D3).
-3. **Só fichas criadas por membros e convites.** Sem risco de dado, mas a busca nasce vazia,
-   o problema central do cold start. Recusada pelo dono em 03/12/2026.
-4. **Planilha estática no Guia.** Rápida, mas sem reivindicação, remoção ou contagem de cliques.
-   Recusada.
-
-## Market or reference baseline
-
-Yelp e Google Maps nasceram com fichas pré-populadas e "Reivindique este negócio", com
-verificação por telefone ou documento. Diretórios locais de Manaus citados no plano (Loqal,
-ACHA) cruzam Google com CNPJ. Nextdoor mostra negócios recomendados por vizinhos, com página
-reivindicável.
-
-## Proposed divergence from baseline
-
-Não grava conteúdo do Google, não mostra a ficha fora do app e não grava razão social de MEI.
-O motivo é privacidade (LGPD) e os termos do Google.
-
-## Evidence and sources
-
-- `supabase/migrations/20260825185327_provider_showcase.sql` (dono obrigatório, enum de 12
-  categorias) e `20260822014934_provider_accounts.sql` (conta só por convite).
-- ADR-20260925-pagina-do-negocio (D3) e ADR-20260820-conta-de-prestador.
-- Decisões do dono em 03/12/2026 na thread "Melhorar o plano de cold start em Manaus": povoar
-  400 a 600 negócios, fonte CNPJ aberto + OpenStreetMap, começar por ADR e amostra; incluir MEI e
-  cruzar com o Google Maps.
-- Termos do Google Maps Platform: https://cloud.google.com/maps-platform/terms/maps-service-terms
-- Licença ODbL do OpenStreetMap: https://www.openstreetmap.org/copyright
-- LGPD, Lei nº 13.709/2018, art. 7º, IX e § 3º, e art. 10 (legítimo interesse e dado de acesso público).
-
-## Benefits
-
-A busca responde no primeiro dia. Cada clique vira prova de demanda para a venda futura. O dono
-do negócio controla a ficha (assume ou remove) sem depender de convite.
+A tabela própria foi substituída pelo modelo em `provider_profiles`, decidido pelo dono em 03/12. Ver [emenda de cold-start](ADR-20261130-v1-lentes-ficha-indicacao-relatos.md). Fontes: [Google Maps Platform](https://cloud.google.com/maps-platform/terms/maps-service-terms) e [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
 ## Risks and mitigations
 
@@ -164,16 +126,9 @@ do negócio controla a ficha (assume ou remove) sem depender de convite.
 
 ## Validation
 
-pgTAP: RLS habilitada e forçada nas tabelas novas; anon e authenticated sem privilégio em
-`private.*` e sem escrita direta nas tabelas novas; membro current/active lê a própria
-localidade; membro de outra localidade, membro `leaving`, prestador e anônimo leem zero, na
-tabela e em `search_providers`; fichas `removida` e `reivindicada` fora da busca; reimportação
-respeita a blocklist; reivindicação recusa código errado, vencido, reusado, a 7ª tentativa e
-telefone sinalizado; duas reivindicações simultâneas terminam com um vencedor só; o operador
-revoga conta reivindicada; as colunas `razao_social`, `cpf` e `email` não existem; a ficha ocultada some da busca na hora;
-uma reivindicação aprovada desfaz o bloqueio. E2E da ficha não reivindicada em 375, 768 e 1440. Nenhum CPF, razão social de MEI, nem
-logradouro ou CEP de MEI na carga, e nenhum telefone de MEI exibido com origem `receita` (teste
-de varredura do lote importado).
+Critérios históricos da proposta substituída; não são instruções vigentes.
+
+pgTAP: RLS habilitada e forçada nas tabelas novas; anon e authenticated sem privilégio em `private.*` e sem escrita direta nas tabelas novas; membro current/active lê a própria localidade; membro de outra localidade, membro `leaving`, prestador e anônimo leem zero, na tabela e em `search_providers`; fichas `removida` e `reivindicada` fora da busca; reimportação respeita a blocklist; reivindicação recusa código errado, vencido, reusado, a 7ª tentativa e telefone sinalizado; duas reivindicações simultâneas terminam com um vencedor só; o operador revoga conta reivindicada; as colunas `razao_social`, `cpf` e `email` não existem; a ficha ocultada some da busca na hora; uma reivindicação aprovada desfaz o bloqueio. E2E da ficha não reivindicada em 375, 768 e 1440. Nenhum CPF, razão social de MEI, nem logradouro ou CEP de MEI na carga, e nenhum telefone de MEI exibido com origem `receita` (teste de varredura do lote importado).
 
 ## Reopen conditions
 

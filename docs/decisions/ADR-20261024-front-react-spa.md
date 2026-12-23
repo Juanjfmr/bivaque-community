@@ -1,6 +1,7 @@
 ---
 id: ADR-20261024-front-react-spa
 status: accepted
+Situação hoje: "Vigente, com sessão nativa emendada pelo [ADR de sessão nativa](ADR-20261120-sessao-nativa-do-app-de-loja.md) e login emendado pela [entrada única](ADR-20261101-entrada-unica-por-codigo.md)."
 risk: R3
 owner: Juan
 approved_at: 2026-10-25
@@ -21,24 +22,7 @@ critic_review: >
 
 ## Problem
 
-Levar o protótipo (`prototypes/bivaque-html/`, HTML com Material Web) para o app Next deu atrito em todas as
-tentativas:
-
-- **Porte tela a tela no app atual (lotes 4 e 5):** a barra de navegação levou cinco correções brigando com o
-  roteador do Next; o tema não segue o sistema; componentes e testes antigos travam a estrutura de um produto
-  anterior (cerca de 64 mil linhas).
-- **Experimento EXP-001 (24/10/2026):** a mesma jornada feita em React e em Lit, com o Next só como hospedeiro.
-  Nenhuma ficou pronta nos dois eixos. A versão React ficou funcional e barata, mas longe do protótipo, e ao buscar a
-  fidelidade com Material Web quebrou a acessibilidade (o texto dos ícones entrava no nome dos botões). A versão Lit
-  ficou fiel, mas custou quase o dobro de tokens ao modelo. O instrumento e o produtor (gpt-6-luna) também erraram, e
-  o juiz não declarou superioridade de nenhuma tecnologia.
-- **As causas comuns:**
-  - o Material Web: componentes de outra família no React, acessibilidade frágil e projeto em modo de manutenção;
-  - a regra de navegação do protótipo (origem por entrada do histórico, foco e rolagem restaurados), que briga com
-    qualquer roteador do navegador;
-  - o código antigo do app.
-
-O dono decidiu (24/10/2026): a prioridade é a web, e o app de loja (iPhone e Android) vem logo depois.
+A web precisava de um app próprio, compartilhado com o app de loja, mantendo o Next como servidor.
 
 ## Decision
 
@@ -189,11 +173,6 @@ Se a prova falhar num ponto que a arquitetura não resolve, este ADR reabre.
 - **MUI (Material UI).** Rejeitada: Material 3 incompleto, pesado, e mantém a briga entre a linguagem Material e a
   customização.
 
-## Market or reference baseline
-
-React de página única com shadcn/ui e Radix é o padrão mais comum hoje em apps web autenticados. Capacitor sobre o
-mesmo build é o caminho usual para levar um app web à loja sem reescrever.
-
 ## Proposed divergence from baseline
 
 Do protótipo: endereços de verdade no lugar do `#`, a barra nova com Conversas no topo e a aba Mercado, e a regra
@@ -206,13 +185,6 @@ de origem reduzida às telas com mais de uma porta (seção 3). Todas decididas 
 - As cinco correções da barra no app atual: COM-004, branch `codex/lote5-nav`.
 - Material Web em modo de manutenção: repositório `material-components/material-web`.
 - Conversa de alternativas entre Claude e gpt-6.1-sol, duas rodadas, 24/10/2026.
-
-## Benefits
-
-- A stack que os agentes conhecem melhor, com acessibilidade de diálogos, foco e teclado vinda do Radix.
-- Um build que serve à web e ao app de loja.
-- O servidor que já funciona é aproveitado, sem mexer agora em segredo nem em verificação.
-- O app novo nasce sem o código do produto anterior.
 
 ## Risks
 

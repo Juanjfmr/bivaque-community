@@ -1,6 +1,7 @@
 ---
 id: ADR-20261024-redesenho-da-comunidade
 status: accepted
+Situação hoje: "Vigente, com origem dupla detalhada no [ADR de 16/11](ADR-20261116-execucao-pergunta-origem-dupla.md). O [ADR anterior](ADR-20261023-comunidade-do-prototipo.md) mantém decisões de produto indicadas abaixo."
 risk: R3
 owner: Juan
 approved_at: 2026-10-24
@@ -21,29 +22,7 @@ critic_review: >
 
 ## Problem
 
-O ADR-20261023-comunidade-do-prototipo levou a Comunidade e os grupos para o protótipo tarefa a tarefa, remendando o
-banco que existia. O inventário de 24/10/2026 (`docs/agents/inventario/2026-10-24-banco-codigo-testes.md`, branch
-`codex/inventario-legado`) e a crítica deste ADR mostraram por que isso não fecha:
-
-- **O grupo está preso à vila.** `groups`, publicações e eventos apontam para `communities`, que é a vila. Vila não
-  existe nesta versão do produto. Enquanto o grupo depender dela, a vila não sai do banco, e cada regra nova de grupo
-  é escrita em cima dela.
-- **A vila também está presa a parte da fundação:**
-  - o prestador é atestado e convidado pela vila (`provider_accounts.community_id` e
-    `provider_invitations.community_id`, obrigatórios);
-  - o anúncio pode ter a vila como audiência, no lugar da cidade (`listings.community_id`);
-  - o alcance de prestador aponta para a vila por id solto (`provider_reach.scope_id`);
-  - a exclusão de conta lê essas tabelas (`finalize_account_deletion`).
-- **As regras estão em camadas.** As policies, triggers e funções do domínio foram criadas e recriadas em dezenas
-  de migrations desde agosto. A última versão de cada uma só se descobre lendo o histórico inteiro.
-- **Os defeitos do lote 5 vieram dessas camadas**, não das regras novas:
-  - o moderador podia se promover a dono por uma policy antiga (corrigido na COM-003);
-  - uma migration nova deixou cair a proteção de conta em exclusão, que estava numa policy antiga (corrigido na
-    COM-001);
-  - o limite de pedidos se contornava por uma via de inserção antiga (achado na COM-005).
-- As tarefas que faltam no lote 5 (sair e encerrar, conteúdo do grupo, bloqueio) continuariam remendando esse grupo.
-
-O banco de produção não tem uso real (dono, 23/10/2026). Não há dado do domínio para preservar.
+O domínio precisava separar grupos da vila e reunir suas regras de acesso e escrita.
 
 ## Decision
 
@@ -227,11 +206,6 @@ R4 e R5 podem correr em paralelo depois de R3. A migration de redesenho usa a fa
 - **Deixar a vila na fundação e tirar só do domínio.** Rejeitada: prestador e anúncio continuariam presos a uma
   entidade que não existe no produto, e a vila não sairia do banco.
 
-## Market or reference baseline
-
-Grupos presos ao lugar, com estados Aberto e Fechado e arquivamento, são o modelo de Grupos do Facebook, Comunidades
-do WhatsApp e Nextdoor (grupos do bairro). Nenhum deles tem um nível intermediário como a vila.
-
 ## Proposed divergence from baseline
 
 Nenhuma nova. As divergências do protótipo e do mercado continuam as do ADR-20261023.
@@ -250,13 +224,6 @@ Nenhuma nova. As divergências do protótipo e do mercado continuam as do ADR-20
   `events`), `src/features/groups/` ("Também perguntar à cidade" em `handlers.js:30`), `src/features/events/editor.js`.
 - Limite do `pg_depend` para corpo de função: documentação do PostgreSQL, "Dependency Tracking".
 - Estado de produção: dono, 23/10/2026.
-
-## Benefits
-
-- As regras do domínio ficam num lugar só, legíveis e travadas por teste, inclusive no texto.
-- A vila sai do banco, do app, do seed e dos testes, inclusive de prestador e anúncio.
-- O bloqueio entra depois sem reescrever o domínio.
-- O que o lote 5 já entregou é aproveitado como especificação e como teste.
 
 ## Risks
 

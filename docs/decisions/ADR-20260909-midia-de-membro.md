@@ -1,6 +1,7 @@
 ---
 id: ADR-20260909-midia-de-membro
 status: approved
+Situação hoje: Vigente. A migration `20261019224723_remove_client_image_writes.sql` removeu a escrita direta do cliente em imagens.
 risk: R3
 owner: Juan
 approved_at: 2026-09-09
@@ -14,15 +15,7 @@ critic_review: Sem critico adversarial nesta rodada. A aprovacao registrada e au
 
 ## Problem
 
-Quatro telas das pranchas restantes precisam guardar imagem enviada por membro, e nenhuma tem
-contrato: fotos de anúncio (pranchas 13, 63, 64, 21), fotos de imóvel (19, 65), banner e
-miniatura de comunidade (43, e o handoff de 09/09 registra a ausência), e foto em publicação
-(45). Existem hoje três buckets — `avatars`, `event-photos`, `verification-documents` — cada um
-com a sua política, escritos em ondas diferentes.
-
-Sem uma decisão única, cada lote inventa o seu bucket, o seu limite e a sua regra de leitura.
-Foi assim que este repositório produziu quatro vazamentos de privacidade: a coluna de escopo e
-a policy que a lê chegaram em migrations diferentes.
+A leitura de imagens de membros deve acompanhar o acesso ao recurso.
 
 ## Decision
 
@@ -59,24 +52,6 @@ Nenhuma imagem de documento de identidade fora de `verification-documents`, que 
 contrato próprio. Nenhum EXIF preservado: metadado de câmera carrega coordenada geográfica, e
 a §4.7 proíbe expor endereço residencial. O arquivo é reescrito sem EXIF na entrada.
 
-## Alternatives considered
-
-1. **Um bucket único para tudo.** Mais simples de criar, mas a policy vira uma cadeia de `or`
-   sobre quatro domínios, e um erro num ramo vaza os outros três. Recusada.
-2. **Bucket público com nome imprevisível.** É o que a maioria dos produtos de classificados
-   faz. Recusada: o anúncio da prancha 63 é visível **apenas para membros de uma comunidade**;
-   um link público derruba esse escopo.
-3. **Guardar a imagem em coluna `bytea`.** Evita a policy de storage, mas destrói o desempenho
-   da listagem e não tem CDN. Recusada.
-4. **Adiar as imagens e entregar as telas sem foto.** É o que a entrega anterior fez com a bio.
-   Recusada pela regra do dono: o backend entra junto da tela.
-
-## Market or reference baseline
-
-Classificados e marketplaces comunitários (OLX, Facebook Marketplace, Nextdoor) servem mídia
-por CDN pública com URL não adivinhável. Produtos com conteúdo restrito a grupo (Slack, Discord,
-Notion) servem por URL assinada de vida curta derivada da permissão do recurso.
-
 ## Proposed divergence from baseline
 
 Divergimos do padrão de classificados e seguimos o padrão de conteúdo restrito, porque o
@@ -92,11 +67,6 @@ servidor depois de checar o acesso ao recurso.
 - §4.7 R49/R53 da especificação: "Não expor endereço residencial".
 - `AGENTS.md` §"Scope column and the policies that read it land in the same migration".
 
-## Benefits
-
-Um contrato de mídia em vez de quatro. A policy de leitura passa a ser derivada, o que faz a
-revogação de acesso ao recurso revogar a imagem no mesmo ato.
-
 ## Risks
 
 - **Privacidade:** EXIF com coordenada é o vazamento mais provável; D5 o remove na entrada.
@@ -104,11 +74,6 @@ revogação de acesso ao recurso revogar a imagem no mesmo ato.
   de assinatura em lote para não virar N+1.
 - **Custo:** storage cresce com anúncio encerrado; o expurgo entra com o ciclo de vida do
   anúncio, não depois.
-
-## Reversal cost
-
-Alto depois que houver imagem de membro no ar: mudar de bucket privado para público exige
-migrar objetos e reescrever URLs persistidas. Baixo antes da primeira publicação.
 
 ## Success metric
 
