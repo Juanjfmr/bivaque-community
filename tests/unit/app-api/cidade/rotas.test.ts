@@ -30,6 +30,7 @@ const GUIA = {
 const ENCONTRO = {
   id: "e1000000-0000-4000-8000-000000000001",
   title: "Café da manhã",
+  organizer_id: "outro-organizador",
   venue: "Praça",
   starts_at: "2026-11-20T12:00:00.000Z",
 }
@@ -49,10 +50,17 @@ type Opcoes = {
   cidadeAtual?: string | null
   cidades?: Record<string, { id: string; city_name: string; state_code: string }>
   erroEm?: string
+  encontros?: (typeof ENCONTRO)[]
+  nivel?: number
+  venues?: Record<string, string | null>
+  venuesError?: { code?: string; message: string } | null
+  nivelError?: { code?: string; message: string } | null
 }
 
 function mockClient(opcoes: Opcoes = {}) {
   const usadas: Array<{ tabela: string; colunas: Array<[string, unknown]> }> = []
+  const selecoes: Array<{ tabela: string; campos: string }> = []
+  const chamadasRpc: Array<{ nome: string; args: unknown }> = []
   const de = vi.fn((tabela: string) => {
     const filtros: Array<[string, unknown]> = []
     usadas.push({ tabela, colunas: filtros })
@@ -76,7 +84,7 @@ function mockClient(opcoes: Opcoes = {}) {
         return { data: (id === undefined ? undefined : catalogo[id]) ?? null, error: null }
       }
       if (tabela === "arrival_guide_entries") return { data: [GUIA], error: null }
-      if (tabela === "events") return { data: [ENCONTRO], error: null }
+      if (tabela === "events") return { data: opcoes.encontros ?? [ENCONTRO], error: null }
       if (tabela === "listings") {
         const tipo = filtros.find(([coluna]) => coluna === "kind")?.[1]
         return { data: tipo === "property" ? [IMOVEL] : [DESAPEGO], error: null }
@@ -84,7 +92,10 @@ function mockClient(opcoes: Opcoes = {}) {
       return { data: linhaUnica ? null : [], error: null }
     }
     const query: Record<string, unknown> = {}
-    query["select"] = () => query
+    query["select"] = (campos?: string) => {
+      selecoes.push({ tabela, campos: campos ?? "" })
+      return query
+    }
     query["eq"] = (coluna: string, valor: unknown) => {
       filtros.push([coluna, valor])
       return query
@@ -98,7 +109,32 @@ function mockClient(opcoes: Opcoes = {}) {
     })
     return query
   })
-  return { client: { from: de } as never, de, usadas }
+  const rpc = (nome: string, args: unknown) => {
+    chamadasRpc.push({ nome, args })
+    if (nome === "my_access_level") {
+      return Promise.resolve({
+        data: opcoes.nivelError ? null : (opcoes.nivel ?? 2),
+        error: opcoes.nivelError ?? null,
+      })
+    }
+    if (nome === "read_event_venues") {
+      if (opcoes.venuesError) return Promise.resolve({ data: null, error: opcoes.venuesError })
+      const ids = ((args as { p_event_ids?: string[] } | undefined)?.p_event_ids ?? []) as string[]
+      const encontro = (opcoes.encontros ?? [ENCONTRO]).find((linha) => linha.id === ids[0])
+      return Promise.resolve({
+        data: ids.map((id) => {
+          if (opcoes.venues && id in opcoes.venues)
+            return { event_id: id, venue: opcoes.venues[id] ?? null }
+          const podeVer =
+            encontro !== undefined && (encontro.organizer_id === USER || (opcoes.nivel ?? 2) >= 2)
+          return { event_id: id, venue: podeVer ? encontro.venue : null }
+        }),
+        error: null,
+      })
+    }
+    return Promise.resolve({ data: null, error: null })
+  }
+  return { client: { from: de, rpc } as never, de, rpc, usadas, selecoes, chamadasRpc }
 }
 
 function pedido(id: string) {
@@ -156,7 +192,13 @@ describe("GET /api/app/cidade/[id]", () => {
     expect(lido["atual"]).toEqual({ id: MINHA, nome: "Manaus" })
     expect(lido["guia"]).toEqual([{ id: GUIA.id, nome: "Escola Modelo", categoria: "school" }])
     expect(lido["encontros"]).toEqual([
-      { id: ENCONTRO.id, titulo: "Café da manhã", comecaEm: ENCONTRO.starts_at, local: "Praça" },
+      {
+        id: ENCONTRO.id,
+        titulo: "Café da manhã",
+        comecaEm: ENCONTRO.starts_at,
+        local: "Praça",
+        localRestrito: false,
+      },
     ])
     expect(lido["desapegos"]).toEqual([
       { id: DESAPEGO.id, titulo: "Cadeira", precoCents: 5000, bairro: "Centro" },
@@ -200,6 +242,59 @@ describe("GET /api/app/cidade/[id]", () => {
     autenticar(mock)
     const resposta = await GET(pedido(OUTRA), contexto(OUTRA))
     expect(resposta.status).toBe(503)
-    expect(JSON.stringify(await corpo(resposta))).not.toContain("detalhe interno")
+    expect(await resposta.text()).not.toContain("detalhe interno")
+  })
+
+  it.each([
+    { nivel: 1, dono: false, local: null, restrito: true },
+    { nivel: 2, dono: false, local: "Praça", restrito: false },
+    { nivel: 1, dono: true, local: "Praça", restrito: false },
+    { nivel: 2, dono: true, local: "Praça", restrito: false },
+  ])(
+    "protege o local dos encontros: nível $nivel, dono $dono",
+    async ({ nivel, dono, local, restrito }) => {
+      const mock = mockClient({
+        nivel,
+        encontros: [{ ...ENCONTRO, organizer_id: dono ? USER : "outro-organizador" }],
+      })
+      autenticar(mock)
+      const resposta = await GET(pedido(OUTRA), contexto(OUTRA))
+      expect(resposta.status).toBe(200)
+      const lido = await corpo(resposta)
+      expect(lido["encontros"]).toEqual([
+        {
+          id: ENCONTRO.id,
+          titulo: "Café da manhã",
+          comecaEm: ENCONTRO.starts_at,
+          local,
+          localRestrito: restrito,
+        },
+      ])
+      expect(JSON.stringify(lido)).not.toContain("organizer_id")
+    },
+  )
+
+  it("não seleciona venue e não chama as RPCs quando não há encontros", async () => {
+    const mock = mockClient({ encontros: [] })
+    autenticar(mock)
+    const resposta = await GET(pedido(OUTRA), contexto(OUTRA))
+    expect(resposta.status).toBe(200)
+    expect((await corpo(resposta))["encontros"]).toEqual([])
+    const selecaoEventos = mock.selecoes.find((item) => item.tabela === "events")
+    expect(selecaoEventos?.campos).not.toContain("venue")
+    expect(selecaoEventos?.campos).toContain("organizer_id")
+    expect(mock.chamadasRpc).toHaveLength(0)
+  })
+
+  it("falha da RPC do local ou nível inválido é 503 sem eco", async () => {
+    const falha = mockClient({ venuesError: { message: "segredo do banco" } })
+    autenticar(falha)
+    const resposta = await GET(pedido(OUTRA), contexto(OUTRA))
+    expect(resposta.status).toBe(503)
+    expect(await resposta.text()).not.toContain("segredo do banco")
+
+    const nivelInvalido = mockClient({ nivel: 5 })
+    autenticar(nivelInvalido)
+    expect((await GET(pedido(OUTRA), contexto(OUTRA))).status).toBe(503)
   })
 })

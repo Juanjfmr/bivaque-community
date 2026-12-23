@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -11,6 +12,7 @@ import {
   eventInputFromBody,
   validateEventForm,
 } from "../../../../lib/events/event-form"
+import { lerLocaisDosEventos } from "../../../../lib/events/locais-dos-eventos"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { caminhoDeCapaValido, ehUuid, interpretarErroDoBanco } from "./_comum"
@@ -72,7 +74,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     let query = client
       .from("events")
-      .select("id,title,venue,starts_at,status")
+      .select("id,title,starts_at,status,organizer_id")
       .eq("locality_id", cidade.id)
       // Cancelado e concluído não entram na agenda — a mesma régua da web antiga
       // (`events/page.tsx`, RECON-007 A.2).
@@ -92,10 +94,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       .limit(limite)
     if (result.error) throw result.error
 
-    const eventos = (result.data ?? []).map((row) => ({
+    const linhas = result.data ?? []
+    const { locais, nivel } = await lerLocaisDosEventos(
+      client,
+      linhas.map((row) => row.id),
+    )
+    const eventos = linhas.map((row) => ({
       id: row.id,
       titulo: row.title,
-      local: row.venue,
+      local: locais.get(row.id) ?? null,
+      localRestrito: row.organizer_id !== userId && nivel < 2,
       comecaEm: row.starts_at,
       situacao: row.status,
     }))
@@ -160,6 +168,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       .select("id")
       .single()
     if (result.error) {
+      if (ehNivelDoisNecessario(result.error)) return respostaNivelDois(request)
       const falha = interpretarErroDoBanco(result.error.code, {
         recusado: "Sua conta não pode criar encontros nesta cidade.",
         dados: "Revise os dados do encontro: algo não é aceito.",

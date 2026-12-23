@@ -9,7 +9,15 @@ import { resolverSessaoDaRequisicao } from "web/lib/app-api/sessao-do-next"
 const resolver = vi.mocked(resolverSessaoDaRequisicao)
 const url = "http://localhost:3000/api/app/inicio"
 
-function cliente(falha = "", semCidade = false, quantidade = 1) {
+type Opcoes = {
+  nivel?: number
+  venues?: Record<string, string | null>
+  venuesError?: { code?: string; message: string } | null
+  nivelError?: { code?: string; message: string } | null
+  organizerId?: string
+}
+
+function cliente(falha = "", semCidade = false, quantidade = 1, opcoes: Opcoes = {}) {
   const filtros: Array<[string, string, unknown]> = []
   const selects: Array<[string, string]> = []
   const from = (tabela: string) => {
@@ -48,6 +56,13 @@ function cliente(falha = "", semCidade = false, quantidade = 1) {
                 id: `${tabela}-${indice}`,
                 group_id: "grupo-1",
                 name: "Vizinhos",
+                ...(tabela === "events"
+                  ? {
+                      title: "Piquenique",
+                      starts_at: "2026-11-08T12:00:00Z",
+                      organizer_id: opcoes.organizerId ?? "outro-organizador",
+                    }
+                  : {}),
               }))
       return { data: dados, error: tabela === falha ? { message: "segredo postgres" } : null }
     }
@@ -61,6 +76,25 @@ function cliente(falha = "", semCidade = false, quantidade = 1) {
   const chamadas: Array<[string, Record<string, unknown>]> = []
   const rpc = (nome: string, args: Record<string, unknown>) => {
     chamadas.push([nome, args])
+    if (nome === "my_access_level") {
+      return Promise.resolve({
+        data: opcoes.nivelError ? null : (opcoes.nivel ?? 2),
+        error: opcoes.nivelError ?? null,
+      })
+    }
+    if (nome === "read_event_venues") {
+      if (opcoes.venuesError) return Promise.resolve({ data: null, error: opcoes.venuesError })
+      const ids = (args["p_event_ids"] as string[] | undefined) ?? []
+      return Promise.resolve({
+        data: ids.map((id) => {
+          if (opcoes.venues && id in opcoes.venues)
+            return { event_id: id, venue: opcoes.venues[id] ?? null }
+          const podeVer = (opcoes.nivel ?? 2) >= 2 || opcoes.organizerId === "pessoa"
+          return { event_id: id, venue: podeVer ? "Parque" : null }
+        }),
+        error: null,
+      })
+    }
     return Promise.resolve({
       data: Array.from({ length: quantidade }, (_, indice) => ({
         id: `${nome}-${indice}`,
@@ -120,6 +154,7 @@ describe("início do app", () => {
     expect(mock.filtros.some(([tabela]) => tabela === "recommendation_requests")).toBe(false)
     for (const tabela of ["events", "listings"])
       expect(mock.filtros).toContainEqual([tabela, "locality_id", "cidade-atual"])
+    expect(mock.selects).toContainEqual(["events", "id,title,starts_at,organizer_id"])
   })
 
   it("traz negócios e grupos da pessoa só na primeira página, sem campos além dos usados", async () => {
@@ -174,6 +209,50 @@ describe("início do app", () => {
     const resposta = await GET(new NextRequest(url))
     expect(resposta.status).toBe(503)
     expect(await resposta.text()).not.toContain("segredo postgres")
+  })
+
+  it.each([
+    { nivel: 1, dono: false, local: null, restrito: true },
+    { nivel: 2, dono: false, local: "Parque", restrito: false },
+    { nivel: 1, dono: true, local: "Parque", restrito: false },
+    { nivel: 2, dono: true, local: "Parque", restrito: false },
+  ])(
+    "protege o local do evento no início: nível $nivel, dono $dono",
+    async ({ nivel, dono, local, restrito }) => {
+      const mock = cliente("", false, 1, {
+        nivel,
+        organizerId: dono ? "pessoa" : "outro-organizador",
+      })
+      autenticar(mock)
+      const corpo = await (await GET(new NextRequest(url))).json()
+      expect(corpo.eventos[0]).toMatchObject({
+        id: "events-0",
+        local,
+        localRestrito: restrito,
+      })
+      expect(JSON.stringify(corpo.eventos)).not.toContain("organizer_id")
+    },
+  )
+
+  it("sem eventos o início não pergunta local nem nível ao banco", async () => {
+    const mock = cliente("", false, 0)
+    autenticar(mock)
+    const corpo = await (await GET(new NextRequest(url))).json()
+    expect(corpo.eventos).toEqual([])
+    expect(mock.chamadas.some(([nome]) => nome === "read_event_venues")).toBe(false)
+    expect(mock.chamadas.some(([nome]) => nome === "my_access_level")).toBe(false)
+  })
+
+  it("falha da RPC do local ou nível inválido devolve 503 sem eco", async () => {
+    const falha = cliente("", false, 1, { venuesError: { message: "segredo postgres" } })
+    autenticar(falha)
+    const resposta = await GET(new NextRequest(url))
+    expect(resposta.status).toBe(503)
+    expect(await resposta.text()).not.toContain("segredo postgres")
+
+    const invalido = cliente("", false, 1, { nivel: 7 })
+    autenticar(invalido)
+    expect((await GET(new NextRequest(url))).status).toBe(503)
   })
 
   it.each(["list_indications", "search_providers", "group_memberships", "groups"])(

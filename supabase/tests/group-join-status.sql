@@ -89,6 +89,7 @@ select is_empty(
 -- Event organized by member-two so member-one (the RSVP holder below) isn't
 -- the organizer — event_rsvps_block_self_trigger blocks an organizer's own RSVP.
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
 insert into public.events (id, organizer_id, locality_id, title, starts_at)
 values (
   '60000000-0000-4000-8000-000000000001'::uuid,
