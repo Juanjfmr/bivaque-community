@@ -130,11 +130,34 @@ const editarAnuncio = createRoute({
   errorComponent: ErroDaTela,
 })
 
+const carregarVoce = () => import("./telas/Voce")
+
 const voce = createRoute({
   getParentRoute: () => abas,
   path: "/voce",
-  component: lazyRouteComponent(() => import("./telas/Voce"), "Voce"),
+  component: lazyRouteComponent(carregarVoce, "Voce"),
   errorComponent: ErroDaTela,
+})
+
+const salvos = createRoute({
+  getParentRoute: () => abas,
+  path: "/salvos",
+  component: lazyRouteComponent(() => import("./telas/voce/Salvos"), "Salvos"),
+  errorComponent: ErroDaTela,
+})
+
+const bloqueados = createRoute({
+  getParentRoute: () => abas,
+  path: "/bloqueados",
+  component: lazyRouteComponent(() => import("./telas/voce/Bloqueados"), "Bloqueados"),
+  errorComponent: ErroDaTela,
+})
+
+// F10: a exclusão fica fora da guarda das abas para sobreviver ao fim da sessão.
+const apagarConta = createRoute({
+  getParentRoute: () => raiz,
+  path: "/apagar-conta",
+  component: lazyRouteComponent(carregarVoce, "P"),
 })
 
 // O catálogo tem `/entrar/$estado` com a forma sem parâmetro `/entrar`.
@@ -188,9 +211,12 @@ export const roteador = createRouter({
       anunciar,
       editarAnuncio,
       voce,
+      salvos,
+      bloqueados,
     ]),
     entrar,
     entrarNoEstado,
+    apagarConta,
     ...rotasDeDesenvolvimento,
   ]),
   parseSearch: parseSearchDaUrl,

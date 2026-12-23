@@ -1,4 +1,4 @@
-import { CODE_OF_CONDUCT_VERSION, CONSENT_VERSION } from "@bivaque/domain"
+import { CODE_OF_CONDUCT_VERSION, CONSENT_VERSION, detectCep, detectCpf } from "@bivaque/domain"
 import type { NextRequest, NextResponse } from "next/server"
 import { ipConfiavel, limitadorConfigurado } from "../../../../../lib/app-api/entrada-limite"
 import {
@@ -45,7 +45,8 @@ function nomeDoConvite(valor: unknown): string | null {
     .replace(/[\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, "")
     .replace(/\s+/g, " ")
     .trim()
-  return nome.length >= 2 ? nome.slice(0, NOME_MAXIMO) : null
+  if (nome.length < 2 || detectCpf(nome) || detectCep(nome)) return null
+  return nome.slice(0, NOME_MAXIMO)
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {

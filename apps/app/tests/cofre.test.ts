@@ -17,6 +17,7 @@ vi.mock("@aparajita/capacitor-secure-storage", () => ({
 }))
 
 import {
+  apagarPkce,
   apagarRenovacao,
   gravarPkce,
   gravarRenovacao,
@@ -77,5 +78,25 @@ describe("cofre nativo", () => {
   it("propaga falha de gravação", async () => {
     cofre.set.mockRejectedValue(new Error("falha"))
     await expect(gravarRenovacao("sintetico")).rejects.toThrow()
+  })
+
+  it("falha ao configurar não fica guardada até reiniciar", async () => {
+    vi.resetModules()
+    vi.clearAllMocks()
+    cofre.setSynchronize.mockRejectedValueOnce(new Error("cofre")).mockResolvedValue(undefined)
+    cofre.get.mockResolvedValue("renovacao")
+    const modulo = await import("@/lib/nativo/cofre")
+    expect(await modulo.lerRenovacao()).toBeNull()
+    expect(cofre.setSynchronize).toHaveBeenCalledTimes(1)
+    expect(await modulo.lerRenovacao()).toBe("renovacao")
+    expect(cofre.setSynchronize).toHaveBeenCalledTimes(2)
+  })
+
+  it("apaga renovação e PKCE do cofre no aparelho", async () => {
+    cofre.remove.mockResolvedValue(true)
+    await apagarRenovacao()
+    await apagarPkce()
+    expect(cofre.remove).toHaveBeenCalledWith("sessao.renovacao")
+    expect(cofre.remove).toHaveBeenCalledWith("sessao.pkce")
   })
 })

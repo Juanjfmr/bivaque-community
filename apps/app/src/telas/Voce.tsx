@@ -1,22 +1,48 @@
-import { useSessao } from "@/src/sessao/useSessao"
+import { useLocation } from "@tanstack/react-router"
+import { lazy, Suspense } from "react"
+import { Esqueleto } from "@/src/ds"
+import { ehSecaoDoVoce, opcaoDaUrl } from "@/src/voce/opcoes"
+import { LayoutDeVoce } from "./voce/LayoutDeVoce"
+import { Opcao } from "./voce/Opcao"
+import { Resumo } from "./voce/Resumo"
 
-const SITUACAO: Readonly<Record<0 | 1 | 2, string>> = {
-  0: "Conta criada.",
-  1: "Primeiro acesso, com CPF.",
-  2: "Conta confirmada.",
+const ApagarConta = lazy(() =>
+  import("./voce/ApagarConta").then((modulo) => ({ default: modulo.ApagarConta })),
+)
+
+/** `/apagar-conta`: a exclusão precisa ficar fora da guarda das abas. */
+export function P() {
+  return (
+    <Suspense
+      fallback={
+        <main className="h-full overflow-y-auto bg-background">
+          <div
+            className="mx-auto grid w-full max-w-2xl gap-3 px-4 pt-6"
+            role="status"
+            aria-label="Carregando"
+          >
+            <Esqueleto variante="titulo" />
+            <Esqueleto variante="cartao" />
+          </div>
+        </main>
+      }
+    >
+      <ApagarConta />
+    </Suspense>
+  )
 }
 
+/**
+ * Casca do Você (`/voce`): o resumo abre na raiz e cada opção é um `?opcao=`
+ * que carrega só a sua tela, com a lista de opções ao lado no computador.
+ */
 export function Voce() {
-  const sessao = useSessao()
-  const nivel = sessao.data?.estado === "conta" ? sessao.data.nivel : null
+  const localizacao = useLocation()
+  const opcao = opcaoDaUrl(localizacao.pathname, localizacao.searchStr)
+  const secao = ehSecaoDoVoce(opcao) ? opcao : null
   return (
-    <section aria-labelledby="titulo-voce" className="grid gap-3">
-      <h1 id="titulo-voce" className="disp text-titulo-1">
-        Você
-      </h1>
-      <p className="text-corpo text-muted-foreground">
-        {nivel === null ? "Sua conta no Bivaque." : SITUACAO[nivel]}
-      </p>
-    </section>
+    <LayoutDeVoce comVoltar={secao !== null}>
+      {secao === null ? <Resumo /> : <Opcao nome={secao} />}
+    </LayoutDeVoce>
   )
 }

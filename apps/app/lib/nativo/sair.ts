@@ -3,7 +3,7 @@ import { requisitar } from "@/lib/api/cliente"
 import { apagarPkce, apagarRenovacao } from "./cofre"
 import { limparMemoria, renovarSessao } from "./sessao"
 
-export async function sairNativo(cliente: QueryClient): Promise<void> {
+export async function sairNativo(cliente: Pick<QueryClient, "clear">): Promise<void> {
   try {
     // Ainda não há plugin de push nativo neste app.
     let resposta = await requisitar("/api/app/voce/sair", { method: "POST" })

@@ -146,6 +146,17 @@ describe("POST /api/app/entry/invite", () => {
     expect(await resposta.json()).toEqual({ erro: "nome-invalido" })
   })
 
+  it("recusa nome com CPF ou CEP", async () => {
+    for (const nome of ["Ana 529.982.247-25", "Ana 69050-000"]) {
+      const resposta = await POST(
+        requisicao({ cabecalho: CABECALHO, corpo: { codigo: "ABCD-EFGH", nome } }),
+      )
+      expect(resposta.status).toBe(400)
+      expect(await resposta.json()).toEqual({ erro: "nome-invalido" })
+    }
+    expect(aceitar).not.toHaveBeenCalled()
+  })
+
   it("exige o aceite dos textos antes de criar o vínculo", async () => {
     consultarConsentimento.mockResolvedValue({ data: false, error: null })
 

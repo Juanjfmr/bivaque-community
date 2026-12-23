@@ -327,7 +327,7 @@ describe("cache do Query ao trocar de conta", () => {
     cancelar()
   })
 
-  it("falha ao sair sobe o erro e relê a sessão em vez de presumir saída", async () => {
+  it("falha ao sair sobe o erro e só invalida a sessão lida, sem derrubá-la", async () => {
     fetchFalso.mockRejectedValue(new Error("offline"))
     const cliente = new QueryClient()
     const sessaoDaConta: Sessao = { estado: "conta", escopo: "conta-a", nivel: 2 }
@@ -351,13 +351,38 @@ describe("cache do Query ao trocar de conta", () => {
     expect(consultas).toBe(1)
 
     await expect(sairDaContaNoApp(cliente)).rejects.toBeDefined()
+    expect(observador.getCurrentResult().data).toEqual(sessaoDaConta)
     await vi.waitFor(() => expect(portao.liberar).not.toBeNull())
-    expect(observador.getCurrentResult().status).toBe("pending")
-    expect(observador.getCurrentResult().data).toBeUndefined()
+    expect(observador.getCurrentResult().data).toEqual(sessaoDaConta)
     portao.liberar?.()
-    await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(sessaoDaConta))
+    await vi.waitFor(() => expect(consultas).toBe(2))
+    expect(observador.getCurrentResult().data).toEqual(sessaoDaConta)
     expect(observador.getCurrentResult().isError).toBe(false)
-    expect(consultas).toBe(2)
+    cancelar()
+  })
+
+  it("se a releitura após falha ao sair também falhar, a sessão lida continua na tela", async () => {
+    fetchFalso.mockRejectedValue(new Error("offline"))
+    const cliente = new QueryClient()
+    const sessaoDaConta: Sessao = { estado: "conta", escopo: "conta-a", nivel: 2 }
+    let consultas = 0
+    const observador = new QueryObserver(cliente, {
+      queryKey: CHAVE_DA_SESSAO,
+      queryFn: async () => {
+        consultas += 1
+        if (consultas === 1) return sessaoDaConta
+        throw new FalhaDaEntrada("rede", 0)
+      },
+      retry: false,
+    })
+    const cancelar = observador.subscribe(() => {})
+    await vi.waitFor(() => expect(observador.getCurrentResult().data).toEqual(sessaoDaConta))
+
+    await expect(sairDaContaNoApp(cliente)).rejects.toBeDefined()
+    await vi.waitFor(() => expect(observador.getCurrentResult().isError).toBe(true))
+    const resultado = observador.getCurrentResult()
+    expect(resultado.data).toEqual(sessaoDaConta)
+    expect(falhaDaSessaoSemDado(resultado)).toBe(false)
     cancelar()
   })
 })

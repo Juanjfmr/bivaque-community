@@ -1,0 +1,63 @@
+import type { NomeIcone } from "@/src/ds"
+
+/** As telas do Você abertas dentro de `/voce?opcao=...` (cada uma no seu chunk). */
+export const SECOES_DO_VOCE = [
+  "editar",
+  "verificacao",
+  "contribuicoes",
+  "avisos",
+  "familia",
+  "forca-om",
+  "conta",
+] as const
+
+export type SecaoDoVoce = (typeof SECOES_DO_VOCE)[number]
+
+export type ItemDoMenu = Readonly<{
+  id: string
+  href: string
+  titulo: string
+  icone: NomeIcone
+}>
+
+/** A lista de opções da área Você: duas vão para rotas próprias; o resto abre no lugar. */
+export const OPCOES_DE_VOCE: readonly ItemDoMenu[] = [
+  {
+    id: "editar",
+    href: "/voce?opcao=editar",
+    titulo: "Editar perfil e foto",
+    icone: "manage_accounts",
+  },
+  {
+    id: "contribuicoes",
+    href: "/voce?opcao=contribuicoes",
+    titulo: "Minhas contribuições",
+    icone: "list",
+  },
+  { id: "salvos", href: "/salvos", titulo: "Salvos", icone: "bookmark" },
+  {
+    id: "avisos",
+    href: "/voce?opcao=avisos",
+    titulo: "Preferências de avisos",
+    icone: "notifications",
+  },
+  { id: "familia", href: "/voce?opcao=familia", titulo: "Família", icone: "family_restroom" },
+  { id: "bloqueados", href: "/bloqueados", titulo: "Pessoas bloqueadas", icone: "block" },
+  { id: "forca-om", href: "/voce?opcao=forca-om", titulo: "Força e OM", icone: "badge" },
+  { id: "conta", href: "/voce?opcao=conta", titulo: "Conta e privacidade", icone: "lock" },
+]
+
+export function ehSecaoDoVoce(valor: string | null): valor is SecaoDoVoce {
+  return valor !== null && (SECOES_DO_VOCE as readonly string[]).includes(valor)
+}
+
+/** Qual opção está aberta agora (`?opcao=` ou Salvos/Bloqueados), ou `null` no resumo. */
+export function opcaoDaUrl(pathname: string, searchStr: string): string | null {
+  if (pathname === "/salvos") return "salvos"
+  if (pathname === "/bloqueados") return "bloqueados"
+  if (pathname !== "/voce" && pathname !== "/voce/") return null
+  const opcao = new URLSearchParams(searchStr).get("opcao")
+  if (opcao === null) return null
+  if (ehSecaoDoVoce(opcao)) return opcao
+  return OPCOES_DE_VOCE.some((item) => item.id === opcao) ? opcao : null
+}
