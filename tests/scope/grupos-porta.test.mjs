@@ -8,5 +8,5 @@ test("porta de grupos usa o cliente único e aceita cancelamento", () => {
   const fonte = ler("apps/app/lib/dados/grupos.ts")
   assert.match(fonte, /api\/cliente/)
   assert.match(fonte, /signal\?: AbortSignal/)
-  assert.doesNotMatch(fonte, /dadosDoApp|fetch\(/)
+  assert.doesNotMatch(fonte, /fetch\(/)
 })

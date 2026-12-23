@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { existsSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import test from "node:test"
 
@@ -7,13 +7,6 @@ const root = join(import.meta.dirname, "..", "..")
 const ROUTE = join(root, "apps", "web", "app", "api", "admin", "rls-health", "route.ts")
 const LIB = join(root, "apps", "web", "lib", "rls-probe.ts")
 const ENV_EXAMPLE = join(root, "apps", "web", ".env.example")
-
-test("the RLS probe route handler exists at the canonical path", () => {
-  // Given the route handler location
-  // When its presence is asserted
-  // Then the file exists on disk
-  assert.equal(existsSync(ROUTE), true)
-})
 
 test("the RLS probe lib exists and exports the documented surface", () => {
   // Given the lib location

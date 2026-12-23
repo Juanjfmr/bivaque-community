@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execSync } from "node:child_process"
-import { existsSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import test from "node:test"
 
@@ -17,13 +17,6 @@ test("exposes the test:secrets script in package.json", () => {
 
   // Then test:secrets points to the secrets scanner
   assert.equal(scripts["test:secrets"], "node tests/secrets-scan.mjs")
-})
-
-test("the secrets scanner script exists", () => {
-  // Given the tests directory
-  // When the scanner script is checked
-  // Then it exists
-  assert.equal(existsSync(join(root, "tests", "secrets-scan.mjs")), true)
 })
 
 test("the secrets scanner runs clean on the real repo", () => {

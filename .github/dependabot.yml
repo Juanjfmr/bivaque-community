@@ -27,10 +27,10 @@ updates:
       # Workspace is pinned to pnpm@11.18.0 — bump deliberately, not by Dependabot.
       - dependency-name: "pnpm"
         versions: ["*"]
-      # @playwright/test and supabase CLI are pinned by tests/scope/local-command-surface.test.mjs
-      # (asserts 1.51.1 and 2.107.0 verbatim). The Supabase CLI pin is also deliberate:
+      # tests/scope/local-command-surface.test.mjs requires an exact @playwright/test version and
+      # supabase CLI 2.107.0 verbatim. The Supabase CLI pin is deliberate:
       # 2.107.0 is the last version accepting [inbucket] in supabase/config.toml — 2.108+
-      # renamed it to [local_smtp]. Bumping either breaks test:scope; do it manually.
+      # renamed it to [local_smtp]. Bump Playwright manually, with the CI cache key.
       - dependency-name: "@playwright/test"
         versions: ["*"]
       - dependency-name: "supabase"
