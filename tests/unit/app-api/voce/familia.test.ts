@@ -181,8 +181,8 @@ describe("família do titular no app", () => {
     expect(resposta.status).toBe(403)
     expect(await resposta.json()).toEqual({
       erro: "nivel-dois-necessario",
-      motivo: "Confirme com um documento para usar esta parte.",
-      caminhos: ["documento"],
+      motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+      caminhos: ["email-funcional", "documento"],
     })
     expect(mock.enfileirados).toEqual([])
   })

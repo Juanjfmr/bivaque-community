@@ -4221,6 +4221,26 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: string
       }
+      work_email_begin: {
+        Args: {
+          p_code_hash: string
+          p_email_hash: string
+          p_ip_hash?: string
+          p_user_id: string
+        }
+        Returns: {
+          address_taken: boolean
+          wait_seconds: number
+        }[]
+      }
+      work_email_confirm: {
+        Args: { p_code_hash: string; p_user_id: string }
+        Returns: string
+      }
+      work_email_discard: {
+        Args: { p_code_hash: string; p_user_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       arrival_guide_category: "school" | "hospital" | "transporter" | "courier"

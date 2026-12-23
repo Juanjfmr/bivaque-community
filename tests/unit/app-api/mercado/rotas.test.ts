@@ -876,8 +876,8 @@ describe("rotas de mercado do app", () => {
       expect(resposta.status).toBe(403)
       expect(await json(resposta)).toEqual({
         erro: "nivel-dois-necessario",
-        motivo: "Confirme com um documento para usar esta parte.",
-        caminhos: ["documento"],
+        motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+        caminhos: ["email-funcional", "documento"],
       })
     })
     it("abre ou reaproveita a conversa com quem anunciou", async () => {
@@ -1302,8 +1302,8 @@ describe("rotas de mercado do app", () => {
       expect(resposta.status).toBe(403)
       expect(await json(resposta)).toEqual({
         erro: "nivel-dois-necessario",
-        motivo: "Confirme com um documento para usar esta parte.",
-        caminhos: ["documento"],
+        motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+        caminhos: ["email-funcional", "documento"],
       })
     })
     it.each(["pause", "reactivate", "close", "sell"])(

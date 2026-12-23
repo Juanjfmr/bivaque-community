@@ -557,7 +557,7 @@ describe("TROCA-005 — conversa do pedido", () => {
     expect(resposta.status).toBe(403)
     expect(await resposta.json()).toMatchObject({
       erro: "nivel-dois-necessario",
-      caminhos: ["documento"],
+      caminhos: ["email-funcional", "documento"],
     })
   })
 
