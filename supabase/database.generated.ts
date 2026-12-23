@@ -2481,6 +2481,60 @@ export type Database = {
           },
         ]
       }
+      provider_referrals: {
+        Row: {
+          author_user_id: string
+          body: string | null
+          created_at: string
+          id: string
+          locality_id: string
+          note_hidden: boolean
+          provider_id: string
+          removed: boolean
+          show_neighborhood: boolean
+          withdrawn_at: string | null
+        }
+        Insert: {
+          author_user_id: string
+          body?: string | null
+          created_at?: string
+          id?: string
+          locality_id: string
+          note_hidden?: boolean
+          provider_id: string
+          removed?: boolean
+          show_neighborhood?: boolean
+          withdrawn_at?: string | null
+        }
+        Update: {
+          author_user_id?: string
+          body?: string | null
+          created_at?: string
+          id?: string
+          locality_id?: string
+          note_hidden?: boolean
+          provider_id?: string
+          removed?: boolean
+          show_neighborhood?: boolean
+          withdrawn_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_referrals_locality_id_fkey"
+            columns: ["locality_id"]
+            isOneToOne: false
+            referencedRelation: "localities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_referrals_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "provider_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_subscriptions: {
         Row: {
           created_at: string
@@ -3002,6 +3056,14 @@ export type Database = {
           id: string
         }[]
       }
+      add_provider_referral: {
+        Args: {
+          p_body?: string
+          p_provider_id: string
+          p_show_neighborhood?: boolean
+        }
+        Returns: Json
+      }
       add_to_waitlist: {
         Args: { p_city_name: string; p_email: string; p_state_code: string }
         Returns: undefined
@@ -3107,6 +3169,13 @@ export type Database = {
         Returns: string
       }
       count_indications: { Args: { p_locality_id: string }; Returns: number }
+      count_provider_referrals: {
+        Args: { p_provider_ids: string[] }
+        Returns: {
+          provider_id: string
+          total: number
+        }[]
+      }
       create_community: {
         Args: {
           p_description: string
@@ -3221,6 +3290,14 @@ export type Database = {
       distance_to_neighborhood: {
         Args: { p_neighborhood_id: string }
         Returns: number
+      }
+      edit_provider_referral: {
+        Args: {
+          p_body: string
+          p_provider_id: string
+          p_show_neighborhood: boolean
+        }
+        Returns: Json
       }
       enqueue_city_digests: { Args: never; Returns: number }
       entry_otp_account_state: { Args: { p_email: string }; Returns: string }
@@ -3756,6 +3833,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      operator_provider_referral_notes: {
+        Args: { p_ids: string[] }
+        Returns: {
+          body: string
+          id: string
+        }[]
+      }
       operator_reject_pending: {
         Args: {
           p_operator_user_id: string
@@ -3879,6 +3963,10 @@ export type Database = {
           status: string
         }[]
       }
+      read_provider_referrals: {
+        Args: { p_after?: string; p_provider_id: string }
+        Returns: Json
+      }
       read_verification_document_path: {
         Args: { p_document_id: string }
         Returns: {
@@ -3984,6 +4072,10 @@ export type Database = {
           document_id: string
           replaced_storage_object_path: string
         }[]
+      }
+      report_provider_referral_note: {
+        Args: { p_provider_id: string; p_reason: string; p_referral_id: string }
+        Returns: string
       }
       request_account_deletion: { Args: never; Returns: Json }
       request_community_membership: {
@@ -4221,6 +4313,10 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: string
       }
+      withdraw_provider_referral: {
+        Args: { p_provider_id: string }
+        Returns: boolean
+      }
       work_email_begin: {
         Args: {
           p_code_hash: string
@@ -4350,6 +4446,7 @@ export type Database = {
         | "recommendation_reply"
         | "provider_profile"
         | "provider_neighbor_note"
+        | "provider_referral_note"
       service_request_status:
         | "open"
         | "in_conversation"
@@ -4604,6 +4701,7 @@ export const Constants = {
         "recommendation_reply",
         "provider_profile",
         "provider_neighbor_note",
+        "provider_referral_note",
       ],
       service_request_status: [
         "open",

@@ -87,6 +87,21 @@ describe("manifesto da superfície de /api", () => {
       }
     }
   })
+
+  it("vincula as duas rotas de indicações a casos de negação específicos", () => {
+    const prefixo = "/api/app/negocios/[id]/indicacoes"
+    const rotas = API_SURFACE.filter(
+      ({ rota }) => rota === prefixo || rota.startsWith(`${prefixo}/`),
+    )
+    expect(rotas).toHaveLength(2)
+    for (const { postura, prova } of rotas) {
+      expect(postura).toBe("sessao-pela-porta-da-rota")
+      expect(prova.tipo).toBe("teste")
+      if (prova.tipo === "teste") {
+        expect(readFileSync(join(RAIZ, prova.arquivo), "utf8")).toContain(`it("${prova.caso}"`)
+      }
+    }
+  })
 })
 
 describe("negação sem credencial nas rotas sem prova própria", () => {

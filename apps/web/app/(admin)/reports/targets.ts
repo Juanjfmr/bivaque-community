@@ -12,6 +12,7 @@
 // alvo, em lote — nunca um UUID cru na tela do operador.
 
 import { log } from "../../../lib/logger"
+import { clienteDeIndicacoes } from "../../../lib/providers/app-indicacoes"
 import type { createServerClient } from "../../../lib/supabase/server"
 
 type ServiceClient = ReturnType<typeof createServerClient>
@@ -29,6 +30,7 @@ export const TARGET_LABELS: Record<string, string> = {
   recommendation_request: "Pedido de indicação",
   recommendation_reply: "Resposta de indicação",
   provider_neighbor_note: "Nota da vizinhança",
+  provider_referral_note: "Nota de indicação",
 }
 
 /** As categorias do relato sobre um negócio (V1-005). Só `seguranca` oculta o negócio. */
@@ -317,6 +319,13 @@ export async function resolveTargets(
   const requestIds = idsByType.get("recommendation_request") ?? []
   const replyIds = idsByType.get("recommendation_reply") ?? []
   const noteIds = idsByType.get("provider_neighbor_note") ?? []
+  const referralNoteIds = idsByType.get("provider_referral_note") ?? []
+  const referralNotes = referralNoteIds.length
+    ? await clienteDeIndicacoes(client).rpc("operator_provider_referral_notes", {
+        p_ids: referralNoteIds,
+      })
+    : null
+  if (referralNotes?.error) noteFailure("provider_referrals", referralNotes.error)
 
   const [posts, comments, groups, messages, requests, replies] = await Promise.all([
     (async (): Promise<
@@ -648,6 +657,11 @@ export async function resolveTargets(
             : null,
           contentCreatedAt: row.created_at,
         })
+        break
+      }
+      case "provider_referral_note": {
+        const row = referralNotes?.data?.find((n) => n.id === ref.target_id)
+        if (row) out.set(ref.target_id, { ...EMPTY_TARGET, content: row.body })
         break
       }
       case "provider_neighbor_note": {
