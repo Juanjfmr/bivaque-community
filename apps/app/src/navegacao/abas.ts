@@ -30,6 +30,8 @@ const TELAS_DE_COLUNA = [
   /^\/anuncio\/[^/]+$/,
   /^\/negocios$/,
   /^\/negocio\/[^/]+$/,
+  /^\/guia$/,
+  /^\/guia\/[^/]+$/,
   /^\/voce$/,
   /^\/salvos$/,
   /^\/bloqueados$/,

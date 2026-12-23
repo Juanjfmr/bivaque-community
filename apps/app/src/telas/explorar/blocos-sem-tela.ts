@@ -8,5 +8,5 @@
 export const BLOCOS_COM_TELA = {
   evento: false,
   grupo: false,
-  guia: false,
+  guia: true,
 } as const

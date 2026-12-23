@@ -174,6 +174,19 @@ export function Explorar() {
         </Trilho>
       </section>
     ) : null
+  const blocoGuia =
+    dados !== null && !vazio ? (
+      <section aria-label="Guia da cidade" className="min-w-0">
+        <Lista variante="linhas" className="mt-2">
+          <LinhaAjuste
+            icone="menu_book"
+            titulo="Guia da cidade"
+            desc="Colégios, hospitais, transportadoras e despachantes"
+            onClick={() => ir("guia")}
+          />
+        </Lista>
+      </section>
+    ) : null
   const blocoDesapegos =
     dados !== null && !vazio && temDesapegos ? (
       <section aria-label="Desapegos" className="min-w-0">
@@ -434,6 +447,7 @@ export function Explorar() {
             <>
               {blocoPerguntas}
               {blocoNegocios}
+              {blocoGuia}
               {blocoDesapegos}
               {blocoEventos}
               {blocoGrupos}
@@ -449,6 +463,7 @@ export function Explorar() {
                 </div>
                 <div className="grid min-w-0 content-start gap-6">
                   {blocoNegocios}
+                  {blocoGuia}
                   {blocoDesapegos}
                 </div>
               </div>

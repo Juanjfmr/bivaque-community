@@ -43,6 +43,8 @@ export function rotaDaGuarda(caminho: string): RotaDaGuarda {
   if (caminho === "/" || caminho === "/inicio") return "inicio"
   if (caminho === "/comunidade") return "comunidade"
   if (caminho === "/negocios" || caminho.startsWith("/negocio/")) return "negocios"
+  // O Guia (F08) é tela de membro como Negócios: visitante vê o convite.
+  if (caminho === "/guia" || caminho.startsWith("/guia/")) return "negocios"
   if (caminho === "/voce") return "voce"
   if (caminho === "/mudanca") return "mudanca"
   if (caminho === "/entrar" || caminho.startsWith("/entrar/")) return "entrar"

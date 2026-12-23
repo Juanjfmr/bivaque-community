@@ -86,9 +86,12 @@ export function Busca() {
     dados.anuncios.length === 0 &&
     !(BLOCOS_COM_TELA.grupo && dados.grupos.length > 0) &&
     !(BLOCOS_COM_TELA.guia && dados.guia.length > 0)
-  const fraseDaBusca =
-    BLOCOS_COM_TELA.grupo || BLOCOS_COM_TELA.guia
+  const fraseDaBusca = BLOCOS_COM_TELA.guia
+    ? BLOCOS_COM_TELA.grupo
       ? "Busque negócios, perguntas, desapegos, grupos e o guia da cidade."
+      : "Busque negócios, perguntas, desapegos e o guia da cidade."
+    : BLOCOS_COM_TELA.grupo
+      ? "Busque negócios, perguntas, desapegos e grupos."
       : "Busque negócios, perguntas e desapegos."
 
   const voltar = () => {
