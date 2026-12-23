@@ -97,7 +97,7 @@ async function readTickets(userId: string): Promise<Ticket[] | null> {
     if (error) return null
     return (data ?? []).map((row) => ({
       answeredAt: row.answered_at,
-      body: row.body,
+      body: row.body ?? "",
       createdAt: row.created_at,
       id: row.id,
       reply: row.reply,

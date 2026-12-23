@@ -2928,38 +2928,44 @@ export type Database = {
         Row: {
           answered_at: string | null
           answered_by: string | null
-          body: string
+          body: string | null
+          contact: string | null
           created_at: string
-          email: string
+          email: string | null
           id: string
           reply: string | null
+          request_key: string | null
           status: Database["public"]["Enums"]["support_ticket_status"]
           topic: Database["public"]["Enums"]["support_ticket_topic"]
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           answered_at?: string | null
           answered_by?: string | null
-          body: string
+          body?: string | null
+          contact?: string | null
           created_at?: string
-          email: string
+          email?: string | null
           id?: string
           reply?: string | null
+          request_key?: string | null
           status?: Database["public"]["Enums"]["support_ticket_status"]
           topic: Database["public"]["Enums"]["support_ticket_topic"]
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           answered_at?: string | null
           answered_by?: string | null
-          body?: string
+          body?: string | null
+          contact?: string | null
           created_at?: string
-          email?: string
+          email?: string | null
           id?: string
           reply?: string | null
+          request_key?: string | null
           status?: Database["public"]["Enums"]["support_ticket_status"]
           topic?: Database["public"]["Enums"]["support_ticket_topic"]
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -3083,14 +3089,16 @@ export type Database = {
         Returns: {
           answered_at: string | null
           answered_by: string | null
-          body: string
+          body: string | null
+          contact: string | null
           created_at: string
-          email: string
+          email: string | null
           id: string
           reply: string | null
+          request_key: string | null
           status: Database["public"]["Enums"]["support_ticket_status"]
           topic: Database["public"]["Enums"]["support_ticket_topic"]
-          user_id: string
+          user_id: string | null
         }
         SetofOptions: {
           from: "*"
@@ -3811,6 +3819,15 @@ export type Database = {
         }
         Returns: string
       }
+      open_anonymous_support_ticket: {
+        Args: {
+          p_body: string
+          p_contact: string
+          p_request_key?: string
+          p_topic: Database["public"]["Enums"]["support_ticket_topic"]
+        }
+        Returns: string
+      }
       open_conversation: {
         Args: {
           p_context_id: string
@@ -3823,19 +3840,26 @@ export type Database = {
       open_support_ticket: {
         Args: {
           p_body: string
+          p_request_key?: string
           p_topic: Database["public"]["Enums"]["support_ticket_topic"]
         }
+        Returns: string
+      }
+      operator_answer_support_ticket: {
+        Args: { p_operator_id: string; p_reply: string; p_ticket_id: string }
         Returns: {
           answered_at: string | null
           answered_by: string | null
-          body: string
+          body: string | null
+          contact: string | null
           created_at: string
-          email: string
+          email: string | null
           id: string
           reply: string | null
+          request_key: string | null
           status: Database["public"]["Enums"]["support_ticket_status"]
           topic: Database["public"]["Enums"]["support_ticket_topic"]
-          user_id: string
+          user_id: string | null
         }
         SetofOptions: {
           from: "*"
@@ -3876,6 +3900,24 @@ export type Database = {
           state_code: string
         }[]
       }
+      operator_list_support_tickets: {
+        Args: {
+          p_after_created_at?: string
+          p_after_id?: string
+          p_after_status?: Database["public"]["Enums"]["support_ticket_status"]
+          p_limit?: number
+          p_operator_id: string
+        }
+        Returns: {
+          body_start: string
+          contact: string | null
+          created_at: string
+          has_account: boolean
+          id: string
+          status: Database["public"]["Enums"]["support_ticket_status"]
+          topic: Database["public"]["Enums"]["support_ticket_topic"]
+        }[]
+      }
       operator_provider_referral_notes: {
         Args: { p_ids: string[] }
         Returns: {
@@ -3895,6 +3937,20 @@ export type Database = {
           photo_path: string
           similar_names: string[]
           state_code: string
+        }[]
+      }
+      operator_read_support_ticket: {
+        Args: { p_operator_id: string; p_ticket_id: string }
+        Returns: {
+          answered_at: string | null
+          body: string | null
+          contact: string | null
+          created_at: string
+          has_account: boolean
+          id: string
+          reply: string | null
+          status: Database["public"]["Enums"]["support_ticket_status"]
+          topic: Database["public"]["Enums"]["support_ticket_topic"]
         }[]
       }
       operator_reject_pending: {
@@ -4355,6 +4411,19 @@ export type Database = {
         }
         Returns: string
       }
+      support_guest_attempt: {
+        Args: {
+          p_contact_hash: string
+          p_contact_max: number
+          p_global_hash: string
+          p_global_max: number
+          p_global_window_seconds: number
+          p_ip_hash: string
+          p_ip_max: number
+          p_window_seconds: number
+        }
+        Returns: boolean
+      }
       transfer_community_ownership: {
         Args: { p_community_id: string; p_new_owner_user_id: string }
         Returns: undefined
@@ -4547,6 +4616,8 @@ export type Database = {
         | "anuncios"
         | "seguranca"
         | "outro"
+        | "entrar"
+        | "defeito"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -4806,6 +4877,8 @@ export const Constants = {
         "anuncios",
         "seguranca",
         "outro",
+        "entrar",
+        "defeito",
       ],
     },
   },

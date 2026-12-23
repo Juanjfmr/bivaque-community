@@ -35,7 +35,8 @@ export const POSTURAS: readonly Postura[] = [
   {
     id: "sessao-pela-porta-da-rota",
     rotulo: "Sessão pela porta da rota",
-    criterio: "A rota chama `exigirSessao` (cookie da web ou Bearer do app) e responde 401.",
+    criterio:
+      "A rota resolve a sessão pela porta (`exigirSessao` ou resolvedor que só trata ausência de credencial como visitante) e responde 401 a credencial inválida.",
   },
   {
     id: "operador",
@@ -86,7 +87,7 @@ export type RotaClassificada = Readonly<{
 }>
 
 /** Quantas rotas o manifesto cobre. Uma rota nova exige classificação explícita. */
-export const TOTAL_DE_ROTAS = 139
+export const TOTAL_DE_ROTAS = 140
 
 function teste(arquivo: string, caso: string): ProvaDaRota {
   return { tipo: "teste", arquivo, caso }
@@ -110,6 +111,14 @@ const AQUI = (caso: string) => teste("tests/unit/security/api-surface.test.ts", 
 type Linha = readonly [rota: string, marcador: string, prova: ProvaDaRota]
 
 const SESSAO: readonly Linha[] = [
+  [
+    "/api/app/ajuda",
+    "resolverSessaoOuVisitante(",
+    teste(
+      "tests/unit/app-api/ajuda/rotas.test.ts",
+      "token inválido não vira visitante e o chamado sem conta fecha no limitador",
+    ),
+  ],
   ["/api/app/avisos", "exigirSessao(", PORTA],
   ["/api/app/avisos/lidos", "exigirSessao(", PORTA],
   ["/api/app/avisos/preferencias", "exigirSessao(", PORTA],

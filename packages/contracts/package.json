@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./ajuda": "./src/ajuda.ts",
     "./entrada": "./src/entrada.ts",
     "./guia": "./src/guia.ts"
   },

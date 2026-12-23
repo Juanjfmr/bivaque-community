@@ -410,7 +410,7 @@ describe("rotas de avisos do app", () => {
       expect((corpo["avisos"] as { destino: string }[])[0]?.destino).toBe("/app/voce")
     })
 
-    it("resposta do suporte abre os chamados da pessoa", async () => {
+    it("resposta do suporte abre a Ajuda dentro de Você", async () => {
       const mock = mockClient({
         avisos: [
           {
@@ -423,7 +423,7 @@ describe("rotas de avisos do app", () => {
       })
       autenticar(mock)
       const corpo = await json(await listar(req("GET")))
-      expect((corpo["avisos"] as { destino: string }[])[0]?.destino).toBe("/app/chamados")
+      expect((corpo["avisos"] as { destino: string }[])[0]?.destino).toBe("/app/voce?opcao=ajuda")
     })
 
     const DENUNCIA = "60000000-0000-4000-8000-000000000002"

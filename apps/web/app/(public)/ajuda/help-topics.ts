@@ -1,3 +1,5 @@
+import { ROTULOS_DE_ASSUNTO_DE_AJUDA } from "../../../lib/support/topicos"
+
 // PORT-006 (lote 4 da entrada) — o conteúdo da Ajuda, transcrito de
 // `HELP_TOPICS` em prototypes/bivaque-html/src/features/support/help.js.
 //
@@ -129,11 +131,7 @@ export const HELP_TOPICS: ReadonlyArray<HelpTopic> = [
   },
 ]
 
-// Rótulos do chamado, iguais aos do protótipo (`TICKET_TOPICS`).
-export const TICKET_TOPICS: ReadonlyArray<readonly [value: string, label: string]> = [
-  ["conta", "Conta"],
-  ["comunidade", "Comunidade"],
-  ["anuncios", "Anúncios"],
-  ["seguranca", "Segurança"],
-  ["outro", "Outro"],
-]
+// Rótulos do chamado, iguais aos do protótipo (`TICKET_TOPICS`), mais os dois
+// assuntos antigos que ainda aparecem em chamados já gravados.
+export const TICKET_TOPICS: ReadonlyArray<readonly [value: string, label: string]> =
+  ROTULOS_DE_ASSUNTO_DE_AJUDA

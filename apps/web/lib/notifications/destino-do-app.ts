@@ -94,9 +94,11 @@ function destinoPorAlvo(alvoTipo: string, alvoId: string): string {
       return `/app/pergunta/${alvoId}`
     case "service_request":
       return `/app/pedido/${alvoId}`
-    // A resposta do suporte tem jornada: os chamados da pessoa.
+    // A resposta do suporte abre a Ajuda dentro de Você, onde ficam os chamados
+    // da pessoa (decisão do dono, 23/12/2026). O app lê `?opcao=ajuda` no lote
+    // das telas; aqui o endereço já sai no formato final.
     case "support_ticket":
-      return "/app/chamados"
+      return "/app/voce?opcao=ajuda"
     case "listing":
       return `/app/anuncio/${alvoId}`
     default:
