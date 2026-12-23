@@ -1,5 +1,7 @@
 # Inventário da sessão para o app de loja
 
+> Retrato histórico de 19/11/2026. A sessão nativa foi implementada e `/app` está em reconstrução; isso não comprova funcionamento em aparelho. Consulte `apps/app/lib/nativo/sessao.ts`, `apps/app/lib/api/cliente.ts` e `apps/app/src/roteador.tsx`.
+
 Em 19/11/2026, este lote apenas empacota o app; não implementa sessão nativa.
 O identificador `br.com.bivaque.app`, o nome `Bivaque` e o esquema `bivaque`
 estão declarados em `apps/app/capacitor.config.ts`. O manifesto Android e o

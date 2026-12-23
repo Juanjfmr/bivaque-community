@@ -79,22 +79,21 @@ Nao teste a chave localmente contra o Portal com credenciais de producao.
 Apos atualizar `PORTAL_DADOS_API_KEY` no `.env` de producao e reiniciar o
 servidor, autentique-se como operador e abra `/api/admin/portal-health`.
 O probe chama o Portal com a chave do servidor e devolve `status: "ok"`
-(ou o codigo do §4 para diagnosticar). A chave nunca sai do servidor.
+(estados como `invalid_key` e `timeout`; consulte a secao 4 para diagnosticar). A chave nunca sai do servidor.
 
 
 ---
 
 ## 3. Admissao — cadastro aberto com verificacao
 
-O cadastro e aberto: qualquer pessoa cria conta (magic link ou Google OAuth) e
+O cadastro e aberto: qualquer pessoa cria conta (codigo enviado por e-mail no deploy de producao informado, `e0c9a06fd`) e
 segue para a verificacao de elegibilidade. O acesso so se completa apos a
 verificacao no Portal da Transparencia. O operador nao emite convites: monitora
 a fila de verificacao e age quando ela falha ou estagna.
 
 ### Checklist de monitoramento da admissao
 
-- [ ] Confirmar que o novo usuario entrou pelo fluxo de onboarding (magic link
-      ou Google OAuth) e criou conta.
+- [ ] Confirmar que o novo usuario entrou pelo fluxo de onboarding (codigo enviado por e-mail no deploy de producao informado) e criou conta.
 - [ ] Verificar que o email do usuario nao esta associado a uma conta
       existente (Supabase Dashboard → Authentication → Users → buscar email).
 - [ ] Confirmar que o usuario pertence ao publico elegivel: militar federal
@@ -163,20 +162,17 @@ conta Auth do familiar.
       ```sql
       -- Identificar o vinculo
       select * from private.family_account_links
-      where primary_user_id = '<uuid-do-titular>';
+      where holder_user_id = '<uuid-do-titular>';
       ```
 - [ ] Revogar o vinculo:
       ```sql
       delete from private.family_account_links
-      where primary_user_id = '<uuid-do-titular>'
-        and linked_user_id = '<uuid-do-familiar>';
+      where holder_user_id = '<uuid-do-titular>'
+        and family_user_id = '<uuid-do-familiar>';
       ```
-- [ ] Confirmar que o familiar perdeu acesso aos recursos exclusivos (grupos,
-      eventos privados) verificando via RLS helper:
-      ```sql
-      select private.is_locality_member('<uuid-do-familiar>', 'manaus-am');
-      -- Deve retornar false se o familiar nao tiver perfil proprio em Manaus
-      ```
+- [ ] Conferencia de acesso familiar: nao usar antes de conferir um procedimento
+      valido sob a sessao do familiar. `private.is_locality_member` recebe uma
+      localidade UUID e usa `auth.uid()`; sozinho nao prova a perda de acesso.
 - [ ] Registrar: data, UUIDs envolvidos, motivo da revogacao.
 
 ### Nao fazer
@@ -218,7 +214,7 @@ O **motivo da denuncia** (H-Task 2, `bd661e3`) e redigido no cliente por `scrubR
       from public.posts
       where id = '<post-id>';
       ```
-- [ ] Se exposicao de dados privados (CPF, endereco, patente, organizacao militar): ocultar **imediatamente** via painel e escalar para revisao de incidente (secao 9).
+- [ ] Se exposicao de dados privados (CPF, endereco, patente, organizacao militar): ocultar **imediatamente** via painel e escalar para revisao de incidente (secao 11).
 
 ### Como alguem vira operador
 
@@ -283,7 +279,7 @@ O painel `/admissions` mostra dois conjuntos:
 - [ ] Abrir `/admissions` autenticado como operador (gate duplo).
 - [ ] Verificar idade relativa — SLA48h; item alem disso exige triagem imediata.
 - [ ] Se ha documento: clicar "Aprovar" ou "Rejeitar" com motivo. A funcao exige motivo na rejeicao.
-- [ ] Se nao ha documento e ainda nao passou SLA: "Reprocessar" drena a fila (a `verification_reconcile_step` decide pelo teto de tentativas; rejeita apos teto com aviso por e-mail).
+- [ ] Se nao ha documento e ainda nao passou SLA: "Reprocessar" solicita o reprocessamento individual da pessoa selecionada.
 - [ ] Se nao ha documento e ja passou SLA, ou se o reconciliador nao vai resolver: "Rejeitar definitivamente" com motivo. A pessoa recebe `notifications.type='admission_rejected'` e ve o estado em `/onboarding/status`.
 - [ ] Registrar: data, operador, uuid, motivo.
 
@@ -304,9 +300,9 @@ O painel `/admissions` mostra dois conjuntos:
 - [ ] Ver `/operator-actions`: quem, quando, ação, alvo, motivo e prazo, com paginação.
       O histórico não contém o documento nem a identidade de quem denunciou. Só operadores o leem.
 
-As migrations do RUN-024 precisam estar aplicadas antes destes procedimentos. O código e os testes
-locais foram entregues em `feat/lan-op`; banco, E2E e capturas 375/768/1440 nos dois temas ainda
-precisam de execução no CI. Não interpretar `gate --fast` como prova de lançamento.
+As migrations do RUN-024 precisam estar aplicadas antes destes procedimentos.
+Confirme as validacoes e migrations do commit implantado antes de usa-los.
+`gate --fast` nao prova o lancamento.
 
 ### Armadilha conhecida (registrada no plano da Task 6)
 
@@ -333,13 +329,13 @@ stack local de desenvolvimento.
 **Rollback de banco (Supabase hospedado):**
 1. Supabase Dashboard → Database → Backups → selecionar backup → Restore.
 2. Confirmar que o restore foi concluido.
-3. Executar health checks (secao 8).
+3. Executar health checks (secao 9).
 
 **Rollback da aplicacao (Next.js):**
 1. Reverter para o deploy anterior no servidor de producao.
 2. Verificar que as variaveis de ambiente nao mudaram.
-3. Executar smoke test: `npx pnpm@11.18.0 test:e2e` contra o ambiente de
-   producao (com SUPABASE_URL e credenciais de teste).
+3. Validar o deploy com procedimento de smoke test conferido pelo operador.
+   `npx pnpm@11.18.0 test:e2e` usa servidor local e nao comprova producao.
 
 **Rollback local (desenvolvimento):**
 ```sh
@@ -351,21 +347,12 @@ npx pnpm@11.18.0 db:lint
 
 ---
 
-## 8. Waitlist communication (outras localidades)
+## Waitlist geografica legada
 
-A waitlist e candidatura a **outras localidades** (MAP §5.1), nao uma fila
-para Manaus. Candidatos de localidades futuras registram o email no fluxo de
-onboarding. O operador coordena a comunicacao com esses candidatos.
-
-### Checklist de comunicacao
-
-- [ ] Antes de cada comunicacao, revisar a posicao de cada candidato na fila.
-- [ ] Enviar comunicacao apenas para o endereco registrado na lista de espera.
-- [ ] Atualizar o status do candidato na lista de espera apos envio.
-- [ ] Se o candidato nao responder em 7 dias, enviar um lembrete unico.
-- [ ] Se nao houver resposta apos 14 dias, mover para lista de inativos.
-- [ ] Nunca compartilhar a lista de espera ou os dados de contato dos
-      candidatos com terceiros.
+Nao usar como jornada operacional antes de conferir. O painel de chegadas
+substituiu o painel de demanda geografica; a tabela legada nao possui status.
+A existencia da tabela e da API nao comprova uma jornada ativa.
+Nunca compartilhar a lista de espera ou os contatos dela com terceiros.
 
 ---
 
@@ -384,7 +371,7 @@ Executar uma vez por dia durante o piloto.
 - [ ] **Verificacao Portal**: Verificar logs para erros `INVALID_KEY`,
       `TIMEOUT`, `RATE_LIMITED`. Se houver mais de 5 erros em 24h, investigar.
 - [ ] **Conexao com Portal**: Acessar `/api/admin/portal-health` autenticado
-      como operador e confirmar `status: "ok"` (ou o codigo do §4 para
+      como operador e confirmar `status: "ok"` (estados como `invalid_key` e `timeout`; consulte a secao 4 para
       diagnosticar). A chave nunca sai do servidor.
 - [ ] **RLS e privacidade**: Acessar `/api/admin/rls-health` autenticado como operador e confirmar `status: "ok"` (ou `degraded` → investigar qual check falhou; `not_configured` → configurar `RLS_PROBE_EMAIL`/`RLS_PROBE_PASSWORD` no env). O probe roda 7 asserções de RLS com um usuário comum (nunca `service_role`) contra o banco de producao: `self_profile`, `private_verification`, `private_family`, `operators_insert`, `is_deleted_update`, `foreign_notifications`, `admissions_queue`. `test:privacy` e `test:secrets` sao suites de codigo, cobertas pelo CI a cada PR — **nao verificam producao**.
 - [ ] **Verificacoes pendentes**: Verificar se ha admisssoes estagnadas ha mais
@@ -432,7 +419,7 @@ banco de producao — e uma discussao guiada por checklist.
       excluido?
 - [ ] **Decisao 4**: O autor e notificado? Como?
 - [ ] **Decisao 5**: Ha obrigacao de notificar o titular dos dados expostos?
-- [ ] **Decisao 6**: O incidente escala para revisao formal (secao 12)?
+- [ ] **Decisao 6**: O incidente escala para revisao formal (secao 11)?
 
 ### Cenario C: Supabase producao indisponivel
 
@@ -503,7 +490,7 @@ comprometimento de chave, outage superior a 1 hora, ou denuncia grave.
 # Qualidade de codigo
 npx pnpm@11.18.0 lint             # Biome check
 npx pnpm@11.18.0 typecheck        # tsc --noEmit
-npx pnpm@11.18.0 test             # unit + privacy + scope
+npx pnpm@11.18.0 test             # unit + privacy + scope + workspaces
 npx pnpm@11.18.0 test:unit        # vitest tests/unit
 npx pnpm@11.18.0 test:privacy     # vitest tests/privacy
 npx pnpm@11.18.0 test:scope       # node --test tests/scope/
@@ -522,7 +509,7 @@ npx pnpm@11.18.0 generate:types            # Gerar tipos TypeScript
 npx pnpm@11.18.0 exec supabase migration new <nome>
 
 # Build e deploy
-npx pnpm@11.18.0 build            # Next.js build (apps/web)
+npx pnpm@11.18.0 build            # build e export do app, seguido do build web
 ```
 
 ---
