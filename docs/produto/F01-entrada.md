@@ -14,7 +14,7 @@ Famílias militares criam uma conta, confirmam o vínculo e chegam ao Bivaque da
 ## Regras
 
 - **R1.** A conta nasce por código no e-mail ou pelo Google. O CPF só confirma o vínculo depois da autenticação e do aceite dos documentos.
-- **R2.** O CPF é conferido no servidor. O formulário limpa o campo após a consulta. O número não entra no endereço, cache, rascunho, armazenamento ou log.
+- **R2.** O CPF é conferido no servidor. O formulário limpa o campo após a consulta. O número não entra no endereço, cache, rascunho, armazenamento ou log. O vínculo aceito pelo CPF é militar federal da ativa, veterano (reserva ou reformado) ou pensionista militar.
 - **R3.** A unidade militar, a Força, o posto e a vila militar de outra pessoa não aparecem na entrada.
 - **R4.** O fluxo militar segue abertura, conta, aceite, CPF ou documento, cidade, nome, momento e pronto. O fluxo familiar segue conta, aceite, Chave Familiar e nome, com a cidade herdada de quem convidou.
 - **R5.** O servidor decide a retomada da entrada autenticada (ADR-20261102-progresso-da-entrada). Rascunhos em grupos seguem para a conclusão pelo servidor.
