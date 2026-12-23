@@ -1,6 +1,8 @@
 ---
 id: ADR-20261122-entrada-enxuta
 status: Aceito
+
+Situação hoje: Vigente como decisão de produto; a interface do app está em reconstrução.
 risk: R3
 owner: Juan
 approved_at: 2026-11-22 (dono, 03h43 UTC, "pode ser", na thread do projeto)
@@ -21,7 +23,7 @@ critic_review: >
 
 ## Problema
 
-Em 22/11 o dono fez o cadastro inteiro no app local e achou a entrada longa demais. Hoje ela passa por porta, e-mail, código, aceite, CPF, nome, cidade, verificação, prévia da cidade, interesses, combinado e avisos, além dos passos de negócio (`negocio`, `negocio-formulario`, `negocio-interesse`). A régua (Nextdoor, Mobbin: onboarding `68adea93-572d-468c-b5ce-ec9663370485` e "entrar num grupo" `88ee2616-ba57-4ea9-a45f-5944cfeb116d`) chega ao conteúdo em poucos passos e deixa o resto para depois.
+O dono considerou a entrada longa e decidiu levar as ações opcionais para depois do acesso.
 
 ## Decisão
 

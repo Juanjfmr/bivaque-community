@@ -12,6 +12,8 @@ critic_review: Veredito registrado em 2026-08-16 por autorizacao explicita do do
 
 # A admissão tem duas fases: o Estado atesta, depois a pessoa declara
 
+**Situação hoje:** Vigente. A verificação e o provisionamento são etapas distintas.
+
 ## Problem
 
 O fluxo de entrada funde dois atos que a própria §4.1 do `BIVAQUE.md` separa, e é essa fusão que
@@ -108,44 +110,10 @@ anterior por anos, e a validação rejeitaria exatamente o público de dezembro.
 Rejeitada: reproduz o defeito atual — o produto grava um valor por conta própria e a pessoa
 descobre depois. É o que o `"Novo membro"` já faz com o nome.
 
-## Market or reference baseline
-
-Produtos com verificação de elegibilidade separam rotineiramente a **prova** do **cadastro**:
-a prova é feita contra a fonte que consegue atestá-la, e os dados que só o usuário conhece são
-coletados depois, quando ele já sabe que passou. O padrão evita atrito em quem não vai entrar e
-evita coletar dado de quem será recusado.
-
-O canon do produto-mãe já resolveu isto melhor e o `BIVAQUE.md` §1.5 registra a adoção:
-verificação dual-path e versionamento de consentimento vieram de lá.
-
 ## Proposed divergence from baseline
 
 Nenhuma divergência relevante. A decisão aproxima a implementação do padrão e do modelo que a
 §4.1 já descrevia.
-
-## Evidence and sources
-
-- `apps/web/lib/onboarding/verifyAndProvision.ts:59-106` — verificação e provisionamento na mesma
-  função; `:86`, `:94` (localidade constante) e `:95` (`"Novo membro"`).
-- `apps/web/lib/portal/classify.ts` e `lib/portal/types.ts` — a fronteira da D11 implementada em
-  código: o classificador descarta nome, posto e OM.
-- `supabase/migrations/20260802000200_private_trust_family_foundation.sql:25-36` —
-  `verification_outcomes` sem localidade.
-- `apps/web/app/(preauth)/onboarding/page.tsx:431-474` e
-  `apps/web/app/(preauth)/onboarding/status/page.tsx:127-132` — as duas entradas da waitlist
-  geográfica.
-- `docs/historico/BIVAQUE.md` §4.1, §4.2, §4.3, §5.2, §12 regras 2 e 3; D08, D11, D12, D23.
-- `docs/decisions/ADR-20260816-national-localities.md` — a decisão que torna a localidade uma
-  pergunta real.
-- Decisão do dono em 2026-08-16: *"isso deve ser objeto de um onboarding após a elegibilidade"*.
-
-## Benefits
-
-- O produto para de inventar dois dados sobre a pessoa.
-- A reconciliação de `pending` fica com uma responsabilidade só, e a D08 fecha sem coluna nova.
-- As quatro chamadas a `PILOT_LOCALITY_ID` em `verifyAndProvision` somem por construção.
-- Quem não é elegível não preenche formulário maior para receber a mesma negativa genérica.
-- A política de nomes da D23 ganha o único lugar do produto onde faz sentido aplicá-la.
 
 ## Risks
 

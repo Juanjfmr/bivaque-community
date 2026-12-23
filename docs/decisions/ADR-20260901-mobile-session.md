@@ -10,6 +10,8 @@ critic_verdict:
 critic_review:
 ---
 
+Situação hoje: Vigente quanto às obrigações de sessão, com divergência na biblioteca: a decisão cita Expo e `apps/app/lib/nativo/cofre.ts` usa Capacitor. O [ADR de entrada única](ADR-20261101-entrada-unica-por-codigo.md) também trata da sessão.
+
 # Sessão móvel — armazenamento de credencial, PKCE, refresh, revogação e purge
 
 ## Problem
@@ -84,30 +86,6 @@ app, e screen-secure nas telas autenticadas.
    o web já usa PKCE; o app nativo precisa do mesmo contrato para
    reuso de fluxos e auditoria única.
 
-## Market or reference baseline
-
-O Supabase Auth para React Native + Expo documenta exatamente este
-padrão: secure-store + PKCE + refresh gerenciado + revogação
-servidor. Diversos apps de produção seguem o mesmo desenho.
-
-## Proposed divergence from baseline
-
-Nenhuma.
-
-## Evidence and sources
-
-- ADR-20260831-mobile-native §Decision
-- BIVAQUE.md §4.3 Privacidade
-- BIVAQUE.md §7.3 Proibidos (sem `service_role`, sem `private` no app)
-- Supabase Auth docs (expo-secure-store + flowType=pkce)
-- DS-007 (Sensitive verification data is not echoed back)
-
-## Benefits
-
-Fecha a porta para a jornada autenticada no mobile sem reabrir a ADR
-mãe. Permite que S3 (golden slice nativa) e S4 (prova de runtime)
-avancem em paralelo depois.
-
 ## Risks
 
 - Vazamento de token via backup em nuvem se `expo-secure-store` for
@@ -123,13 +101,6 @@ avancem em paralelo depois.
   suportado, mas há relatos de incompatibilidade menor. Mitigação:
   testes positivos + negativos (storage guarda token, `signOut`
   limpa, `purgeSession` limpa storage de rascunhos).
-
-## Reversal cost
-
-Alta depois de publicada para usuários. O cliente já tem um
-esquema de storage no aparelho; trocar de esquema exige migração
-de token (todos os usuários re-autenticam). Antes da publicação:
-média — ajuste de contrato e rebuild.
 
 ## Success metric
 

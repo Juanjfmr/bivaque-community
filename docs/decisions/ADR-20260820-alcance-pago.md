@@ -12,6 +12,8 @@ critic_review: Revisao adversarial executada em 2026-08-20 na mesma sessao que e
 
 # O que o prestador compra quando paga, e o que o dinheiro nunca compra
 
+**Situação hoje:** Parcialmente substituída nas decisões 1 e 2 pelo [ADR da página do negócio](ADR-20260925-pagina-do-negocio.md). Alcance pago está fora do lançamento.
+
 ## Problem
 
 A onda G é a única com receita (`BIVAQUE.md` §10.2), e a §7 já decidiu a **linha**: acesso
@@ -105,17 +107,6 @@ considerar se o preço único não converter.
 Rejeitada como *linha principal* — é sazonal e não sustenta recorrência —, mas **mantida como
 linha futura**: ela não conflita com nada aqui e depende da onda de eventos, não desta.
 
-## Market or reference baseline
-
-- **Nextdoor**: ficha gratuita com upgrade pago por CEP,
-  [US$ 32 a 150/mês](https://powerdigitalmarketing.com/blog/nextdoor-advertising-cost/), gasto
-  típico de pequeno negócio entre US$ 100 e 500/mês. É a âncora de faixa que a §7.5 usa.
-- **The Military App**:
-  [cobra das organizações, não dos membros](https://www.militaryapp.org/policies/app-terms-and-conditions).
-- **GetNinjas**: cobrança por lead, no mercado brasileiro do mesmo público de prestador.
-- **Asaas**: Pix e boleto nativos com checkout hospedado — é como prestador pequeno brasileiro
-  paga, e é o motivo da D41.
-
 ## Proposed divergence from baseline
 
 **Duas.**
@@ -128,28 +119,6 @@ linha futura**: ela não conflita com nada aqui e depende da onda de eventos, n�
    Esta é a divergência que define o produto: numa comunidade onde todos se conhecem, a
    percepção de que a resposta mudou por dinheiro circula em dias e mata o único ativo (§7.3
    regra 3, §7.4 filtro 3).
-
-## Evidence and sources
-
-- `docs/historico/BIVAQUE.md` §7.1 a §7.5 (a linha, as cinco linhas de receita, as doze categorias, os
-  cinco proibidos, o filtro de três perguntas, a ordem de grandeza), §10.2, §12 regra 8.
-- Decisões D26, D27, D28, D29, D41 na tabela do §9.
-- `docs/historico/PRODUCT_STATUS.md` §7, linha "Alcance pago", e §11, linha "Cobrança" — as duas marcadas
-  como bloqueio externo por CNPJ.
-- `apps/web/lib/portal/client.ts` e `apps/web/lib/portal/guard.ts` — o padrão de terceiro
-  server-side com chave em ambiente, throttle e breaker, que o cliente do Asaas segue.
-- `packages/domain/src/pii-scrub.ts` — o filtro que roda antes de qualquer log de payload.
-- `docs/historico/superpowers/plans/2026-08-20-onda-g-vitrine.md`, Tasks 7 e 8.
-
-## Benefits
-
-- **A única receita do piloto existe**, e existe sem o produto virar caixa de ninguém.
-- **O grátis fica melhor, não pior.** A ficha completa na própria vila é o que faz o dono da
-  comunidade mandar o link (§5.3); o pago é distribuição adicional, não desbloqueio.
-- **O prestador entende o que comprou em uma frase** — "sua ficha aparece nas outras vilas e na
-  cidade" — e vê o rótulo que prova.
-- **A infraestrutura é pequena.** Uma tabela de assinatura, uma função de sincronização, um
-  webhook. Nenhum estado de billing dentro da RLS de conteúdo.
 
 ## Risks
 

@@ -1,5 +1,7 @@
 # Matriz de decisão — sessão móvel (ADR-20260901-mobile-session)
 
+Situação hoje: Histórica. Esta matriz é insumo, não decide. O [ADR de sessão móvel](ADR-20260901-mobile-session.md) registra a decisão; o cofre atual usa Capacitor em `apps/app/lib/nativo/cofre.ts`.
+
 Esta matriz **não decide**. O ADR registra 5 alternativas e a decisão
 final pertence ao humano. O que esta matriz faz é comparar as
 alternativas em critérios objetivos para que a decisão seja feita

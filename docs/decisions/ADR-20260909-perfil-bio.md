@@ -1,6 +1,7 @@
 ---
 id: ADR-20260909-perfil-bio
 status: approved
+Situação hoje: Vigente. A coluna e o limite constam em `supabase/migrations/20260911024732_profile_bio.sql`.
 risk: R3
 owner: Juan
 approved_at: 2026-09-09
@@ -14,19 +15,7 @@ critic_review: Sem critico adversarial nesta rodada. A aprovacao registrada e au
 
 ## Problem
 
-A prancha 51 mostra a bio em dois lugares: no cartão do topo do perfil e no formulário de
-edição, com **contador 146/300**. A prancha 39 pede personalização opcional no onboarding.
-A §4.8 C02 da especificação lista bio entre os campos editáveis.
-
-`profiles` tem `display_name`, `visibility`, consentimento e suspensão. **Não tem bio.**
-
-O [`ADR-20260908-perfil-campos-opcionais`](ADR-20260908-perfil-campos-opcionais.md) está
-aprovado, mas o D2 dele é explícito: *"Somente Força Armada e Organização Militar"*. Bio ficou
-fora, e a tela entregue omitiu o campo — o handoff de 09/09 registra isso como divergência
-aberta que precisa de backend.
-
-A regra do dono resolve o impasse na direção oposta à da entrega anterior: *"Omitir é honesto;
-implementar exigia migration — não é honesto, devemos construir o backend junto das telas."*
+A bio é uma apresentação opcional e segue a visibilidade do perfil.
 
 ## Decision
 
@@ -56,23 +45,6 @@ Vale a mesma varredura de conteúdo proibido que o repositório já aplica a tex
 a bio não pode virar depósito de endereço, telefone, patente, posto ou dado de terceiro. Limite
 de tamanho e varredura entram na **mesma** migration que a coluna.
 
-## Alternatives considered
-
-1. **Reusar `profile_affiliations` com `field = 'bio'`.** Recusada: aquela tabela existe para
-   pares valor + visibilidade de declaração sobre vínculo militar; bio não tem essa semântica e
-   herdaria um controle que não faz sentido.
-2. **Bio com "Exibir no perfil" próprio.** Recusada em D2: acrescenta um controle que a prancha
-   não desenha e cuja única função seria esconder um texto que a pessoa pode apagar.
-3. **Continuar sem bio.** É o estado atual. Recusada pela regra do dono sobre regressão de
-   prancha.
-4. **Limite maior (500 ou 1000).** Recusada: o contador da prancha diz 300, e o limite da tela e
-   o do banco precisam ser o mesmo número.
-
-## Market or reference baseline
-
-Toda rede de comunidade tem bio curta no perfil, visível a quem vê o perfil, sem controle
-separado de visibilidade. 150–300 caracteres é a faixa usual.
-
 ## Proposed divergence from baseline
 
 Nenhuma, exceto a varredura de conteúdo proibido em D4, que é específica deste produto e existe
@@ -87,22 +59,12 @@ porque o perfil não pode virar veículo de dado que a verificação promete nã
 - `ADR-20260908-perfil-campos-opcionais` D2 e D3.
 - Colunas atuais de `profiles` em `supabase/database.generated.ts`.
 
-## Benefits
-
-Fecha a divergência mais visível do perfil com uma coluna e uma policy, e sem inventar um
-mecanismo de visibilidade que a prancha não pede.
-
 ## Risks
 
 - **Privacidade:** texto livre num perfil de população militar pode carregar OM, posto ou
   endereço. D4 é a mitigação, e é obrigatória na mesma migration.
 - **Moderação:** bio abusiva precisa de caminho de denúncia; o alvo `profile` já existe em
   `reports`.
-
-## Reversal cost
-
-Baixo: remover a coluna descarta o texto. Comunicar a remoção seria necessário se já houvesse
-bio preenchida em produção.
 
 ## Success metric
 

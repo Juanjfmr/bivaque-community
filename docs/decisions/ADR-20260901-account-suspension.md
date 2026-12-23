@@ -10,42 +10,9 @@ critic_verdict:
 critic_review:
 ---
 
+Situação hoje: Parcialmente substituída pelo [ADR de suspensão fora da exposição](ADR-20260910-suspensao-fora-da-exposicao.md) quanto à flag em `profiles`. Há conflito com a decisão 4 do [ADR de devido processo](ADR-20260820-suspensao-de-conta.md): ele permite denúncia; este ADR a veta. O cabeçalho registra aprovação e a seção Approval permanece pendente.
+
 # Suspensão de conta — flag, RLS helper, persona de seed e caminho denied E2E
-
-## Problem
-
-O fluxo de denúncia (Wave H Task 8) está implementado em `apps/web` e
-provado pelo spec `tests/e2e/reports-member-flow.spec.ts` (caminho
-feliz + caminho de erro + caminho de operador). Falta **um caminho** que
-o product-critic do ciclo 2026-08-31 (item 10 do verdict) apontou
-como falha de cobertura:
-
-> Sem prova negativa automatizada de denúncia negada. Persona suspensa
-> ou não-membro tenta publicar / denunciar e recebe RLS 42501 → copy
-> genérica. Sem esta prova, o estado "denied" não fecha.
-
-Esse caminho depende de **uma flag de suspensão na tabela `profiles`**.
-Sem a flag:
-- `auth.users` pode estar deletado/desabilitado, mas o `profiles` continua
-  ativo — o que confunde a UI (mostra conta "ativa" para quem foi banido).
-- Não há como RLS em `public.reports` (e nas demais tabelas que
-  autorizam ação por membro) rejeitar inserts/update da persona suspensa.
-- A migration do flag é R3 (privacidade + autorização) e exige ADR
-  aprovado antes de ser aplicada.
-
-O escopo desta ADR é:
-1. Adicionar coluna `is_suspended boolean not null default false` em
-   `public.profiles` (ou tabela equivalente de identidade pública).
-2. Adicionar helper SQL `public.is_account_suspended(user_id uuid)
-   returns boolean` que RLS policies possam chamar.
-3. Atualizar RLS de `public.reports`, `public.posts` (insert),
-   `public.comments`, `public.reactions` para vetar a persona suspensa
-   com erro genérico (42501, sem enumerar).
-4. Adicionar uma persona suspensa ao seed (`supabase/seed.sql`) para
-   servir de negativo no spec E2E.
-5. Expor `is_suspended` na API que o `apps/web` consulta para mostrar
-   estado da conta (header "sua conta está suspensa" com link para
-   recurso de recurso, sem expor motivo).
 
 ## Decision (proposed — pendente de aprovação humana)
 
@@ -54,13 +21,13 @@ O escopo desta ADR é:
 | Coluna | `is_suspended boolean NOT NULL DEFAULT false` em `public.profiles` | Mesma tabela que já carrega identidade pública; sem nova tabela. |
 | Fonte da verdade | coluna em `profiles`, **não** flag em `auth.users` | `auth.users` é gerenciado pelo GoTrue; tocar lá exige SQL direto + risco de drift com a camada de auth. `profiles` é o espelho público do membro. |
 | Trigger | ao suspender, setar `is_suspended=true`; ao reabilitar, setar `false`. Trilha de auditoria em tabela separada `public.suspension_events` (timestamp, motivo_code, actor_id). | §4.3 privacidade + BIVAQUE.md §6.3 ciclo de moderação exige trilha auditável. |
-| Exposição ao membro | `is_suspended` visível apenas para o próprio dono via JWT claim custom `app_metadata.is_suspended`. UI lê do JWT, **não** de query em `profiles`. | §4.3 anti-enumeração: outro membro não pode saber se um terceiro está suspenso. |
+| Exposição ao membro | `is_suspended` visível apenas para o próprio dono via JWT claim custom `app_metadata.is_suspended`. UI lê do JWT, **não** de query em `profiles`. O aviso de suspensão inclui um link para o recurso. | §4.3 anti-enumeração: outro membro não pode saber se um terceiro está suspenso. |
 | Helper SQL | `public.is_account_suspended(user_id uuid) returns boolean language sql stable security definer`. Marca como `STABLE` (mesma resposta na mesma transação) e `SECURITY DEFINER` (checa como owner do schema). | RLS chama isso em cada policy — precisa ser barato e index-friendly. |
 | RLS impact | `public.posts` (insert), `public.reactions` (insert), `public.comments` (insert), `public.reports` (insert) ganham `AND NOT public.is_account_suspended(auth.uid())`. Read permanece permitido (transparência do conteúdo já publicado é mais importante que esconder). | Moderado. Read aberto preserva utilidade do conteúdo existente. |
 | Sinal de erro | PostgREST retorna `42501` (insufficient_privilege). UI classifica como `server` no `lib/composer/publish-error.ts` (já existente) — copy idêntica à falha genérica ("Não foi possível criar a publicação") sem distinguir entre "suspenso", "sem comunidade", "post deletado". | Anti-enumeração §4.3: copy idêntica para qualquer negação. |
 | Persona de seed | adicionar `auth.users` + `public.profiles` de `membro-suspenso@bivaque.example.invalid` com `is_suspended=true`, sem comunidade aprovada. Senha segue padrão `bivaque-e2e-local`. | Spec E2E precisa de negativo estável entre runs. |
 | Backfill | zero — `DEFAULT false` cobre todos os membros existentes. Nenhum é suspenso retroativamente. | Não há histórico de suspensões a migrar; hoje a feature não existe. |
-| Reversibilidade | alta antes de publicar (rollback = drop column); média depois de publicar (rollback = drop column mas membros suspensos ficam sem UI de recurso). | Antes do primeiro uso real, reversão é trivial. |
+| Reversibilidade | alta antes de publicar (rollback = drop column); média depois de publicar (rollback = drop column mas membros suspensos ficam sem UI de recurso). Depois da publicação, reabilitar manualmente os membros suspensos antes do rollback. | Antes do primeiro uso real, reversão é trivial. |
 
 ## Alternatives considered
 
@@ -78,38 +45,6 @@ O escopo desta ADR é:
 4. **Permitir ler conteúdo mas bloquear só insert/update/delete** —
    Adotado. Read aberto preserva utilidade dos posts antigos;
    suspensão é **freeze de ação**, não apagão retroativo.
-
-## Market or reference baseline
-
-Discord/Slack/Reddit: todos usam coluna `is_suspended` ou
-`banned_at` no perfil público, com RLS que veta writes enquanto a
-flag está setada. Supabase Auth oferece `banned_until` no nível de
-auth, mas é gerenciado pelo dashboard — Bivaque precisa de controle
-fino (admin pode suspender com motivo específico, com trilha).
-
-## Proposed divergence from baseline
-
-Em vez de usar `auth.users.banned_until` (que seria a forma
-"oficial Supabase"), usamos `public.profiles.is_suspended`. Isso
-coloca a gestão no app, não no dashboard do Supabase — coerente com
-o princípio "Bivaque não toca em `auth.*`".
-
-## Evidence and sources
-
-- BIVAQUE.md §4.3 Privacidade + §6.3 ciclos de moderação + §7.3 Proibidos
-- AGENTS.md §Supabase: nunca tocar `auth.users` schema
-- Wave H Task 8 (`docs/historico/superpowers/plans/2026-08-05-onda-h.md`) — denúncia
-  por membro (já implementado) + caminho denied (este ADR cobre)
-- product-critic verdict 2026-08-31 (item 10: denied sem prova negativa)
-- `RISK_MATRIX.md` — R3 exige ADR aprovado
-
-## Benefits
-
-Fecha o caminho denied da golden slice do compositor (W1) e o
-caminho denied da denúncia. Sem esta migration, o spec
-`reports-member-flow.spec.ts` cobre feliz + erro de transporte, mas
-não cobre o terceiro estado que o produto promete: "se a sua conta
-está suspensa, o app não te deixa agir".
 
 ## Risks
 
@@ -131,14 +66,6 @@ está suspensa, o app não te deixa agir".
   suspensa" via claim JWT. Se o JWT demorar a atualizar após
   reabilitação, o membro vê UI errada por alguns minutos. Mitigação:
   aceitar no MVP; melhorar com refresh explícito depois.
-
-## Reversal cost
-
-- Antes de publicar para usuários: trivial — `ALTER TABLE profiles
-  DROP COLUMN is_suspended; DROP FUNCTION is_account_suspended`.
-- Depois de publicar: média — precisa lidar com membros suspensos
-  que já tinham UI de recurso; re-habilitar manualmente antes do
-  rollback.
 
 ## Success metric
 

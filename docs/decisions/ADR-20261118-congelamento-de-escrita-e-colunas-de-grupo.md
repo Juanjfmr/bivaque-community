@@ -2,26 +2,13 @@
 
 Status: Aceito por delegação — aguarda ratificação
 
+Situação hoje: Vigente; o [ADR de veto nas demais tabelas](ADR-20261118-veto-de-escrita-nas-demais-tabelas-de-conteudo.md) complementa a proteção.
+
 Data: 18/11/2026
 
-## Contexto
-
-A auditoria de autorização de 13/11 (PR #213, rascunho, `docs/security/refatoracao-autorizacao-auditoria-20261113.md`
-naquele branch) apontou dois P0 por leitura de catálogo. Em 18/11 os dois foram reproduzidos em
-Supabase local zerado, na `main` `0ef76ed7`, pelos testes pgTAP do #213: 6 asserções vermelhas,
-o resto da suíte verde.
-
-- **AUTHZ-001.** O [ADR-20260901-account-suspension](ADR-20260901-account-suspension.md) diz que
-  suspensão bloqueia toda escrita de conteúdo, com leitura preservada. As policies de INSERT de
-  `posts` e `comments` vetam conta suspensa e conta com pedido de exclusão; as de UPDATE e DELETE
-  (versão de `20261019222259`) não. Uma conta suspensa editava e apagava o próprio post e comentário
-  pela Data API. A migration de 06/11 (`20261106141329`) corrigiu só o INSERT de perguntas.
-- **AUTHZ-002.** A migration `20261107093000_grupos_cidade_padrao` regranteou UPDATE em `groups` com
-  `owner_user_id`, `created_by`, `locality_id`, `community_id` e `is_deleted`. A policy
-  `groups_update_owner` decide a linha, não a coluna: o dono trocava titularidade e autoria por
-  UPDATE direto, sem a RPC `transfer_group_ownership` e seus vetos.
-
 ## Decisão
+
+O [ADR de suspensão](ADR-20260901-account-suspension.md) prevê bloqueio de escrita e preservação da leitura. Os grants de coluna impedem que o UPDATE direto contorne as RPCs de grupo.
 
 1. As policies `posts_update_own`, `posts_delete_own`, `comments_update_own` e
    `comments_delete_own` passam a exigir `not public.is_account_suspended((select auth.uid()))` e
@@ -49,19 +36,6 @@ o resto da suíte verde.
   existir, coerente com o INSERT. Cancelar o pedido devolve a escrita.
 - Suspensão sem prazo tira do titular o meio de apagar sozinho o próprio conteúdo público; o
   caminho é o suporte, como no ADR-20260914 (conteúdo público permanece depois da exclusão).
-- A mesma falta de veto no UPDATE/DELETE existe em `recommendation_requests`,
-  `recommendation_replies`, `listings`, `listing_photos`, `events` e em `groups`/`create_group`
-  (auditoria de 18/11). Não é introduzida nem piorada aqui; segue no cartão AUTHZ-006.
+- A proteção das demais tabelas é tratada no [ADR complementar](ADR-20261118-veto-de-escrita-nas-demais-tabelas-de-conteudo.md). A decisão do dono de 18/11 permite que a pessoa suspensa peça no app a remoção do próprio conteúdo, sujeita à aprovação da moderação; a implementação permanece no [backlog](../BACKLOG.md).
 - Fora deste ADR, ficam no relatório de 13/11: AUTHZ-003 (policy duplicada em `post_reactions`),
   AUTHZ-004 (grants de RPC definer a `anon`) e AUTHZ-005 (inventário por camada).
-
-## Provas
-
-- `supabase/tests/authz-suspension-write-freeze.sql` (20 asserções): ativo edita e apaga, suspenso
-  lê mas não edita nem apaga post e comentário, suspensão vencida volta a editar e apagar, pedido de
-  exclusão congela as quatro escritas e preserva a leitura, e
-  cancelar o pedido devolve a escrita.
-- `supabase/tests/authz-group-sensitive-columns.sql` (15 asserções): privilégios de coluna (retiradas e mantidas), dono edita
-  nome, dono não troca `owner_user_id`, `created_by` nem `locality_id`, moderador não administra nem
-  se promove.
-- `test:db` completo: 184 arquivos, 2.996 asserções, PASS; `db:lint` sem achados.

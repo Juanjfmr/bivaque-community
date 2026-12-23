@@ -1,6 +1,7 @@
 ---
 id: ADR-20260922-identidade-quando-portal-falha
 status: accepted
+Situação hoje: Vigente. O estado e o envio de documento existem; a ligação da ação na interface atual não foi confirmada.
 risk: R3
 owner: Juan
 approved_at: 2026-09-22
@@ -14,22 +15,7 @@ critic_review: Veredito registrado por aprovação explícita do dono (Juan) em 
 
 ## Problem
 
-A tela `/onboarding` promete "Se não conseguirmos confirmar, você poderá enviar sua identidade", e
-a decisão de 07/09/2026 (`docs/historico/design/visual-guide-2026-09-06/DECISOES-2026-09-07.md`) define o
-CPF como caminho rápido, com a identidade como alternativa. No resultado `temporary_error`, quando o
-Portal da Transparência está indisponível, a promessa não se cumpre:
-
-- `apps/web/app/(preauth)/onboarding/page.tsx` só grava a mensagem de instabilidade (`setError`). A
-  saída para `/onboarding/documento` existe apenas no resultado `rejected`.
-- Com a chave do Portal ausente, `verifyEligibility` (`apps/web/lib/onboarding/verifyAndProvision.ts`)
-  devolve `temporary_error` **sem gravar** o resultado. `/onboarding/documento` lê
-  `read_verification_status`, encontra `null` e devolve a pessoa para `/onboarding`.
-
-Resultado: enquanto o Portal estiver fora do ar, quem chega não tem caminho nenhum. Medido na jornada
-simulada de 22/09/2026 (`tests/e2e/journey-entrar-e-ser-admitido.spec.ts`, HRN-004).
-
-É R3: mexe em verificação de identidade e na gravação do resultado da verificação no schema
-`private`.
+A falha do Portal não deve impedir a entrada por documento.
 
 ## Decision
 
@@ -61,29 +47,9 @@ simulada de 22/09/2026 (`tests/e2e/journey-entrar-e-ser-admitido.spec.ts`, HRN-0
    enquanto a queda durar e contradiz a decisão de 07/09.
 4. **Comportamento atual.** Promete uma alternativa que não abre.
 
-## Market or reference baseline
-
-Verificação com fonte externa costuma ter fallback manual quando a fonte cai: envio de documento
-para revisão humana, com prazo informado. Deixar a pessoa sem saída na falha da fonte é o
-antipadrão.
-
 ## Proposed divergence from baseline
 
 None.
-
-## Evidence and sources
-
-- `apps/web/app/(preauth)/onboarding/page.tsx`: o ramo `temporary_error` só chama `setError`; o ramo
-  `rejected` faz `router.push("/onboarding/documento")`.
-- `apps/web/app/(preauth)/onboarding/documento/page.tsx`: redireciona só `verified`, `pending` e
-  `null`, então `temporary_error` já é aceito.
-- `apps/web/lib/onboarding/verifyAndProvision.ts`: o ramo de chave ausente retorna antes do
-  `upsert_verification_outcome`.
-- `tests/e2e/journey-entrar-e-ser-admitido.spec.ts`: lacunas `39-web-onboarding-contexto#0/#1`.
-
-## Benefits
-
-A entrada não depende da disponibilidade de um serviço de governo. A tela cumpre o que promete.
 
 ## Risks
 
@@ -95,11 +61,6 @@ A entrada não depende da disponibilidade de um serviço de governo. A tela cump
 - **Gravar sem chave:** um ambiente mal configurado passa a produzir `temporary_error` gravados.
   Isso é desejável, porque o operador passa a enxergar a pessoa, mas precisa estar no runbook de
   deploy.
-
-## Reversal cost
-
-Baixo. Retirar a ação da tela e o `upsert` do ramo de chave ausente. Os resultados já gravados
-continuam válidos e reprocessáveis.
 
 ## Success metric
 

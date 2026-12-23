@@ -1,6 +1,7 @@
 ---
 id: ADR-20260922-aviso-da-primeira-resposta
 status: accepted
+Situação hoje: Vigente. A migration `20260922161000` cria o aviso na primeira resposta.
 risk: R3
 owner: Juan
 approved_at: 2026-09-22
@@ -14,17 +15,7 @@ critic_review: Veredito registrado por aprovação explícita do dono (Juan) em 
 
 ## Problem
 
-Quando o prestador responde um pedido, quem pediu não recebe aviso nenhum. A resposta aparece em
-`/pedidos/[id]`, mas a pessoa só descobre se voltar lá por conta própria. Medido na jornada
-simulada de 22/09/2026 (`tests/e2e/journey-pedir-servico.spec.ts`, HRN-004): a
-`/notifications` da membra não mostrou nada depois da resposta.
-
-O ícone de conversas do cabeçalho (MSG-SEM-ENTRADA, entregue em 22/09) já sinaliza mensagem nova.
-Mesmo assim, o pedido é o momento em que a pessoa espera uma resposta, e a central de notificações
-é o lugar onde se procura o que aconteceu.
-
-É R3: exige gatilho em migration e grava uma linha em `notifications` para uma pessoa a partir do
-ato de outra.
+Quem pediu precisa saber quando o prestador responde, sem receber o conteúdo no aviso.
 
 ## Decision
 
@@ -60,31 +51,9 @@ ato de outra.
    central, onde fica mais exposto.
 4. **Comportamento atual.** Silêncio.
 
-## Market or reference baseline
-
-Marketplaces de serviço avisam quando o profissional responde a um pedido, em geral uma vez por
-pedido, e deixam a conversa seguir pelo canal de mensagens.
-
 ## Proposed divergence from baseline
 
 None.
-
-## Evidence and sources
-
-- `supabase/migrations/20260911105119_service_request_tracking.sql` e
-  `20260915101543_account_deletion.sql`: a transição `open` → `in_conversation` na primeira
-  mensagem do prestador.
-- `supabase/migrations/20260918214735_service_request_cancelled_notice.sql`: o precedente de aviso
-  `service_request` com ator nulo.
-- `apps/web/app/(shell)/notifications/deep-links.ts`: o texto de `service_request` hoje é fixo
-  ("O pedido em que você estava foi encerrado") e ignora a `action`.
-- `supabase/migrations/20260911051230_event_question_thread.sql`: o padrão de honrar
-  `notification_preferences.messages`.
-
-## Benefits
-
-Fecha o ciclo do pedido: a pessoa pede, é avisada quando respondem, e o aviso leva direto ao
-acompanhamento.
 
 ## Risks
 
@@ -95,11 +64,6 @@ acompanhamento.
   pgTAP positivo (quem pediu recebe) e negativo (terceiro e prestador não recebem).
 - **Duplicidade:** o aviso só existe no ramo da transição, que acontece uma vez. Mensagens
   seguintes não geram outro.
-
-## Reversal cost
-
-Baixo. Uma migration que remove o insert do ramo e o texto da `action`. Os avisos já gravados podem
-ficar, porque são verdadeiros.
 
 ## Success metric
 

@@ -12,6 +12,8 @@ critic_review:
 
 # Afiliação militar declarada pelo membro, com OM
 
+**Situação hoje:** Histórica como proposta de exposição. A exibição de Força e OM a terceiros está bloqueada por BLOCK-AFFILIATION; a aprovação continua pendente.
+
 ## Problem
 
 Todo concorrente da categoria usa unidade militar como eixo principal de descoberta —
@@ -59,17 +61,6 @@ verificado pelo sistema.
 4. **Permitir declaração histórica e turma, sem lotação atual** — variante intermediária da
    3, discutida e não escolhida pelo dono, que optou pela 3 ao revogar a regra anti-mosaico.
 
-## Market or reference baseline
-
-- **RallyPoint** (EUA): grafo de ~20 mil unidades; o membro se alinha às unidades em que
-  serviu, e a descoberta por unidade é o mecanismo central.
-- **The Military App** (Reino Unido): exibe cap-badge, regimentos antecedentes, datas de
-  serviço e lotações.
-- **Projeto-mãe Bivaque**: expunha força e situação entre pares verificados e protegia a OM
-  por anti-mosaico.
-
-Fontes em `BIVAQUE.md` §2.
-
 ## Proposed divergence from baseline
 
 Divergimos do projeto-mãe, que protegia `om_id`. Convergimos com RallyPoint e Military App,
@@ -78,21 +69,6 @@ expor unidade em suas plataformas.
 
 A divergência que **permanece** em relação a RallyPoint e Military App: a OM aqui é
 declaração do membro, nunca asserção do sistema, e nunca vem do Portal.
-
-## Evidence and sources
-
-- Contrato vigente: `AGENTS.md:205`.
-- Regra anti-mosaico do projeto-mãe: `Juanjfmr/Bivaque`, `docs/DECISIONS.md`, D-05.
-- Perfil oculto removido por decisão de 2026-08-11 — ver `BIVAQUE.md` §9, D09.
-- Enum de visibilidade ainda com `hidden`:
-  `supabase/migrations/20260802000100_locality_profile_foundation.sql:8`;
-  UI em `apps/web/app/(shell)/profile/page.tsx:193,372,384`.
-
-## Benefits
-
-Descoberta por afinidade real, que é o que faz alguém abrir o produto uma segunda vez.
-Alimenta o diretório, a formação de grupos e o convite dirigido. Custo de implementação
-baixo: são campos opcionais de perfil mais um filtro de busca.
 
 ## Risks
 

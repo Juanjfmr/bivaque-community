@@ -1,6 +1,7 @@
 ---
 id: ADR-20261105-porta-de-dados-do-app
 status: Aceito por delegação — aguarda ratificação
+Situação hoje: "Vigente, com credenciais e repetição no nativo alteradas pelo [ADR-20261120](ADR-20261120-sessao-nativa-do-app-de-loja.md)."
 risk: R3
 owner: Juan
 approved_at: 2026-11-05
@@ -12,23 +13,6 @@ critic_review:
 
 # A porta de dados real do app
 
-## Problem
-
-As telas de `apps/app` leem de uma fonte única de demonstração,
-`apps/app/lib/dados/index.ts` (`dadosDoApp.lerCidade`), montada em memória com
-`criarDadosDemo`. A tela não sabe que o dado é de mentira: ela renderiza o mesmo
-que renderizaria com o banco. Por isso a demonstração não é um andaime inofensivo
-— enquanto ela existir, "a tela funciona" não prova nada sobre o produto.
-
-A F05 (Eventos) é a primeira jornada que precisa de dado real. Fazer isso só nos
-eventos, do jeito que der, cria um segundo jeito de falar com o servidor: a
-entrada já tem o seu (`apps/app/src/entrada/servidor.ts`), cada tela inventaria o
-seu, e a regra do contrato da SPA ADR §5 (credencial, CSRF, erro, CORS) passaria a
-existir em N cópias que ninguém revisa junto.
-
-A decisão é de risco R3: a partir daqui o app lê e grava dado de membro por rota
-HTTP nova.
-
 ## Decision
 
 **Um molde, e as jornadas o repetem.** A F05 o inaugura; F08, F07 e as demais
@@ -38,15 +22,14 @@ seguem o mesmo desenho sem inventar variação.
 
 `apps/app/lib/api/cliente.ts` é o único lugar que chama `/api/app/*`.
 
-- `credentials: "include"`: o app é servido em `/app` pelo mesmo Next, então o
-  cookie da sessão vai sozinho. O app de loja usa o mesmo caminho enquanto a
-  ponte de token não existir.
+- Na web, `credentials: "include"` envia o cookie. No nativo, Bearer usa `credentials: "omit"`; somente GET nativo pode repetir após 401, conforme o [ADR-20261120](ADR-20261120-sessao-nativa-do-app-de-loja.md).
 - Cabeçalho `x-bivaque-app: bivaque-spa` em **toda** requisição: o servidor
   recusa escrita por cookie sem ele (CSRF), e mais ninguém o manda.
 - JSON de entrada e de saída; `content-type: application/json` só quando há corpo.
 - Erro tipado `FalhaDaApi` com `status` e `codigo`: `401` sem sessão, `403`
   recusado, `404` não existe para esta pessoa, `409` conflito, `429` limite,
-  `503` serviço fora. A tela decide pela `status`, nunca pelo texto.
+  `503` serviço fora. A tela decide pelo código tipado, nunca pelo texto.
+  O texto original deste ADR orientava a tela a decidir pelo `status`; a seção 3.1 orienta decidir pelo `codigo`. A reconciliação dessas regras permanece pendente.
 - **Sem retentativa em escrita.** `GET` pode ser repetido por quem chama; `POST`,
   `PUT`, `PATCH` e `DELETE` não são repetidos pelo cliente — repetir um envio
   duplica a pergunta, a presença e o evento.
@@ -174,13 +157,6 @@ não um otimismo local.
   nova revisaria a regra de segurança de novo.
 - **Manter a demonstração e só trocar por dentro.** Não prova nada: a tela
   continuaria sem saber a diferença entre "vazio" e "falhou".
-
-## Evidence
-
-- `docs/agents/tasks/RUN-007.task.yml` — o contrato da F05 e o que a prova exige.
-- `apps/web/lib/app-api/` — o encanamento que as rotas novas reusam.
-- `tools/backend-kanban` card `LAN-F05` — prova de execução, commits e o que fica
-  aberto.
 
 ## Review and security
 

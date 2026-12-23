@@ -10,25 +10,9 @@ critic_verdict:
 critic_review: Sem critico adversarial nesta rodada. A aprovacao registrada e autorizacao humana explicita do dono (Juan) na sessao de 09/09/2026 — ver a secao Approval.
 ---
 
+Situação hoje: Vigente, com D5 substituída em 25/09/2026 pelo [ADR de endereço por escolha](ADR-20260925-endereco-por-escolha.md).
+
 # Anúncio: um domínio para Mercado e Moradia, com alerta que entrega de verdade
-
-## Problem
-
-As pranchas 13, 19, 21, 63, 64 e 65 desenham sete telas de anúncio, e **não existe uma única
-tabela de anúncio no banco**. A §4.7 da especificação (R48–R55) exige o ciclo completo: publicar,
-encontrar, demonstrar interesse, conversar, editar, pausar, reativar, encerrar, e o alerta de
-imóveis que entrega e para de entregar.
-
-Três coisas precisam de decisão antes de existir migration:
-
-1. Mercado e Moradia são **um domínio ou dois**? Compartilham publicação, mídia, público e
-   ciclo de vida; divergem em campos (preço único × aluguel + condomínio + IPTU; condição ×
-   quartos/vaga/área).
-2. **Quais situações existem?** A §6 da especificação diz `rascunho → ativo ↔ pausado →
-   encerrado`. A prancha 21 mostra abas `Ativos / Reservados / Encerrados` e o menu
-   `Marcar como reservado` / `Marcar como vendido` — duas situações que a especificação não tem.
-3. **Onde o anúncio é visível?** A prancha 63 diz, na tela, "Seu anúncio será visível apenas
-   para membros desta comunidade". A prancha 13 lista "Produtos em Brasília", que é cidade.
 
 ## Decision
 
@@ -106,28 +90,10 @@ assinatura e as entregas pendentes.
 4. **Alerta por consulta no acesso** (sem job): a pessoa vê "novos desde a última visita".
    Barato e honesto, mas a prancha 65 promete notificação, e promessa na tela obriga entrega.
 
-## Market or reference baseline
-
-Classificados comunitários (Facebook Marketplace, Nextdoor for Sale) usam um domínio único com
-categoria, e alerta de busca salva com entrega assíncrona. Portais de imóveis (Zap, QuintoAndar)
-separam aluguel de condomínio e de IPTU na ficha, exatamente como a prancha 19.
-
 ## Proposed divergence from baseline
 
 Não há pagamento, custódia, comissão, avaliação nem reputação. A §4.7 é explícita: sem pagamento
 e sem assinatura; `BLOCK-ASAAS` não é dependência deste Mercado.
-
-## Evidence and sources
-
-- Leitura das pranchas em `PRANCHAS-WEB-RESTANTES.md`.
-- §4.7 R48–R55 e §6 da especificação de 08/09.
-- `reviewNotes` do manifesto para 13, 19 e 65.
-- Inventário de tabelas: não há `listings` em `supabase/migrations/`.
-
-## Benefits
-
-Uma policy por operação em vez de duas. O alerta passa a ter prova de entrega e de parada.
-O ciclo de vida fica explícito, o que impede a tela de dizer "vendido" sem escrita.
 
 ## Risks
 
@@ -137,11 +103,6 @@ O ciclo de vida fica explícito, o que impede a tela de dizer "vendido" sem escr
   entram na **mesma** migration, sem exceção.
 - **Entrega:** o job de alerta pode duplicar sob retry. D7 exige deduplicação por par.
 - **Produto:** `reserved`/`sold` sem prazo viram lista morta; o expurgo entra com o ciclo.
-
-## Reversal cost
-
-Alto depois de haver anúncio real: exige migração de dados e comunicação a quem publicou.
-Baixo agora — não há linha nenhuma.
 
 ## Success metric
 

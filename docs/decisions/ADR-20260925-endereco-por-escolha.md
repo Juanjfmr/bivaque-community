@@ -11,20 +11,13 @@ critic_verdict: pending
 critic_review: Decisão do dono na sessão de 25/09/2026. Revisão independente ainda não rodou.
 ---
 
+Situação hoje: Vigente. Substitui D5 do [ADR de anúncios](ADR-20260909-anuncios-mercado-e-moradia.md). O [ADR de localização](ADR-20261022-localizacao-padrao-de-mercado.md) detalha a escolha em anúncios e permite CEP e coordenada privados no perfil para cálculo.
+
 # Endereço é escolha de quem publica: anúncio e encontro
 
 ## Problem
 
-O [ADR-20260909-anuncios-mercado-e-moradia](ADR-20260909-anuncios-mercado-e-moradia.md) (D5) limitava
-o anúncio a cidade e bairro, nunca endereço. O local do encontro (`events.venue`) tinha uma trava
-no banco que recusava "rua", "avenida", "condomínio", "CEP" e nomes de instalação militar. Para o
-dono, o endereço é essencial ao anúncio, e as duas travas limitavam uma escolha que é de quem publica.
-
-Palavras do dono em 25/09/2026:
-- "O Bivaque não tem que limitar a escolha do usuário. Se ele quiser divulgar o endereço, a
-  liberdade é dele, assim como em eventos."
-- Sobre instalação militar: "São localizações que são encontradas no Google. Não há por que essa
-  super proteção."
+Quem publica escolhe informar o endereço, necessário a anúncios e encontros.
 
 ## Decision
 
@@ -49,50 +42,13 @@ Migration `20260925174442_endereco_por_escolha`:
 - **O que não muda:** o perfil do membro continua sem endereço residencial (AGENTS.md). O endereço
   aqui é de um anúncio ou de um encontro, publicado por decisão de quem publica.
 
-Na prova de runtime apareceu um defeito anterior: publicar anúncio pela tela falhava, porque o
-`INSERT … RETURNING` não passava pela policy de leitura. Ele foi corrigido na migration
-`20260925175801_anuncio_dono_le_o_que_acabou_de_criar`, e o caso passou a ter teste.
-
 ## Alternatives considered
 
-- **Manter as travas** (comportamento anterior): contraria a decisão do dono.
-- **Endereço revelado só na conversa:** o dono recusou limitar a escolha.
-- **Ponto de retirada no lugar do endereço no Mercado:** o dono recusou pelo mesmo motivo.
-
-## Market or reference baseline
-
-Marketplaces de classificados (OLX, Facebook Marketplace, QuintoAndar) deixam o anunciante
-informar o endereço; plataformas de eventos (Meetup, Sympla) publicam o local com endereço.
-
-## Proposed divergence from baseline
-
-None.
-
-## Evidence and sources
-
-- `supabase/tests/endereco-por-escolha.sql`.
-- `supabase/tests/events-private-venue-denials.sql`: as recusas viraram aceitação, e o tamanho
-  continua recusado.
-- `tests/unit/listings/address.test.ts` e `tests/unit/events/prohibited-fields.test.ts`.
-
-## Benefits
-
-Anúncio de imóvel e de item com endereço, e encontro com local preciso.
+Restringir o endereço à conversa ou a um ponto de retirada foi recusado.
 
 ## Risks
 
-Quem publica pode expor o próprio endereço. Com a consulta a outra cidade
-([ADR-20260925-consulta-outra-cidade](ADR-20260925-consulta-outra-cidade.md)), um anúncio de
-alcance cidade é lido por membros verificados de todo o país. O aviso no formulário diz isso.
-
-## Reversal cost
-
-Uma migration que recria as travas. Endereços já publicados precisariam ser apagados ou
-mantidos, o que exige comunicação com quem anunciou.
-
-## Success metric
-
-Anúncios de imóvel publicados com endereço, e nenhuma denúncia de exposição indesejada.
+Um anúncio de alcance cidade pode ser lido por membros verificados de todo o país, conforme o [ADR de consulta a outra cidade](ADR-20260925-consulta-outra-cidade.md). O formulário avisa sobre a exposição.
 
 ## Reopen condition
 

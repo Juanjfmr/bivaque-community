@@ -10,6 +10,8 @@ critic_verdict:
 critic_review:
 ---
 
+Situação hoje: Vigente quanto aos campos e à proteção dos dados, com exposição a terceiros bloqueada pelo [ADR de perfil no app](ADR-20261116-perfil-transferencia-e-afiliacao-no-app.md). A ratificação da emenda indicada nele permanece pendente.
+
 # Perfil: campos opcionais com visibilidade por campo
 
 ## Problem

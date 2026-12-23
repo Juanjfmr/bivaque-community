@@ -1,6 +1,7 @@
 ---
 id: ADR-20260909-resposta-que-resolveu
 status: approved
+Situação hoje: Vigente. D5 foi alterada pelo ADR-20260925-memoria-de-indicacoes em 25/09/2026 para permitir busca e ordenação.
 risk: R3
 owner: Juan
 approved_at: 2026-09-09
@@ -14,24 +15,7 @@ critic_review: Sem critico adversarial nesta rodada. A aprovacao registrada e es
 
 ## Problem
 
-A prancha 15 desenha três marcas na conversa: o chip **"Resolvida pela autora"** no cabeçalho,
-o chip **"Ajudou a resolver"** numa resposta destacada com barra verde, e **"👍 12 curtidas"** no
-rodapé de cada resposta.
-
-Conferido coluna a coluna em 09/09/2026, só a primeira existe:
-
-- `recommendation_requests` tem `is_resolved`, `resolved_at` e `resolved_by` — e `resolved_by`
-  referencia `auth.users`, ou seja, guarda **quem** resolveu, não **qual resposta** resolveu;
-- `recommendation_replies` tem `id, request_id, author_id, body, created_at, is_deleted`. Nada
-  de marca, nada de reação;
-- `post_reactions` é `(post_id, user_id)` e pertence ao feed de `posts`, que é outro domínio.
-  Uma revisão anterior da leitura das pranchas afirmou que ela sustentava as curtidas da
-  conversa. Não sustenta;
-- `recommendation_reply_promotions` liga `reply_id` a `guide_entry_id` — é a promoção de uma
-  resposta para o Guia, o mecanismo por trás do cartão "Origem desta referência" da prancha 25.
-  **Não é** "Ajudou a resolver".
-
-Sem decisão, a tela ou omite as três marcas (regressão da prancha) ou desenha número inventado.
+A autora pode indicar a resposta que resolveu sem criar um sistema de curtidas.
 
 ## Decision
 
@@ -70,31 +54,12 @@ decidida. A prancha 15 fica com essa divergência declarada no lote RECON-033.
 
 ### D5 — O que a marca não é
 
-Não é reputação, não é ranking, não é selo de perfil, não é insumo de busca ou de recomendação.
+Não é reputação, não é ranking, não é selo de perfil, não é contagem no perfil.
 É um ponteiro dentro de uma conversa. Não aparece agregada no perfil de ninguém.
 
 > **Alterada em 25/09/2026** pelo [ADR-20260925-memoria-de-indicacoes](ADR-20260925-memoria-de-indicacoes.md)
 > (D2): a marca passa a alimentar busca e ordenação — resolvido primeiro, resposta marcada junto
 > do pedido. Continua proibido virar reputação, ranking de pessoa, selo ou contagem no perfil.
-
-## Alternatives considered
-
-1. **Tabela `recommendation_reply_helpful` (N marcas por pergunta, uma por pessoa).** É o
-   modelo do Stack Overflow. Recusada: a prancha mostra **uma** resposta destacada, e votação
-   distribuída traz contagem pública, que é justamente o que D4 adia.
-2. **Reaproveitar `recommendation_reply_promotions`.** Recusada: aquilo promove a resposta para
-   o Guia, tem outro destinatário (curadoria) e outro efeito. Fundir os dois faria "ajudou a
-   resolver" publicar conteúdo sem querer.
-3. **Deduzir a resposta que resolveu** (a última antes de `resolved_at`, por exemplo).
-   Recusada: dedução erra e a tela passa a creditar a pessoa errada.
-4. **Nada** — tirar as três marcas da tela. Recusada pelo dono em 09/09: o chip de resolvida já
-   funciona e o marcador é continuidade do ciclo que existe.
-
-## Market or reference baseline
-
-Fóruns de pergunta e resposta (Stack Overflow, Discourse) têm "resposta aceita" escolhida por
-quem perguntou, separada do voto da comunidade. É exatamente o recorte de D1 e D4: aceitar sem
-votar.
 
 ## Proposed divergence from baseline
 
@@ -112,11 +77,6 @@ fórum com placar.
 - `supabase/migrations/20260821000006_promote_reply_to_guide.sql` — o que
   `recommendation_reply_promotions` realmente faz.
 
-## Benefits
-
-Fecha a prancha 15 sem inventar mecânica de engajamento. O ciclo de resolução passa a ser
-legível: quem perguntou, quem resolveu, e com qual resposta.
-
 ## Risks
 
 - **Produto:** o marcador pode ser lido como endosso do Bivaque à indicação contida na resposta.
@@ -124,10 +84,6 @@ legível: quem perguntou, quem resolveu, e com qual resposta.
 - **Privacidade:** a marca é pública dentro do escopo da conversa; D3 amarra ao mesmo acesso.
 - **Moderação:** resposta marcada e depois removida deixaria referência pendurada; `on delete
   set null` resolve.
-
-## Reversal cost
-
-Baixo. Uma coluna anulável; remover descarta ponteiros, não conteúdo.
 
 ## Success metric
 

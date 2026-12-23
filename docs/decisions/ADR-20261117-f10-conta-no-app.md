@@ -1,29 +1,11 @@
 # ADR-20261117 — F10: a conta fica toda no app (Você e Apagar conta)
 
 - Status: Aceito por delegação — aguarda ratificação do dono (17/11/2026, lote RUN-184)
+
+Situação hoje: Vigente como contrato de produto. A interface do app está em reconstrução.
 - Decide sobre: `docs/LANCAMENTO.md` fase 6 e linha F10; `ADR-20261101-entrada-unica-por-codigo` §2
   (senha e recuperação); `ADR-20261024-front-react-spa` §8 (ordem da troca)
 - Escopo do lote: `/configuracoes*`. `/salvos` fica para o lote seguinte, na mesma casca.
-
-## Contexto
-
-A tela `apps/web/app/(shell)/configuracoes/conta` (523 linhas) ainda servia tela de membro na web
-depois de o perfil próprio (RUN-172) e a família (SEC-011) já serem do app. A fase 6 do lançamento
-exige que nenhuma rota de membro no `apps/web` sirva tela — só landing, servidor e painel do
-operador —, e o §8 do ADR da SPA manda cada jornada sair com o código e os testes dela, com o
-endereço antigo redirecionado.
-
-O que a tela antiga fazia, e onde cada parte está:
-
-| Parte | Situação em 17/11 |
-|---|---|
-| Perfil, cidade, Força/OM, sair | já no Você do app (`/app/voce`, RUN-172) |
-| Família convidada | já no Você do app (SEC-011) |
-| Bloqueados | já em `/app/bloqueados` |
-| Preferências de aviso | já no Você do app (`PreferenciasDeAvisos`) |
-| Exclusão da conta | já em `/app/apagar-conta`, com aviso **incompleto** |
-| Troca de e-mail | **não existe no app** |
-| Senha e "Esqueci minha senha" | fora por decisão anterior (§2 do ADR-20261101) |
 
 ## Decisão
 
@@ -58,20 +40,3 @@ O que a tela antiga fazia, e onde cada parte está:
 6. **Divergência de confirmação registrada:** a web confirmava com caixa de seleção ("Entendi que a
    exclusão é permanente…"); o app confirma digitando **APAGAR** — desenho aprovado do app, mais
    forte que a caixa, e mantido. A linha destrutiva é a mesma pessoa jurídica de texto.
-7. **Cobertura migra, não se perde.** `tests/e2e/account-deletion-ui.spec.ts` deixa de abrir
-   `/configuracoes/conta` e passa a medir o endereço antigo caindo no Você e o aviso aprovado em
-   `/app/apagar-conta`, sem confirmar o pedido real (a conta do seed é compartilhada; a jornada
-   destrutiva é provada em `.visual/prova-exclusao.mjs`, com conta descartável). Os unitários que
-   liam arquivos da árvore removida foram removidos ou ajustados, com o motivo no relatório do lote.
-
-## Consequências
-
-- Nenhuma mudança de banco, de RPC, de grant ou de policy. `request_account_deletion` e
-  `is_account_deletion_pending` ficam como estão, e a purga `/api/internal/account-deletion` não é
-  tocada.
-- `lib/convite/familia.ts` e `hint.ts` ficam: a API do app usa.
-- O inventário de links (`git grep` de `/configuracoes`) fecha sem resíduo em `apps`, `tests` e
-  `scripts`; as capturas visuais das telas removidas saíram do antigo capturador visual.
-- Perda declarada: quem quiser trocar e-mail precisa falar com o suporte. Se o produto quiser a
-  troca no app depois, ela é jornada nova (auth + dado pessoal: R3) com rota API própria.
-- `/salvos` continua na web até o lote seguinte, com o link da casca ainda apontando para lá.

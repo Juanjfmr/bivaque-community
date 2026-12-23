@@ -1,6 +1,8 @@
 ---
 id: ADR-20261120-sessao-nativa-do-app-de-loja
 status: Aceito por delegação — aguarda ratificação
+
+Situação hoje: Vigente como contrato, com a interface do app em reconstrução e a ordem de saída com push ainda incompleta. Há divergência interna sobre a validade do token após saída sem rede nas seções 7 e Consequências.
 risk: R3
 owner: Juan
 approved_at: 2026-11-20 (por delegação; mandato do lançamento de 02/11); emenda de 21/11 por delegação (§4 e §7, reuso da renovação medido no GoTrue)
@@ -14,18 +16,7 @@ critic_review: 3 rodadas — 1ª (54e66389) security-auditor BLOQUEIA e revisão
 
 ## Problema
 
-O LOJA-001 (#312) empacotou o `apps/app` em Capacitor sem mudar a sessão. O inventário
-(`docs/agents/LOJA-SESSAO-INVENTARIO.md`, que entra na `main` com o #312) registrou três fatos.
-
-- Na web, a sessão é o cookie que `/api/app/entry/otp/verify` e `/auth/callback` gravam (caminho `/`,
-  SameSite Lax, 400 dias). O app instalado roda em outra origem: `https://localhost` no Android e
-  `capacitor://localhost` no iOS. Cookie de terceiros na WebView depende da política de cada sistema, e o
-  navegador externo usado no Google e na Apple não compartilha cookie com a WebView.
-- O resolvedor do servidor (`apps/web/lib/app-api/sessao-do-next.ts`) já aceita
-  `Authorization: Bearer`. Ele valida o token, recusa duas credenciais juntas, não volta ao cookie quando o
-  token é inválido e cria o cliente do usuário sob RLS. Falta o app obter, guardar, renovar e revogar esse
-  token.
-- O app não tem cliente Supabase (ADR-20261105, porta de dados): tudo passa por `/api/app/*`.
+A WebView e o navegador externo não compartilham a sessão de modo confiável. O app usa a porta de dados do [ADR-20261105](ADR-20261105-porta-de-dados-do-app.md).
 
 ## Decisão
 
@@ -256,13 +247,6 @@ pública do proxy (ADR-20261110), e tem teste positivo e negativo.
   - O manifesto tem backup desligado ou excluindo o cofre.
 - iOS compila no CI. A prova no iPhone é ato do dono, no marco de aparelho real.
 
-## Ordem dos merges
-
-1. #312 (LOJA-001) entra antes deste ADR, porque o inventário citado só existe nele.
-2. Este ADR.
-3. O lote LOJA-002, que implementa este ADR. Ele também traz a tela de entrada no nativo e os pontos
-   adiados do LOJA-001 registrados no card LAN-LOJA.
-
 ## Consequências
 
 - O app de loja passa a funcionar sem cookie, e o resolvedor de sessão continua sendo um só.
@@ -322,10 +306,4 @@ o job macOS compila e abre o app e um link no simulador. Sessão iOS com servido
 aparelho do dono: o job macOS não sobe Docker. A aprovação depende de um run e da conferência dos
 artefatos; a existência do workflow não é prova de execução.
 
-Para Google, a alternativa exercita a abertura do navegador e confere a URL local de autorização
-com PKCE S256; o retorno autenticado fica pendente. A CLI permite referências `env(...)` no
-`config.toml`, mas este lote não altera esse arquivo. O [GoTrue v2.190.0](https://github.com/supabase/auth/blob/v2.190.0/internal/api/provider/google.go#L26-L54)
-ignora explicitamente `GOTRUE_EXTERNAL_GOOGLE_URL` e usa o emissor Google fixo. O
-[Keycloak](https://github.com/supabase/auth/blob/v2.190.0/internal/api/provider/keycloak.go#L45-L66)
-aceita URL configurável, mas o app pede `provider=google`; substituí-lo não provaria esse botão.
-Isso impede o provedor Google falso apenas por configuração, sem trocar código ou imagem do GoTrue.
+O retorno autenticado do Google e a sessão iOS com servidor permanecem pendentes de prova.
