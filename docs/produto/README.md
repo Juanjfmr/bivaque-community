@@ -37,3 +37,9 @@ A confirmação de nível 2 (documento aprovado ou e-mail funcional confirmado p
 Em eventos, o nível 1 lista e abre encontros e confirma presença; perguntar a quem organiza abre conversa e é do nível 2; o nível 2 cria e edita eventos. Evento de grupo ou comunidade só é criado por quem participa. O local exato (`events.venue`) fica com quem organiza e com o nível 2; cancelar ou concluir o próprio evento é livre. Conta suspensa não convida familiar, não abre conversa nem confirma e-mail funcional.
 
 Familiares com acesso por convite herdam a confirmação de quem convidou e não enviam documento próprio. Se o documento de uma pessoa já verificada for recusado, o acesso atual permanece e ela pode enviar outro documento.
+
+## Estudos para a v2
+
+Não são especificação e não valem para o lançamento.
+
+- [Catálogo de ferramentas para prestadores](v2/catalogo-ferramentas-prestadores.md)
