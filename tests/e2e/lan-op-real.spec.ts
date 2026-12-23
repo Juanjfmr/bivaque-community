@@ -117,6 +117,7 @@ for (const theme of ["light", "dark"] as const) {
           p_document_id: setup.id,
           p_decision: "approved",
           p_reason: "",
+          p_eligibility_class: "active_federal_military",
           p_operator_user_id: operator.id,
         }),
         "verificação da fixture do operador",
