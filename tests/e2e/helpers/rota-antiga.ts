@@ -12,6 +12,8 @@ const TELAS: Readonly<Record<string, Readonly<{ titulo: string; conteudoDeMembro
   "/app": { titulo: "Entre para participar", conteudoDeMembro: "Explorar" },
   "/app/inicio": { titulo: "Entre para participar", conteudoDeMembro: "Explorar" },
   "/app/comunidade": { titulo: "Entre para participar", conteudoDeMembro: "Comunidade" },
+  "/app/conversas": { titulo: "Entre para participar", conteudoDeMembro: "Conversas" },
+  "/app/avisos": { titulo: "Entre para participar", conteudoDeMembro: "Avisos" },
   "/app/voce": { titulo: "Entre para participar", conteudoDeMembro: "Você" },
   "/app/negocios": { titulo: "Negócios" },
   "/app/entrar": { titulo: "Gente de confiança, perto de casa." },
