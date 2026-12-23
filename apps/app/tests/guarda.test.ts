@@ -88,11 +88,25 @@ describe("guarda de rota", () => {
     expect(decidirAcesso("entrar", visitante)).toEqual({ tipo: "mostrar" })
   })
 
+  it("a exceção de ?opcao=ajuda vale só em /voce, não em /mudanca", () => {
+    expect(decidirAcesso(rotaDaGuarda("/voce"), visitante, "?opcao=ajuda")).toEqual({
+      tipo: "mostrar",
+    })
+    expect(decidirAcesso(rotaDaGuarda("/mudanca"), visitante, "?opcao=ajuda")).toEqual({
+      tipo: "convite",
+    })
+    expect(decidirAcesso(rotaDaGuarda("/mudanca"), entrada, "?opcao=ajuda")).toEqual({
+      tipo: "ir-para-entrada",
+      estado: "cidade",
+    })
+  })
+
   it("o caminho do roteador vira a aba da guarda", () => {
     expect(rotaDaGuarda("/")).toBe("inicio")
     expect(rotaDaGuarda("/inicio")).toBe("inicio")
     expect(rotaDaGuarda("/negocios")).toBe("negocios")
     expect(rotaDaGuarda("/voce")).toBe("voce")
+    expect(rotaDaGuarda("/mudanca")).toBe("mudanca")
     expect(rotaDaGuarda("/entrar")).toBe("entrar")
     expect(rotaDaGuarda("/entrar/cidade")).toBe("entrar")
   })

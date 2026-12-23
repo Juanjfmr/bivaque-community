@@ -8,6 +8,7 @@
     "./ajuda": "./src/ajuda.ts",
     "./entrada": "./src/entrada.ts",
     "./guia": "./src/guia.ts",
+    "./mudanca": "./src/mudanca.ts",
     "./retorno": "./src/retorno.ts"
   },
   "scripts": {

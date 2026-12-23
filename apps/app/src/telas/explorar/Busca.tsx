@@ -26,6 +26,7 @@ import { iconeDaCategoria, rotuloDaCategoria } from "@/src/inicio/categorias"
 import { destinoDeVoltaDaBusca } from "@/src/navegacao/voltar"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
+import { BLOCOS_COM_TELA } from "./blocos-sem-tela"
 import { useIrPara } from "./navegacao"
 
 const ID_DO_CAMPO = "busca-campo"
@@ -83,8 +84,12 @@ export function Busca() {
     dados.negocios.length === 0 &&
     dados.perguntas.length === 0 &&
     dados.anuncios.length === 0 &&
-    dados.grupos.length === 0 &&
-    dados.guia.length === 0
+    !(BLOCOS_COM_TELA.grupo && dados.grupos.length > 0) &&
+    !(BLOCOS_COM_TELA.guia && dados.guia.length > 0)
+  const fraseDaBusca =
+    BLOCOS_COM_TELA.grupo || BLOCOS_COM_TELA.guia
+      ? "Busque negócios, perguntas, desapegos, grupos e o guia da cidade."
+      : "Busque negócios, perguntas e desapegos."
 
   const voltar = () => {
     const origem = (localizacao.state as { origem?: unknown }).origem
@@ -156,9 +161,7 @@ export function Busca() {
                 </ul>
               </section>
             ) : (
-              <p className="text-corpo-p text-muted-foreground">
-                Busque negócios, perguntas, desapegos, grupos e o guia da cidade.
-              </p>
+              <p className="text-corpo-p text-muted-foreground">{fraseDaBusca}</p>
             )}
           </div>
         )}
@@ -248,7 +251,7 @@ export function Busca() {
               </Bloco>
             )}
 
-            {dados.grupos.length > 0 && (
+            {BLOCOS_COM_TELA.grupo && dados.grupos.length > 0 && (
               <Bloco titulo="Grupos">
                 <Lista variante="linhas">
                   {dados.grupos.map((grupo) => (
@@ -264,7 +267,7 @@ export function Busca() {
               </Bloco>
             )}
 
-            {dados.guia.length > 0 && (
+            {BLOCOS_COM_TELA.guia && dados.guia.length > 0 && (
               <Bloco titulo="Guia">
                 <Lista variante="linhas">
                   {dados.guia.map((item) => (

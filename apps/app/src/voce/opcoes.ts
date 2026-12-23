@@ -21,7 +21,7 @@ export type ItemDoMenu = Readonly<{
   icone: NomeIcone
 }>
 
-/** A lista de opções da área Você: duas vão para rotas próprias; o resto abre no lugar. */
+/** A lista de opções da área Você: três vão para rotas próprias; o resto abre no lugar. */
 export const OPCOES_DE_VOCE: readonly ItemDoMenu[] = [
   {
     id: "editar",
@@ -36,6 +36,7 @@ export const OPCOES_DE_VOCE: readonly ItemDoMenu[] = [
     icone: "list",
   },
   { id: "salvos", href: "/salvos", titulo: "Salvos", icone: "bookmark" },
+  { id: "mudanca", href: "/mudanca", titulo: "Minha mudança", icone: "local_shipping" },
   {
     id: "avisos",
     href: "/voce?opcao=avisos",

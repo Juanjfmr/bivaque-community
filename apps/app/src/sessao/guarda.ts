@@ -8,7 +8,7 @@ function passoConhecido(valor: unknown): EstadoDaEntrada | null {
     : null
 }
 
-export type RotaDaGuarda = "inicio" | "comunidade" | "negocios" | "voce" | "entrar"
+export type RotaDaGuarda = "inicio" | "comunidade" | "negocios" | "voce" | "mudanca" | "entrar"
 
 export type DecisaoDaGuarda =
   | Readonly<{ tipo: "mostrar" }>
@@ -44,6 +44,7 @@ export function rotaDaGuarda(caminho: string): RotaDaGuarda {
   if (caminho === "/comunidade") return "comunidade"
   if (caminho === "/negocios" || caminho.startsWith("/negocio/")) return "negocios"
   if (caminho === "/voce") return "voce"
+  if (caminho === "/mudanca") return "mudanca"
   if (caminho === "/entrar" || caminho.startsWith("/entrar/")) return "entrar"
   return "inicio"
 }

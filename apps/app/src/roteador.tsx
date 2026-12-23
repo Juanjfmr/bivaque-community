@@ -175,6 +175,14 @@ const bloqueados = createRoute({
   errorComponent: ErroDaTela,
 })
 
+// F12: a Minha Mudança mora em Você e abre também pelo cartão do Explorar.
+const mudanca = createRoute({
+  getParentRoute: () => abas,
+  path: "/mudanca",
+  component: lazyRouteComponent(() => import("./telas/mudanca/Mudanca"), "Mudanca"),
+  errorComponent: ErroDaTela,
+})
+
 // F10: a exclusão fica fora da guarda das abas para sobreviver ao fim da sessão.
 const apagarConta = createRoute({
   getParentRoute: () => raiz,
@@ -238,6 +246,7 @@ export const roteador = createRouter({
       voce,
       salvos,
       bloqueados,
+      mudanca,
     ]),
     entrar,
     entrarNoEstado,
