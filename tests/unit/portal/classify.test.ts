@@ -352,4 +352,135 @@ describe("classifyPortalResponse", () => {
       expect(result).not.toHaveProperty("suggestedName")
     })
   })
+
+  describe("veteran statuses from CGU bases", () => {
+    const federalCommands = ["Comando da Aeronáutica", "Comando do Exército", "Comando da Marinha"]
+    const veteranStatuses = ["MILITAR DA RESERVA", "MILITAR REFORMADO"]
+
+    it.each(
+      federalCommands.flatMap((orgao) => veteranStatuses.map((situacao) => ({ orgao, situacao }))),
+    )("classifies $situacao at $orgao as veteran without ficha", ({ orgao, situacao }) => {
+      // Given a federal command record without any ficha
+      // When the classifier processes the response
+      const result = classifyPortalResponse([
+        { orgao_servidor: orgao, situacao_funcional: situacao },
+      ])
+
+      // Then the status maps to veteran
+      expect(result).toEqual<VerificationResult>({
+        status: "verified",
+        eligibilityClass: "veteran",
+      })
+    })
+
+    it.each(
+      federalCommands.flatMap((orgao) =>
+        veteranStatuses.map((situacao) => ({
+          orgao,
+          situacao: situacao.charAt(0) + situacao.slice(1).toLowerCase(),
+        })),
+      ),
+    )("classifies mixed-case $situacao at $orgao as veteran", ({ orgao, situacao }) => {
+      // Given a federal command record with mixed-case status
+      // When the classifier processes the response
+      const result = classifyPortalResponse([
+        { orgao_servidor: orgao, situacao_funcional: situacao },
+      ])
+
+      // Then normalization still maps it to veteran
+      expect(result).toEqual<VerificationResult>({
+        status: "verified",
+        eligibilityClass: "veteran",
+      })
+    })
+  })
+
+  describe("veteran statuses rejected outside federal scope", () => {
+    const veteranStatuses = ["MILITAR DA RESERVA", "MILITAR REFORMADO"]
+    const nonFederalOrgs = ["Polícia Militar do Estado de São Paulo", "Ministério da Educação", ""]
+
+    it.each(
+      veteranStatuses.flatMap((situacao) => nonFederalOrgs.map((orgao) => ({ situacao, orgao }))),
+    )("rejects $situacao at '$orgao'", ({ situacao, orgao }) => {
+      // Given a veteran status from a non-federal or missing órgão
+      // When the classifier processes the response
+      const result = classifyPortalResponse([
+        { orgao_servidor: orgao, situacao_funcional: situacao },
+      ])
+
+      // Then it is rejected
+      expect(result).toEqual<VerificationResult>({ status: "rejected" })
+    })
+
+    it.each(veteranStatuses)(
+      "rejects %s when tipoServidor is civil in the nested shape",
+      (situacao) => {
+        // Given a nested civil record at a federal command without ficha
+        const result = classifyPortalResponse([
+          {
+            servidor: {
+              situacao,
+              tipoServidor: "Servidor",
+              orgaoServidorLotacao: { nome: "Comando do Exército" },
+            },
+          },
+        ])
+
+        // Then the civil type refuses it
+        expect(result).toEqual<VerificationResult>({ status: "rejected" })
+      },
+    )
+
+    it("rejects non-exact status MILITAR DA RESERVA NÃO REMUNERADA", () => {
+      // Given a status that only starts with the accepted text
+      const result = classifyPortalResponse([
+        {
+          orgao_servidor: "Comando do Exército",
+          situacao_funcional: "MILITAR DA RESERVA NÃO REMUNERADA",
+        },
+      ])
+
+      // Then Set equality rejects it
+      expect(result).toEqual<VerificationResult>({ status: "rejected" })
+    })
+  })
+
+  describe("priority between veteran sources for the same person", () => {
+    const person = { nome: "Pessoa Fictícia", cpfFormatado: "***.000.000-**" }
+    const record = (situacao: string) => ({
+      servidor: {
+        pessoa: person,
+        situacao,
+        tipoServidor: "Militar",
+        orgaoServidorLotacao: { nome: "Comando do Exército" },
+      },
+    })
+
+    it("prefers active_federal_military over a reserva record", () => {
+      // Given the same person with a reserva record and an active record
+      const result = classifyPortalResponse([record("MILITAR DA RESERVA"), record("Ativo")])
+
+      // Then the active record wins
+      expect(result).toEqual<VerificationResult>({
+        status: "verified",
+        eligibilityClass: "active_federal_military",
+        suggestedName: person.nome,
+      })
+    })
+
+    it("prefers veteran over a pensioner record", () => {
+      // Given the same person with a reserva record and a pensioner record
+      const result = classifyPortalResponse([
+        record("MILITAR DA RESERVA"),
+        record("Pensionista militar"),
+      ])
+
+      // Then the reserva record wins
+      expect(result).toEqual<VerificationResult>({
+        status: "verified",
+        eligibilityClass: "veteran",
+        suggestedName: person.nome,
+      })
+    })
+  })
 })

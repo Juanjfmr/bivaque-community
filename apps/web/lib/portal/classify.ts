@@ -15,7 +15,7 @@ const ACTIVE_FEDERAL_STATUSES = new Set([
   "EXERCÍCIO",
 ])
 
-const REFORMADO_STATUSES = new Set(["REFORMADO"])
+const VETERAN_STATUSES = new Set(["REFORMADO", "MILITAR DA RESERVA", "MILITAR REFORMADO"])
 
 const PENSIONER_STATUSES = new Set(["PENSIONISTA MILITAR", "PENSIONISTA"])
 
@@ -198,8 +198,8 @@ function isMilitaryPensioner(record: NormalizedPortalRecord): boolean {
   return record.hasFichaPensaoMilitar || PENSIONER_STATUSES.has(record.situacao)
 }
 
-function isReformado(record: NormalizedPortalRecord): boolean {
-  return record.hasFichaReformado || REFORMADO_STATUSES.has(record.situacao)
+function isVeteran(record: NormalizedPortalRecord): boolean {
+  return record.hasFichaReformado || VETERAN_STATUSES.has(record.situacao)
 }
 
 function isActiveFederal(record: NormalizedPortalRecord): boolean {
@@ -215,7 +215,7 @@ function determineEligibilityClass(record: NormalizedPortalRecord): EligibilityC
   }
   if (
     isFederalMilitary(record) &&
-    (isReformado(record) ||
+    (isVeteran(record) ||
       (record.situacao === "INATIVO" &&
         (record.tipoServidor === "MILITAR" || record.hasFichaMilitar)))
   ) {
