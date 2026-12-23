@@ -52,11 +52,21 @@ const PARES: [string, string, number][] = [
   ["fundo", "texto", 4.5], // aviso (toast)
   ["ceu", "texto", 4.5], // ação Desfazer do aviso
   ["fundo", "perigo", 4.5], // botão de perigo
+  // anel de foco em superfície escura: visor, aviso do alto e toast
+  ["foco-escuro", "preto", 3],
+  ["foco-escuro", "noite", 3],
+  ["foco-escuro", "cena", 3],
+  ["foco-escuro", "texto", 3],
 ]
 
 describe("contraste dos tokens", () => {
   it.each(PARES)("%s sobre %s ≥ %s:1", (frente, fundo, minimo) => {
     expect(contraste(token(frente), token(fundo))).toBeGreaterThanOrEqual(minimo)
+  })
+
+  it("prova: o anel de foco claro não serve no fundo claro, nem o escuro no preto", () => {
+    expect(contraste(token("foco"), token("preto"))).toBeLessThan(3)
+    expect(contraste(token("foco-escuro"), token("fundo"))).toBeLessThan(3)
   })
 
   it("prova: a divisória decorativa não serve de limite de controle", () => {

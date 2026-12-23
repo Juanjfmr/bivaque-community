@@ -1,4 +1,4 @@
-import type { KeyboardEventHandler } from "react"
+import { type KeyboardEventHandler, useRef } from "react"
 import { cn } from "../cn"
 import { BotaoIcone } from "./BotaoIcone"
 import { Icon } from "./Icon"
@@ -31,15 +31,17 @@ export function CampoBusca({
   className,
   id,
 }: PropsCampoBusca) {
+  const campo = useRef<HTMLInputElement>(null)
   return (
     <div
       className={cn(
-        "flex h-12 items-center gap-2 rounded-pilula bg-card pr-0.5 pl-4 shadow-[inset_0_0_0_1px_var(--bv-contorno)] has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-ring",
+        "flex min-h-12 items-center gap-2 rounded-pilula bg-card pr-0.5 pl-4 shadow-[inset_0_0_0_1px_var(--bv-contorno)] has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-ring",
         className,
       )}
     >
       <Icon name="search" className="text-subtitulo text-muted-foreground" />
       <input
+        ref={campo}
         id={id}
         // biome-ignore lint/a11y/noAutofocus: só quando a tela pede, na busca que a pessoa abriu
         autoFocus={autoFocus}
@@ -51,16 +53,17 @@ export function CampoBusca({
         enterKeyHint="search"
         type="search"
         autoComplete="off"
-        className="h-12 min-w-0 flex-1 bg-transparent text-corpo text-foreground outline-hidden placeholder:text-muted-foreground"
+        className="min-h-12 min-w-0 flex-1 bg-transparent text-corpo text-foreground outline-hidden placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none"
       />
       {valor && (
         <BotaoIcone
           icone="close"
           rotulo="Limpar busca"
-          className="size-11 text-muted-foreground"
+          className="text-muted-foreground"
           onClick={() => {
             onChange("")
             onLimpar?.()
+            campo.current?.focus()
           }}
         />
       )}
@@ -70,7 +73,7 @@ export function CampoBusca({
           rotulo={ouvindo ? "Parar de ouvir" : "Buscar por voz"}
           aria-pressed={ouvindo ?? false}
           preenchido={ouvindo}
-          className={cn("size-11", ouvindo ? "text-primary" : "text-muted-foreground")}
+          className={ouvindo ? "text-primary" : "text-muted-foreground"}
           onClick={onFalar}
         />
       )}

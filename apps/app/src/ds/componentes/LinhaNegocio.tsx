@@ -44,10 +44,10 @@ export function LinhaNegocio({
             }}
             onPointerEnter={aquecer}
             onPointerDown={aquecer}
-            className="toque flex min-w-0 flex-1 items-start gap-3.5 rounded-grande py-4 text-left"
+            className="toque flex min-w-0 flex-[1_1_12rem] items-start gap-3 rounded-grande py-4 text-left"
           >
             <Miniatura negocio={negocio} semFoto={semFoto} />
-            <span className="block min-w-0 flex-1 pt-0.5">
+            <span className="block min-w-0 flex-1 pt-0.5 wrap-anywhere">
               <b className="block text-corpo font-semibold text-foreground">
                 {marcar(negocio.nome, destaque)}
               </b>
@@ -57,11 +57,11 @@ export function LinhaNegocio({
               </span>
               <LinhaDeFatos status={status} atributos={atributos} />
               {indicacoes && (
-                <span className="mt-1 flex items-center gap-1.5 text-corpo-p font-medium text-foreground">
+                <span className="mt-1 flex flex-wrap items-center gap-1 text-corpo-p font-medium text-foreground">
                   <SeloB forma="sol" className="size-5 flex-none" />
                   {indicacoes.rotulo}
                   {indicacoes.voce && (
-                    <span className="ml-0.5 inline-flex h-5 items-center gap-0.5 rounded-pilula bg-secondary pr-2 pl-1 text-legenda font-semibold text-secondary-foreground">
+                    <span className="ml-0.5 inline-flex min-h-5 max-w-full flex-wrap items-center gap-0.5 rounded-pilula bg-secondary pr-2 pl-1 text-legenda font-semibold text-secondary-foreground">
                       <Icon name="check" className="text-corpo-p" />
                       Você
                     </span>
@@ -70,7 +70,7 @@ export function LinhaNegocio({
               )}
             </span>
           </button>
-          <BotaoSalvar salvo={salvo} aoAlternar={aoAlternarSalvo} className="mt-1.5 -mr-3" />
+          <BotaoSalvar salvo={salvo} aoAlternar={aoAlternarSalvo} className="mt-1 -mr-3 ml-auto" />
         </>
       )}
     </Deslizavel>

@@ -27,7 +27,7 @@ export function Faixa({
       <Icon
         name={icone}
         className={cn(
-          "mt-px text-subtitulo",
+          "mt-0.5 text-subtitulo",
           tom === "ceu" && "text-aviso",
           tom === "perigo" && "text-fechado",
         )}

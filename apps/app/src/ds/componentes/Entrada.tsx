@@ -3,7 +3,7 @@ import { cn } from "../cn"
 import { useLigacaoDoCampo } from "./Campo"
 
 export const CLASSE_ENTRADA =
-  "h-12 w-full min-w-0 rounded-medio border border-contorno bg-card px-4 text-corpo text-foreground placeholder:text-muted-foreground aria-invalid:border-destructive disabled:opacity-50"
+  "min-h-12 w-full min-w-0 rounded-medio border border-contorno bg-card px-4 text-corpo text-foreground placeholder:text-muted-foreground aria-invalid:border-destructive disabled:opacity-50"
 
 export type PropsEntrada = ComponentProps<"input">
 

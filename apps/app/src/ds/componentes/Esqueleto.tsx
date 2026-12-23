@@ -12,11 +12,11 @@ export function Esqueleto({
 }) {
   if (variante === "linha") {
     return (
-      <div className={cn("flex gap-3.5 py-4", className)} aria-hidden="true">
+      <div className={cn("flex gap-3 py-4", className)} aria-hidden="true">
         <span className="size-22 flex-none animate-pulse rounded-grande bg-lona" />
         <span className="flex-1 pt-1">
-          <i className={cn(BARRA, "mb-2.5 h-3.5 w-[62%]")} />
-          <i className={cn(BARRA, "mb-2.5 h-3.5 w-[84%]")} />
+          <i className={cn(BARRA, "mb-2 h-3.5 w-[62%]")} />
+          <i className={cn(BARRA, "mb-2 h-3.5 w-[84%]")} />
           <i className={cn(BARRA, "h-3.5 w-[46%]")} />
         </span>
       </div>

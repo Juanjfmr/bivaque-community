@@ -8,7 +8,7 @@ import { Icon } from "./Icon"
 export const lerFoto = (arquivo: File) => reduzirFoto(arquivo, 720)
 
 const AREA =
-  "toque flex h-36 w-full flex-col items-center justify-center gap-1 rounded-folha bg-secondary text-secondary-foreground disabled:opacity-60"
+  "toque flex min-h-36 w-full flex-col items-center justify-center gap-1 rounded-folha px-4 py-3 text-center bg-secondary text-secondary-foreground disabled:opacity-60"
 
 /** Uma foto: prévia, trocar, remover e erro. */
 export function CampoFoto({
@@ -96,12 +96,12 @@ export function CampoFoto({
             decoding="async"
             className="aspect-4/3 w-full object-cover"
           />
-          <div className="absolute right-3 bottom-3 flex gap-2">
+          <div className="absolute right-3 bottom-3 flex flex-wrap justify-end gap-2">
             <button
               type="button"
               disabled={ocupado}
               onClick={abrir}
-              className="toque flex h-12 items-center gap-2 rounded-pilula bg-background px-4 text-corpo-p font-semibold text-foreground"
+              className="toque flex min-h-12 items-center gap-2 rounded-pilula bg-background px-4 text-corpo-p font-semibold text-foreground"
             >
               <Icon name="add_a_photo" />
               {ocupado ? "Preparando…" : "Trocar"}

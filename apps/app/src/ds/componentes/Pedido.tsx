@@ -35,7 +35,7 @@ export function Pedido({
       <AnimatePresence initial={false}>
         {visivel && (
           <m.section aria-label={titulo} exit={{ opacity: 0 }} transition={MOVIMENTO.sumir}>
-            <div className={cn("flex items-start gap-3.5 rounded-folha bg-ceu/40 p-4", className)}>
+            <div className={cn("flex items-start gap-3 rounded-folha bg-ceu/40 p-4", className)}>
               <Icon name={icone} fill className="mt-0.5 text-titulo-2 text-primary" />
               <div className="min-w-0 flex-1">
                 <h2 className="text-subtitulo">{titulo}</h2>

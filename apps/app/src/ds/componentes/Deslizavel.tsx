@@ -32,7 +32,7 @@ export function Deslizavel({
           aria-hidden="true"
           style={{ opacity: opacidade }}
           className={cn(
-            "absolute inset-y-2 right-0 left-6 flex items-center justify-end gap-2 rounded-grande pr-5 text-corpo-p font-semibold",
+            "absolute inset-y-2 right-0 left-6 flex items-center justify-end gap-2 rounded-grande pr-4 text-corpo-p font-semibold",
             armado
               ? "bg-primary text-primary-foreground"
               : "bg-secondary text-secondary-foreground",
@@ -68,7 +68,7 @@ export function Deslizavel({
             }, 80)
           }}
           style={{ x, touchAction: "pan-y" }}
-          className="relative flex items-start bg-background"
+          className="relative flex flex-wrap items-start bg-background"
         >
           {children(arrastou)}
         </m.div>

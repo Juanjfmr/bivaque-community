@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react"
+import { GrupoUnico, ItemUnico } from "../_primitivos/escolha"
 import { cn } from "../cn"
 
 export type OpcaoSegmentado = [valor: string, rotulo: string] | { valor: string; rotulo: string }
@@ -24,11 +25,12 @@ export function Segmentado({
   const itens = ops.map(par)
   const atual = itens.findIndex(([k]) => k === valor)
   return (
-    <div
-      role="radiogroup"
+    <GrupoUnico
+      valor={valor}
+      onChange={onChange}
       aria-label={rotulo}
       className={cn(
-        "rounded-pilula bg-card p-1 shadow-[inset_0_0_0_1px_var(--bv-linha)]",
+        "rounded-folha bg-card p-1 shadow-[inset_0_0_0_1px_var(--bv-linha)]",
         className,
       )}
     >
@@ -46,22 +48,18 @@ export function Segmentado({
           />
         )}
         {itens.map(([k, t]) => (
-          // biome-ignore lint/a11y/useSemanticElements: segmento é o alvo de toque
-          <button
+          <ItemUnico
             key={k}
-            type="button"
-            role="radio"
-            aria-checked={valor === k}
-            onClick={() => onChange(k)}
+            valor={k}
             className={cn(
-              "toque relative min-h-12 rounded-pilula px-1 text-corpo-p font-semibold",
+              "toque relative min-h-12 min-w-0 rounded-pilula px-1 py-2 text-corpo-p font-semibold wrap-anywhere",
               valor === k ? "text-primary-foreground" : "text-foreground",
             )}
           >
             {t}
-          </button>
+          </ItemUnico>
         ))}
       </div>
-    </div>
+    </GrupoUnico>
   )
 }

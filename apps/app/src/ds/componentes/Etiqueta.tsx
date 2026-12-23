@@ -4,7 +4,7 @@ import { cn } from "../cn"
 import { Icon, type NomeIcone } from "./Icon"
 
 const etiqueta = cva(
-  "inline-flex h-6 items-center gap-1 rounded-pilula px-2 text-legenda font-semibold whitespace-nowrap",
+  "inline-flex min-h-6 max-w-full items-center gap-1 rounded-pilula px-2 text-legenda font-semibold",
   {
     variants: {
       tom: {

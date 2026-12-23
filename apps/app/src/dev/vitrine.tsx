@@ -1,13 +1,14 @@
 /* Vitrine do Design System: só em desenvolvimento, em /app/dev/ds. Dados inventados aqui, nunca no ds. */
 import { type ReactNode, useState } from "react"
 import * as ds from "@/src/ds"
+import "./vitrine.css"
 
 const nada = () => {}
 const FOCO = "outline-3 outline-offset-2 outline-ring"
 
 function Bloco({ nome, children }: { nome: string; children: ReactNode }) {
   return (
-    <section aria-label={nome} className="grid grid-cols-1 gap-3 border-b border-linha px-4 py-6">
+    <section aria-label={nome} className="grid grid-cols-1 gap-3 px-4 py-8">
       <h2 className="disp text-titulo-3">{nome}</h2>
       {children}
     </section>
@@ -16,7 +17,7 @@ function Bloco({ nome, children }: { nome: string; children: ReactNode }) {
 
 function Caso({ estado, children }: { estado: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1.5">
+    <div className="grid gap-1">
       <span className="text-legenda text-muted-foreground">{estado}</span>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
@@ -34,6 +35,7 @@ const negocio: ds.Negocio = {
 const fotos: ds.Midia[] = ["apartment", "kitchen", "interior", "crib", "cake", "friends.webp"].map(
   (nome) => ({
     tipo: "foto",
+    aviso: nome === "apartment",
     src: `${import.meta.env.BASE_URL}demo/${nome.includes(".") ? nome : `${nome}.jpg`}`,
     largura: 800,
     altura: 600,
@@ -116,7 +118,7 @@ function Escolhas() {
           aria-label="Ordem"
           value={valor}
           onValueChange={(v) => setValor(String(v))}
-          className="grid-flow-col gap-6"
+          className="grid-flow-col justify-start gap-2"
         >
           <ds.Radio value="a" aria-label="A" />
           <ds.Radio value="b" aria-label="B" />
@@ -207,7 +209,18 @@ function Navegacao() {
   const [filtro, setFiltro] = useState("a")
   return (
     <Bloco nome="Navegação">
-      <div className="relative h-40 translate-x-0 overflow-hidden rounded-folha bg-card">
+      {/* a barra é a de verdade: embaixo no celular, ao lado em tela larga */}
+      <ds.BarraNav
+        atual={aba}
+        aoTrocar={setAba}
+        abas={[
+          { id: "explorar", icone: "explore", rotulo: "Explorar" },
+          { id: "comunidade", icone: "forum", rotulo: "Comunidade", novas: 2 },
+          { id: "desapegos", icone: "sell", rotulo: "Desapegos" },
+          { id: "salvos", icone: "bookmark", rotulo: "Salvos" },
+        ]}
+      />
+      <div className="rounded-folha bg-card">
         <ds.BarraTopo
           titulo="Explorar"
           rolado
@@ -221,14 +234,6 @@ function Navegacao() {
           }
         />
         <ds.BarraVoltar titulo="Detalhe" onVoltar={nada} rolado />
-        <ds.BarraNav
-          atual={aba}
-          aoTrocar={setAba}
-          abas={[
-            { id: "explorar", icone: "explore", rotulo: "Explorar" },
-            { id: "comunidade", icone: "forum", rotulo: "Comunidade", novas: 2 },
-          ]}
-        />
       </div>
       <ds.Abas value={filtro} onValueChange={(v) => setFiltro(String(v))}>
         <ds.AbasLista>
@@ -382,6 +387,7 @@ function Conteudo() {
           fotos={fotos}
           inicio={visor}
           titulo="Frio Norte"
+          textoAviso="O preço na imagem pode ter mudado. Confirme com o negócio."
           aoFechar={() => setVisor(undefined)}
         />
       )}
@@ -410,7 +416,7 @@ function Conteudo() {
 function Retorno() {
   const avisar = ds.useAvisos()
   const [confirmar, setConfirmar] = useState(false)
-  const [folha, setFolha] = useState<"filtro" | "relatar">()
+  const [folha, setFolha] = useState<"filtro" | "relatar" | "ajustavel">()
   const [topo, setTopo] = useState("")
   const [pedido, setPedido] = useState(true)
   const [empilhada, setEmpilhada] = useState<"fechada" | "aberta" | "saindo">("fechada")
@@ -433,6 +439,9 @@ function Retorno() {
         <ds.Botao variante="contorno" onClick={() => setFolha("filtro")}>
           Folha
         </ds.Botao>
+        <ds.Botao variante="contorno" onClick={() => setFolha("ajustavel")}>
+          Folha ajustável
+        </ds.Botao>
         <ds.Botao variante="contorno" onClick={() => setFolha("relatar")}>
           Relatar
         </ds.Botao>
@@ -451,8 +460,29 @@ function Retorno() {
         aceitar="Excluir"
         executar={nada}
       />
-      <ds.Folha aberta={folha !== undefined} onFechar={fechar}>
-        {folha === "relatar" ? (
+      <ds.Folha
+        aberta={folha !== undefined}
+        onFechar={fechar}
+        ajustavel={folha === "ajustavel"}
+        noComputador={folha === "ajustavel" ? "lado" : "centro"}
+      >
+        {folha === "ajustavel" ? (
+          <>
+            <ds.FolhaCabecalho titulo="Ajustável" />
+            <ul className="min-h-0 flex-1 overflow-y-auto px-6">
+              {Array.from({ length: 20 }, (_, i) => `Item ${i + 1}`).map((item) => (
+                <li key={item} className="py-3">
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <div className="p-4">
+              <ds.Botao cheio onClick={fechar}>
+                Aplicar
+              </ds.Botao>
+            </div>
+          </>
+        ) : folha === "relatar" ? (
           <ds.FolhaRelatar
             titulo="O que está errado?"
             descricao="Escolha o que mais combina."
@@ -475,8 +505,13 @@ function Retorno() {
         onSair={() => setTopo("")}
       />
       {empilhada !== "fechada" && (
-        <div className="fixed inset-0 z-30">
-          <ds.TelaEmpilhada saindo={empilhada === "saindo"} aoSair={() => setEmpilhada("fechada")}>
+        <div className="fixed inset-0 z-30 lg:flex">
+          <div className="hidden bg-card p-4 lg:block lg:w-80">Lista</div>
+          <ds.TelaEmpilhada
+            coluna
+            saindo={empilhada === "saindo"}
+            aoSair={() => setEmpilhada("fechada")}
+          >
             <ds.BarraVoltar titulo="Tela nova" rolado onVoltar={() => setEmpilhada("saindo")} />
           </ds.TelaEmpilhada>
         </div>
@@ -566,7 +601,7 @@ export function Vitrine() {
   return (
     <ds.ProvedorDeAvisos>
       <ds.DefsIlustracoes />
-      <main className="mx-auto max-w-xl pb-32">
+      <main className="mx-auto max-w-xl pb-[calc(var(--bv-altura-barra,0px)+4rem)] lg:max-w-3xl lg:pl-[var(--bv-largura-barra,7rem)]">
         <h1 className="disp px-4 pt-6 text-display">Design System</h1>
         <Acoes />
         <Escolhas />

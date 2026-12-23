@@ -8,6 +8,7 @@ const TAMANHOS =
 
 // a ordem importa: a primeira regra que casa define o grupo
 const GRUPOS: [string, RegExp][] = [
+  ["posicao", /^(?:static|fixed|absolute|relative|sticky)$/],
   ["texto-tamanho", new RegExp(`^text-(?:${TAMANHOS})$`)],
   ["texto-alinhamento", /^text-(?:left|center|right|justify)$/],
   ["texto-quebra", /^text-(?:balance|pretty|wrap|nowrap|ellipsis|clip)$/],

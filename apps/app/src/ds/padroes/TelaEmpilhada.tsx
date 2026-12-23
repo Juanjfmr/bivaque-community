@@ -1,4 +1,4 @@
-import { type ReactNode, type TouchEventHandler, useEffect, useState } from "react"
+import { type ReactNode, type TouchEventHandler, useEffect, useRef, useState } from "react"
 import { cn } from "../cn"
 
 const ENTRADA = {
@@ -21,6 +21,7 @@ export function TelaEmpilhada({
   saindo = false,
   aoSair,
   onBorda,
+  coluna = false,
   className,
   children,
 }: {
@@ -29,10 +30,31 @@ export function TelaEmpilhada({
   saindo?: boolean
   aoSair?: () => void
   onBorda?: TouchEventHandler<HTMLDivElement>
+  /** em tela larga ocupa uma coluna ao lado da lista (o pai é `flex`) */
+  coluna?: boolean
   className?: string
   children: ReactNode
 }) {
   const [foi, setFoi] = useState(false)
+  const tela = useRef<HTMLDivElement>(null)
+  const sair = useRef(aoSair)
+  useEffect(() => {
+    sair.current = aoSair
+  })
+  /* o foco entra na tela nova e volta para onde estava quando ela sai */
+  useEffect(() => {
+    if (!ativa) return
+    const antes = document.activeElement as HTMLElement | null
+    const caixa = tela.current
+    if (caixa && !caixa.contains(antes)) caixa.focus({ preventScroll: true })
+    return () => {
+      if (
+        antes?.isConnected &&
+        (!document.activeElement || document.activeElement === document.body)
+      )
+        antes.focus({ preventScroll: true })
+    }
+  }, [ativa])
   useEffect(() => {
     if (!saindo) {
       setFoi(false)
@@ -43,14 +65,17 @@ export function TelaEmpilhada({
     return () => window.clearTimeout(t)
   }, [saindo])
   useEffect(() => {
-    if (foi) aoSair?.()
-  }, [foi, aoSair])
+    if (foi) sair.current?.()
+  }, [foi])
   return (
     <div
+      ref={tela}
+      tabIndex={-1}
       onTouchStart={onBorda}
       inert={!ativa || saindo}
       className={cn(
-        "mov absolute inset-0 z-10 bg-background",
+        "mov absolute inset-0 z-10 bg-background outline-hidden",
+        coluna && "lg:relative lg:inset-auto lg:z-auto lg:min-w-0 lg:flex-1",
         ENTRADA[modo],
         saindo && cn(SAIDA[modo], "duration-160"),
         className,

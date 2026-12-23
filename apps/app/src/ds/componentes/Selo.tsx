@@ -59,7 +59,7 @@ export function Selo({
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1 rounded-pilula px-2 text-legenda font-semibold",
+        "inline-flex min-h-6 max-w-full items-center gap-1 rounded-pilula px-2 text-legenda font-semibold",
         s.classe,
         className,
       )}

@@ -4,6 +4,29 @@ import { BotaoIcone } from "./BotaoIcone"
 import { ErroDoCampo } from "./Campo"
 import { Icon } from "./Icon"
 
+/** Prepara as fotos e libera o formulário mesmo que o campo tenha saído da tela no meio. */
+export async function prepararFotos(
+  arquivos: File[],
+  setOcupado: (v: boolean) => void,
+  reduzir: (a: File) => Promise<string> = reduzirFoto,
+) {
+  const novas: string[] = []
+  let falhou = ""
+  setOcupado(true)
+  try {
+    for (const a of arquivos) {
+      try {
+        novas.push(await reduzir(a))
+      } catch (err) {
+        falhou = err instanceof Error ? err.message : "Essa foto não abriu. Tente outra."
+      }
+    }
+  } finally {
+    setOcupado(false)
+  }
+  return { novas, falhou }
+}
+
 /** Várias fotos de uma vez. A primeira é a capa; tocar em outra troca a capa. */
 export function CampoFotos({
   fotos,
@@ -35,23 +58,13 @@ export function CampoFotos({
   }, [])
   const incluir = async (arquivos: File[]) => {
     const cabem = max - fotos.length
-    const novas: string[] = []
-    let falhou = ""
     setErro("")
-    setOcupado(true)
-    for (const a of arquivos.slice(0, cabem)) {
-      try {
-        novas.push(await reduzirFoto(a))
-      } catch (err) {
-        falhou = err instanceof Error ? err.message : "Essa foto não abriu. Tente outra."
-      }
-    }
+    const { novas, falhou } = await prepararFotos(arquivos.slice(0, cabem), setOcupado)
     if (!montado.current) return
     if (novas.length) {
       atual.current.onChange([...new Set([...atual.current.fotos, ...novas])].slice(0, max))
     }
     setErro(falhou || (arquivos.length > cabem ? `Cabem ${max} fotos. Ficaram as primeiras.` : ""))
-    setOcupado(false)
   }
   const [capa, ...outras] = fotos
   return (
@@ -74,7 +87,7 @@ export function CampoFotos({
           type="button"
           disabled={ocupado}
           onClick={() => campo.current?.click()}
-          className="toque flex h-36 w-full flex-col items-center justify-center gap-1 rounded-folha bg-secondary text-secondary-foreground disabled:opacity-60"
+          className="toque flex min-h-36 w-full flex-col items-center justify-center gap-1 rounded-folha px-4 py-3 text-center bg-secondary text-secondary-foreground disabled:opacity-60"
         >
           <Icon name="add_a_photo" className="text-titulo-2" />
           <b className="text-corpo font-semibold">{ocupado ? "Preparando…" : rotuloAdicionar}</b>
@@ -89,7 +102,7 @@ export function CampoFotos({
               decoding="async"
               className="aspect-4/3 w-full object-cover"
             />
-            <span className="absolute bottom-3 left-3 rounded-pilula bg-background px-3 py-1.5 text-corpo-p font-semibold">
+            <span className="absolute bottom-3 left-3 rounded-pilula bg-background px-3 py-1 text-corpo-p font-semibold">
               Capa
             </span>
             <BotaoIcone
@@ -119,7 +132,7 @@ export function CampoFotos({
                   icone="close"
                   rotulo={`Remover foto ${i + 2}`}
                   disabled={ocupado}
-                  className="absolute -top-1 -right-1 shadow-elevacao-1"
+                  className="absolute -top-2 -right-2 drop-shadow-[0_1px_2px_var(--bv-sombra)]"
                   onClick={() => onChange(fotos.filter((x) => x !== f))}
                 />
               </div>

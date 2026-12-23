@@ -226,6 +226,29 @@
   transition-duration: 0ms;
 }
 
+/* superfície escura (visor, avisos): o anel de foco clareia */
+.ds-escuro {
+  --bv-foco: var(--bv-foco-escuro);
+}
+
+/* em tela larga a folha é diálogo ou painel: não segue os pontos de parada */
+@media (min-width: 64rem) {
+  .ds-folha.ds-folha-centro,
+  .ds-folha.ds-folha-lado {
+    transform: none;
+    transition-property: transform, scale, opacity;
+  }
+
+  .ds-folha.ds-folha-centro:is([data-starting-style], [data-ending-style]) {
+    scale: 0.96;
+    opacity: 0;
+  }
+
+  .ds-folha.ds-folha-lado:is([data-starting-style], [data-ending-style]) {
+    transform: translateX(100%);
+  }
+}
+
 /* aviso: entra e sai por baixo, pelo mesmo caminho */
 .ds-aviso {
   transform: translateX(var(--toast-swipe-movement-x, 0px))

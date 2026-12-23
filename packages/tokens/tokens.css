@@ -42,6 +42,7 @@
   --bv-linha: rgba(21, 32, 26, 0.09);
   --bv-contorno: #768079;
   --bv-foco: #1f4a36;
+  --bv-foco-escuro: #bcdcef; /* sobre superfície escura */
 
   /* fixas: sobre foto e vídeo */
   --bv-branco: #ffffff;

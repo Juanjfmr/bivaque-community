@@ -39,21 +39,17 @@ export function LinhaCatalogo({
           if (!arrastou.current) aoAbrir()
         }
         return (
-          <div className={cn("min-w-0 flex-1", mostra ? "pt-5 pb-6" : "py-3")}>
-            <div className="flex items-center gap-2">
+          <div className={cn("min-w-0 flex-1", mostra ? "pt-4 pb-6" : "py-3")}>
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={abrir}
                 onPointerDown={() => preCarregar(fotos[0]?.src)}
-                className="toque flex min-w-0 flex-1 items-center gap-3.5 rounded-grande text-left"
+                className="toque flex min-w-0 flex-[1_1_12rem] items-center gap-3 rounded-grande text-left"
               >
                 {!mostra && <Miniatura negocio={negocio} tamanho={56} />}
-                <span className="min-w-0 flex-1">
-                  <b
-                    className={
-                      mostra ? "disp block text-titulo-3" : "line-clamp-2 text-corpo font-semibold"
-                    }
-                  >
+                <span className="min-w-0 flex-1 wrap-anywhere">
+                  <b className={mostra ? "disp block text-titulo-3" : "text-corpo font-semibold"}>
                     {negocio.nome}
                   </b>
                   <span className="block text-corpo-p text-muted-foreground">
@@ -62,7 +58,7 @@ export function LinhaCatalogo({
                   </span>
                   <LinhaDeFatos status={status} atributos={atributos} />
                   {indicacoes && (
-                    <span className="mt-0.5 flex items-center gap-1.5 text-corpo-p font-semibold text-primary">
+                    <span className="mt-0.5 flex items-center gap-1 text-corpo-p font-semibold text-primary">
                       <Icon name="thumb_up" fill className="text-corpo" />
                       {indicacoes.rotulo}
                     </span>
@@ -87,7 +83,12 @@ export function LinhaCatalogo({
               />
             </div>
             {fala && (
-              <p className={cn("mt-2 text-pretty", mostra ? "text-corpo" : "pl-17.5 text-corpo-p")}>
+              <p
+                className={cn(
+                  "mt-2 text-pretty",
+                  mostra ? "text-corpo" : "pl-[calc(3.5rem+0.75rem)] text-corpo-p",
+                )}
+              >
                 “{fala}”
               </p>
             )}

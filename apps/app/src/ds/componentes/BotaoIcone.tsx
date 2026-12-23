@@ -17,11 +17,11 @@ export const botaoIcone = cva(
         perigo: "bg-transparent text-fechado",
         sobreFoto: "bg-noite/65 text-noite-foreground backdrop-blur-md",
       },
-      /* o alvo nunca passa de menor que 44 px: `p` desenha 36 e estende a área de toque */
+      /* área de toque de 48 sempre: `p` desenha 36 dentro dela (borda transparente) */
       tamanho: {
         m: "size-12",
         g: "size-14",
-        p: "size-9 before:absolute before:-inset-1.5 before:content-['']",
+        p: "size-12 border-6 border-transparent bg-clip-padding",
       },
     },
     defaultVariants: { variante: "texto", tamanho: "m" },

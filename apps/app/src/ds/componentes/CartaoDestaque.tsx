@@ -30,17 +30,19 @@ export function CartaoDestaque({
   className?: string
 }) {
   const classe = cn(
-    "relative block w-full overflow-hidden rounded-folha bg-primary p-5 text-left text-primary-foreground",
+    "relative block w-full overflow-hidden rounded-folha bg-primary p-4 text-left text-primary-foreground",
     onClick && "toque",
   )
   const miolo = (
     <>
-      <span className="flex items-center gap-2 text-rotulo tracking-wide uppercase opacity-80">
+      <span className="flex items-center gap-2 text-rotulo tracking-wide uppercase opacity-80 wrap-anywhere">
         <Icon name={icone} className="text-corpo" />
         {sobretitulo}
       </span>
       {titulo && (
-        <span className={cn("disp mt-1 block text-titulo-2", ilustracao && "pr-20")}>{titulo}</span>
+        <span className={cn("disp mt-1 block text-titulo-2 wrap-anywhere", ilustracao && "pr-16")}>
+          {titulo}
+        </span>
       )}
       {descricao && <span className="block max-w-[72%] text-corpo-p opacity-85">{descricao}</span>}
       {ilustracao && (
@@ -54,8 +56,8 @@ export function CartaoDestaque({
     </>
   )
   return (
-    <div className={cn(variante === "vizinhanca" && "px-4 pt-5", className)}>
-      <div className="mov starting:translate-y-3 starting:opacity-0">
+    <div className={cn(variante === "vizinhanca" && "px-4 pt-4", className)}>
+      <div>
         {onClick ? (
           <button type="button" onClick={onClick} className={classe}>
             {miolo}

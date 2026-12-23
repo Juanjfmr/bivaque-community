@@ -29,8 +29,8 @@ export function CartaoVitrine({
       type="button"
       onClick={onAbrir}
       className={cn(
-        "toque relative block flex-none overflow-hidden rounded-folha bg-noite text-left text-noite-foreground",
-        baixo ? "h-52 w-43" : "h-73 w-59",
+        "toque relative flex max-w-[calc(100vw-2rem)] flex-none flex-col justify-end overflow-hidden rounded-folha bg-noite text-left text-noite-foreground",
+        baixo ? "min-h-52 w-43" : "min-h-73 w-59",
       )}
     >
       {foto && !falhou ? (
@@ -46,11 +46,11 @@ export function CartaoVitrine({
       ) : (
         semFoto
       )}
-      <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-noite via-noite/90 via-65% to-transparent px-4 pt-16 pb-4">
-        <b className="disp line-clamp-2 text-subtitulo">{nome}</b>
-        <span className="mt-0.5 block truncate text-corpo-p opacity-90">{detalhe}</span>
+      <span className="relative block w-full bg-linear-to-t from-noite via-noite/90 via-65% to-transparent px-4 pt-16 pb-4">
+        <b className="disp text-subtitulo wrap-anywhere">{nome}</b>
+        <span className="mt-0.5 block wrap-anywhere text-corpo-p opacity-90">{detalhe}</span>
         {nota && (
-          <span className="mt-1.5 flex items-center gap-1 text-rotulo text-ceu">
+          <span className="mt-1 flex items-center gap-1 text-rotulo text-ceu">
             <Icon name={nota.icone} fill className="text-corpo" />
             {nota.texto}
           </span>

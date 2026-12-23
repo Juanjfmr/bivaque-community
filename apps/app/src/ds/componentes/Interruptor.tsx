@@ -11,12 +11,14 @@ export function Interruptor({ className, ...props }: PropsInterruptor) {
   return (
     <Base.Root
       className={cn(
-        "relative inline-flex h-7 w-12 flex-none items-center rounded-pilula bg-contorno px-0.5 before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] data-checked:bg-primary data-disabled:opacity-50",
+        "group relative grid size-12 flex-none items-center rounded-pilula data-disabled:opacity-50",
         className,
       )}
       {...props}
     >
-      <Base.Thumb className="mov block size-6 rounded-pilula bg-white shadow-elevacao-1 data-checked:translate-x-5" />
+      <span className="flex h-7 w-12 items-center rounded-pilula bg-contorno px-0.5 group-data-checked:bg-primary">
+        <Base.Thumb className="mov block size-6 rounded-pilula bg-white shadow-elevacao-1 data-checked:translate-x-5" />
+      </span>
     </Base.Root>
   )
 }

@@ -80,21 +80,21 @@ export function CartaoDesapego({
           {foto}
         </span>
         <b className="num mt-2 text-corpo leading-5 font-bold">{rotulo}</b>
-        <span className="truncate text-corpo-p">{titulo}</span>
-        {bairro && <span className="truncate text-legenda text-muted-foreground">{bairro}</span>}
+        <span className="text-corpo-p wrap-anywhere">{titulo}</span>
+        {bairro && (
+          <span className="text-legenda text-muted-foreground wrap-anywhere">{bairro}</span>
+        )}
       </button>
     )
   }
   return (
-    <article className={cn("relative mb-5 break-inside-avoid", className)}>
+    <article className={cn("relative mb-4 break-inside-avoid", className)}>
       <button type="button" onClick={onAbrir} className="toque block w-full text-left">
         <span className="block aspect-4/5 w-full overflow-hidden rounded-folha bg-card">
           {foto}
         </span>
         <b className="num mt-2 block text-subtitulo font-bold">{rotulo}</b>
-        <span className="line-clamp-2 text-corpo leading-snug font-medium wrap-anywhere">
-          {titulo}
-        </span>
+        <span className="text-corpo leading-snug font-medium wrap-anywhere">{titulo}</span>
         {bairro && (
           <span className="mt-1 flex items-center gap-1 text-legenda text-muted-foreground">
             {naVila && <Icon name="holiday_village" fill className="text-legenda text-primary" />}

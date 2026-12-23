@@ -27,6 +27,23 @@ async function comoImagem(b: Blob): Promise<Fonte> {
     throw err
   }
 }
+/* Safari antigo ignora "image/webp" e devolve PNG: confere o tipo e cai para JPEG */
+function codificar(fonte: CanvasImageSource, l: number, a: number, qualidade: number) {
+  const tela = document.createElement("canvas")
+  tela.width = Math.max(1, Math.round(l))
+  tela.height = Math.max(1, Math.round(a))
+  const pincel = tela.getContext("2d")
+  if (!pincel) throw new Error(NAO_ABRIU)
+  pincel.drawImage(fonte, 0, 0, tela.width, tela.height)
+  const webp = tela.toDataURL("image/webp", qualidade)
+  if (webp.startsWith("data:image/webp")) return webp
+  /* JPEG não tem transparência: sem o fundo branco ela sairia preta */
+  pincel.globalCompositeOperation = "destination-over"
+  pincel.fillStyle = "white"
+  pincel.fillRect(0, 0, tela.width, tela.height)
+  return tela.toDataURL("image/jpeg", qualidade)
+}
+
 export async function reduzirFoto(arquivo: File, lado = 720, teto = 230000) {
   if (!ehHeic(arquivo) && arquivo.type && !arquivo.type.startsWith("image/"))
     throw new Error("Escolha uma foto.")
@@ -40,25 +57,20 @@ export async function reduzirFoto(arquivo: File, lado = 720, teto = 230000) {
   const { fonte, l, a, soltar } = aberta
   try {
     /* se ainda ficar pesada, diminui sozinha em vez de recusar */
-    let melhor = ""
     const passos: [number, number][] = [
       [lado, 0.78],
       [lado, 0.6],
       [lado * 0.75, 0.55],
       [lado * 0.5, 0.5],
     ]
+    /* JPEG pesa mais que WebP: continua encolhendo até caber */
+    for (let menor = lado * 0.35; menor >= 32; menor *= 0.7) passos.push([menor, 0.5])
     for (const [tamanho, qualidade] of passos) {
       const escala = Math.min(1, tamanho / Math.max(l, a))
-      const tela = document.createElement("canvas")
-      tela.width = Math.max(1, Math.round(l * escala))
-      tela.height = Math.max(1, Math.round(a * escala))
-      const pincel = tela.getContext("2d")
-      if (!pincel) throw new Error(NAO_ABRIU)
-      pincel.drawImage(fonte, 0, 0, tela.width, tela.height)
-      melhor = tela.toDataURL("image/webp", qualidade)
-      if (melhor.length < teto) break
+      const foto = codificar(fonte, l * escala, a * escala, qualidade)
+      if (foto.length <= teto) return foto
     }
-    return melhor
+    throw new Error("Essa foto ficou grande demais. Tente outra.")
   } finally {
     soltar()
   }

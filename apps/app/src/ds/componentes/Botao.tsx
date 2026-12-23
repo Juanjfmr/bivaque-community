@@ -6,7 +6,7 @@ import { Icon, type NomeIcone } from "./Icon"
 import { TextoMorph } from "./TextoMorph"
 
 export const botao = cva(
-  "toque relative inline-flex flex-none items-center justify-center gap-2 font-semibold select-none disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none aria-disabled:opacity-70",
+  "toque relative inline-flex max-w-full flex-none items-center justify-center gap-2 font-semibold select-none disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none aria-disabled:opacity-70",
   {
     variants: {
       variante: {
@@ -18,9 +18,10 @@ export const botao = cva(
         ceu: "bg-ceu text-ceu-foreground",
       },
       tamanho: {
-        p: "min-h-11 px-3.5 text-corpo-p",
+        /* `p` desenha 44 dentro de uma área de toque de 48 */
+        p: "min-h-12 border-y-2 border-transparent bg-clip-padding px-3 text-corpo-p",
         m: "min-h-12 px-4 text-corpo",
-        g: "min-h-14 px-5 text-corpo-g",
+        g: "min-h-14 px-6 text-corpo-g",
       },
       arredondado: {
         pilula: "rounded-pilula",
@@ -69,10 +70,12 @@ export function Botao({
     <button
       type={type}
       className={cn(botao({ variante, tamanho, arredondado, cheio }), className)}
-      disabled={disabled || carregando}
+      disabled={disabled}
       aria-busy={carregando || undefined}
       onClick={tocar}
       {...props}
+      /* carregando não usa `disabled`: o foco fica no botão */
+      aria-disabled={carregando || props["aria-disabled"]}
     >
       {carregando ? (
         <CarregandoFormas className="size-5" cor="text-current" rotulo="Enviando" />

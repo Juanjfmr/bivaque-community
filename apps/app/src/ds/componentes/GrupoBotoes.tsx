@@ -1,3 +1,4 @@
+import { GrupoUnico, ItemUnico } from "../_primitivos/escolha"
 import { cn } from "../cn"
 import { vibrar } from "../tokens/toque"
 import { Icon, type NomeIcone } from "./Icon"
@@ -25,37 +26,54 @@ export function GrupoBotoes({
   className?: string
 }) {
   const ativo = (v: string) => (Array.isArray(valor) ? valor.includes(v) : valor === v)
-  return (
-    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: os dois papéis possíveis aceitam rótulo
-    <div
-      role={multiplo ? "group" : "radiogroup"}
-      aria-label={rotulo}
-      className={cn(
-        "inline-flex flex-wrap rounded-pilula bg-card p-1 shadow-[inset_0_0_0_1px_var(--bv-linha)]",
-        className,
-      )}
-    >
-      {opcoes.map((o) => {
-        const on = ativo(o.valor)
-        return (
-          <button
-            key={o.valor}
-            type="button"
-            {...(multiplo ? { "aria-pressed": on } : { role: "radio", "aria-checked": on })}
-            onClick={() => {
-              vibrar(6)
-              onChange(o.valor)
-            }}
-            className={cn(
-              "toque inline-flex min-h-12 items-center justify-center gap-1.5 rounded-pilula px-4 text-corpo-p font-semibold whitespace-nowrap",
-              on ? "bg-primary text-primary-foreground" : "text-foreground",
-            )}
-          >
-            {o.icone && <Icon name={o.icone} fill={on} className="text-subtitulo" />}
-            {o.rotulo}
-          </button>
-        )
-      })}
+  const caixa = cn(
+    "inline-flex max-w-full flex-wrap rounded-folha bg-card p-1 shadow-[inset_0_0_0_1px_var(--bv-linha)]",
+    className,
+  )
+  const itens = opcoes.map((o) => {
+    const on = ativo(o.valor)
+    const classe = cn(
+      "toque inline-flex min-h-12 items-center justify-center gap-1 rounded-pilula px-4 py-2 text-corpo-p font-semibold wrap-anywhere",
+      on ? "bg-primary text-primary-foreground" : "text-foreground",
+    )
+    const miolo = (
+      <>
+        {o.icone && <Icon name={o.icone} fill={on} className="text-subtitulo" />}
+        {o.rotulo}
+      </>
+    )
+    return multiplo ? (
+      <button
+        key={o.valor}
+        type="button"
+        aria-pressed={on}
+        onClick={() => {
+          vibrar(6)
+          onChange(o.valor)
+        }}
+        className={classe}
+      >
+        {miolo}
+      </button>
+    ) : (
+      <ItemUnico key={o.valor} valor={o.valor} className={classe}>
+        {miolo}
+      </ItemUnico>
+    )
+  })
+  return multiplo ? (
+    // biome-ignore lint/a11y/useSemanticElements: grupo de botões de alternar
+    <div role="group" aria-label={rotulo} className={caixa}>
+      {itens}
     </div>
+  ) : (
+    <GrupoUnico
+      valor={typeof valor === "string" ? valor : (valor[0] ?? null)}
+      onChange={onChange}
+      aria-label={rotulo}
+      className={caixa}
+    >
+      {itens}
+    </GrupoUnico>
   )
 }

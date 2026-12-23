@@ -22,25 +22,27 @@ export function CapaNegocio({
 }) {
   const comFotos = fotos.length > 0
   return (
-    <header className="relative overflow-hidden bg-noite text-noite-foreground">
-      {comFotos ? (
-        <Galeria
-          fotos={fotos}
-          altura={altura}
-          cheia
-          {...(aoAbrirFoto ? { aoAbrir: aoAbrirFoto } : {})}
-        />
-      ) : (
-        <div
-          className="relative h-(--altura)"
-          style={{ "--altura": `${altura}px` } as CSSProperties}
-        >
-          {semFoto}
-        </div>
-      )}
+    <header className="relative grid grid-cols-1 overflow-hidden bg-noite text-noite-foreground">
+      <div className="min-w-0 [grid-area:1/1]">
+        {comFotos ? (
+          <Galeria
+            fotos={fotos}
+            altura={altura}
+            cheia
+            {...(aoAbrirFoto ? { aoAbrir: aoAbrirFoto } : {})}
+          />
+        ) : (
+          <div
+            className="relative h-(--altura)"
+            style={{ "--altura": `${altura}px` } as CSSProperties}
+          >
+            {semFoto}
+          </div>
+        )}
+      </div>
       <div
         className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-0 z-2 px-4 pt-28 pb-6",
+          "pointer-events-none relative z-2 min-w-0 self-end px-4 pt-16 pb-6 [grid-area:1/1]",
           comFotos && "bg-linear-to-t from-noite via-noite/75 to-transparent",
         )}
       >

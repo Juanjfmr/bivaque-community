@@ -51,7 +51,7 @@ export function Miniatura({
           className="size-full rounded-grande bg-lona object-cover"
         />
         {quantas > 1 && tamanho >= 88 && (
-          <span className="num absolute bottom-1.5 left-1.5 inline-flex h-6 items-center gap-1 rounded-pilula bg-black/60 pr-2 pl-1.5 text-legenda font-semibold text-white">
+          <span className="num absolute bottom-1.5 left-1.5 inline-flex min-h-6 items-center gap-1 rounded-pilula bg-black/60 pr-2 pl-1 text-legenda font-semibold text-white">
             <Icon name={temVideo ? "videocam" : "photo_library"} fill className="text-corpo-p" />
             {quantas}
           </span>

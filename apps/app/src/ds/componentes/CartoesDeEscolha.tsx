@@ -1,6 +1,6 @@
 import { useId } from "react"
+import { GrupoUnico, ItemUnico } from "../_primitivos/escolha"
 import { cn } from "../cn"
-import { vibrar } from "../tokens/toque"
 import { Icon, type NomeIcone } from "./Icon"
 
 export type OpcaoCartao<T extends string> = {
@@ -30,7 +30,12 @@ export function CartoesDeEscolha<T extends string>({
 }) {
   const id = useId()
   return (
-    <div role="radiogroup" aria-labelledby={id} className={cn("grid gap-2", className)}>
+    <GrupoUnico
+      valor={valor}
+      onChange={(v) => trocar(v as T)}
+      aria-labelledby={id}
+      className={cn("grid gap-2", className)}
+    >
       <span id={id} className="text-corpo-p font-semibold">
         {rotulo}
       </span>
@@ -38,18 +43,11 @@ export function CartoesDeEscolha<T extends string>({
         {ops.map((o) => {
           const on = valor === o.v
           return (
-            // biome-ignore lint/a11y/useSemanticElements: cartão de escolha inteiro é o alvo de toque
-            <button
+            <ItemUnico
               key={o.v}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => {
-                vibrar(8)
-                trocar(o.v)
-              }}
+              valor={o.v}
               className={cn(
-                "toque relative flex min-h-16 flex-col items-start gap-1 rounded-medio border p-3 text-left",
+                "toque relative flex min-h-16 flex-col items-start gap-1 rounded-medio border p-3 text-left wrap-anywhere",
                 on ? "border-primary bg-secondary" : "border-contorno",
               )}
             >
@@ -65,11 +63,11 @@ export function CartoesDeEscolha<T extends string>({
               {on && (
                 <Icon name="check_circle" fill className="absolute top-3 right-3 text-primary" />
               )}
-            </button>
+            </ItemUnico>
           )
         })}
       </div>
       {ajudaTexto && <p className="text-corpo-p text-muted-foreground">{ajudaTexto}</p>}
-    </div>
+    </GrupoUnico>
   )
 }

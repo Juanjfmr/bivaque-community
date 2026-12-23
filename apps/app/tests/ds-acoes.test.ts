@@ -8,17 +8,22 @@ import { BotaoSalvar } from "@/src/ds/componentes/BotaoSalvar"
 import { Chip } from "@/src/ds/componentes/Chip"
 import { ICONES } from "@/src/ds/icones.gerados"
 
-type Botaozinho = ReactElement<{ disabled?: boolean; onClick: (ev: unknown) => void }>
+type Botaozinho = ReactElement<{
+  disabled?: boolean
+  "aria-disabled"?: boolean
+  onClick: (ev: unknown) => void
+}>
 
 describe("Botao", () => {
   const montar = (props: PropsBotao) => Botao(props) as Botaozinho
 
-  it("carregando desativa, anuncia e não dispara de novo", () => {
+  it("carregando anuncia, mantém o foco e não dispara de novo", () => {
     const onClick = vi.fn()
     const botao = montar({ carregando: true, onClick, children: "Salvar" })
     const preventDefault = vi.fn()
     botao.props.onClick({ preventDefault })
-    expect(botao.props.disabled).toBe(true)
+    expect(botao.props["aria-disabled"]).toBe(true)
+    expect(botao.props.disabled).toBeUndefined()
     expect(onClick).not.toHaveBeenCalled()
     expect(preventDefault).toHaveBeenCalled()
     const saida = renderToStaticMarkup(createElement(Botao, { carregando: true }, "Salvar"))

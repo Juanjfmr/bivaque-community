@@ -1,5 +1,6 @@
 import { Children, type ReactNode, useEffect, useRef, useState } from "react"
 import { cn } from "../cn"
+import { BotaoIcone } from "./BotaoIcone"
 
 /** Trilho horizontal com encaixe (scroll-snap) e pontos da posição atual. */
 export function Trilho({
@@ -23,6 +24,10 @@ export function Trilho({
     const resto = t.scrollWidth - t.clientWidth
     setTotal(paginas)
     setAtual(resto > 0 ? Math.round((t.scrollLeft / resto) * (paginas - 1)) : 0)
+  }
+  const ir = (d: number) => {
+    const t = trilho.current
+    if (t) t.scrollLeft += d * t.clientWidth * 0.9
   }
   // biome-ignore lint/correctness/useExhaustiveDependencies: mede de novo quando muda a quantidade
   useEffect(() => {
@@ -50,18 +55,34 @@ export function Trilho({
         ))}
       </ul>
       {total > 1 && (
-        <div className="flex justify-center gap-1.5 pt-2.5" aria-hidden="true">
-          {Array.from({ length: total }, (_, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: pontos fixos
-            <span key={i} className="relative size-1.5">
-              <span
-                className={cn(
-                  "mov absolute inset-0 rounded-pilula bg-primary",
-                  i === atual ? "scale-x-[2.4]" : "opacity-30",
-                )}
-              />
-            </span>
-          ))}
+        <div className="flex items-center justify-center gap-2">
+          <BotaoIcone
+            icone="chevron_left"
+            rotulo="Voltar no trilho"
+            aria-disabled={atual === 0 || undefined}
+            onClick={() => ir(-1)}
+            className="aria-disabled:opacity-40"
+          />
+          <div className="flex min-w-0 flex-wrap justify-center gap-1" aria-hidden="true">
+            {Array.from({ length: total }, (_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: pontos fixos
+              <span key={i} className="relative size-1.5">
+                <span
+                  className={cn(
+                    "mov absolute inset-0 rounded-pilula bg-primary",
+                    i === atual ? "scale-x-[2.4]" : "opacity-30",
+                  )}
+                />
+              </span>
+            ))}
+          </div>
+          <BotaoIcone
+            icone="chevron_right"
+            rotulo="Avançar no trilho"
+            aria-disabled={atual >= total - 1 || undefined}
+            onClick={() => ir(1)}
+            className="aria-disabled:opacity-40"
+          />
         </div>
       )}
     </div>

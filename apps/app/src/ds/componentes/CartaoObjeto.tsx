@@ -30,7 +30,7 @@ export function CartaoObjeto({
       aria-pressed={marcado ?? false}
       onClick={onClick}
       className={cn(
-        "toque relative block aspect-4/3 w-full overflow-hidden rounded-folha bg-cena text-left text-noite-foreground",
+        "toque relative grid w-full grid-cols-1 overflow-hidden rounded-folha bg-cena text-left text-noite-foreground",
         marcado && "ring-3 ring-primary",
       )}
     >
@@ -40,7 +40,9 @@ export function CartaoObjeto({
         draggable={false}
         className={cn("mov absolute inset-0 size-full object-cover", marcado && "scale-110")}
       />
-      <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-cena/85 to-transparent px-3 pt-6 pb-2.5 text-corpo-p font-semibold">
+      {/* guarda a proporção 4:3 e deixa o cartão crescer com o nome */}
+      <span aria-hidden="true" className="aspect-4/3 [grid-area:1/1]" />
+      <span className="relative self-end [grid-area:1/1] bg-linear-to-t from-cena/85 to-transparent px-3 pt-6 pb-2 text-corpo-p font-semibold wrap-anywhere">
         {titulo}
       </span>
     </button>

@@ -28,10 +28,10 @@ export function CartaoSalvo({
         <span className="block aspect-square w-full overflow-hidden rounded-folha bg-muted">
           {imagem}
         </span>
-        <b className="mt-2 line-clamp-2 text-corpo leading-5 font-semibold wrap-anywhere">
-          {titulo}
-        </b>
-        <span className="mt-0.5 block truncate text-corpo-p text-muted-foreground">{detalhe}</span>
+        <b className="mt-2 text-corpo leading-5 font-semibold wrap-anywhere">{titulo}</b>
+        <span className="mt-0.5 block wrap-anywhere text-corpo-p text-muted-foreground">
+          {detalhe}
+        </span>
       </button>
       <BotaoIcone
         variante="sobreFoto"

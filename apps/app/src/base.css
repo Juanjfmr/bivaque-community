@@ -2,6 +2,8 @@
 @import "tailwindcss";
 @import "@bivaque/tokens/index.css";
 @import "./ds/ds.css";
+/* a vitrine é só de desenvolvimento: as classes dela não vão para produção (ver dev/vitrine.css) */
+@source not "./dev";
 
 @layer base {
   html {

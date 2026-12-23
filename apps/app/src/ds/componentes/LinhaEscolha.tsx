@@ -48,7 +48,7 @@ export function LinhaEscolha({
           className={cn("relative", destaque && "text-ceu-foreground")}
         />
       </span>
-      <span className="grid min-w-0 flex-1 gap-0.5">
+      <span className="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
         <span id={id} className="text-corpo font-semibold">
           {titulo}
         </span>

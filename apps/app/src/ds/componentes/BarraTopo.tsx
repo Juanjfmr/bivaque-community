@@ -20,11 +20,11 @@ export function BarraTopo({
 }) {
   return (
     <header className={cn("vidro sticky inset-x-0 top-0 z-20", rolado && SOMBRA)}>
-      <div className="flex h-16 items-center gap-1 pr-1 pl-4">
+      <div className="flex min-h-16 items-center gap-1 pr-1 pl-4">
         {esquerda}
         <h1
           className={cn(
-            "mov disp mr-auto truncate text-titulo-3",
+            "mov disp mr-auto min-w-0 wrap-anywhere text-titulo-3",
             !rolado && "translate-y-1.5 opacity-0",
           )}
         >
@@ -52,13 +52,16 @@ export function BarraVoltar({
   return (
     <div
       className={cn(
-        "vidro sticky inset-x-0 top-0 z-20 flex h-16 items-center gap-1 px-1",
+        "vidro sticky inset-x-0 top-0 z-20 flex min-h-16 items-center gap-1 px-1",
         rolado && SOMBRA,
       )}
     >
       <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={onVoltar} />
       <span
-        className={cn("mov disp mr-auto truncate text-subtitulo", !rolado && "opacity-0")}
+        className={cn(
+          "mov disp mr-auto min-w-0 wrap-anywhere text-subtitulo",
+          !rolado && "opacity-0",
+        )}
         aria-hidden={!rolado}
       >
         {titulo}

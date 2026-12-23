@@ -66,7 +66,7 @@ export function Campo({
 }) {
   const descritoPor = [ajuda && `${id}-ajuda`, erro && `${id}-erro`].filter(Boolean).join(" ")
   return (
-    <div className={cn("grid min-w-0 gap-1.5", className)} data-invalid={erro ? true : undefined}>
+    <div className={cn("grid min-w-0 gap-2", className)} data-invalid={erro ? true : undefined}>
       <label htmlFor={id} className="text-corpo-p font-semibold">
         {rotulo}
         {opcional && <span className="font-normal text-muted-foreground"> (opcional)</span>}

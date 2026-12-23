@@ -17,11 +17,11 @@ export function AbasLista({
 }: Com<ComponentProps<typeof Tabs.List>>) {
   return (
     <Tabs.List
-      className={cn("relative flex shadow-[inset_0_-1px_0_var(--bv-linha)]", className)}
+      className={cn("relative flex flex-wrap shadow-[inset_0_-1px_0_var(--bv-linha)]", className)}
       {...props}
     >
       {children}
-      <Tabs.Indicator className="mov absolute bottom-0 left-0 h-[3px] w-(--active-tab-width) translate-x-(--active-tab-left) rounded-pilula bg-primary" />
+      <Tabs.Indicator className="mov pointer-events-none absolute top-0 left-0 h-[3px] w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-[calc(var(--active-tab-top)+var(--active-tab-height)-3px)] rounded-pilula bg-primary" />
     </Tabs.List>
   )
 }
@@ -30,7 +30,7 @@ export function AbasGatilho({ className, ...props }: Com<ComponentProps<typeof T
   return (
     <Tabs.Tab
       className={cn(
-        "toque min-h-12 flex-1 px-3 text-corpo-p font-semibold text-muted-foreground data-active:text-foreground",
+        "toque min-h-12 flex-auto px-3 py-2 wrap-anywhere text-corpo-p font-semibold text-muted-foreground data-active:text-foreground",
         className,
       )}
       {...props}

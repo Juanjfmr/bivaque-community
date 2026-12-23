@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
+import { GrupoUnico, ItemUnico } from "../_primitivos/escolha"
 import { cn } from "../cn"
-import { vibrar } from "../tokens/toque"
 import { Icon, type NomeIcone } from "./Icon"
 
 /** Pílulas de escolha única (lentes, filtros de busca, assuntos). */
@@ -30,40 +30,34 @@ export function Pilulas({
     if (a.left < c.left + 12 || a.right > c.right - 12) el.scrollBy({ left: a.left - c.left - 20 })
   }, [valor])
   return (
-    <div
+    <GrupoUnico
       ref={caixa}
-      role="radiogroup"
+      valor={valor}
+      onChange={onChange}
       aria-label={rotulo}
-      className={cn("sem-barra flex gap-2 overflow-x-auto px-4 py-1.5", className)}
+      className={cn("sem-barra flex gap-2 overflow-x-auto px-4 lg:flex-wrap", className)}
     >
       {ops.map(([k, t]) => {
         const on = k === valor
         const icone = icones?.[k]
         return (
-          // biome-ignore lint/a11y/useSemanticElements: pílula é o alvo de toque
-          <button
+          <ItemUnico
             key={k}
-            type="button"
-            role="radio"
-            aria-checked={on}
+            valor={k}
             data-valor={k}
-            onClick={() => {
-              vibrar(6)
-              onChange(k)
-            }}
             className={cn(
-              "toque relative inline-flex h-9 flex-none items-center gap-1.5 rounded-pilula px-4 text-corpo-p font-medium whitespace-nowrap",
-              "before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']",
+              "toque relative isolate inline-flex min-h-12 max-w-full flex-none items-center justify-center gap-1 rounded-pilula px-4 py-3 text-center text-corpo-p font-medium focus-visible:-outline-offset-3",
+              "before:absolute before:inset-x-0 before:inset-y-1.5 before:-z-10 before:rounded-pilula before:content-['']",
               on
-                ? "bg-primary text-primary-foreground"
-                : "bg-background text-foreground shadow-[inset_0_0_0_1px_var(--bv-contorno)]",
+                ? "text-primary-foreground before:bg-primary"
+                : "text-foreground before:bg-background before:shadow-[inset_0_0_0_1px_var(--bv-contorno)]",
             )}
           >
             {icone && <Icon name={icone} fill={on} className="-ml-1 text-subtitulo" />}
             {t}
-          </button>
+          </ItemUnico>
         )
       })}
-    </div>
+    </GrupoUnico>
   )
 }

@@ -31,14 +31,14 @@ export function Chip({
       type="button"
       aria-pressed={menu ? undefined : !!on}
       className={cn(
-        "toque relative inline-flex h-9 flex-none items-center gap-1.5 rounded-pilula px-4 text-corpo-p font-medium whitespace-nowrap",
-        /* área de toque de 48: a invisível cresce 6 px para cima e para baixo */
-        "before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']",
+        "toque relative isolate inline-flex min-h-12 max-w-full flex-none items-center justify-center gap-1 rounded-pilula px-4 py-3 text-center text-corpo-p font-medium",
+        /* área de toque de 48; o desenho (36) é o `before`, recuado 6 px em cima e embaixo */
+        "before:absolute before:inset-x-0 before:inset-y-1.5 before:-z-10 before:rounded-pilula before:content-['']",
         on
-          ? "bg-primary pl-3 text-primary-foreground"
+          ? "pl-3 text-primary-foreground before:bg-primary"
           : claro
-            ? "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--bv-linha)]"
-            : "bg-background text-foreground shadow-[inset_0_0_0_1px_var(--bv-contorno)]",
+            ? "text-foreground before:bg-card before:shadow-[inset_0_0_0_1px_var(--bv-linha)]"
+            : "text-foreground before:bg-background before:shadow-[inset_0_0_0_1px_var(--bv-contorno)]",
         menu && "pr-2",
         className,
       )}
@@ -49,11 +49,11 @@ export function Chip({
       ) : (
         on && !menu && <Icon name="check" className="-ml-0.5 text-subtitulo" />
       )}
-      <span>{children}</span>
+      <span className="min-w-0 wrap-anywhere">{children}</span>
       {conta != null && conta !== 0 && (
         <span
           className={cn(
-            "num ml-0.5 grid h-5 min-w-5 place-items-center rounded-pilula px-1.5 text-legenda font-bold",
+            "num ml-0.5 grid min-h-5 min-w-5 place-items-center rounded-pilula px-1 text-legenda font-bold",
             on ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground",
           )}
         >

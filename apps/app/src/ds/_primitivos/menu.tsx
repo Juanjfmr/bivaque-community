@@ -25,7 +25,7 @@ export function MenuCaixa({
         <Base.Popup
           aria-label={rotulo}
           className={cn(
-            "ds-flutuante min-w-48 max-w-[calc(100vw-2rem)] rounded-grande bg-popover p-1.5 shadow-elevacao-3",
+            "ds-flutuante min-w-[min(12rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] rounded-grande bg-popover p-1 shadow-elevacao-3",
             className,
           )}
         >

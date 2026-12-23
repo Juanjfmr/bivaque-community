@@ -42,7 +42,7 @@ export function CodigoOTP({
         aria-invalid={erro ? true : undefined}
         aria-describedby={erro ? id : undefined}
         className={cn(
-          "num h-15 w-full max-w-sm justify-self-center rounded-medio border border-contorno bg-card text-center text-titulo-2 font-bold tracking-[0.5em] text-foreground disabled:opacity-50",
+          "num min-h-15 w-full min-w-0 max-w-sm justify-self-center rounded-medio border border-contorno bg-card text-center text-titulo-2 font-bold tracking-[0.5em] text-foreground disabled:opacity-50",
           erro && "border-destructive",
         )}
       />

@@ -20,12 +20,14 @@ export function Radio({ className, ...props }: PropsRadio) {
   return (
     <Base.Root
       className={cn(
-        "toque relative grid size-5 flex-none place-items-center rounded-pilula border-2 border-contorno bg-background before:absolute before:-inset-3 before:content-[''] data-checked:border-primary data-disabled:opacity-50",
+        "toque group relative grid size-12 flex-none place-items-center rounded-pilula data-disabled:opacity-50",
         className,
       )}
       {...props}
     >
-      <Base.Indicator className="size-2.5 rounded-pilula bg-primary" />
+      <span className="grid size-5 place-items-center rounded-pilula border-2 border-contorno bg-background group-data-checked:border-primary">
+        <Base.Indicator className="size-2.5 rounded-pilula bg-primary" />
+      </span>
     </Base.Root>
   )
 }

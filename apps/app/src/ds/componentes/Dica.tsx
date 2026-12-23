@@ -22,7 +22,7 @@ export function DicaConteudo({
       <Tooltip.Positioner side={lado} sideOffset={6} className="z-70">
         <Tooltip.Popup
           className={cn(
-            "ds-flutuante max-w-64 rounded-pequeno bg-foreground px-3 py-1.5 text-rotulo font-medium text-background",
+            "ds-flutuante max-w-64 rounded-pequeno bg-foreground px-3 py-1 text-rotulo font-medium text-background",
             className,
           )}
         >

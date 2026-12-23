@@ -38,8 +38,8 @@ export function FabMenu({
         aria-label={aberto ? `Fechar o menu ${rotulo}` : rotulo}
         inert={oculto && !aberto}
         className={cn(
-          "toque flex h-14 min-w-14 items-center justify-center gap-2 rounded-folha bg-primary text-corpo font-semibold text-primary-foreground shadow-elevacao-2",
-          curto ? "px-4" : "pr-[22px] pl-[18px]",
+          "toque flex min-h-14 min-w-14 max-w-full items-center justify-center gap-2 rounded-folha bg-primary text-corpo font-semibold text-primary-foreground shadow-elevacao-2",
+          curto ? "px-4" : "pr-6 pl-4",
           oculto && !aberto && "translate-y-44 opacity-0",
           bloqueado && !aberto && "opacity-80",
           className,
@@ -48,14 +48,14 @@ export function FabMenu({
         <span className={cn("mov inline-flex", aberto && "rotate-45")}>
           <Icon name="add" />
         </span>
-        {!curto && <span className="whitespace-nowrap">{rotulo}</span>}
+        {!curto && <span>{rotulo}</span>}
       </MenuGatilho>
       <MenuCaixa lado="top" alinhamento="end" rotulo={rotulo} className="w-80 rounded-folha">
         {opcoes.map((o) => (
           <MenuItem
             key={o.titulo}
             onClick={o.onEscolher}
-            className={cn(CLASSE_ITEM_MENU, "gap-3.5 py-3")}
+            className={cn(CLASSE_ITEM_MENU, "gap-3 py-3")}
           >
             <span
               className="grid size-11 flex-none place-items-center rounded-grande bg-secondary text-secondary-foreground"
@@ -63,7 +63,7 @@ export function FabMenu({
             >
               <Icon name={o.icone} />
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 wrap-anywhere">
               <b className="block text-corpo font-semibold">{o.titulo}</b>
               <span className="block text-corpo-p text-muted-foreground">{o.texto}</span>
             </span>

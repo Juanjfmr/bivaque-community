@@ -58,7 +58,7 @@ export function CartaoResposta({
           aria-pressed={!!util}
           onClick={onUtil}
           className={cn(
-            "toque mt-1 -mb-2 -ml-2 flex min-h-12 items-center gap-1.5 rounded-pilula px-3 text-corpo-p font-semibold",
+            "toque mt-1 -mb-2 -ml-2 flex min-h-12 items-center gap-1 rounded-pilula px-3 text-corpo-p font-semibold",
             util ? "text-primary" : "text-muted-foreground",
           )}
         >

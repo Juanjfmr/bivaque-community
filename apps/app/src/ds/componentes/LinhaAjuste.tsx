@@ -34,7 +34,7 @@ export function LinhaAjuste({
       )}
     >
       <Icon name={icone} className={cn(!perigo && "text-primary")} />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 wrap-anywhere">
         <b className="block text-corpo font-semibold">{titulo}</b>
         {desc && (
           <span className="block text-corpo-p text-muted-foreground wrap-anywhere">{desc}</span>
