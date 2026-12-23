@@ -8,7 +8,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(9);
 
 \ir fixtures/foundation.inc
 \ir fixtures/communities.inc
@@ -64,11 +64,8 @@ select lives_ok(
 
 -- Outro membro da mesma cidade lê o endereço junto com o anúncio.
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
-select results_eq(
-  $$ select address from public.listings where id = 'd1000000-0000-4000-8000-000000000001' $$,
-  $$ values ('Rua das Flores, 123, apto 45'::text) $$,
-  'quem lê o anúncio lê o endereço publicado'
-);
+select throws_ok('select address from public.listings', '42501', null, 'leitura direta do endereco negada');
+select is(public.read_listing_address('d1000000-0000-4000-8000-000000000001'), null, 'item sem localizacao exata nao expoe endereco');
 
 -- Anúncio de comunidade: quem não é da comunidade não lê nem o endereço.
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
@@ -76,15 +73,15 @@ insert into public.listings (id, owner_user_id, kind, status, title, description
 values ('d1000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'item', 'active', 'Berço da vila', 'Só da vila.', '70000000-0000-4000-8000-000000000001', 'Vila', 'outros', 100, 'used', 'Travessa da Vila, 7');
 
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
-select is_empty(
-  $$ select address from public.listings where id = 'd1000000-0000-4000-8000-000000000002' $$,
+select is(
+  public.read_listing_address('d1000000-0000-4000-8000-000000000002'), null,
   'quem não alcança o anúncio de comunidade não lê o endereço'
 );
 
 -- Quem não tem cidade não lê anúncio nenhum, com ou sem endereço.
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000005', true);
-select is_empty(
-  $$ select address from public.listings where id = 'd1000000-0000-4000-8000-000000000001' $$,
+select is(
+  public.read_listing_address('d1000000-0000-4000-8000-000000000001'), null,
   'quem não tem cidade não lê o endereço'
 );
 

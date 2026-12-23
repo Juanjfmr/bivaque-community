@@ -16,10 +16,10 @@ select is((select count(*)::int from public.read_operator_verification_document(
   '24000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002')),
   1,'operador abre pendente');
 select throws_ok($$select public.decide_verification_document(
-  '24000000-0000-4000-8000-000000000001','approved','','10000000-0000-4000-8000-000000000001')$$,
+  '24000000-0000-4000-8000-000000000001','approved','','10000000-0000-4000-8000-000000000001', 'active_federal_military')$$,
   null,null,'não operador não decide');
 select lives_ok($$select public.decide_verification_document(
-  '24000000-0000-4000-8000-000000000001','approved','','10000000-0000-4000-8000-000000000002')$$,
+  '24000000-0000-4000-8000-000000000001','approved','','10000000-0000-4000-8000-000000000002', 'active_federal_military')$$,
   'aprovação sem cidade funciona');
 select is((select count(*)::int from public.operator_actions where action='document_approved'),1,'decisão auditada');
 select is((select count(*)::int from public.notifications where type='verification_decision'

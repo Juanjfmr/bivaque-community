@@ -92,9 +92,10 @@ const MUDANCA = {
   localizacaoPublica: "aproximada",
 }
 
-type LinhaLista = Partial<AnuncioBruto> & { id: string }
+type LinhaComEndereco = AnuncioBruto & { address: string | null }
+type LinhaLista = Partial<LinhaComEndereco> & { id: string }
 
-function linha(extra: Partial<AnuncioBruto> = {}): AnuncioBruto {
+function linha(extra: Partial<LinhaComEndereco> = {}): LinhaComEndereco {
   return {
     id: ID,
     kind: "item",
@@ -117,7 +118,7 @@ function linha(extra: Partial<AnuncioBruto> = {}): AnuncioBruto {
   }
 }
 
-type Opcoes = { linhas?: LinhaLista[]; unica?: AnuncioBruto | null; cepGravado?: string | null }
+type Opcoes = { linhas?: LinhaLista[]; unica?: LinhaComEndereco | null; cepGravado?: string | null }
 
 function cliente(opcoes: Opcoes = {}) {
   const escritas: { tabela: string; valor: Record<string, unknown> }[] = []
@@ -171,6 +172,8 @@ function cliente(opcoes: Opcoes = {}) {
     return query
   })
   const rpc = vi.fn(async (nome: string) => {
+    if (nome === "my_access_level") return { data: 2, error: null }
+    if (nome === "read_listing_address") return { data: opcoes.unica?.address ?? null, error: null }
     if (nome === "get_listing_location") {
       const cep = opcoes.cepGravado === undefined ? "69000000" : opcoes.cepGravado
       return {

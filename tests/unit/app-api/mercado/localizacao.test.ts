@@ -147,6 +147,9 @@ function cliente(opcoes: Opcoes = {}) {
     return { ...query, atualizando: () => atualizando }
   })
   const rpc = vi.fn(async (nome: string, argumentos: Record<string, unknown>) => {
+    if (nome === "my_access_level") return { data: 2, error: null }
+    if (nome === "read_listing_address")
+      return { data: (opcoes.linha ?? LINHA).address, error: null }
     rpcCalls.push({ nome, argumentos })
     if (nome === "get_listing_location") {
       const cep = opcoes.cepGravado === undefined ? "69000000" : opcoes.cepGravado

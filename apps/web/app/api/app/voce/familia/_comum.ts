@@ -1,4 +1,5 @@
 import type { NextResponse } from "next/server"
+import { respostaNivelDois } from "../../../../../lib/app-api/nivel-dois"
 import { responder } from "../../../../../lib/app-api/rota-do-app"
 import { FalhaDeConvite } from "../../../../../lib/convite/familia"
 
@@ -16,6 +17,8 @@ export function respostaDaFalhaDeConvite(request: Request, falha: unknown): Next
     return responder(request, { erro: "familia-indisponivel" }, 503)
   }
   switch (falha.motivo) {
+    case "nivel-dois-necessario":
+      return respostaNivelDois(request)
     case "email-invalido":
       return responder(request, { erro: "dados-invalidos", mensagem: falha.message }, 400)
     case "nao-titular":

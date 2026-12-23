@@ -18,6 +18,11 @@ select plan(15);
 \ir fixtures/trust.inc
 \ir fixtures/authz.inc
 \ir fixtures/dm.inc
+
+insert into private.member_confirmations (user_id, method)
+select user_id, 'document' from private.verification_outcomes
+where user_id in ('10000000-0000-4000-8000-000000000008', '10000000-0000-4000-8000-000000000009', '10000000-0000-4000-8000-000000000010')
+on conflict do nothing;
 \ir fixtures/events.inc
 
 -- Evento de grupo privado que o membro 008 NÃO acessa (organizador = 010).

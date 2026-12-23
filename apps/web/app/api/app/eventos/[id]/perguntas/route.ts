@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
     if (encontro.organizer_id === userId) return responder(request, { erro: "recusado" }, 403)
     const aberta = await client.rpc("open_event_question", { p_event_id: id })
     if (aberta.error || !aberta.data) {
+      if (ehNivelDoisNecessario(aberta.error)) return respostaNivelDois(request)
       const message = aberta.error?.message ?? ""
       if (RECUSA_DA_FUNCAO.test(message)) {
         return responder(
@@ -63,6 +65,7 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
       p_content: normalizeQuestion(texto),
     })
     if (inserida.error) {
+      if (ehNivelDoisNecessario(inserida.error)) return respostaNivelDois(request)
       if (inserida.error.code === "22023")
         return responder(request, { erro: "corpo-invalido" }, 400)
       if (inserida.error.code === "42501") {

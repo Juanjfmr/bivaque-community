@@ -140,7 +140,7 @@ select throws_ok(
        limit 1),
       'approved'::text,
       null::text,
-      '10000000-0000-4000-8000-000000000001'::uuid
+      '10000000-0000-4000-8000-000000000001'::uuid, 'active_federal_military'
     )
   $$,
   'document already reviewed',

@@ -220,7 +220,7 @@ select lives_ok(
       '50000000-0000-4000-8000-000000000009'::uuid,
       'approved'::text,
       null::text,
-      '10000000-0000-4000-8000-000000000001'::uuid
+      '10000000-0000-4000-8000-000000000001'::uuid, 'active_federal_military'
     )
   $$,
   'aprovar e depois trocar: o operador aprova o documento em análise'
@@ -280,7 +280,7 @@ select throws_ok(
       '50000000-0000-4000-8000-00000000000a'::uuid,
       'approved'::text,
       null::text,
-      '10000000-0000-4000-8000-000000000001'::uuid
+      '10000000-0000-4000-8000-000000000001'::uuid, 'active_federal_military'
     )
   $$,
   'P0001',

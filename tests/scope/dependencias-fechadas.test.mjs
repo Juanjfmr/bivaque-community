@@ -53,6 +53,11 @@ const LISTA_FECHADA = {
     "@capacitor/ios",
     "@tanstack/react-query",
     "@tanstack/react-router",
+    // Design System em React (apps/app/src/ds):
+    "motion", // gestos e saída de elementos, só LazyMotion + m
+    "class-variance-authority", // variantes tipadas dos componentes
+    "tailwindcss", // utilitários lendo os tokens via @theme
+    "@tailwindcss/vite", // plugin de build do Tailwind no Vite
     "react",
     "react-dom",
     "@capacitor/cli",

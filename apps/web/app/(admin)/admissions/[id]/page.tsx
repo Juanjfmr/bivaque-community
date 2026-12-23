@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic"
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const STATUS_LABELS: Record<string, string> = {
+  verified: "Confirmada pelo CPF; pede o segundo nível",
   pending: "Em análise",
   temporary_error: "Falha temporária",
   rejected: "Rejeitada",
@@ -43,6 +44,9 @@ function decisionResult(
     }
   if (r.ok) return { status: "ok", message: okMessage }
   if (r.error === "forbidden") return { status: "forbidden", message: "" }
+  if (r.error === "eligibility-class-required") {
+    return { status: "error", message: "Selecione a categoria informada no documento." }
+  }
   if (r.error === "rejection requires a reason") {
     return { status: "error", message: "Informe o motivo para registrar a recusa." }
   }
@@ -149,18 +153,24 @@ export default async function AdmissionAnalysisPage({
 
   const status = entry?.status ?? null
   const caseClosed = status === "rejected"
-  const canReprocess = status !== null && status !== "rejected" && documentId === null
-  const canRejectPending = status !== null && status !== "rejected"
+  const canReprocess =
+    status !== null && status !== "rejected" && status !== "verified" && documentId === null
+  const canRejectPending = status !== null && status !== "rejected" && status !== "verified"
 
   async function approveDocumentAction(
     _prev: DecisionState,
-    _formData: FormData,
+    formData: FormData,
   ): Promise<DecisionState> {
     "use server"
     if (documentId === null) {
       return { status: "error", message: "Nenhum documento aguardando decisão." }
     }
-    const r = await decideDocumentAction(documentId, "approved", "")
+    const r = await decideDocumentAction(
+      documentId,
+      "approved",
+      "",
+      String(formData.get("eligibilityClass") ?? ""),
+    )
     if (r.ok) revalidatePath(`/admissions/${userId}`)
     return decisionResult(r, "Documento aprovado. A decisão foi registrada.")
   }

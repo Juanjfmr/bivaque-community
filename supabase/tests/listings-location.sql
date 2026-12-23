@@ -19,6 +19,13 @@ select plan(33);
 
 \ir fixtures/foundation.inc
 
+insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at) values
+  ('10000000-0000-4000-8000-000000000002', 'verified', 'active_federal_military', now())
+on conflict (user_id) do nothing;
+insert into private.member_confirmations (user_id, method)
+select user_id, 'document' from private.verification_outcomes where user_id in ('10000000-0000-4000-8000-000000000002')
+on conflict do nothing;
+
 -- Imóvel do membro 002, completo como a rota grava: CEP, coordenada e escolha.
 insert into public.listings (
   id, owner_user_id, kind, status, title, neighborhood, address,

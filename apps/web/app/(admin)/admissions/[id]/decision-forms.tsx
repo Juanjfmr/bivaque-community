@@ -61,6 +61,20 @@ function ApproveForm({ action }: { action: DecisionAction }) {
   const [state, formAction, isPending] = useActionState(action, IDLE_STATE)
   return (
     <form action={formAction} className="flex flex-col gap-2">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-sm font-medium">Categoria no documento</legend>
+        <label>
+          <input type="radio" name="eligibilityClass" value="active_federal_military" required />{" "}
+          Militar da ativa
+        </label>
+        <label>
+          <input type="radio" name="eligibilityClass" value="veteran" required /> Veterano
+        </label>
+        <label>
+          <input type="radio" name="eligibilityClass" value="military_pensioner" required />{" "}
+          Pensionista militar
+        </label>
+      </fieldset>
       <Button type="submit" variant="primary" className="min-h-11" isDisabled={isPending}>
         Aprovar documento
       </Button>
@@ -176,7 +190,8 @@ export function DecisionForms({
           </h2>
           <div className="mt-3 flex flex-col gap-5">
             <p className="text-sm text-muted">
-              Preencha o motivo e registre a recusa quando estiver decidido. Aprovações não exigem
+              Civil sem vínculo militar é recusado. Dependente é recusado e deve entrar pelo convite
+              da família. Preencha o motivo; a pessoa não vê esse texto. Aprovações não exigem
               justificativa.
             </p>
             {documentId && (

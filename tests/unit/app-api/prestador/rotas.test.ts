@@ -35,6 +35,7 @@ type Opcoes = {
   recusaDaTabela?: string
   erroRpc?: { nome: string; code: string }
   recusaDaResposta?: string
+  mensagemDaRecusa?: string
   /** UPDATE que a RLS filtra em silêncio: zero linhas, sem erro (conta de membro). */
   linhaNaoGravada?: boolean
   /** Código do erro devolvido pela escrita em `provider_profiles` (ex.: 23505). */
@@ -138,7 +139,10 @@ function cliente(opcoes: Opcoes = {}) {
     if (nome === "service_request_distance") return { data: null, error: null }
     if (nome === "send_conversation_message") {
       if (opcoes.recusaDaResposta) {
-        return { data: null, error: { code: opcoes.recusaDaResposta, message: "segredo" } }
+        return {
+          data: null,
+          error: { code: opcoes.recusaDaResposta, message: opcoes.mensagemDaRecusa ?? "segredo" },
+        }
       }
       situacao = "in_conversation"
       return { data: { id: "10000000-0000-4000-8000-0000000000e3" }, error: null }
@@ -542,6 +546,19 @@ describe("TROCA-005 — conversa do pedido", () => {
     )
     expect(resposta.status).toBe(404)
     expect(mock.rpc).not.toHaveBeenCalledWith("send_conversation_message", expect.anything())
+  })
+
+  it("traduz a exigencia de nivel dois na resposta do pedido", async () => {
+    autenticar(cliente({ recusaDaResposta: "42501", mensagemDaRecusa: "level_two_required" }))
+    const resposta = await responder(
+      req("pedidos/x/mensagens", "POST", '{"conteudo":"Ola"}'),
+      contexto(PEDIDO),
+    )
+    expect(resposta.status).toBe(403)
+    expect(await resposta.json()).toMatchObject({
+      erro: "nivel-dois-necessario",
+      caminhos: ["email-funcional", "documento"],
+    })
   })
 
   it("recusa da RPC é 403 sem eco do Postgres", async () => {

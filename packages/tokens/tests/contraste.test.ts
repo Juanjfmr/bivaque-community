@@ -26,35 +26,37 @@ function contraste(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05)
 }
 
+const SUPERFICIES = ["fundo", "superficie", "lona"]
+
 // [frente, fundo, mínimo]: 4,5 para texto, 3 para limite de controle e foco.
 const PARES: [string, string, number][] = [
-  ["ink", "canvas", 4.5],
-  ["ink", "paper", 4.5],
-  ["ink", "subtle", 4.5],
-  ["ink-muted", "canvas", 4.5],
-  ["ink-muted", "paper", 4.5],
-  ["ink-muted", "subtle", 4.5],
-  ["ink-muted", "forest-tint", 4.5],
-  ["on-solid", "forest", 4.5],
-  ["on-solid", "forest-pressed", 4.5],
-  ["on-solid", "danger", 4.5],
-  ["on-solid", "terracotta", 4.5],
-  ["on-solid", "ink", 4.5], // Toast
-  ["forest-tint", "ink", 4.5], // ação Desfazer do Toast
-  ["forest", "forest-tint", 4.5],
-  ["forest", "canvas", 4.5],
-  ["danger", "paper", 4.5],
-  ["danger", "canvas", 4.5],
-  ["danger", "danger-tint", 4.5],
-  ["success", "success-tint", 4.5],
-  ["warning", "warning-tint", 4.5],
-  ["info", "info-tint", 4.5],
-  ["terracotta", "canvas", 4.5],
-  ["border", "paper", 3],
-  ["border", "canvas", 3],
-  ["border", "subtle", 3],
-  ["focus", "canvas", 3],
-  ["focus", "paper", 3],
+  ...SUPERFICIES.flatMap((fundo): [string, string, number][] => [
+    ["texto", fundo, 4.5],
+    ["texto-suave", fundo, 4.5],
+    ["primaria", fundo, 4.5],
+    ["sucesso", fundo, 4.5],
+    ["aviso", fundo, 4.5],
+    ["perigo", fundo, 4.5],
+    ["contorno", fundo, 3],
+    ["foco", fundo, 3],
+  ]),
+  ["texto", "secundaria", 4.5],
+  ["texto-suave", "secundaria", 4.5],
+  ["sobre-primaria", "primaria", 4.5],
+  ["sobre-secundaria", "secundaria", 4.5],
+  ["sucesso", "secundaria", 4.5],
+  ["sobre-ceu", "ceu", 4.5],
+  ["sobre-noite", "noite", 4.5],
+  ["ceu", "noite", 4.5],
+  ["sobre-noite", "cena", 4.5],
+  ["fundo", "texto", 4.5], // aviso (toast)
+  ["ceu", "texto", 4.5], // ação Desfazer do aviso
+  ["fundo", "perigo", 4.5], // botão de perigo
+  // anel de foco em superfície escura: visor, aviso do alto e toast
+  ["foco-escuro", "preto", 3],
+  ["foco-escuro", "noite", 3],
+  ["foco-escuro", "cena", 3],
+  ["foco-escuro", "texto", 3],
 ]
 
 describe("contraste dos tokens", () => {
@@ -62,8 +64,14 @@ describe("contraste dos tokens", () => {
     expect(contraste(token(frente), token(fundo))).toBeGreaterThanOrEqual(minimo)
   })
 
+  it("prova: o anel de foco claro não serve no fundo claro, nem o escuro no preto", () => {
+    expect(contraste(token("foco"), token("preto"))).toBeLessThan(3)
+    expect(contraste(token("foco-escuro"), token("fundo"))).toBeLessThan(3)
+  })
+
   it("prova: a divisória decorativa não serve de limite de controle", () => {
-    expect(contraste(token("hairline"), token("canvas"))).toBeLessThan(3)
+    expect(css).toMatch(/--bv-linha:\s*rgba\(21, 32, 26, 0\.09\)/)
+    expect(contraste(token("lona"), token("fundo"))).toBeLessThan(3)
   })
 
   it("prova: o cálculo bate com a referência (preto sobre branco = 21:1)", () => {

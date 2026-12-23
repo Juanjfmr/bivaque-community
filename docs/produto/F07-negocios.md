@@ -22,8 +22,8 @@ Membros encontram uma ficha no diretório da cidade e podem salvar ou consultar 
 
 ## Telas e estados
 
-O servidor, a leitura de dados e a busca já existem. As telas entram com os primitivos de
-`apps/app/src/ui`, conforme o desenho de Negócios em andamento.
+O servidor, a leitura de dados e a busca já existem. As telas entram com os componentes de
+`apps/app/src/ds`, conforme o desenho de Negócios em andamento.
 
 ### Diretório
 

@@ -323,6 +323,16 @@ describe("conversas do app", () => {
     expect(JSON.parse(corpo)).toEqual({ erro })
     expect(corpo).not.toContain("segredo do banco")
   })
+  it("traduz a exigência de nível no envio", async () => {
+    autenticar(cliente({ erroDoEnvio: { code: "42501", message: "level_two_required" } }))
+    const resposta = await enviar(req("POST", `/${ID}/mensagens`, '{"texto":"Oi"}'), context)
+    expect(resposta.status).toBe(403)
+    expect(await resposta.json()).toEqual({
+      erro: "nivel-dois-necessario",
+      motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+      caminhos: ["email-funcional", "documento"],
+    })
+  })
   it("resposta da RPC fora do contrato não vira mensagem", async () => {
     autenticar(cliente({ dadoDoEnvio: null }))
     expect((await enviar(req("POST", `/${ID}/mensagens`, '{"texto":"Oi"}'), context)).status).toBe(

@@ -96,6 +96,9 @@ describe("PII scrubbing (D1 Task 6)", () => {
     for (const path of [
       "/api/app/sessao/renovar",
       "/api/app/entry/otp/verify",
+      "/api/app/entry/work-email",
+      "/api/app/entry/work-email/?origem=teste",
+      "/api/app/entry/work-email/confirm/",
       "/api/app/voce/sair",
     ]) {
       expect(
@@ -106,6 +109,17 @@ describe("PII scrubbing (D1 Task 6)", () => {
         }),
       ).toEqual({ url: `https://example.test${path}` })
     }
+    expect(
+      scrubEvent({
+        url: "https://example.test/api/app/entry/work-email-outro",
+        data: { code: "preservado" },
+        payload: "preservado",
+      }),
+    ).toEqual({
+      url: "https://example.test/api/app/entry/work-email-outro",
+      data: { code: "preservado" },
+      payload: "preservado",
+    })
     expect(scrubEvent({ url: "https://example.test/api/outro", data: { code: "erro" } })).toEqual({
       url: "https://example.test/api/outro",
       data: { code: "erro" },

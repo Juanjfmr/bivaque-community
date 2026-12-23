@@ -1,0 +1,5 @@
+/* Classes usadas só pela vitrine. O base.css ignora esta pasta; aqui, sem preflight, elas voltam. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@bivaque/tokens/index.css";
+@import "../ds/ds.css";

@@ -1,0 +1,51 @@
+import type { ReactNode } from "react"
+import { cn } from "../cn"
+import { Icon, type NomeIcone } from "./Icon"
+
+/** Linha de ajuste ou atalho: ícone, título, descrição e seta ou valor. */
+export function LinhaAjuste({
+  icone,
+  titulo,
+  desc,
+  rotulo,
+  onClick,
+  variante = "normal",
+  direita,
+  className,
+}: {
+  icone: NomeIcone
+  titulo: string
+  desc?: string
+  rotulo?: string
+  onClick: () => void
+  variante?: "normal" | "perigo"
+  direita?: ReactNode
+  className?: string
+}) {
+  const perigo = variante === "perigo"
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "toque flex min-h-14 w-full flex-wrap items-center gap-3 px-4 py-3 text-left",
+        perigo ? "text-destructive" : "text-foreground",
+        className,
+      )}
+    >
+      <Icon name={icone} className={cn(!perigo && "text-primary")} />
+      <span className="min-w-0 flex-[1_1_5rem] wrap-break-word">
+        <b className="block text-corpo font-semibold">{titulo}</b>
+        {desc && (
+          <span className="block text-corpo-p text-muted-foreground wrap-break-word">{desc}</span>
+        )}
+      </span>
+      {direita ??
+        (rotulo ? (
+          <span className="ml-auto text-corpo-p font-semibold text-primary">{rotulo}</span>
+        ) : (
+          <Icon name="chevron_right" className="ml-auto text-muted-foreground" />
+        ))}
+    </button>
+  )
+}
