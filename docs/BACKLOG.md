@@ -27,6 +27,7 @@ Nenhum card.
 
 ### P2
 
+- **V2-FERRAMENTAS-PRESTADOR — Ferramentas para prestadores (v2)**: Estudo guardado em docs/produto/v2/catalogo-ferramentas-prestadores.md. Dependências abertas: o dono escolher as ferramentas e linha nova no LANCAMENTO.
 - **ADR-CONVITE-EMAIL-EDITAVEL — ADRs: alinhar o e-mail do convite ao campo vazio e editável**: ADR-20261101:117 e ADR-20261022:47 ainda dizem que o e-mail do convite familiar vem preenchido e só de leitura; o contrato novo (RUN-135) quer campo vazio e editável com hint mascarado, porque a prévia sem sessão não devolve o destinatário do outbox. Dependências abertas: nenhuma.
 - **CI-E2E-UPSTREAM-INSTAVEL — E2E da web antiga cai por resposta inválida do Supabase local no CI**: Em 02/11 o job Install, test, and build caiu duas vezes, em PRs que não tocam o código (#120 e #121), com [WebServer] An invalid response was received from the upstream server e The destination stream closed early. Dependências abertas: nenhuma.
 - **ENTRADA-CONVITE-COMUNIDADE — Entrada: o link /invite/<token> perde o token**: O convite de comunidade agora leva /invite/<token> no e-mail (PR #193), mas /invite/<token> não está na superfície pública do proxy: sem sessão a pessoa vai para /login e a página redireciona a /app/entrar sem consumir o token (apps/web/app/(shell)/invite/[token]/page.tsx:51-66). Dependências abertas: nenhuma.
