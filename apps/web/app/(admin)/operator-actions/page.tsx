@@ -23,6 +23,8 @@ const ACTIONS: Record<string, string> = {
   provider_business_request_verifying: "Pedido sobre negócio em verificação",
   provider_business_request_closed: "Atendimento sobre negócio encerrado",
   provider_business_request_closed_by_removal: "Pedido associado encerrado pela remoção da ficha",
+  provider_suggestion_published: "Sugestão de negócio publicada",
+  provider_suggestion_rejected: "Sugestão de negócio recusada",
 }
 
 export default async function OperatorActionsPage({

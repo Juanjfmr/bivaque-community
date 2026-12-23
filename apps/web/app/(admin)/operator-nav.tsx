@@ -16,6 +16,7 @@ const ITEMS: NavItem[] = [
   { href: "/admissions", label: "Admissões" },
   { href: "/reports", label: "Denúncias" },
   { href: "/business-requests", label: "Pedidos sobre negócios" },
+  { href: "/business-suggestions", label: "Sugestões de negócios" },
   { href: "/suspensions", label: "Suspensões" },
   { href: "/operator-actions", label: "Registro das ações" },
   { href: "/guide-queue", label: "Guia" },
@@ -28,7 +29,9 @@ export function OperatorNav() {
   return (
     <ul className="flex flex-wrap gap-4 text-sm">
       {ITEMS.map((item) => {
-        const active = pathname === item.href
+        const active =
+          pathname === item.href ||
+          (item.href === "/business-suggestions" && pathname.startsWith("/business-suggestions/"))
         return (
           <li key={item.href}>
             <Link

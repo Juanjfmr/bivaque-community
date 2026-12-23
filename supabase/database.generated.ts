@@ -3135,6 +3135,10 @@ export type Database = {
         Returns: undefined
       }
       cancel_service_request: { Args: { p_request_id: string }; Returns: Json }
+      check_provider_suggestion_submission: {
+        Args: { p_has_photo: boolean; p_locality_id: string }
+        Returns: undefined
+      }
       check_recurrence_holiday: {
         Args: { p_date: string }
         Returns: {
@@ -3702,6 +3706,10 @@ export type Database = {
           is_mine: boolean
         }[]
       }
+      list_provider_suggestion_photo_removals: {
+        Args: never
+        Returns: { photo_path: string }[]
+      }
       list_question_replies: {
         Args: { p_request_id: string }
         Returns: {
@@ -3825,6 +3833,18 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      operator_decide_provider_suggestion: {
+        Args: {
+          p_category?: Database["public"]["Enums"]["provider_category"]
+          p_decision: string
+          p_display_name?: string
+          p_neighborhood?: string
+          p_operator_id: string
+          p_phone?: string
+          p_suggestion_id: string
+        }
+        Returns: boolean
+      }
       operator_end_suspension: {
         Args: {
           p_operator_user_id: string
@@ -3833,11 +3853,37 @@ export type Database = {
         }
         Returns: undefined
       }
+      operator_list_provider_suggestions: {
+        Args: { p_offset?: number; p_operator_id: string }
+        Returns: {
+          category: Database["public"]["Enums"]["provider_category"]
+          city_name: string
+          created_at: string
+          display_name: string
+          id: string
+          neighborhood: string
+          state_code: string
+        }[]
+      }
       operator_provider_referral_notes: {
         Args: { p_ids: string[] }
         Returns: {
           body: string
           id: string
+        }[]
+      }
+      operator_read_provider_suggestion: {
+        Args: { p_operator_id: string; p_suggestion_id: string }
+        Returns: {
+          category: Database["public"]["Enums"]["provider_category"]
+          city_name: string
+          display_name: string
+          id: string
+          neighborhood: string
+          phone: string
+          photo_path: string
+          similar_names: string[]
+          state_code: string
         }[]
       }
       operator_reject_pending: {
@@ -3961,6 +4007,17 @@ export type Database = {
           community_id: string
           community_name: string
           status: string
+        }[]
+      }
+      read_my_provider_suggestions: {
+        Args: { p_after?: string }
+        Returns: {
+          category: Database["public"]["Enums"]["provider_category"]
+          created_at: string
+          display_name: string
+          id: string
+          neighborhood: string
+          reviewed: boolean
         }[]
       }
       read_provider_referrals: {
@@ -4242,6 +4299,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      submit_provider_suggestion: {
+        Args: {
+          p_category: Database["public"]["Enums"]["provider_category"]
+          p_display_name: string
+          p_locality_id: string
+          p_neighborhood: string
+          p_phone: string
+          p_photo_id?: string
+        }
+        Returns: string
+      }
       submit_verification_document: {
         Args: {
           p_mime_type: string
@@ -4397,6 +4465,7 @@ export type Database = {
         | "service_request"
         | "recommendation_request"
         | "support_answered"
+        | "provider_suggestion_reviewed"
         | "group_post"
         | "verification_decision"
         | "moderation_decision"
@@ -4648,6 +4717,7 @@ export const Constants = {
         "service_request",
         "recommendation_request",
         "support_answered",
+        "provider_suggestion_reviewed",
         "group_post",
         "verification_decision",
         "moderation_decision",

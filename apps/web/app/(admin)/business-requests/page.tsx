@@ -82,7 +82,8 @@ export default async function BusinessRequestsPage({
                 profile?.owner_user_id === null &&
                 !profile.is_deleted &&
                 (profile.listing_source === "seed_whatsapp" ||
-                  profile.listing_source === "seed_directory")
+                  profile.listing_source === "seed_directory" ||
+                  profile.listing_source === "member_suggestion")
               return (
                 <li
                   key={request.id}

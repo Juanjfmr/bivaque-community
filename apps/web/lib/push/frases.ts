@@ -47,6 +47,8 @@ function frasePorTipo(tipo: string, acao: string): string {
       return "A equipe respondeu o seu chamado."
     case "report_resolved":
       return "Sua denúncia foi analisada."
+    case "provider_suggestion_reviewed":
+      return "Sua sugestão de negócio foi analisada."
     case "moderation_decision":
       return "A moderação analisou um conteúdo seu."
     case "verification_decision":

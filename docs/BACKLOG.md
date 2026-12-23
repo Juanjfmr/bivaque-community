@@ -1,6 +1,6 @@
 # Pendências
 
-Extração do quadro em 2026-12-03; 83 cards abertos (após a limpeza de 2026-12-11; ver [LEGADO](LEGADO.md)).
+Extração do quadro em 2026-12-03; 82 cards abertos (após a limpeza de 2026-12-11; ver [LEGADO](LEGADO.md)).
 
 ## now
 
@@ -103,7 +103,6 @@ Nenhum card.
 - **F04-RESSALVAS — F04 Comunidade: ressalvas da revisão e da auditoria**: Ressalvas do RUN-014 (F04) integrado pelo PR #140 sem bloquear a integração. Dependências abertas: nenhuma.
 - **F09-ENVIO-PELA-RPC — F09: envio de resposta pela RPC e achados baixos da revisão Qwen**: A rota POST /api/app/conversas/[id]/mensagens chama send_conversation_message; conferir se ainda vale. Dependências abertas: nenhuma.
 - **F10-R3-HELPER-ENUMERACAO — Família: helpers de família consultáveis por qualquer authenticado**: is_verified_holder e has_accepted_family têm execute para authenticated e respondem sobre o id de outra pessoa (oráculo de enumeração). Dependências abertas: nenhuma.
-- **INDICAR-NEGOCIO — Indicar um negócio: membro indica, operador aprova**: Decisão do dono em 21/11 ("Manter e sugerir depois"): só o operador convida prestador, e o membro pode indicar um negócio. Dependências abertas: LAN-F07 (next).
 - **MERCADO-BAZAR-MUDANCA — Bazar de mudança: os desapegos de quem está saindo da cidade, agrupados**: Referência: Bazar da Vila (bazardavila.app.br, visto em 04/11), app só de desapego para famílias de vilas militares, com 3 bazares abertos em Manaus. Dependências abertas: LAN-F06 (next).
 - **REC-SAVES-SOFT-DELETED — recommendation_saves_insert_own nao checa is_deleted do alvo: seguir pergunta excluida e aceito**: Achado pre-existente F2 da revisao independente do RUN-178 (mesma lente que checou a policy nova): a policy de INSERT em recommendation_saves aceita salvar (seguir) uma recommendation_request com is_deleted=true — a exclusao e soft, e o buraco nao e da origem dupla (existe desde as perguntas de cidade so). Dependências abertas: nenhuma.
 - **SUSP-APAGAR-CONTEUDO — Conta suspensa pede no app para apagar o próprio conteúdo e a moderação aprova**: Decisão do dono em 18/11 na ratificação do ADR-20261118: com a escrita congelada pelo AUTHZ-001, a pessoa suspensa sem prazo pode pedir no app a remoção do próprio conteúdo, e a moderação aprova. Dependências abertas: nenhuma.
