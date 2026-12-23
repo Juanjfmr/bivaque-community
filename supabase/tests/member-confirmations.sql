@@ -34,7 +34,7 @@ insert into public.listings (id, owner_user_id, kind, status, title, description
  ('a1000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','item','active','Ativo','Descricao','00000000-0000-4000-8000-000000000001','Centro','outros',100,'used');
 insert into public.listings (id, owner_user_id, kind, status, title, neighborhood, address, cep, localizacao_publica, locality_id, published_at) values
  ('a1000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000001','property','active','Exato','Centro','Rua A, 100','69000000','exata','00000000-0000-4000-8000-000000000001',now()),
- ('a1000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000001','property','active','Aproximado','Centro','Rua B, 100','69000000','aproximada','00000000-0000-4000-8000-000000000001',now(),
+ ('a1000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000001','property','active','Aproximado','Centro','Rua B, 100','69000000','aproximada','00000000-0000-4000-8000-000000000001',now()),
  ('a1000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000001','property','draft','Privado','Centro','Rua C, 100','69000000','exata','00000000-0000-4000-8000-000000000001',null);
 insert into public.dm_conversations (id, participant_a, participant_b, context_type, context_id) values
  ('41000000-0000-4000-8000-000000000040','10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','accepted_family','20000000-0000-4000-8000-000000000001'),

@@ -68,7 +68,7 @@ values
   ('10000000-0000-4000-8000-000000000005', '30000000-0000-4000-8000-0000000000b1', '10000000-0000-4000-8000-000000000005', 'assistencia_tecnica', 'pedido de controle');
 
 -- ── Executa a regra para o 001 e verifica cada pendenccia.
-insert into private.member_confirmations (user_id, method) values ('10000000-0000-4000-8000-000000000001','document'), ('10000000-0000-4000-8000-000000000005','document') on conflict (user_id) do nothing;
+insert into private.member_confirmations (user_id, method) values ('10000000-0000-4000-8000-000000000001','document'), ('10000000-0000-4000-8000-000000000005','document') on conflict (user_id, method) do nothing;
 select public.settle_account_possessions('10000000-0000-4000-8000-000000000001');
 select is((select count(*)::int from private.member_confirmations where user_id = '10000000-0000-4000-8000-000000000001'),0,'purga remove confirmacao');
 select is((select count(*)::int from private.member_confirmations where user_id = '10000000-0000-4000-8000-000000000005'),1,'purga preserva outra confirmacao');

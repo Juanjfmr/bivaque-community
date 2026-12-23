@@ -217,8 +217,8 @@ describe("POST do pedido com CEP", () => {
     if (erro === "nivel-dois-necessario")
       expect(corpo).toEqual({
         erro,
-        motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
-        caminhos: ["email-funcional", "documento"],
+        motivo: "Confirme com um documento para usar esta parte.",
+        caminhos: ["documento"],
       })
   })
   it("CEP já conhecido no cache grava a localização sem chamar o provedor", async () => {
