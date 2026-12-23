@@ -183,6 +183,14 @@ const mudanca = createRoute({
   errorComponent: ErroDaTela,
 })
 
+// F07: Meu negócio — a página do próprio membro, aberta pelo Você e pelo Criar.
+const meuNegocio = createRoute({
+  getParentRoute: () => abas,
+  path: "/meu-negocio",
+  component: lazyRouteComponent(() => import("./telas/meu-negocio/MeuNegocio"), "MeuNegocio"),
+  errorComponent: ErroDaTela,
+})
+
 // F10: a exclusão fica fora da guarda das abas para sobreviver ao fim da sessão.
 const apagarConta = createRoute({
   getParentRoute: () => raiz,
@@ -247,6 +255,7 @@ export const roteador = createRouter({
       salvos,
       bloqueados,
       mudanca,
+      meuNegocio,
     ]),
     entrar,
     entrarNoEstado,

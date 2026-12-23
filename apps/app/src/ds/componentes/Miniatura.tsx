@@ -27,13 +27,16 @@ export function Miniatura({
   negocio,
   tamanho = 88,
   semFoto,
+  aoFalharImagem,
 }: {
   negocio: Negocio
   tamanho?: 56 | 88 | 156
   /** substitui o desenho padrão quando não há foto */
   semFoto?: ReactNode
+  /** a URL assinada pode ter vencido: quem lê a ficha decide reler */
+  aoFalharImagem?: () => void
 }) {
-  const [falhou, falhar] = useState(false)
+  const [falhou, setFalhou] = useState(false)
   const capa = capaDe(negocio)
   const lado = { 56: "size-14", 88: "size-22", 156: "size-39" }[tamanho]
   const quantas = negocio.fotos?.length ?? 0
@@ -43,7 +46,10 @@ export function Miniatura({
       <span className={cn("relative block flex-none", lado)}>
         <img
           src={capa}
-          onError={() => falhar(true)}
+          onError={() => {
+            setFalhou(true)
+            aoFalharImagem?.()
+          }}
           alt=""
           loading="lazy"
           decoding="async"

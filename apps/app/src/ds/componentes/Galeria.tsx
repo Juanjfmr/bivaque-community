@@ -13,12 +13,14 @@ export function Galeria({
   altura = 300,
   cheia = false,
   aoAbrir,
+  aoFalharImagem,
 }: {
   fotos: MidiaComDescricao[]
   altura?: number
   /** preenche a área toda, mesmo com foto em pé */
   cheia?: boolean
   aoAbrir?: (indice: number) => void
+  aoFalharImagem?: () => void
 }) {
   const trilho = useRef<HTMLDivElement>(null)
   const [i, setI] = useState(0)
@@ -48,7 +50,12 @@ export function Galeria({
             aria-label={`${m.tipo === "video" ? "Vídeo" : "Foto"} ${k + 1} de ${fotos.length}`}
             className="relative h-full w-full flex-none snap-center overflow-hidden bg-lona -outline-offset-4"
           >
-            <Quadro midia={m} cheia={cheia} preguicosa={k > 1} />
+            <Quadro
+              midia={m}
+              cheia={cheia}
+              preguicosa={k > 1}
+              {...(aoFalharImagem === undefined ? {} : { aoFalharImagem })}
+            />
             {m.tipo === "video" && (
               <>
                 <span className="absolute inset-0 grid place-items-center">
@@ -108,10 +115,12 @@ function Quadro({
   midia,
   cheia,
   preguicosa,
+  aoFalharImagem,
 }: {
   midia: MidiaComDescricao
   cheia: boolean
   preguicosa: boolean
+  aoFalharImagem?: () => void
 }) {
   const [estado, setEstado] = useState<"buscando" | "ok" | "erro">("buscando")
   const src = midia.tipo === "video" ? midia.poster : midia.src
@@ -130,7 +139,10 @@ function Quadro({
       decoding="async"
       draggable={false}
       onLoad={() => setEstado("ok")}
-      onError={() => setEstado("erro")}
+      onError={() => {
+        setEstado("erro")
+        aoFalharImagem?.()
+      }}
       className={cn(
         "mov relative size-full",
         emPe(midia) && !cheia ? "object-contain" : "object-cover",

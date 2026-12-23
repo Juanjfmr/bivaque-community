@@ -36,6 +36,7 @@ const TELAS_DE_COLUNA = [
   /^\/conversas$/,
   /^\/conversa\/[^/]+$/,
   /^\/mudanca$/,
+  /^\/meu-negocio$/,
 ]
 
 /**
@@ -51,6 +52,7 @@ export const ACOES_DE_CRIAR: readonly { nome: NomeDeRota; rotulo: string; icone:
   { nome: "perguntar", rotulo: "Fazer uma pergunta", icone: "forum" },
   { nome: "anunciar", rotulo: "Anunciar um desapego", icone: "sell" },
   { nome: "sugerir-negocio", rotulo: "Sugerir um negócio", icone: "add_business" },
+  { nome: "meu-negocio", rotulo: "Cuidar do meu negócio", icone: "storefront" },
 ]
 
 export type AcaoDeCriar = Readonly<{
