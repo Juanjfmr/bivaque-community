@@ -64,6 +64,14 @@ describe("progresso", () => {
     expect(await lerProgresso()).toEqual({ autenticado: false })
   })
 
+  it("lê a identidade opaca da conta quando o servidor manda", async () => {
+    const conta = "a".repeat(32)
+    responda(200, { autenticado: true, conta })
+    expect((await lerProgresso()).conta).toBe(conta)
+    responda(200, { autenticado: true })
+    expect((await lerProgresso()).conta).toBeUndefined()
+  })
+
   it("PUT grava o rascunho no corpo", async () => {
     responda(200, { ok: true })
     await salvarProgresso({ versao: 2, etapa: "cidade", estado: { cidade: "Manaus" } })
@@ -180,6 +188,13 @@ describe("aceite, verificação e CPF", () => {
   it("status da verificação volta tipado", async () => {
     responda(200, { autenticado: true, status: "pending", membroDaCidade: false, checkedAt: null })
     expect(await lerVerificacao()).toEqual({ status: "pending", membroDaCidade: false })
+  })
+
+  it("o nível de acesso volta quando o servidor manda 0, 1 ou 2", async () => {
+    for (const nivel of [0, 1, 2] as const) {
+      responda(200, { autenticado: true, status: null, membroDaCidade: false, nivel })
+      expect((await lerVerificacao()).nivel).toBe(nivel)
+    }
   })
 
   it("CPF vai no corpo, nunca na URL, e o resultado não traz motivo", async () => {

@@ -17,10 +17,9 @@ async function setConsentCookie(page: import("@playwright/test").Page) {
 }
 
 // ---------------------------------------------------------------------------
-// Denial 1: as rotas antigas respondem 307 ao app. A casca atual não tem portão
-// de sessão (volta com a nova interface, docs/BACKLOG.md): a prova é o redirect
-// do servidor, a casca sem conteúdo protegido e, onde o teste nomeia a leitura,
-// a API recusando sem sessão.
+// Denial 1: as rotas antigas respondem 307 ao app. A tela nova tem portão de
+// sessão por aba: a prova é o redirect do servidor, o convite para entrar sem
+// conteúdo protegido e, onde o teste nomeia a leitura, a API recusando sem sessão.
 // ---------------------------------------------------------------------------
 
 test.describe("anonymous visitor: protected route denial", () => {
@@ -81,12 +80,15 @@ test.describe("private group admission: denial paths", () => {
       "/app/grupo/some-private-group-id",
     )
     expect((await page.request.get("/api/app/grupos/some-private-group-id")).status()).toBe(401)
-    await page.goto("/app/grupo/some-private-group-id")
+    await abreRotaAntiga(
+      page,
+      "/app/grupo/some-private-group-id",
+      "/app/grupo/some-private-group-id",
+    )
 
-    // Then the app shell opens at the redirect target, and the API refusal above
-    // does not depend on the group existing, so it leaks no existence
-    await expect(page).toHaveURL((url) => url.pathname === "/app/grupo/some-private-group-id")
-    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
+    // Then the app opens at the redirect target with the not-found screen, and
+    // the API refusal above does not depend on the group existing, so it leaks
+    // no existence
   })
 })
 
@@ -270,7 +272,7 @@ test.describe("consent cookie tampering: it is not a gate", () => {
 
       // When the user navigates to a protected route
       // Then the outcome is exactly the same as without any cookie: the 307 to the
-      // app community and the shell with nothing protected. The cookie never
+      // app community and the invitation with nothing protected. The cookie never
       // granted access, and after the ADR it does not deny it either
       await afirmaRedirectAntigo(page, "/community", "/app/comunidade")
       await abreRotaAntiga(page, "/community", "/app/comunidade")

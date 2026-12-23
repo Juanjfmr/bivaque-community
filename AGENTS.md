@@ -15,7 +15,7 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 
 ## Arquitetura
 
-- `apps/app`: as rotas de `/app` ainda mostram "em reconstrução"; o Design System fica em
+- `apps/app`: telas novas em `src/telas`, sessão e guarda em `src/sessao`; o Design System fica em
   `src/ds` (vitrine em `/app/dev/ds`, só em desenvolvimento). O Capacitor 8 usa o mesmo build.
 - `apps/web`: Next.js com servidor, autenticação, API, administração e páginas legais.
 - `supabase/`: banco, RLS, migrations e testes de banco.

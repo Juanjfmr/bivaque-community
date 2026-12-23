@@ -1,7 +1,36 @@
 import { type KeyboardEventHandler, useRef } from "react"
 import { cn } from "../cn"
 import { BotaoIcone } from "./BotaoIcone"
+import { useLigacaoDoCampo } from "./Campo"
 import { Icon } from "./Icon"
+
+/** Campo grande que abre a busca: o mesmo desenho do campo, como atalho. */
+export function CampoBuscaBotao({
+  texto,
+  rotulo,
+  onClick,
+  className,
+}: {
+  texto: string
+  rotulo: string
+  onClick: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={rotulo}
+      onClick={onClick}
+      className={cn(
+        "toque flex min-h-14 w-full min-w-0 items-center gap-3 rounded-pilula bg-card px-4 text-left text-corpo text-muted-foreground shadow-[inset_0_0_0_1px_var(--bv-contorno)]",
+        className,
+      )}
+    >
+      <Icon name="search" className="text-foreground" />
+      <span className="min-w-0 flex-1 wrap-break-word">{texto}</span>
+    </button>
+  )
+}
 
 export type PropsCampoBusca = {
   valor: string
@@ -13,6 +42,7 @@ export type PropsCampoBusca = {
   placeholder?: string
   rotulo: string
   autoFocus?: boolean
+  disabled?: boolean
   className?: string
   id?: string
 }
@@ -28,23 +58,26 @@ export function CampoBusca({
   placeholder = "Buscar em tudo",
   rotulo,
   autoFocus,
+  disabled,
   className,
   id,
 }: PropsCampoBusca) {
   const campo = useRef<HTMLInputElement>(null)
+  const ligacao = useLigacaoDoCampo({ id })
   return (
     <div
       className={cn(
-        "flex min-h-12 items-center gap-2 rounded-pilula bg-card pr-0.5 pl-4 shadow-[inset_0_0_0_1px_var(--bv-contorno)] has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-ring",
+        "flex min-h-12 items-center gap-2 rounded-pilula bg-card pr-0.5 pl-4 shadow-[inset_0_0_0_1px_var(--bv-contorno)] has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-ring has-[input[aria-invalid=true]]:shadow-[inset_0_0_0_1px_var(--bv-perigo)]",
         className,
       )}
     >
       <Icon name="search" className="text-subtitulo text-muted-foreground" />
       <input
         ref={campo}
-        id={id}
+        {...ligacao}
         // biome-ignore lint/a11y/noAutofocus: só quando a tela pede, na busca que a pessoa abriu
         autoFocus={autoFocus}
+        disabled={disabled}
         value={valor}
         onChange={(ev) => onChange(ev.target.value)}
         onKeyDown={onKeyDown}

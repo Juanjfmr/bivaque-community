@@ -4,14 +4,104 @@ import {
   createRouter,
   lazyRouteComponent,
   Outlet,
+  useLocation,
 } from "@tanstack/react-router"
+import { useEffect } from "react"
+import { DefsIlustracoes } from "@/src/ds"
+import { tituloDaPagina } from "@/src/navegacao/titulo"
+import { AvisoSemConexao } from "@/src/telas/AvisoSemConexao"
+import { Carregando } from "@/src/telas/Carregando"
+import { ErroDaTela } from "@/src/telas/ErroDaTela"
+import { MolduraDasAbas } from "@/src/telas/MolduraDasAbas"
+import { NaoEncontrado } from "@/src/telas/NaoEncontrado"
 
-function EmReconstrucao() {
-  return <p className="text-corpo">Bivaque — em reconstrução</p>
+function Raiz() {
+  const localizacao = useLocation()
+  useEffect(() => {
+    if (typeof document !== "undefined") document.title = tituloDaPagina(localizacao.pathname)
+  }, [localizacao.pathname])
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <AvisoSemConexao />
+      <div className="relative min-h-0 flex-1">
+        <Outlet />
+      </div>
+      <DefsIlustracoes />
+    </div>
+  )
 }
 
-const raiz = createRootRoute({ component: Outlet })
-const indice = createRoute({ getParentRoute: () => raiz, path: "/", component: EmReconstrucao })
+const raiz = createRootRoute({
+  component: Raiz,
+  errorComponent: ErroDaTela,
+  notFoundComponent: NaoEncontrado,
+})
+
+const abas = createRoute({
+  getParentRoute: () => raiz,
+  id: "abas",
+  component: MolduraDasAbas,
+  errorComponent: ErroDaTela,
+})
+
+const explorar = createRoute({
+  getParentRoute: () => abas,
+  path: "/",
+  component: lazyRouteComponent(() => import("./telas/Explorar"), "Explorar"),
+  errorComponent: ErroDaTela,
+})
+
+// O catálogo de rotas (lib/navegacao/rotas.ts) nomeia o Início em `/inicio`;
+// a raiz pública `/app` mostra a mesma tela em `/`.
+const inicio = createRoute({
+  getParentRoute: () => abas,
+  path: "/inicio",
+  component: lazyRouteComponent(() => import("./telas/Explorar"), "Explorar"),
+  errorComponent: ErroDaTela,
+})
+
+const comunidade = createRoute({
+  getParentRoute: () => abas,
+  path: "/comunidade",
+  component: lazyRouteComponent(() => import("./telas/Comunidade"), "Comunidade"),
+  errorComponent: ErroDaTela,
+})
+
+const busca = createRoute({
+  getParentRoute: () => abas,
+  path: "/busca",
+  component: lazyRouteComponent(() => import("./telas/explorar/Busca"), "Busca"),
+  errorComponent: ErroDaTela,
+})
+
+const negocios = createRoute({
+  getParentRoute: () => abas,
+  path: "/negocios",
+  component: lazyRouteComponent(() => import("./telas/Negocios"), "Negocios"),
+  errorComponent: ErroDaTela,
+})
+
+const voce = createRoute({
+  getParentRoute: () => abas,
+  path: "/voce",
+  component: lazyRouteComponent(() => import("./telas/Voce"), "Voce"),
+  errorComponent: ErroDaTela,
+})
+
+// O catálogo tem `/entrar/$estado` com a forma sem parâmetro `/entrar`.
+const entrar = createRoute({
+  getParentRoute: () => raiz,
+  path: "/entrar",
+  component: lazyRouteComponent(() => import("./telas/Entrar"), "Entrar"),
+  errorComponent: ErroDaTela,
+})
+
+const entrarNoEstado = createRoute({
+  getParentRoute: () => raiz,
+  path: "/entrar/$estado",
+  component: lazyRouteComponent(() => import("./telas/Entrar"), "Entrar"),
+  errorComponent: ErroDaTela,
+})
 
 // A vitrine do Design System só existe em desenvolvimento: no build, o import some.
 const rotasDeDesenvolvimento = import.meta.env.DEV
@@ -20,6 +110,7 @@ const rotasDeDesenvolvimento = import.meta.env.DEV
         getParentRoute: () => raiz,
         path: "/dev/ds",
         component: lazyRouteComponent(() => import("./dev/vitrine"), "Vitrine"),
+        errorComponent: ErroDaTela,
       }),
     ]
   : []
@@ -33,12 +124,18 @@ const origem =
 export const roteador = createRouter({
   basepath: "/app",
   ...(origem === undefined ? {} : { origin: origem }),
-  routeTree: raiz.addChildren([indice, ...rotasDeDesenvolvimento]),
+  routeTree: raiz.addChildren([
+    abas.addChildren([explorar, inicio, comunidade, busca, negocios, voce]),
+    entrar,
+    entrarNoEstado,
+    ...rotasDeDesenvolvimento,
+  ]),
   scrollRestoration: false,
   // Prefetch por intenção (V4 §1.2): ao tocar ou passar o mouse num link, o
   // código e o loader da rota começam a carregar. As telas novas entram com
   // lazyRouteComponent e herdam isto.
   defaultPreload: "intent",
   defaultPreloadDelay: 50,
-  defaultNotFoundComponent: EmReconstrucao,
+  defaultPendingComponent: Carregando,
+  defaultNotFoundComponent: NaoEncontrado,
 })

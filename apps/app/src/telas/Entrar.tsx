@@ -1,0 +1,135 @@
+import { useQueryClient } from "@tanstack/react-query"
+import { useLocation, useNavigate } from "@tanstack/react-router"
+import { useEffect, useState } from "react"
+import { Botao, ErroDoCampo, Esqueleto, Estado } from "@/src/ds"
+import { mensagemDaFalha } from "@/src/entrada/respostas"
+import { retornoValido } from "@/src/entrada/retorno"
+import { FalhaDaEntrada } from "@/src/entrada/servidor"
+import { destinoDoRetorno } from "@/src/sessao/guarda"
+import { useConectado } from "@/src/sessao/rede"
+import { sairDaContaNoApp } from "@/src/sessao/sair"
+import { falhaDaSessaoSemDado, useSessao } from "@/src/sessao/useSessao"
+import { ErroDeLeitura } from "./ErroDeLeitura"
+import { Conta } from "./entrada/Conta"
+import { EntradaAutenticada } from "./entrada/EntradaAutenticada"
+import { MolduraDaEntrada } from "./entrada/MolduraDaEntrada"
+
+export function Entrar() {
+  const sessao = useSessao()
+  const localizacao = useLocation()
+  const navegar = useNavigate()
+  const cliente = useQueryClient()
+  const conectado = useConectado()
+  const [erroAoSair, setErroAoSair] = useState("")
+  const [saindo, setSaindo] = useState(false)
+  const busca = localizacao.search as Readonly<Record<string, unknown>>
+  const redirect = retornoValido(typeof busca["redirect"] === "string" ? busca["redirect"] : null)
+  const retorno = destinoDoRetorno(redirect)
+  const dados = sessao.data
+  const atualizar = () => sessao.refetch({ throwOnError: true })
+  const estado = dados?.estado
+  const naEntrada =
+    localizacao.pathname === "/entrar" || localizacao.pathname.startsWith("/entrar/")
+
+  useEffect(() => {
+    if (naEntrada && estado === "conta") void navegar({ href: retorno, replace: true })
+  }, [naEntrada, estado, retorno, navegar])
+
+  async function sair(negocios = false) {
+    setSaindo(true)
+    setErroAoSair("")
+    try {
+      await sairDaContaNoApp(cliente)
+      if (negocios) await navegar({ href: "/negocios", replace: true })
+    } catch (falha) {
+      setErroAoSair(mensagemDaFalha(falha, "Não foi possível sair da conta. Tente de novo."))
+    } finally {
+      setSaindo(false)
+    }
+  }
+
+  if (!dados && !conectado && !saindo) {
+    return (
+      <MolduraDaEntrada
+        passo="sem-conexao"
+        titulo="Sem conexão"
+        descricao="Volte à internet para continuar sua entrada."
+      >
+        <Botao cheio onClick={() => void sessao.refetch()}>
+          Tentar de novo
+        </Botao>
+      </MolduraDaEntrada>
+    )
+  }
+
+  if (falhaDaSessaoSemDado(sessao)) {
+    if (sessao.error instanceof FalhaDaEntrada && sessao.error.status === 403) {
+      return (
+        <MolduraDaEntrada passo="permissao" titulo="Acesso à entrada">
+          <Estado
+            tipo="sem-permissao"
+            titulo="Não foi possível acessar esta etapa"
+            acao="Tentar de novo"
+            onAcao={() => void sessao.refetch()}
+          />
+        </MolduraDaEntrada>
+      )
+    }
+    return (
+      <MolduraDaEntrada passo="erro" titulo="Vamos tentar de novo?">
+        <ErroDeLeitura erro={sessao.error} tentar={() => void sessao.refetch()} />
+      </MolduraDaEntrada>
+    )
+  }
+
+  if (!dados || estado === "conta" || saindo) {
+    return (
+      <MolduraDaEntrada
+        passo="carregando"
+        titulo={saindo ? "Saindo da conta" : "Carregando sua entrada"}
+      >
+        <Esqueleto variante="cartao" />
+      </MolduraDaEntrada>
+    )
+  }
+
+  if (dados.estado === "visitante") {
+    const erroGoogle = busca["erro"] === "provedor"
+    return (
+      <Conta
+        key={redirect ?? ""}
+        redirect={redirect}
+        erroGoogle={erroGoogle}
+        conectado={conectado}
+        verNegocios={() => void navegar({ href: "/negocios" })}
+      />
+    )
+  }
+
+  if (dados.estado !== "entrada") return null
+  if (erroAoSair)
+    return (
+      <MolduraDaEntrada passo="erro-saida" titulo="Sair da conta">
+        <ErroDoCampo>{erroAoSair}</ErroDoCampo>
+        <Botao disabled={!conectado} onClick={() => void sair()}>
+          Tentar de novo
+        </Botao>
+        <Botao variante="texto" onClick={() => setErroAoSair("")}>
+          Continuar na entrada
+        </Botao>
+      </MolduraDaEntrada>
+    )
+
+  return (
+    <EntradaAutenticada
+      key={dados.escopo}
+      progresso={dados.progresso}
+      conectado={conectado}
+      atualizar={atualizar}
+      concluir={async () => {
+        await atualizar()
+      }}
+      sair={(negocios) => void sair(negocios)}
+    />
+  )
+}

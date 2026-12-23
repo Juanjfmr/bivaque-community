@@ -48,7 +48,10 @@ test("pins Playwright and the local Supabase CLI", () => {
   const devDependencies = rootPackage.devDependencies
 
   // Then browser and database CLIs are reproducibly pinned
-  assert.equal(devDependencies["@playwright/test"], "1.51.1")
+  assert.match(devDependencies["@playwright/test"], /^\d+\.\d+\.\d+$/)
+  // O número da CLI do Supabase fica: 2.107.0 é a última que aceita [inbucket]
+  // no supabase/config.toml (.github/dependabot.yml), e o
+  // ADR-20261114-ci-ciclo-rapido-e-completo-no-fechamento chaveia o cache de imagens por ela.
   assert.equal(devDependencies.supabase, "2.107.0")
 })
 

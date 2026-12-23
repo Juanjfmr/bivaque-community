@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core"
 import { requisitar } from "@/lib/api/cliente"
 import { aceitarPar } from "@/lib/nativo/sessao"
+import { avisarMudancaDeSessao } from "@/src/sessao/cache"
 
 /**
  * Cliente do app para as rotas `/api/app/entry/*` (LAN-F01).
@@ -67,6 +68,8 @@ export type RespostaDeProgresso = Readonly<{
   provedor?: "google" | "apple" | "email"
   /** `false` no retorno do provedor sem aceite. */
   aceite?: boolean
+  /** Identidade opaca da conta (hash do id no servidor), só para separar cache no aparelho. */
+  conta?: string
   progresso?: unknown
 }>
 
@@ -88,6 +91,7 @@ export async function lerProgresso(): Promise<RespostaDeProgresso> {
       ? { provedor: resposta.corpo["provedor"] }
       : {}),
     ...(typeof resposta.corpo["aceite"] === "boolean" ? { aceite: resposta.corpo["aceite"] } : {}),
+    ...(typeof resposta.corpo["conta"] === "string" ? { conta: resposta.corpo["conta"] } : {}),
     progresso: resposta.corpo["progresso"],
   }
 }
@@ -157,6 +161,7 @@ export async function verificarCodigo(email: string, codigo: string): Promise<Ve
         return { estado: "indisponivel" }
       }
     }
+    avisarMudancaDeSessao()
     return { estado: "autenticado" }
   }
   if (resposta.status === 400) return { estado: "codigo-invalido" }
@@ -177,6 +182,9 @@ export async function aceitarTermos(): Promise<void> {
 export type StatusDaVerificacao = Readonly<{
   status: string | null
   membroDaCidade: boolean
+  documento?: "none" | "in_review" | "needs_replacement" | "approved"
+  /** Nível de acesso da conta: 0 sem verificação, 1 CPF, 2 documento. */
+  nivel?: 0 | 1 | 2
 }>
 
 export async function lerVerificacao(): Promise<StatusDaVerificacao> {
@@ -189,9 +197,18 @@ export async function lerVerificacao(): Promise<StatusDaVerificacao> {
     )
   }
   const status = resposta.corpo["status"]
+  const nivel = resposta.corpo["nivel"]
+  const documento = resposta.corpo["documento"]
   return {
     status: typeof status === "string" ? status : null,
     membroDaCidade: resposta.corpo["membroDaCidade"] === true,
+    ...(documento === "none" ||
+    documento === "in_review" ||
+    documento === "needs_replacement" ||
+    documento === "approved"
+      ? { documento }
+      : {}),
+    ...(nivel === 0 || nivel === 1 || nivel === 2 ? { nivel } : {}),
   }
 }
 
@@ -343,11 +360,17 @@ export type GrupoDaEntrada = Readonly<{
 }>
 
 /** Inicia o OAuth do Google: devolve a URL de autorização (o PKCE vai em cookie). */
-export async function iniciarGoogle(provedor: "google" | "apple" = "google"): Promise<string> {
+export async function iniciarGoogle(
+  provedor: "google" | "apple" = "google",
+  redirect: string | null = null,
+): Promise<string> {
   const code_challenge = Capacitor.isNativePlatform()
-    ? await (await import("@/lib/nativo/pkce")).criarPkce()
+    ? await (await import("@/lib/nativo/pkce")).criarPkce(redirect)
     : undefined
-  const resposta = await pedir("oauth", { metodo: "POST", corpo: { provedor, code_challenge } })
+  const resposta = await pedir("oauth", {
+    metodo: "POST",
+    corpo: { provedor, code_challenge, ...(redirect ? { redirect } : {}) },
+  })
   const url = texto(resposta.corpo, "url")
   if (resposta.status !== 200 || url === null) {
     throw new FalhaDaEntrada(texto(resposta.corpo, "erro") ?? "oauth-indisponivel", resposta.status)

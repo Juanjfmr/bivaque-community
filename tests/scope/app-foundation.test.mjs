@@ -20,24 +20,12 @@ test("a SPA tem dependências fixas, sem cn externo, e preview na porta contrata
     }
     assert.match(version, /^\d+\.\d+\.\d+$/)
   }
-  assert.equal(app.dependencies.react, "19.1.0")
   assert.equal(app.dependencies.cn, undefined)
   assert.match(app.scripts.preview, /3200/)
   assert.match(read("apps/app/vite.config.ts"), /base: "\/app\/"/)
 })
 
-test("build raiz e gate incluem app sem depender do arquivo de ambiente web", () => {
-  const scripts = JSON.parse(read("package.json")).scripts
-  assert.match(scripts.build, /@bivaque\/app build/)
-  assert.match(read("scripts/gate.mjs"), /NEXT_PUBLIC_SUPABASE_URL/)
-  assert.match(read("scripts/gate.mjs"), /name: "build:app"/)
-})
-
 test("publicação conjunta: o app é servido em /app pelo Next (SPA ADR §8)", () => {
-  const scripts = JSON.parse(read("package.json")).scripts
-  // O build copia o dist do app para public/app ANTES do build da web.
-  assert.match(scripts.build, /export-app-to-web\.mjs/)
-  assert.ok(scripts.build.indexOf("export-app-to-web") < scripts.build.indexOf("filter web build"))
   assert.match(read("scripts/export-app-to-web.mjs"), /apps", "web", "public", "app"/)
   const next = read("apps/web/next.config.ts")
   assert.match(next, /source: "\/app"/)

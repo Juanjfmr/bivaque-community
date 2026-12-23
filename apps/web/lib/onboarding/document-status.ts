@@ -33,11 +33,12 @@ export function isMissingFunctionError(code: string | undefined, message: string
 export async function readDocumentStatus(
   client: SupabaseClient<Database>,
   userId: string,
+  { requireReader = false } = {},
 ): Promise<DocumentStatus> {
   const { data, error } = await client.rpc("my_verification_document", { p_user_id: userId })
 
   if (error) {
-    if (isMissingFunctionError(error.code, error.message)) {
+    if (!requireReader && isMissingFunctionError(error.code, error.message)) {
       log.warn("verification document status reader unavailable", { user_id: userId })
       return { situation: "none", uploadedAt: null }
     }

@@ -35,11 +35,13 @@ const enderecoSemBarra: Plugin = {
   },
 }
 
+let baseDoBuild = "/app/"
 let pastaDemoDoBuild = ""
 const removerDemoDoBuild: Plugin = {
   name: "bivaque-sem-demo-no-build",
   apply: "build",
   configResolved(config) {
+    baseDoBuild = config.base
     pastaDemoDoBuild = resolve(config.root, config.build.outDir, "demo")
   },
   closeBundle() {
@@ -47,8 +49,36 @@ const removerDemoDoBuild: Plugin = {
   },
 }
 
+// O sprite de ícones é pedido pelo <use> quando o React desenha a barra; o
+// preload no HTML adianta o arquivo e evita o ícone piscar na abertura.
+const preloadDosIcones: Plugin = {
+  name: "bivaque-preload-icones",
+  apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler(pagina, ctx) {
+      const sprite = Object.values(ctx.bundle ?? {}).find(
+        (item) => item.type === "asset" && /^assets\/icones-[^/]+\.svg$/.test(item.fileName),
+      )
+      if (sprite === undefined || sprite.type !== "asset") return pagina
+      return [
+        {
+          tag: "link",
+          attrs: {
+            rel: "preload",
+            as: "image",
+            type: "image/svg+xml",
+            href: `${baseDoBuild}${sprite.fileName}`,
+          },
+          injectTo: "head",
+        },
+      ]
+    },
+  },
+}
+
 export default defineConfig({
   base: "/app/",
-  plugins: [react(), tailwindcss(), enderecoSemBarra, removerDemoDoBuild],
+  plugins: [react(), tailwindcss(), enderecoSemBarra, removerDemoDoBuild, preloadDosIcones],
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
 })

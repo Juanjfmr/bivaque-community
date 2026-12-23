@@ -31,7 +31,7 @@ const ORIGEM = "http://localhost:3000"
 const CABECALHO = { "x-bivaque-app": "bivaque-spa" }
 
 const mockRpc = vi.fn()
-// O cliente DO USUÁRIO (sessão), sob RLS: a rota de verificação lê só por ele.
+// O cliente do usuário lê vínculo, nível e cidade sob RLS.
 const mockRpcDoUsuario = vi.fn()
 const mockVinculoDoUsuario = vi.fn()
 const mockDeleteEq = vi.fn()
@@ -167,6 +167,14 @@ describe("POST /api/app/entry/consent", () => {
 })
 
 describe("GET /api/app/entry/verification", () => {
+  function semCidadeComStatus(status: string) {
+    mockVinculoDoUsuario.mockResolvedValue({ data: null, error: null })
+    mockRpcDoUsuario.mockImplementation(async (nome: string) => ({
+      data: nome === "my_access_level" ? 0 : [{ status }],
+      error: null,
+    }))
+  }
+
   it.each([0, 1, 2])("retorna nível %i", async (nivel) => {
     mockRpcDoUsuario.mockImplementation(async (nome: string) => ({
       data: nome === "my_access_level" ? nivel : [],
@@ -187,7 +195,95 @@ describe("GET /api/app/entry/verification", () => {
   it("sem sessão responde 401", async () => {
     semSessao()
     expect((await VERIFICACAO(requerer("verification"))).status).toBe(401)
+    expect(criarCliente).not.toHaveBeenCalled()
   })
+
+  it.each([
+    ["pending", "pending", "in_review"],
+    ["rejected", "pending", "in_review"],
+    ["rejected", "rejected", "needs_replacement"],
+  ])(
+    "devolve só a situação do documento quando o vínculo está %s",
+    async (status, review, documento) => {
+      semCidadeComStatus(status)
+      mockRpc.mockResolvedValue({
+        data: [
+          {
+            document_id: "id-interno",
+            review_status: review,
+            uploaded_at: "data-interna",
+            storage_object_path: "pasta/arquivo.pdf",
+            mime_type: "application/pdf",
+          },
+        ],
+        error: null,
+      })
+
+      const resposta = await VERIFICACAO(
+        new NextRequest(`${ORIGEM}/api/app/entry/verification?user_id=outra-conta`),
+      )
+      expect(resposta.status).toBe(200)
+      expect(await resposta.json()).toEqual({
+        autenticado: true,
+        nivel: 0,
+        status,
+        checkedAt: null,
+        updatedAt: null,
+        membroDaCidade: false,
+        documento,
+      })
+      expect(mockRpc).toHaveBeenCalledExactlyOnceWith("my_verification_document", {
+        p_user_id: PESSOA.id,
+      })
+    },
+  )
+
+  it("dispensa o documento se o vínculo já foi verificado, mesmo sem cidade", async () => {
+    semCidadeComStatus("verified")
+    const resposta = await VERIFICACAO(requerer("verification"))
+    expect(resposta.status).toBe(200)
+    expect(await resposta.json()).not.toHaveProperty("documento")
+    expect(criarCliente).not.toHaveBeenCalled()
+  })
+
+  it("dispensa o documento se a pessoa já tem cidade, mesmo com vínculo pendente", async () => {
+    semCidadeComStatus("pending")
+    mockVinculoDoUsuario.mockResolvedValue({ data: { locality_id: "x" }, error: null })
+    const resposta = await VERIFICACAO(requerer("verification"))
+    expect(resposta.status).toBe(200)
+    expect(await resposta.json()).not.toHaveProperty("documento")
+    expect(criarCliente).not.toHaveBeenCalled()
+  })
+
+  it.each(["erro de banco", "RPC ausente", "serviço indisponível"])(
+    "mantém a sessão disponível se a leitura do documento falha (%s)",
+    async (falha) => {
+      semCidadeComStatus("rejected")
+      if (falha === "serviço indisponível") {
+        criarCliente.mockImplementationOnce(() => {
+          throw new Error("sem serviço")
+        })
+      } else {
+        mockRpc.mockResolvedValue({
+          data: null,
+          error: {
+            code: falha === "RPC ausente" ? "PGRST202" : "XX000",
+            message: "pasta/arquivo.pdf",
+          },
+        })
+      }
+      const resposta = await VERIFICACAO(requerer("verification"))
+      expect(resposta.status).toBe(200)
+      expect(await resposta.json()).toEqual({
+        autenticado: true,
+        nivel: 0,
+        status: "rejected",
+        checkedAt: null,
+        updatedAt: null,
+        membroDaCidade: false,
+      })
+    },
+  )
 
   it("devolve o status cru e se a pessoa já é membro da cidade", async () => {
     const resposta = await VERIFICACAO(requerer("verification"))
@@ -223,6 +319,7 @@ describe("GET /api/app/entry/verification", () => {
     }
     expect(corpo.status).toBeNull()
     expect(corpo.membroDaCidade).toBe(false)
+    expect(corpo).toHaveProperty("documento", "none")
   })
 
   it("falha de leitura vira 503", async () => {

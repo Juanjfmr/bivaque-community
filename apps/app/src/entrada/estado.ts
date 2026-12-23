@@ -151,7 +151,11 @@ export function progressoDoServidor(resposta: RespostaDeProgressoDoServidor): Pr
     typeof resposta.progresso !== "object" ||
     resposta.progresso === null
   ) {
-    return inicial
+    return {
+      ...inicial,
+      autenticado: resposta.autenticado,
+      aceitePendente: resposta.aceite !== true,
+    }
   }
   const dados = resposta.progresso as Record<string, unknown>
   const versao = dados["versao"]

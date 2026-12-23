@@ -79,11 +79,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       })
     }
     return responder(request, { outcome: withoutReason(resultado.outcome) }, 200)
-  } catch (erro: unknown) {
-    log.error("cpf verification failed", {
-      error: erro instanceof Error ? erro.message : "unknown",
-      userId,
-    })
+  } catch {
+    log.error("cpf verification failed", { userId })
     return responder(request, { erro: "indisponivel" }, 503)
   }
 }

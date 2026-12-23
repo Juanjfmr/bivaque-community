@@ -175,6 +175,29 @@ describe("POST /api/app/entry/oauth", () => {
     })
   })
 
+  const retornoValido = "/app/negocios?busca=bolo#lista"
+  it.each([
+    [retornoValido, `/app/entrar?redirect=${encodeURIComponent(retornoValido)}`],
+    ["https://hostil.invalid/app/negocios", "/app/entrar"],
+    ["//hostil.invalid", "/app/entrar"],
+    ["/app/../x", "/app/entrar"],
+  ])("valida o retorno %s antes de enviar ao provedor", async (redirect, next) => {
+    const resposta = await POST(
+      requisicao({
+        cabecalho: "bivaque-spa",
+        corpo: { provedor: "google", redirect },
+      }),
+    )
+    expect(resposta.status).toBe(200)
+    expect(iniciarOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: {
+        redirectTo: `${ORIGEM}/auth/callback?next=${encodeURIComponent(next)}`,
+        skipBrowserRedirect: true,
+      },
+    })
+  })
+
   it("responde 503 quando o Supabase não devolve URL", async () => {
     iniciarOAuth.mockResolvedValue({ data: { url: null }, error: new Error("provider off") })
 

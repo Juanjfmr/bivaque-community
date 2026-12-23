@@ -16,7 +16,7 @@ const CSS_PERMITIDO = new Set(["apps/app/src/base.css", "apps/app/src/ds/ds.css"
 
 const ELEMENTO_CRU = /<(button|input|textarea|select|img|a)(?=[\s>/])/g
 const IMPORT_RESTRITO =
-  /from\s+["'](@base-ui\/react[^"']*|@material-symbols\/[^"']*|[^"']*\/ds\/(?:icones\.gerados|(?:icones|_primitivos)\/)[^"']*)["']/g
+  /from\s+["'](@base-ui\/react[^"']*|@material-symbols\/[^"']*|[^"']*\/ds\/(?:icones\.gerados|icones\.svg|(?:icones|_primitivos)\/)[^"']*)["']/g
 const STYLE_INLINE = /\sstyle=\{\{/g
 const CSS_PROIBIDO = /(?:outline\s*:\s*(?:none|0)\b|transition\s*:\s*all\b)/g
 
@@ -138,10 +138,14 @@ test("prova: ícones gerados fora de src/ds reprovam", () => {
   const erros = analisar([
     {
       arquivo: "apps/app/src/telas/Inicio.tsx",
-      texto: 'import { ICONES } from "../ds/icones.gerados"',
+      texto: 'import { NOMES_ICONES } from "../ds/icones.gerados"',
+    },
+    {
+      arquivo: "apps/app/src/telas/Inicio2.tsx",
+      texto: 'import sprite from "../ds/icones.svg?url"',
     },
   ])
-  assert.equal(erros.length, 1, erros.join("\n"))
+  assert.equal(erros.length, 2, erros.join("\n"))
 })
 
 test("prova: dentro de src/ds o componente pode usar elemento cru e Base UI", () => {

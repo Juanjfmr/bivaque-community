@@ -52,6 +52,7 @@ export type ConsultaDeCidade = Readonly<{
 }>
 
 export type CidadeDoCatalogo = Readonly<{ id: string; nome: string }>
+export type MunicipioDoCatalogo = CidadeDoCatalogo & Readonly<{ ibgeCode: string }>
 
 type Corpo = Record<string, unknown>
 
@@ -147,14 +148,33 @@ export async function lerCidadesDaUf(
   uf: string,
   opcoes: { signal?: AbortSignal } = {},
 ): Promise<readonly CidadeDoCatalogo[]> {
-  const corpo = await ler(`/api/localities/${encodeURIComponent(uf)}`, opcoes)
-  const municipios = corpo["municipalities"]
-  if (!Array.isArray(municipios)) throw foraDoContrato()
+  const municipios = await lerMunicipiosBrutos(uf, opcoes)
   return municipios.flatMap((linha): CidadeDoCatalogo[] => {
     if (linha === null || typeof linha !== "object") return []
     const dados = linha as Corpo
     const id = texto(dados["id"])
     const nome = texto(dados["cityName"])
     return id === null || nome === null ? [] : [{ id, nome }]
+  })
+}
+
+async function lerMunicipiosBrutos(uf: string, opcoes: { signal?: AbortSignal }) {
+  const corpo = await ler(`/api/localities/${encodeURIComponent(uf)}`, opcoes)
+  const municipios = corpo["municipalities"]
+  if (!Array.isArray(municipios)) throw foraDoContrato()
+  return municipios
+}
+
+export async function lerMunicipiosDaUf(
+  uf: string,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<readonly MunicipioDoCatalogo[]> {
+  return (await lerMunicipiosBrutos(uf, opcoes)).map((linha) => {
+    const dados = registro(linha)
+    return {
+      id: exigirTexto(dados, "id"),
+      nome: exigirTexto(dados, "cityName"),
+      ibgeCode: exigirTexto(dados, "ibgeCode"),
+    }
   })
 }

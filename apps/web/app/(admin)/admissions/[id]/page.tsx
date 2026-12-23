@@ -152,7 +152,7 @@ export default async function AdmissionAnalysisPage({
   const email = authError ? null : (authUser.user?.email ?? null)
 
   const status = entry?.status ?? null
-  const caseClosed = status === "rejected"
+  const caseClosed = status === "rejected" && documentId === null
   const canReprocess =
     status !== null && status !== "rejected" && status !== "verified" && documentId === null
   const canRejectPending = status !== null && status !== "rejected" && status !== "verified"

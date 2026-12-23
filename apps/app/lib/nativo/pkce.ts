@@ -12,10 +12,10 @@ export async function desafioPkce(verificador: string): Promise<string> {
   return base64url(new Uint8Array(resumo))
 }
 
-export async function criarPkce(): Promise<string> {
+export async function criarPkce(redirect: string | null = null): Promise<string> {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
   const verificador = base64url(bytes)
   const desafio = await desafioPkce(verificador)
-  await gravarPkce({ verificador, criadoEm: Date.now() })
+  await gravarPkce({ verificador, criadoEm: Date.now(), ...(redirect ? { redirect } : {}) })
   return desafio
 }

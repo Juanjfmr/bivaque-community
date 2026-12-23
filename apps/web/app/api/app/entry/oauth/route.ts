@@ -12,6 +12,7 @@ import {
   respostaIndisponivel,
 } from "../../../../../lib/app-api/rota-do-app"
 import { log } from "../../../../../lib/logger"
+import { sanitizeAppReturn } from "../../../../../lib/security/sanitize-next"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -91,9 +92,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     },
   })
 
-  const redirectTo = `${origemDoPedido(request)}/auth/callback?next=${encodeURIComponent(
-    DESTINO_DO_APP,
-  )}`
+  const recebido = (bruto as { redirect?: unknown }).redirect
+  const retorno = sanitizeAppReturn(typeof recebido === "string" ? recebido : null)
+  const destino =
+    retorno && retorno.length <= 2000
+      ? `${DESTINO_DO_APP}?redirect=${encodeURIComponent(retorno)}`
+      : DESTINO_DO_APP
+  const redirectTo = `${origemDoPedido(request)}/auth/callback?next=${encodeURIComponent(destino)}`
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: provedor,

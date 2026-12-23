@@ -11,7 +11,6 @@
     color: var(--bv-texto);
     font-family: var(--bv-fonte);
     -webkit-text-size-adjust: 100%;
-    scrollbar-gutter: stable;
   }
 
   body {

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { createElement, type ReactElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
@@ -6,7 +7,7 @@ import { Botao, type PropsBotao } from "@/src/ds/componentes/Botao"
 import { BotaoIcone } from "@/src/ds/componentes/BotaoIcone"
 import { BotaoSalvar } from "@/src/ds/componentes/BotaoSalvar"
 import { Chip } from "@/src/ds/componentes/Chip"
-import { ICONES } from "@/src/ds/icones.gerados"
+import { ICONES_CHEIOS, NOMES_ICONES } from "@/src/ds/icones.gerados"
 
 type Botaozinho = ReactElement<{
   disabled?: boolean
@@ -72,7 +73,19 @@ describe("aviso", () => {
 })
 
 describe("ícones", () => {
-  it("cada nome gerado tem desenho", () => {
-    for (const desenhos of Object.values(ICONES)) expect(desenhos[0].length).toBeGreaterThan(0)
+  const sprite = readFileSync(new URL("../src/ds/icones.svg", import.meta.url), "utf8")
+  const simbolos = new Map(
+    [
+      ...sprite.matchAll(
+        /<symbol id="([^"]+)" viewBox="0 -960 960 960"><path fill="currentColor" d="([^"]+)"\/><\/symbol>/g,
+      ),
+    ].map((m) => [m[1], m[2]]),
+  )
+
+  it("cada nome gerado tem desenho no sprite, sem símbolo sobrando", () => {
+    for (const nome of NOMES_ICONES) expect(simbolos.get(nome)?.length).toBeGreaterThan(0)
+    for (const nome of ICONES_CHEIOS)
+      expect(simbolos.get(`${nome}-cheio`)?.length).toBeGreaterThan(0)
+    expect(simbolos.size).toBe(NOMES_ICONES.length + ICONES_CHEIOS.size)
   })
 })

@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test"
 import { abreRotaAntiga, afirmaRedirectAntigo } from "./helpers/rota-antiga"
 
-// As rotas antigas redirecionam ao app (307 de apps/web/next.config.ts). A casca
-// atual não tem portão de sessão (docs/BACKLOG.md), então a prova é o redirect do
-// servidor e a casca sem conteúdo protegido. /community -> /app/comunidade.
+// As rotas antigas redirecionam ao app (307 de apps/web/next.config.ts). A aba de
+// membro do app tem portão de sessão, então a prova é o redirect do servidor e a
+// ausência de conteúdo protegido. /community -> /app/comunidade.
 const PROTECTED_ROUTES = ["/community"]
 
 test.describe("onboarding: denial paths", () => {
@@ -18,7 +18,7 @@ test.describe("onboarding: denial paths", () => {
   })
 
   test("an anonymous visitor never renders community content", async ({ page }) => {
-    // O servidor encaminha ao app, e o que aparece é só a casca em reconstrução:
+    // O servidor encaminha ao app, e o que aparece é o convite para entrar:
     // nenhum conteúdo da comunidade (o feed mora atrás da API, que exige sessão).
     await abreRotaAntiga(page, "/community", "/app/comunidade")
   })
@@ -36,13 +36,10 @@ test.describe("onboarding: denial paths", () => {
     expect(location).toContain("/app/agenda")
     expect(location).toContain("origem=aviso")
 
-    await page.goto("/events?origem=aviso")
-
-    await expect(page).toHaveURL(
-      (url) => url.pathname === "/app/agenda" && url.searchParams.get("origem") === "aviso",
-      { timeout: 30_000 },
-    )
-    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
+    await abreRotaAntiga(page, "/events?origem=aviso", "/app/agenda")
+    await expect(page).toHaveURL((url) => url.searchParams.get("origem") === "aviso", {
+      timeout: 30_000,
+    })
   })
 
   test("the consent cookie is not a gate: garbage value changes nothing", async ({ page }) => {
@@ -58,7 +55,7 @@ test.describe("onboarding: denial paths", () => {
 
     // Então o resultado é o mesmo de sempre — o cookie não concede nem nega nada.
     // ADR-20260907: o portão saiu do proxy; quem decide é a sessão. Sem sessão, o
-    // servidor encaminha ao app e a casca não mostra nada protegido.
+    // servidor encaminha ao app e a aba mostra o convite, sem nada protegido.
     await afirmaRedirectAntigo(page, "/community", "/app/comunidade")
     await abreRotaAntiga(page, "/community", "/app/comunidade")
   })

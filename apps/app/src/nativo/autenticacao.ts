@@ -3,8 +3,10 @@ import { Browser } from "@capacitor/browser"
 import { requisitar } from "@/lib/api/cliente"
 import { apagarPkce, lerPkce } from "@/lib/nativo/cofre"
 import { aceitarPar } from "@/lib/nativo/sessao"
+import { retornoValido } from "@/src/entrada/retorno"
+import { avisarMudancaDeSessao } from "@/src/sessao/cache"
 
-let processando = false
+let processamento = Promise.resolve()
 
 export async function receberAutenticacao(link: string): Promise<void> {
   let url: URL
@@ -13,22 +15,34 @@ export async function receberAutenticacao(link: string): Promise<void> {
   } catch {
     return
   }
-  if (url.protocol !== "bivaque:" || url.host !== "auth-callback" || processando) return
-  processando = true
+  if (url.protocol !== "bivaque:" || url.host !== "auth-callback") return
+  const retorno = processamento.then(() => processarRetorno(url))
+  processamento = retorno.catch(() => undefined)
+  await retorno
+}
+
+async function processarRetorno(url: URL): Promise<void> {
   let trocou = false
-  let valido = false
+  let mostrarRetorno = false
+  let fecharNavegador = false
+  let redirect: string | null = null
   try {
     const fluxo = await lerPkce()
-    await apagarPkce()
+    if (!fluxo) return
+    redirect = retornoValido(fluxo.redirect ?? null)
     const code = url.searchParams.get("code")
-    if (
-      fluxo &&
-      Date.now() - fluxo.criadoEm >= 0 &&
-      Date.now() - fluxo.criadoEm < 600_000 &&
-      code &&
-      !url.searchParams.has("error")
-    ) {
-      valido = true
+    const erroDoProvedor = url.searchParams.has("error")
+    const idade = Date.now() - fluxo.criadoEm
+    const expirado = idade < 0 || idade >= 600_000
+    if (!expirado && (!code || erroDoProvedor)) {
+      mostrarRetorno = erroDoProvedor
+      return
+    }
+    mostrarRetorno = true
+    fecharNavegador = true
+    // A troca tem uma única tentativa, inclusive quando a resposta se perde.
+    await apagarPkce()
+    if (!expirado && code) {
       const resposta = await requisitar("/api/app/sessao/token", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -42,13 +56,19 @@ export async function receberAutenticacao(link: string): Promise<void> {
   } catch {
     // A entrada permite tentar novamente quando a troca falha.
   } finally {
-    await Browser.close().catch(() => undefined)
-    if (valido) {
-      window.history.replaceState(null, "", "/app/entrar")
+    if (fecharNavegador) await Browser.close().catch(() => undefined)
+    if (mostrarRetorno) {
+      const busca = new URLSearchParams()
+      if (redirect) busca.set("redirect", redirect)
+      if (!trocou) busca.set("erro", "provedor")
+      window.history.replaceState(
+        window.history.state,
+        "",
+        busca.size ? `/app/entrar?${busca}` : "/app/entrar",
+      )
       window.dispatchEvent(new PopStateEvent("popstate"))
     }
-    if (trocou) window.dispatchEvent(new Event("bivaque:autenticacao"))
-    processando = false
+    if (trocou) avisarMudancaDeSessao()
   }
 }
 
