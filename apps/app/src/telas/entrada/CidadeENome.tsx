@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Avatar, Botao, Campo, Entrada, ErroDoCampo, Selecao } from "@/src/ds"
 import { type CampoDaCidade, montarEscolhaDaCidade } from "@/src/entrada/cidade-canonica-regras"
 import type { Momento, Progresso } from "@/src/entrada/estrutura/fluxo"
@@ -49,11 +49,6 @@ export function CidadeENome({
   const [campo, setCampo] = useState<CampoDaCidade | null>(null)
   const acao = useAcaoDaEntrada(conectado)
   const andamento = { atual: tela === "momento" ? 5 : 4, total: 5 }
-
-  useEffect(() => {
-    if (campo !== "dataChegada" && campo !== "dataSaida") return
-    document.getElementById(campo === "dataChegada" ? "entrada-chegada" : "entrada-saida")?.focus()
-  }, [campo])
 
   function reverPasso(p: "cidade" | "nome" | null) {
     acao.setErro("")
@@ -213,6 +208,8 @@ export function CidadeENome({
           })
           if (!escolha.ok) {
             setCampo(escolha.campo)
+            if (escolha.campo === "dataChegada") document.getElementById("entrada-chegada")?.focus()
+            if (escolha.campo === "dataSaida") document.getElementById("entrada-saida")?.focus()
             acao.setErro(escolha.texto)
             return
           }

@@ -15,8 +15,8 @@ export function CampoArquivo({
 }) {
   const ligacao = useLigacaoDoCampo({})
   return (
-    <div className="grid gap-2">
-      <div className="relative flex min-h-12 w-fit items-center rounded-medio border border-contorno bg-card px-4 font-semibold text-primary has-[:disabled]:opacity-50">
+    <div className="grid min-w-0 gap-2">
+      <div className="relative flex min-h-12 w-fit items-center rounded-medio border border-contorno bg-card px-4 font-semibold text-primary has-[:disabled]:opacity-50 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-ring">
         <span>Escolher arquivo</span>
         <input
           {...ligacao}
@@ -24,12 +24,12 @@ export function CampoArquivo({
           accept={accept}
           disabled={disabled}
           onChange={onChange}
-          className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus-visible:outline-3 focus-visible:outline-ring disabled:cursor-not-allowed"
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
         />
       </div>
       <span
         className={cn(
-          "min-h-6 text-corpo-p",
+          "min-h-6 min-w-0 wrap-anywhere text-corpo-p",
           arquivo ? "text-foreground" : "text-muted-foreground",
         )}
       >
