@@ -19,7 +19,7 @@ export function Icon({ name, fill = false, rotulo, className, ...props }: PropsI
   return (
     // biome-ignore lint/a11y/noSvgWithoutTitle: com rótulo vira imagem nomeada; sem rótulo fica oculto
     <svg
-      viewBox="0 -960 960 960"
+      viewBox="0 0 960 960"
       data-icon={name}
       className={cn(
         "inline-block size-[1.5em] max-h-10 max-w-10 flex-none fill-current",

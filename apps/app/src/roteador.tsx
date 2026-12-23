@@ -67,6 +67,13 @@ const comunidade = createRoute({
   errorComponent: ErroDaTela,
 })
 
+const busca = createRoute({
+  getParentRoute: () => abas,
+  path: "/busca",
+  component: lazyRouteComponent(() => import("./telas/explorar/Busca"), "Busca"),
+  errorComponent: ErroDaTela,
+})
+
 const negocios = createRoute({
   getParentRoute: () => abas,
   path: "/negocios",
@@ -118,7 +125,7 @@ export const roteador = createRouter({
   basepath: "/app",
   ...(origem === undefined ? {} : { origin: origem }),
   routeTree: raiz.addChildren([
-    abas.addChildren([explorar, inicio, comunidade, negocios, voce]),
+    abas.addChildren([explorar, inicio, comunidade, busca, negocios, voce]),
     entrar,
     entrarNoEstado,
     ...rotasDeDesenvolvimento,

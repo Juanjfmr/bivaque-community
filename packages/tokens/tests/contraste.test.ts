@@ -49,6 +49,7 @@ const PARES: [string, string, number][] = [
   ["sobre-noite", "noite", 4.5],
   ["ceu", "noite", 4.5],
   ["sobre-noite", "cena", 4.5],
+  ["ipe", "cena", 3], // pétala decorativa da cena sobre o fundo escuro
   ["fundo", "texto", 4.5], // aviso (toast)
   ["ceu", "texto", 4.5], // ação Desfazer do aviso
   ["fundo", "perigo", 4.5], // botão de perigo

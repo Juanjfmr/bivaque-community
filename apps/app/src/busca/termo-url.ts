@@ -11,12 +11,16 @@
  * honesto — nunca numa requisição que a rota recusaria.
  */
 
+import { caminhoComParametros } from "@/lib/navegacao/rotas"
+
 /** O mesmo teto da rota `/api/app/busca`: acima dele a resposta é recusa. */
 export const LIMITE_DO_TERMO = 100
 
 /** Parâmetro canônico do endereço (`q`); `search` é a grafia antiga, só lida. */
 const CHAVE_DO_TERMO = "q"
 const CHAVE_ANTIGA = "search"
+
+const CAMINHO_DA_BUSCA = caminhoComParametros("busca") ?? ""
 
 const CABE_NO_TERMO = /[\p{L}\p{N}]/u
 
@@ -49,4 +53,12 @@ function daUrl(busca: Record<string, unknown>): string | null {
 export function termoDaUrl(busca: Record<string, unknown>): string {
   const bruto = daUrl(busca)
   return bruto === null ? "" : (termoAceito(bruto) ?? "")
+}
+
+/** Endereço da Busca pelo catálogo, com o termo aceito em `q` quando houver. */
+export function caminhoDaBusca(termo: string): string {
+  const aceito = termoAceito(termo)
+  return aceito === null || CAMINHO_DA_BUSCA === ""
+    ? CAMINHO_DA_BUSCA
+    : `${CAMINHO_DA_BUSCA}?q=${encodeURIComponent(aceito)}`
 }

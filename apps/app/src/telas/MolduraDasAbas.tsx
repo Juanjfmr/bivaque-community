@@ -2,7 +2,12 @@ import { Outlet, useLocation, useNavigate } from "@tanstack/react-router"
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react"
 import { BarraNav } from "@/src/ds"
 import { ABAS_PRINCIPAIS, abaDoCaminho } from "@/src/navegacao/abas"
-import { guardarRolagem, lerRolagem, rolagemQueCabe } from "@/src/navegacao/rolagem"
+import {
+  aposMedirRolagem,
+  gestoInterrompeRolagem,
+  guardarRolagem,
+  lerRolagem,
+} from "@/src/navegacao/rolagem"
 import { rotaDaGuarda } from "@/src/sessao/guarda"
 import { GuardaDeAba } from "./GuardaDeAba"
 
@@ -20,9 +25,14 @@ export function MolduraDasAbas() {
     const caixa = area.current
     const alvo = alvoDaRolagem.current
     if (caixa === null || alvo === null) return
-    // Conteúdo ainda mais baixo que o alvo: aplica o que cabe e solta a
-    // restauração para não prender a gravação da rolagem nem pular depois.
-    caixa.scrollTop = rolagemQueCabe(alvo, caixa.scrollHeight, caixa.clientHeight)
+    const medida = aposMedirRolagem(alvo, caixa.scrollHeight, caixa.clientHeight)
+    caixa.scrollTop = medida.topo
+    alvoDaRolagem.current = medida.alvo
+    restaurando.current = medida.restaurando
+  }, [])
+
+  const interromperRolagem = useCallback(() => {
+    if (alvoDaRolagem.current === null) return
     alvoDaRolagem.current = null
     restaurando.current = false
   }, [])
@@ -64,18 +74,22 @@ export function MolduraDasAbas() {
           if (restaurando.current) return
           guardarRolagem(localizacao.pathname, evento.currentTarget.scrollTop)
         }}
+        onWheel={interromperRolagem}
+        onTouchMove={interromperRolagem}
+        onKeyDown={(evento) => {
+          if (gestoInterrompeRolagem("tecla", evento.key)) interromperRolagem()
+        }}
         className="h-full overflow-y-auto overscroll-contain"
       >
         <div
           ref={conteudo}
-          className="mx-auto grid w-full max-w-5xl gap-8 px-4 pt-6 pb-[calc(var(--bv-altura-barra,5rem)+1rem)] lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-10"
+          className="mx-auto grid w-full max-w-5xl gap-8 px-4 pt-6 pb-[calc(var(--bv-altura-barra,5rem)+1rem)] lg:pb-10"
         >
-          <div className="min-w-0 max-w-2xl">
+          <div className="min-w-0">
             <GuardaDeAba rota={rotaDaGuarda(localizacao.pathname)}>
               <Outlet />
             </GuardaDeAba>
           </div>
-          <aside aria-hidden="true" className="hidden min-w-0 lg:block" />
         </div>
       </main>
       <BarraNav
