@@ -75,6 +75,7 @@ function servico(opcoes: Opcoes = {}) {
     error: opcoes.erroDaFoto ? { message: "segredo do storage" } : null,
   }))
   return {
+    rpc: vi.fn(async () => ({ data: opcoes.contaDePrestador === true, error: null })),
     storage: { from: () => ({ upload, remove, createSignedUrl: assinar }) },
     upload,
     remove,
@@ -703,6 +704,7 @@ it.each([
 it("prestador ativo de nível 1 envia foto", async () => {
   sanitizar.mockResolvedValue(Buffer.from([1, 2, 3]))
   const mock = cliente({ nivel: 1, contaDePrestador: true })
+  servicoAtual = servico({ contaDePrestador: true })
   autenticar(mock)
   const formulario = new FormData()
   formulario.set("file", new File([new Uint8Array([1])], "foto.png", { type: "image/png" }))
@@ -713,6 +715,24 @@ it("prestador ativo de nível 1 envia foto", async () => {
     }),
   )
   expect(resposta.status).toBe(201)
-  expect(mock.rpc).toHaveBeenCalledWith("is_provider_account", { p_user_id: USER })
+  expect(servicoAtual.rpc).toHaveBeenCalledWith("is_provider_account", { p_user_id: USER })
+  expect(mock.rpc).not.toHaveBeenCalledWith("is_provider_account", expect.anything())
   expect(servicoAtual.upload).toHaveBeenCalledOnce()
+})
+
+
+it("membro comum de n?vel 1 n?o envia foto", async () => {
+  sanitizar.mockResolvedValue(Buffer.from([1, 2, 3]))
+  const mock = cliente({ nivel: 1 })
+  autenticar(mock)
+  const formulario = new FormData()
+  formulario.set("file", new File([new Uint8Array([1])], "foto.png", { type: "image/png" }))
+  const resposta = await enviarFoto(req("negocio/fotos", "POST", formulario, {
+    origin: headers.origin,
+    "x-bivaque-app": headers["x-bivaque-app"],
+  }))
+  expect(resposta.status).toBe(403)
+  expect(servicoAtual.rpc).toHaveBeenCalledWith("is_provider_account", { p_user_id: USER })
+  expect(mock.rpc).not.toHaveBeenCalledWith("is_provider_account", expect.anything())
+  expect(servicoAtual.upload).not.toHaveBeenCalled()
 })

@@ -27,16 +27,16 @@ export function respostaNivelDois(request: Request) {
 /** Confere o nivel antes de gravar no Storage, com excecao para prestador ativo. */
 export async function conferirNivelParaUpload(
   client: SupabaseClient<Database>,
-  userId?: string,
+  prestador?: { servico: SupabaseClient<Database>; userId: string },
 ): Promise<"ok" | "nivel" | "indisponivel"> {
   try {
     const nivel = await client.rpc("my_access_level")
     if (nivel.error || ![0, 1, 2].includes(nivel.data)) return "indisponivel"
     if (nivel.data === 2) return "ok"
-    if (userId !== undefined) {
-      const prestador = await client.rpc("is_provider_account", { p_user_id: userId })
-      if (prestador.error || typeof prestador.data !== "boolean") return "indisponivel"
-      if (prestador.data) return "ok"
+    if (prestador !== undefined) {
+      const resultado = await prestador.servico.rpc("is_provider_account", { p_user_id: prestador.userId })
+      if (resultado.error || typeof resultado.data !== "boolean") return "indisponivel"
+      if (resultado.data) return "ok"
     }
     return "nivel"
   } catch {

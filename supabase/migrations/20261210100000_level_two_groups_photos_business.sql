@@ -58,7 +58,7 @@ create or replace function private.level_two_group_memberships() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null or private.has_level_two() then return new; end if;
-  if new.user_id <> auth.uid() and ((old.status = 'pending' and new.status = 'approved')
+  if new.user_id <> auth.uid() and ((old.status = 'pending' and new.status = 'approved' and new.role <> 'owner')
     or (new.role = 'moderator' and old.role is distinct from new.role)) then
     raise exception 'level_two_required' using errcode = '42501';
   end if;
@@ -93,7 +93,7 @@ begin
   if tg_op = 'INSERT' then
     raise exception 'level_two_required' using errcode = '42501';
   end if;
-  if new.path is distinct from old.path then
+  if new.path is distinct from old.path or new.listing_id is distinct from old.listing_id then
     raise exception 'level_two_required' using errcode = '42501';
   end if;
   return new;
@@ -108,6 +108,10 @@ begin
   if private.is_provider_account(auth.uid()) then return new; end if;
   if tg_op = 'UPDATE' then
     if new is not distinct from old then return new; end if;
+    if tg_table_name = 'provider_catalog_items' and new.photo_path is null
+      and (pg_catalog.to_jsonb(new) - 'photo_path') = (pg_catalog.to_jsonb(old) - 'photo_path') then
+      return new;
+    end if;
     if tg_table_name = 'provider_profiles' then
       if (new.is_deleted is not distinct from old.is_deleted or (new.is_deleted = true and old.is_deleted = false))
         and (pg_catalog.to_jsonb(new) - 'is_deleted' - 'updated_at') = (pg_catalog.to_jsonb(old) - 'is_deleted' - 'updated_at') then
@@ -127,3 +131,104 @@ for each row execute function private.level_two_business();
 revoke execute on function private.level_two_groups(), private.level_two_group_memberships(),
   private.level_two_post_photos(), private.level_two_listing_photos(), private.level_two_business()
   from public, anon, authenticated, service_role;
+
+create or replace function private.level_two_service_request_photos() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or private.has_level_two() or private.is_provider_account(auth.uid()) then
+    return new;
+  end if;
+  raise exception 'level_two_required' using errcode = '42501';
+end $$;
+create trigger a_level_two_service_request_photos before insert on public.service_request_photos
+for each row execute function private.level_two_service_request_photos();
+revoke execute on function private.level_two_service_request_photos() from public, anon, authenticated, service_role;
+
+create or replace function public.create_member_business_page(
+  p_display_name text,
+  p_category public.provider_category,
+  p_bio text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := (select auth.uid());
+  v_locality_id uuid;
+  v_provider_id uuid;
+begin
+  if v_user_id is null then
+    raise exception 'unauthenticated' using errcode = '28000';
+  end if;
+
+  if not private.can_write_own_content() then
+    raise exception 'account cannot write content' using errcode = '42501';
+  end if;
+
+  if not private.has_level_two() and not private.is_provider_account(v_user_id) then
+    raise exception 'level_two_required' using errcode = '42501';
+  end if;
+
+  if exists (
+    select 1 from public.provider_accounts pa where pa.auth_user_id = v_user_id
+  ) then
+    raise exception 'civil provider accounts use the existing profile flow'
+      using errcode = '42501';
+  end if;
+
+  select lm.locality_id
+    into v_locality_id
+    from public.locality_memberships lm
+   where lm.user_id = v_user_id
+     and lm.kind = 'current'
+     and lm.access = 'active'
+    for update;
+
+  if v_locality_id is null then
+    raise exception 'an active current locality membership is required'
+      using errcode = '42501';
+  end if;
+
+  if p_display_name is null
+     or char_length(btrim(p_display_name)) not between 2 and 80
+     or p_category is null
+     or (p_bio is not null and char_length(btrim(p_bio)) not between 1 and 800)
+  then
+    raise exception 'invalid business profile fields' using errcode = '22023';
+  end if;
+
+  select p.id into v_provider_id
+    from public.provider_profiles p
+   where p.owner_user_id = v_user_id;
+
+  if v_provider_id is not null then
+    perform private.move_member_business_reach(v_user_id, v_locality_id);
+    insert into public.provider_reach (provider_id, scope_type, scope_id, source, active)
+    select v_provider_id, 'locality', v_locality_id, 'free', true
+     where not exists (
+       select 1 from public.provider_reach r
+        where r.provider_id = v_provider_id
+          and r.scope_type = 'locality'
+          and r.source = 'free'
+     );
+    return v_provider_id;
+  end if;
+
+  insert into public.provider_profiles (
+    owner_user_id, display_name, category, bio
+  ) values (
+    v_user_id,
+    btrim(p_display_name),
+    p_category,
+    nullif(btrim(p_bio), '')
+  )
+  returning id into v_provider_id;
+
+  insert into public.provider_reach (provider_id, scope_type, scope_id, source, active)
+  values (v_provider_id, 'locality', v_locality_id, 'free', true);
+
+  return v_provider_id;
+end;
+$$;

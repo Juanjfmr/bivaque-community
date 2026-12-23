@@ -115,7 +115,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         400,
       )
     }
-    const nivel = await conferirNivelParaUpload(client, auth.sessao.usuario.id)
+    const nivel = await conferirNivelParaUpload(client, { servico, userId: auth.sessao.usuario.id })
     if (nivel === "nivel") return respostaNivelDois(request)
     if (nivel === "indisponivel") return responder(request, { erro: "escrita-indisponivel" }, 503)
     const { error: erroDoUpload } = await servico.storage
