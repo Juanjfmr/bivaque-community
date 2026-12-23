@@ -1,52 +1,32 @@
 # ADR-20261116 — perfil no app: transferência de cidade e afiliação privada
 
 - Status: Aceito por delegação — aguarda ratificação do dono (16/11/2026, lote RUN-170/F10)
+
+Situação hoje: Vigente quanto à privacidade e transferência. Existe porta de upload de avatar; a interface está em reconstrução.
 - Decisor: agente coordenador (mandato de 02/11); revisão independente e parecer de segurança registrados no card no fechamento
 - Lotes afetados: F10 (troca do /profile próprio + editar), fase 6
 
-## Contexto
-
-`/profile` e `/profile/editar` ainda servem tela de membro na web (fase 6 não fecha com isso). A
-troca não é redirect puro: a web carrega dois recursos aprovados que o app não tem — a
-**transferência de cidade** (decisão do dono em 25/09, ADR-20260925: "a cidade muda pelo perfil",
-padrão 30 dias, teto 180; RPC `declare_locality_transfer` existente, grant `authenticated`,
-constraints no banco) e a **autodeclaração Força/OM** (ADR-20260908 D2: opcionais, desligadas por
-padrão). Matar a tela sem destino mataria produto aprovado; o mandato manda o agente portar.
-
-O toggle **"Exibir Força/OM a outros"** do editar web nunca teve consumidor legítimo no produto
-atual: expor Força/OM a outros membros está fora de escopo (BLOCK-AFFILIATION no AGENTS; perfil
-alheio do app o proíbe por contrato), e a tela alheia da web já saiu (RUN-163). A **foto de
-avatar** só tem porta de upload dentro de `/profile/editar`; o app é iniciais por régua e nada na
-linha F10 pede foto.
-
 ## Decisão
 
-1. Transferência portada ao app **sem migration**: `POST /api/app/voce/cidade` chama o RPC
+A transferência segue o [ADR de 25/09](ADR-20260925-consulta-outra-cidade.md). Força e OM são opcionais e privadas por padrão, conforme o [ADR de campos opcionais](ADR-20260908-perfil-campos-opcionais.md).
+
+1. Transferência: padrão de 30 dias, teto de 180 dias. A API `POST /api/app/voce/cidade` chama o RPC
    existente com o cliente da sessão; validação é o módulo compartilhado `lib/locality/move-city.ts`
    (a mesma que a action web chama); UI no Você com estado "de saída até <data>" e bloqueio
    enquanto houver `leaving`. Não se porta "desfazer" — não existe como produto em lugar nenhum
    (`reverse_locality_transfer` permanece hatch de suporte, service_role).
+
+   O CTA ‘Vou me mudar para cá’ e `/profile?mudar=<id>` levam a `/app/voce?mudar=<id>`; o Você lê a query e pré-seleciona o destino.
+
 2. Afiliação portada **privada por construção**: `GET/PUT /api/app/voce/afiliacao` gravam
    `is_visible = false` sempre; a pessoa lê e apaga as próprias linhas (RLS de dono). O **toggle
    "Exibir" é aposentado** com a tela web — nenhuma outra pessoa nunca viu esses dados pelo app, e
    remover o toggle remove a única porta que podia ligar a visibilidade. Se o dono quiser
    visibilidade no futuro, é decisão nova com consumidores novos.
-3. A porta de **upload de foto** morre com a tela; leitura dos objetos existentes continua intacta
-   nos consumidores web (feed, comunidade, `/api/avatar/*`) e bucket/rota não são tocados. Card
-   pós-lançamento registra a volta da foto ao app.
 
-## Consequências
+   A emenda ao contrato de privacidade que aposenta o toggle é submetida ao dono para ratificação ou reversão no marco.
 
-- O CTA "Vou me mudar para cá" (consulta de cidade, e o `/profile?mudar=` do city-switcher) passa a
-  pousar em `/app/voce?mudar=<id>`, que o Você lê e pré-seleciona o destino — a query sobrevive ao
-  307 da troca (Lote B), que só roda depois deste lote pousar.
-- A troca real (`/profile`+`/editar` → `/app/voce`, remoção das telas e dos ~20 pins) é o Lote B,
-  destravado por este lote e pelo #246.
-- Editar Força/OM pelo app zera a visibilidade da linha mesmo que a web a tenha deixado visível —
-  mudança na direção de *menos* exposição, aceitável porque o toggle "Exibir" morre com a tela no
-  Lote B e nenhum outro membro jamais consumiu esses campos (BLOCK-AFFILIATION).
-- A RATIFICAÇÃO ganha esta linha; a emenda ao contrato de privacidade (toggle aposentado) é o item
-  que o dono ratifica ou reverte no marco.
+   **Decisão histórica sobre avatar:** a porta de upload de foto sairia com a tela web, preservando a leitura dos objetos existentes; um card pós-lançamento registraria sua volta ao app. Hoje existe porta de upload no app.
 
 ## Emenda de 16/11/2026 (SEC-014, auditoria independente de 16/11)
 
@@ -69,8 +49,3 @@ transferência portada:
    suspensão vencida — recusando com `42501` e a frase segura que a porta já usa (`sessao-expirada`
    em `lib/locality/move-city.ts`, a mesma da porta de afiliação). A regra de quem pode se transferir
    para qual cidade e a atomicidade da função não mudam.
-
-Prova: pgTAP `profile-affiliations.sql` (42501 para `authenticated` e `anon`; os vetos de conteúdo
-seguem asseridos como dono da função) e `locality-transfer.sql` (os dois negativos novos + os
-positivos de antes), com o unitário da rota para o mapeamento sem eco. A evidência de banco só roda
-em CI (`ci:full`).

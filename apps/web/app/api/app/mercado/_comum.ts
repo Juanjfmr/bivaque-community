@@ -160,7 +160,7 @@ export function interpretarErroDoBanco(
 // satélite — o embed é left join e a ausência vira `null`, nunca um erro.
 export const SELECT_ANUNCIO =
   "id, kind, title, description, price_cents, neighborhood, condition, category, " +
-  "status, created_at, owner_user_id, address, localizacao_publica, moving_month, " +
+  "status, created_at, owner_user_id, localizacao_publica, moving_month, " +
   "localities(city_name), " +
   "property_details(deal, property_type, bedrooms, area_m2, condo_fee_cents, rent_cents, sale_price_cents), " +
   "listing_photos(id, path, position)"
@@ -182,7 +182,6 @@ export interface AnuncioBruto {
   status: string
   created_at: string
   owner_user_id: string
-  address: string | null
   /** A escolha do anunciante (RUN-175); nulo no anúncio sem CEP. */
   localizacao_publica: string | null
   /** Mês previsto da mudança, MM/AAAA (V1-005); nulo fora da coleção Mudança. */

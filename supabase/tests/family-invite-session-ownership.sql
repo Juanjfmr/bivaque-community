@@ -34,6 +34,7 @@ values (
   'active_federal_military',
   '2026-08-02 12:00:00+00'
 );
+insert into private.member_confirmations (user_id, method) values ('10000000-0000-4000-8000-000000000002', 'document');
 
 reset role;
 

@@ -13,6 +13,8 @@ critic_review: Veredito registrado em 2026-08-16 por autorizacao explicita do do
 
 # A transferência é um estado de primeira classe, e o pertencimento deixa de ser exclusivo
 
+**Situação hoje:** Vigente. O destino torna-se corrente e a origem passa a vínculo de saída.
+
 ## Problem
 
 O caso central do produto não é atendido, e ele é exatamente o caso da janela de dezembro.
@@ -136,52 +138,12 @@ o valor vem da densidade local.
 O comportamento de hoje, com uma tela de troca. Rejeitada: mudar significa perder o Rio no dia em
 que ele mais precisa dele — vender é a razão de continuar lá.
 
-## Market or reference baseline
-
-Redes locais tratam localidade como atributo de escopo do usuário, e a maioria permite mais de
-uma. O [Nextdoor](https://about.nextdoor.com/) organiza por endereço verificado e permite
-acompanhar bairros vizinhos além do próprio.
-
-Nenhum dos concorrentes militares do §2 do `BIVAQUE.md` — RallyPoint, The Military App, weServed,
-Veteranos do Brasil, VetMil — é organizado por localidade: os cinco são nacionais e recortam por
-afiliação. Não há baseline de mercado para "transferência entre localidades" porque o cruzamento
-local + credencial é a lacuna que o §2 identifica como desocupada.
-
 ## Proposed divergence from baseline
 
 **Divergência deliberada.** Onde o Nextdoor permite acompanhar bairros vizinhos de forma
 permanente e por proximidade geográfica, este ADR concede a segunda localidade **por evento e com
 prazo**. A diferença existe porque a circunstância que justifica as duas cidades — a
 transferência — é temporária por natureza, e porque a densidade local é o ativo (§3.4).
-
-## Evidence and sources
-
-- Caso relatado pelo dono em 2026-08-16: o sargento servindo no Rio, transferido para Manaus,
-  precisando vender na origem e resolver escola, casa e serviços no destino.
-- `docs/historico/BIVAQUE.md` §10 (a janela de dezembro é bilateral), §3.1 (pertencimento aditivo), §3.4
-  (densidade), §4.1 (cada fato é atestado por quem consegue atestá-lo), §5.2 e D14 (a vila é
-  concedida pelo dono), §6.2 e D48 (o nível municipal é referência), §7.8 (degradar em vez de
-  quebrar), §11 (irreversibilidade como risco).
-- `supabase/migrations/20260802000100_locality_profile_foundation.sql:21-41` — as duas chaves
-  primárias e o `unique` redundante.
-- `supabase/migrations/20260802000300_foundation_rls.sql:14-27` — `is_locality_member` como teste
-  de conjunto.
-- `supabase/migrations/20260805215020_community_feeds.sql` — a junção de `profiles` pelo par.
-- [`ADR-20260816-national-localities`](ADR-20260816-national-localities.md) — este ADR reabre a
-  linha "múltiplas localidades simultâneas para o mesmo usuário" que aquele colocou fora de
-  escopo.
-
-## Benefits
-
-- Atende o caso que o próprio canon usa para justificar a janela de dezembro, e que hoje não é
-  atendido.
-- Converte a transferência — o evento mais previsível e mais doloroso da vida militar — em
-  momento de uso, em vez de momento de abandono do produto.
-- Produz o sinal de "quem está chegando onde e quando", que alimenta a aprovação da vila e a
-  curadoria do guia.
-- Faz o schema alcançar o que a autorização já suportava: `is_locality_member` não muda uma linha.
-- Um perfil por pessoa resolve, na raiz, o problema das três representações do mesmo usuário que
-  a onda E teria de corrigir de qualquer forma.
 
 ## Risks
 

@@ -12,6 +12,8 @@ critic_review: Revisao adversarial executada em 2026-08-20 na mesma sessao que e
 
 # A conta do prestador civil: como entra, o que vê, e o que nunca vê
 
+**Situação hoje:** Parcialmente substituída quanto à entrada exclusiva por convite pelo [ADR da página do negócio](ADR-20260925-pagina-do-negocio.md). O convite permanece no lançamento.
+
 ## Problem
 
 A vitrine é o comportamento que a comunidade já demonstra hoje — o grupo de classificados da
@@ -117,19 +119,6 @@ D37 já preveem dashboard próprio com caixa de pedidos, que não existe sem con
 **D. Conta criada pelo operador, sob demanda** — sem convite, sem cota. Rejeitada: coloca o
 fundador no caminho crítico de cada prestador, e a §5.1 já avisa que a vila entra de uma vez.
 
-## Market or reference baseline
-
-- **Nextdoor**: [ficha de negócio gratuita](https://business.nextdoor.com/en-us/getting-started/business-page)
-  com upgrade pago, auto-cadastro, e indicação positiva por construção. O §2 do `BIVAQUE.md`
-  manda copiar a ficha gratuita e a indicação positiva.
-- **GetNinjas e OLX**: taxonomia de categorias fechada, ficha com catálogo, contato revelado ao
-  interessado. Base das doze categorias do §7.2.1.
-- **WhatsApp Business**: catálogo com item, foto, descrição e preço — o formato que a §7.2.1
-  regra 3 adota, e a prova de que produto e serviço cabem na mesma taxonomia.
-- **The Military App** (Reino Unido):
-  [cobra das organizações, não dos membros](https://www.militaryapp.org/policies/app-terms-and-conditions)
-  — a mesma linha da D27.
-
 ## Proposed divergence from baseline
 
 **Duas, deliberadas.**
@@ -139,32 +128,6 @@ fundador no caminho crítico de cada prestador, e a §5.1 já avisa que a vila e
    apagaria a diferença que o produto vende. A indicação por membro aprovado é a divergência.
 2. **O prestador não navega a rede.** Em Nextdoor e GetNinjas o prestador é um usuário como
    qualquer outro, que lê o feed. Aqui ele vê a própria ficha e as conversas que recebeu.
-
-## Evidence and sources
-
-- `docs/historico/BIVAQUE.md` §1.3 (a linha do prestador na tabela de papéis), §4.1, §6.2, §7.2.1, §12.
-- Decisões D17, D20, D26, D36, D37, D43, D44, D45 na tabela do §9.
-- `docs/historico/PRODUCT_STATUS.md` §7 — as cinco linhas da vitrine, todas "não existe" — e §8, a linha
-  "Conversa membro ↔ prestador" com os três defeitos da máquina de DM.
-- `apps/web/middleware.ts:135-153` — o funil que prende a conta sem membership.
-- `apps/web/app/components/bivaque/bottom-nav.tsx:33-34` — o comentário que registra, no
-  código, que vitrine e busca caem no container "cidade".
-- `supabase/migrations/20260802000200_private_trust_family_foundation.sql:38-58` — o padrão de
-  convite atado ao e-mail que este ADR reaproveita.
-- `supabase/migrations/20260806111744_is_current_user_operator.sql` — o padrão de gate de papel
-  por RPC que `is_provider_account` copia.
-- `supabase/migrations/20260802001600_reports.sql:126-136` — a policy que hoje impede o
-  prestador de denunciar.
-
-## Benefits
-
-- **A oferta existe sem o fundador no caminho.** A vila indica, a vila cresce a vitrine.
-- **A fronteira é estrutural, não vigiada.** Sem membership, o prestador não lê conteúdo porque
-  nenhuma policy o alcança — não porque alguém lembrou de negar.
-- **Dezembro tem o que oferecer a quem chega.** Transportadora, despachante, escola e
-  ar-condicionado são a metade da demanda do §10, e nenhuma delas é conversa de feed.
-- **A ficha grátis na própria vila** (D28) é o que faz o dono da comunidade mandar o link
-  (§5.3): a vitrine melhora a vida dele antes de melhorar a de qualquer outro.
 
 ## Risks
 

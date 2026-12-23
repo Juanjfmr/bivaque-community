@@ -11,14 +11,13 @@ critic_verdict: pending
 critic_review: Decisão de produto do dono na sessão de 26/09/2026. A execução depende dos pré-requisitos abaixo; revisão independente ainda não rodou.
 ---
 
+Situação hoje: Vigente como decisão condicionada aos pré-requisitos abaixo; a implementação não foi confirmada.
+
 # Bivaque+: benefícios pagos fora do app
 
 ## Problem
 
-Quem é militar, veterano, pensionista ou familiar já compra academia, plano de saúde, seguro de
-carro e telefonia, quase sempre sozinho e sem poder de negociação. Associações de classe negociam
-isso em grupo e cobram mensalidade. O Bivaque reúne essas pessoas numa comunidade verificada, mas
-o cânone (BIVAQUE.md §7) diz que o acesso nunca é cobrado e que se cobra o papel, não a pessoa.
+Benefícios externos negociados em grupo devem preservar o acesso igual ao aplicativo.
 
 ## Decision
 
@@ -58,21 +57,9 @@ Sem 1 a 4, não há tela de Benefícios: uma vertical sem parceiro assinado é p
 - **Descontos locais exclusivos para associados.** Recusada em 26/09: deixaria a cidade pior para
   quem não paga.
 
-## Market or reference baseline
-
-Associações e clubes de benefícios de militares e servidores cobram mensalidade por convênios de
-saúde, seguros e academias negociados em grupo. Wellhub vende acesso por convênio corporativo.
-
 ## Risks
 
-- **Parceiro que empurra consignado ou produto financeiro.** Cláusula contratual e revisão de cada
-  oferta antes de publicar.
-- **Dado da comunidade virar produto.** D2 e o item 5 dos pré-requisitos.
-- **Promessa sem parceiro.** Nenhuma tela antes de convênio assinado.
-
-## Reversal cost
-
-Baixo antes do primeiro associado; alto depois, por causa de contratos e cobrança recorrente.
+Ofertas de parceiros exigem cláusula contratual contra consignado ou produto financeiro e revisão de cada oferta antes da publicação.
 
 ## Approval
 

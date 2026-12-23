@@ -17,9 +17,16 @@
 -- Execução somente em Supabase LOCAL: fixtures de exemplo e rollback.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(147);
+select plan(148);
 
 \ir fixtures/foundation.inc
+
+insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at) values
+  ('10000000-0000-4000-8000-000000000002', 'verified', 'active_federal_military', now())
+on conflict (user_id) do nothing;
+insert into private.member_confirmations (user_id, method)
+select user_id, 'document' from private.verification_outcomes where user_id in ('10000000-0000-4000-8000-000000000002')
+on conflict do nothing;
 
 -- Troca o chamador: role authenticated com o sub pedido (ou anon, sem sub).
 create function pg_temp.agir_como(p_uid text)
@@ -435,6 +442,7 @@ values
    'item', 'active', 'Desapego comum', 'Sem mudanca', 'moveis', 'used', 100,
    '00000000-0000-4000-8000-000000000001', null, null, null, null, null, null, now());
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000001');
+select throws_ok($$select address from public.listings$$, '42501', null, 'leitura direta de endereco negada');
 select is(
   (select moving_month from public.listings where id = 'a6000000-0000-4000-8000-0000000000a1'),
   current_setting('test.mes_prox'),
@@ -446,12 +454,12 @@ select ok(
   'o mes sai como MM/AAAA, sem dia'
 );
 select is(
-  (select address from public.listings where id = 'a6000000-0000-4000-8000-0000000000a1'),
+  public.read_listing_address('a6000000-0000-4000-8000-0000000000a1'),
   null,
   'anuncio aproximado: o endereco lido por outra pessoa e nulo, sem numero'
 );
 select is(
-  (select address from public.listings where id = 'a6000000-0000-4000-8000-0000000000a2'),
+  public.read_listing_address('a6000000-0000-4000-8000-0000000000a2'),
   'Rua das Flores, 123',
   'anuncio exato: o endereco publicado por escolha do anunciante e lido'
 );
@@ -471,7 +479,7 @@ select is((
 -- sem numero para ele; quem nao e de cidade nenhuma nao le nada.
 select pg_temp.agir_como('10000000-0000-4000-8000-000000000003');
 select is(
-  (select address from public.listings where id = 'a6000000-0000-4000-8000-0000000000a1'),
+  public.read_listing_address('a6000000-0000-4000-8000-0000000000a1'),
   null,
   'consulta de outra cidade: o aproximado segue sem endereco'
 );

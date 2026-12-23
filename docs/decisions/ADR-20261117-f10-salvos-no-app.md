@@ -1,32 +1,12 @@
 # ADR-20261117 — F10: Salvos fica no app, com busca e remoção em todo tipo
 
 - Status: Aceito por delegação — aguarda ratificação do dono (17/11/2026, lote RUN-186)
+
+Situação hoje: Vigente como contrato de produto. A interface do app está em reconstrução.
 - Decide sobre: `docs/LANCAMENTO.md` fase 6 e linha F10;
   [ADR-20261024-front-react-spa](ADR-20261024-front-react-spa.md) §8 (ordem da troca);
   [ADR-20261117-f10-conta-no-app](ADR-20261117-f10-conta-no-app.md) (a casca anterior)
 - Escopo do lote: `/salvos`. `/configuracoes*` saiu no RUN-184; `/indicacoes/[id]` é do lote 3 do F09.
-
-## Contexto
-
-`apps/web/app/(shell)/salvos/page.tsx` (351 linhas) ainda servia tela de membro na web depois do
-perfil (RUN-172), da conta (RUN-184) e das demais jornadas do F10. A lateral da casca e o atalho da
-Ajuda pública linkavam a tela antiga, e `lib/saves/saved-items.ts` só existia para alimentá-la.
-
-A tela do app (`/app/salvos`) já listava anúncios, publicações de grupo, perguntas seguidas e
-referências do guia, pelas rotas `/api/app/{mercado/salvos,grupos/salvas,perguntas/salvas,guia/salvos}`,
-mas não tinha busca e só sabia dessalvar anúncio. O levantamento de 17/11
-(`.work/orq/relatorios/escopo-trocas.md`, seção 2, itens 2.3.6 a 2.3.9) registrou as lacunas.
-
-| Parte da tela antiga | Situação em 17/11 |
-|---|---|
-| Anúncios salvos (mercado e imóveis) | já no app, com dessalvar |
-| Publicações de grupo salvas | já no app, sem gesto de remover |
-| Perguntas seguidas | já no app, sem gesto de remover |
-| Referências do guia salvas | já no app, sem gesto de remover |
-| Busca nos salvos | **não existia no app** |
-| Abas por tipo + `?aba=` na URL | **não existiam no app** (o app organiza por seções) |
-| Item indisponível ("conteúdo removido") | **não existe no app** |
-| Indicações salvas | aparecem na seção de perguntas do Salvos (seguir respostas) |
 
 ## Decisão
 
@@ -66,26 +46,3 @@ mas não tinha busca e só sabia dessalvar anúncio. O levantamento de 17/11
    da fila aprovada, pedido retirado — simplesmente não o vê mais, e não há cartão fantasma. É
    coerente com a RLS ser a fronteira e com o desenho por seções: nada do que foi retirado vira
    snapshot na tela.
-6. **Cobertura migra, não se perde.** `tests/e2e/recon-032-salvos.spec.ts` sai com a tela: a
-   persistência real de cada tipo já é medida no app por `tests/e2e/f06-mercado-real.spec.ts`
-   (anúncio salvo aparece em Salvos e dessalvar apaga a linha no banco),
-   `tests/e2e/f08-guia-real.spec.ts` (referência salva aparece em Salvos) e
-   `tests/e2e/f04-perguntas-real.spec.ts` (pergunta seguida aparece em Salvos; desseguida pela tela
-   Salvos, o caso espera o `DELETE` ser aceito com 2xx e, depois de recarregar, espera a seção de
-   perguntas **terminar de carregar vazia** — o vazio dela só existe com a lista lida, então o que
-   se prova é a linha fora do banco, não a saída otimista da tela). A busca e o gesto de remover
-   das quatro seções ganham `apps/app/tests/e2e/salvos.spec.ts`, e ali a remoção de anúncio com o
-   `DELETE` adiado, trocando de segmento e voltando antes de ele terminar, prova que a releitura
-   feita durante a gravação não repõe o item. Os E2E da web que usavam `/salvos`
-   como página-base da casca passam a usar `/community`, que é rota viva do mesmo grupo. O
-   inventário completo de `git grep` está no relatório do lote.
-
-## Consequências
-
-- Nenhuma mudança de banco, de rota de API, de grant ou de policy. As quatro rotas de leitura e as
-  três de dessalvar ficam como estão.
-- A tela do app passa a ter busca e remoção em quatro seções, e o estado de falha do dessalvar é
-  visível (`role="alert"`), com a linha de volta.
-- Perda declarada: o atalho para abrir o Salvos já filtrado num tipo (item 4) e o rastro do item retirado (item 5).
-- As capturas visuais de `/salvos` (e as variantes `?aba=`) saíram do antigo capturador visual; a
-  sonda de estilo das abas passa a medir só `/events`, a outra fileira `tabs--secondary` viva.

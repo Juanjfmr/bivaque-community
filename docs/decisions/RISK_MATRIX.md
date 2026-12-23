@@ -1,5 +1,7 @@
 # Product decision risk matrix
 
+Situação hoje: histórica quanto ao aceite por delegação, previsto aqui e no [ADR de 05/11](ADR-20261105-entrada-enxuta-e-r3-sem-parada.md); a [régua atual](../decisoes/README.md) diz que só o dono aceita ou recusa. As regras de segurança e incidentes continuam como referência.
+
 This matrix decides whether a plan can be executed directly or must pass product decision review first.
 
 ## Delegation (owner, 02/11/2026)
@@ -63,8 +65,7 @@ Any plan touching RLS, private data, identity verification, Supabase policies, s
 
 ## R3 automatic terms
 
-The R3 row above is prose; this block is the same rule in operable form, read by
-`scripts/agents/task-contract.mjs`. A plan containing any of these is R3 — it needs an ADR
+A plan containing any of these is R3; it needs an ADR
 accepted by the owner or by delegation (listed in `RATIFICACAO.md`), and the
 `security-auditor` runs alongside the reviewer.
 
@@ -85,7 +86,7 @@ compliance
 ```
 
 RLS, policies, secrets, CPF, the `private` schema and `supabase/migrations` are also R3;
-they live in the validator's own list because they name code, not policy.
+they name code as well as policy.
 
 ## Minimum evidence for R2/R3
 

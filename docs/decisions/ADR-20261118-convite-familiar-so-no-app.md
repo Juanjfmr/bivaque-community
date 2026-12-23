@@ -2,23 +2,13 @@
 
 Status: Aceito por delegação — aguarda ratificação
 
+Situação hoje: Vigente quanto ao redirecionamento e à superfície do proxy.
+
 Data: 18/11/2026
 
 ## Contexto
 
-O RUN-187 (PR #278) achou a tela antiga `/convite` do convite de familiar ainda servindo na web
-(cartão SEC-017). Ela:
-
-- pedia senha para criar a conta, contra o [ADR-20261101-entrada-unica-por-codigo](ADR-20261101-entrada-unica-por-codigo.md),
-  que tirou a senha da entrada;
-- criava a conta e gravava o aceite por Server Actions com o cliente de serviço (`service_role`),
-  num caminho público, sem sessão;
-- duplicava o fluxo que a porta do app já faz: `/app/entrar?convite=CÓDIGO` valida o código pela
-  rota `/api/app/entry/invite/preview`, entra pelo código no e-mail e aceita o convite por
-  `/api/app/entry/invite`, sem senha e sem CPF (provado em `tests/e2e/f01-entrada-real.spec.ts`).
-
-O e-mail do convite já manda para `/app/entrar?convite=` (`apps/web/lib/outbox/adapters.ts`). Só o
-link antigo copiado antes disso, e o link legado `?legado=1`, ainda chegavam à tela velha.
+A tela antiga usava senha e cliente de serviço sem sessão. A entrada segue o [ADR-20261101](ADR-20261101-entrada-unica-por-codigo.md).
 
 ## Decisão
 
@@ -36,19 +26,7 @@ link antigo copiado antes disso, e o link legado `?legado=1`, ainda chegavam à 
    antes do proxy, então o caminho não precisa mais ser público. Emenda a lista de entradas exatas
    do [ADR-20261110-superficie-publica-do-proxy](ADR-20261110-superficie-publica-do-proxy.md).
 
-## Consequências
 
-- Não há mais criação de conta com senha nem uso de `service_role` num caminho público da web para o
-  convite de familiar.
-- Quem chega pelo link legado sem código perde a frase "Este link de convite mudou" e cai na porta
-  crua do app; esse link é de convites anteriores ao código e já não aceita nada.
-- A tela antiga de onboarding (`/onboarding`, já redirecionada para a porta) ainda cita `/convite` no
-  código morto, e `lib/convite/code.ts` ainda exporta `INVITE_CODE_FORMAT` e
-  `inviteMessageForStatus`, que só a tela usava; saem com os resíduos da troca (TROCA-RESIDUOS).
+## Pendências
 
-## Prova
-
-`tests/unit/infra/convite-redirect.test.ts` resolve as regras com os matchers do próprio Next: o
-código vai em `?convite=`, sem código cai na porta, não há ciclo, `/convite/x` não casa e não é
-público, e a pasta saiu. E2E: `entrada-convite-publica.spec.ts` (link antigo com e sem código, e com
-sessão indo à Início) e `manaus-pilot-full-journey.spec.ts`.
+Os exports `INVITE_CODE_FORMAT` e `inviteMessageForStatus` permanecem em `lib/convite/code.ts`; a limpeza consta em TROCA-RESIDUOS.

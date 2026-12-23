@@ -42,6 +42,18 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
     // O dono precisa do CEP para editar; o CEP não é legível pela sessão, então
     // ele vem da função própria — e só para o dono. Terceiro recebe `null`.
     const meu = row.owner_user_id === userId
+    let endereco: string | null = null
+    let enderecoRestrito = false
+    if (row.localizacao_publica === "exata") {
+      const [leitura, nivel] = await Promise.all([
+        client.rpc("read_listing_address", { p_listing_id: id }),
+        client.rpc("my_access_level"),
+      ])
+      if (leitura.error || nivel.error) throw leitura.error ?? nivel.error
+      if (![0, 1, 2].includes(nivel.data)) throw new Error("nivel invalido")
+      endereco = meu || nivel.data === 2 ? (leitura.data ?? null) : null
+      enderecoRestrito = !meu && row.localizacao_publica === "exata" && nivel.data < 2
+    }
     let cepDoDono: string | null = null
     if (meu) {
       const local = await client.rpc("get_listing_location", { p_listing_id: id })
@@ -65,7 +77,8 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
           ...baseDoAnuncio(row),
           // O endereço só sai no nível que o anunciante escolheu publicar: a
           // escolha aproximada mostra bairro · cidade (ADR-20261022 §1).
-          endereco: row.localizacao_publica === "exata" ? row.address : null,
+          endereco,
+          enderecoRestrito,
           cepDoAnuncio: cepDoDono,
           donoNome: perfil.data?.display_name ?? null,
           donoId: row.owner_user_id,

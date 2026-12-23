@@ -10,20 +10,9 @@ critic_verdict:
 critic_review: Sem critico adversarial nesta rodada. A aprovacao registrada e autorizacao humana explicita do dono (Juan) na sessao de 09/09/2026 — ver a secao Approval.
 ---
 
+Situação hoje: Vigente quanto à hierarquia tipo e canal. O código oferece push quando suportado e configurado (`apps/app/lib/dados/push.ts`); também verifica preferência in-app no banco (`supabase/migrations/20260911054812_notification_channel_preferences.sql`), diferentemente da exclusividade descrita em D4.
+
 # Preferência de notificação é por tipo **e** por canal
-
-## Problem
-
-A prancha 52 desenha, em Configurações, uma tabela **Canal × tipo de aviso** ("Canais de
-entrega") e uma linha separada para "Novidades do Bivaque". O handoff de 09/09 registra as duas
-como ausentes na tela entregue.
-
-`notification_preferences` tem quatro booleanos — `comments`, `events`, `mentions`, `messages` —
-e nenhuma noção de canal. `notification_opt_outs` e `outbox` existem. Sem canal, a tela ou mente
-(mostra colunas que não gravam) ou omite (regressão da prancha).
-
-A §4.8 C05 é explícita: in-app e e-mail respeitam o contrato, e **push web só aparece
-habilitável se o serviço estiver conectado**.
 
 ## Decision
 
@@ -71,30 +60,6 @@ não é cancelada retroativamente; a prova é a entrega seguinte não acontecer.
 4. **Manter só o opt-out global existente.** Recusada: a prancha desenha a matriz, e a §4.8 C05
    exige gravação real por canal.
 
-## Market or reference baseline
-
-Produtos de comunidade (Discourse, Slack, GitHub) usam matriz tipo × canal, com push
-condicionado a serviço conectado e permissão do navegador. Comunicação de marketing é opt-in
-separado — e, no Brasil, a LGPD trata comunicação promocional como finalidade distinta.
-
-## Proposed divergence from baseline
-
-Nenhuma. Este é o padrão; o produto estava abaixo dele.
-
-## Evidence and sources
-
-- Prancha 52 e a leitura em `PRANCHAS-WEB-RESTANTES.md`.
-- `HANDOFF-2026-09-09-fidelidade-pranchas.md`,
-  linha "Canais de entrega" e "Novidades do Bivaque".
-- §4.8 C05 e §6 ("Notificações") da especificação de 08/09.
-- Colunas atuais em `supabase/database.generated.ts`; `outbox` e `notification_opt_outs` em
-  `supabase/migrations/`.
-
-## Benefits
-
-A tela de Configurações passa a poder existir inteira. O despachante único torna a preferência
-testável com um caso positivo e um negativo, em vez de um por produtor.
-
 ## Risks
 
 - **Privacidade e conformidade:** `product_news` ligado por padrão seria comunicação sem
@@ -102,10 +67,6 @@ testável com um caso positivo e um negativo, em vez de um por produtor.
 - **Entrega:** um produtor que despache direto, fora do outbox, contorna D4. O teste negativo
   precisa cobrir isso.
 - **Migração:** semear errado muda a entrega de quem já usa; D2 preserva o comportamento atual.
-
-## Reversal cost
-
-Baixo. A matriz é derivável dos booleanos e vice-versa enquanto só houver dois canais.
 
 ## Success metric
 

@@ -12,6 +12,8 @@ critic_review:
 
 # Curadoria do Guia de Chegada por IA, com aprovação humana
 
+**Situação hoje:** Proposta pendente. Curadoria por IA está fora do lançamento e os adaptadores permanecem desconectados.
+
 ## Problem
 
 O Guia de Chegada é a superfície municipal com a propriedade que o feed não tem: referência
@@ -55,36 +57,11 @@ Reabrir a D31 apenas para o Guia de Chegada e adotar o fluxo **IA sugere → ope
 4. **IA sugere, operador aprova** — a escolhida. Mantém escala e coloca a responsabilidade
    final no operador.
 
-## Market or reference baseline
-
-- Nextdoor e plataformas locais curam manualmente recomendações de negócios.
-- Sistemas de moderação assistida (revisão humana sobre sugestão de modelo) são o padrão
-  quando a saída tem efeito real: anúncios, conteúdo de saúde e listas públicas.
-- Não há baseline público de curadoria automática sem revisão em produto comunitário de
-  saúde e educação.
-
 ## Proposed divergence from baseline
 
 Divergimos do Nextdoor ao usar extração de modelo sobre resposta de comunidade, e não apenas
 formulário do prestador. Convergimos com o padrão de moderação assistida: o modelo reduz
 custo, o humano detém a decisão.
-
-## Evidence and sources
-
-- D31 adia IA no `docs/historico/BIVAQUE.md`.
-- `docs/historico/PRODUCT_STATUS.md` aponta o guia como rota já existente, com curadoria via
-  `service_role`.
-- `supabase/migrations/20260802001100_recommendations.sql` define
-  `recommendation_replies`; a onda F precisa expor esse ciclo para que a curadoria tenha
-  gatilho.
-- Viabilidade técnica do modelo: adequado para extração estruturada com `temperature` baixa
-  e contrato de saída JSON.
-
-## Benefits
-
-- O guia deixa de depender de curadoria manual em lote.
-- A comunidade alimenta o ativo mais durável do piloto sem virar feed.
-- O operador ganha uma fila auditável, com origem e confiança da sugestão.
 
 ## Risks
 

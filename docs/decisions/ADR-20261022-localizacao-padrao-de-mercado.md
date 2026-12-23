@@ -1,6 +1,7 @@
 ---
 id: ADR-20261022-localizacao-padrao-de-mercado
 status: accepted
+Situação hoje: "Vigente, complementada por [CEP sem coordenada](ADR-20261112-cep-sem-coordenada.md) e [CEP no anúncio](ADR-20261116-cep-no-anuncio-avo-limite-e-coordenada-ausente.md); a emenda SEC-013 aguarda ratificação em [RATIFICACAO](RATIFICACAO.md)."
 risk: R3
 owner: Juan
 approved_at: 2026-10-22
@@ -15,18 +16,7 @@ critic_review: Decisão do dono em 22/10/2026, depois da comparação com OLX, Z
 
 ## Problem
 
-O Bivaque proibia guardar CEP e coordenada (Lote Bairros, R66 a R68) e o endereço residencial do membro
-(`AGENTS.md`). A localização ficava só no nome do bairro. Isso custa cinco coisas:
-
-1. A "Distância de mim" é aproximada: vai de centro de bairro a centro de bairro, e erra 2 a 3 km nos bairros
-   grandes.
-2. O mapa mostra bairro, não o imóvel.
-3. O bairro escolhido não é conferido.
-4. Não existe "perto da minha unidade".
-5. A demanda só é vista por bairro.
-
-O dono decidiu, em 22/10/2026, que **o rigor de segurança do Bivaque está na entrada**: só entra quem tem o vínculo
-confirmado. Lá dentro, entre membros verificados, o produto funciona no padrão de mercado.
+A localização precisa permitir distância e mapa, preservando a privacidade do perfil e a escolha do anunciante.
 
 ## Decision
 
@@ -77,14 +67,6 @@ Este ADR substitui:
   quem procura.
 - **Geocodificar só com Google.** Rejeitada no início, pelo custo; ele entra como reserva.
 
-## Market or reference baseline
-
-- **OLX:** pede o CEP no anúncio e mostra bairro e cidade.
-- **Zap e VivaReal:** guardam o endereço e a coordenada, e o anunciante escolhe mostrar o local exato ou só a
-  região.
-- **QuintoAndar:** mapa com localização aproximada.
-- **iFood:** guarda o endereço e a coordenada do cliente.
-
 ## Proposed divergence from baseline
 
 Nenhuma, salvo a coordenada do perfil, que nunca é exibida.
@@ -94,13 +76,6 @@ Nenhuma, salvo a coordenada do perfil, que nunca é exibida.
 - Conversa de 22/10/2026 com o dono.
 - `prototypes/bivaque-html/src/shell/hood-picker.js`.
 - ADR-20261016-mapa-de-bairros (MapLibre, OpenFreeMap e a malha do IBGE).
-
-## Benefits
-
-- Distância e mapa precisos.
-- Bairro validado.
-- "Perto da unidade".
-- Leitura de demanda para a operação.
 
 ## Risks
 

@@ -1,6 +1,7 @@
 ---
 id: ADR-20261023-comunidade-do-prototipo
 status: accepted
+Situação hoje: "Parcialmente substituída pelo [redesenho da Comunidade](ADR-20261024-redesenho-da-comunidade.md); a navegação foi alterada pelo [ADR da SPA](ADR-20261024-front-react-spa.md)."
 risk: R3
 owner: Juan
 approved_at: 2026-10-23
@@ -20,42 +21,9 @@ critic_review: >
 
 ## Problem
 
-O protótipo é a especificação do Bivaque (opção A, 19/10/2026). O mapa protótipo × Next da Comunidade e dos grupos
-(`docs/historico/agents/mapas/lote5-comunidade.md`, 23/10/2026, com arquivo e linha dos dois lados) achou 14 divergências de
-regra de negócio:
+A Comunidade e os grupos precisavam seguir as regras do protótipo.
 
-1. **Navegação e estrutura.**
-   - A barra de baixo do Next é Início, Explorar, Comunidades e Perfil; no protótipo, Início, Comunidade, Conversas e
-     Você.
-   - O Next ainda tem código de uma versão antiga do produto, as vilas ("Comunidades" no plural, tabela
-     `communities`). Vila não existe nesta versão do produto (dono, 23/10/2026).
-   - O Next tem publicação solta para a cidade inteira (um feed na Comunidade). O protótipo não tem: na cidade só há
-     perguntas e respostas, e publicação só existe dentro de um grupo (`prototypes/bivaque-html/src/features/home/`
-     não tem feed; conferido em 23/10/2026, depois que o mapa afirmou o contrário).
-2. **Pergunta e resposta.**
-   - O tamanho da pergunta difere.
-   - Faltam filtros.
-   - A autoria não edita nem exclui o que escreveu.
-   - Só se resolve marcando uma resposta.
-   - O conteúdo removido some, em vez de virar um aviso.
-3. **Grupos.**
-   - Os rótulos são Público e Privado.
-   - Faltam regras, fixado, motivo do pedido, aviso por grupo e convite.
-   - O admin sai sem passar a administração.
-   - O único fim de um grupo é excluir.
-4. **Conteúdo do grupo.**
-   - Não há tipos de publicação.
-   - O encontro não aparece no feed do grupo.
-   - Falta "também perguntar à cidade".
-   - O card usa "curtir".
-   - Falta excluir e editar.
-5. **Bloqueio e ocultação.**
-   - O bloqueio só fecha a conversa privada.
-   - "Ocultar" pergunta existe no banco sem tela.
-   - O "Ocultar publicação" volta no recarregar.
-
-**Estado de produção (dono, 23/10/2026):** vila não existe nesta versão, não há ninguém nem conteúdo nas tabelas
-dela, e o banco de produção ainda não tem uso real. As migrations deste lote não precisam tratar dados antigos.
+**Estado de produção (dono, 23/10/2026):** não havia ninguém nem conteúdo nas tabelas da vila, e o banco de produção ainda não tinha uso real. As migrations deste lote não precisavam tratar dados antigos.
 
 ## Decision
 
@@ -238,20 +206,6 @@ própria migration, com teste para cada uma.
 - **Aviso fixado como texto, como no protótipo.** Rejeitada pelo dono: sem autor, data nem denúncia.
 - **Enquete, Oferta e Turma de chegada agora.** Rejeitada: encolhe o lote ao essencial.
 
-## Market or reference baseline
-
-Comparação das críticas de 23/10/2026:
-
-| Tema | Referência de mercado |
-|---|---|
-| Bloqueio que esconde, corta interação, inclui anúncios e não avisa o bloqueado | Facebook, Reddit |
-| Ocultar com lista de ocultos | Reddit, Facebook |
-| Aviso no lugar do conteúdo removido | Reddit, Stack Overflow |
-| Arquivar sem apagar | Reddit (restrito), Facebook (arquivado) |
-| Resposta marcada por quem perguntou | Stack Overflow |
-| Publicação fixada | Facebook, Reddit |
-| Local do evento em texto livre | Discord |
-
 ## Proposed divergence from baseline
 
 **Do mercado:** guardar a última resposta que resolveu depois de reabrir é invenção do Bivaque (não há referência
@@ -274,14 +228,6 @@ conhecida), e por isso tem estado explícito em dois campos.
 - Banco: `20260805214709_community_scope.sql` (escopo de leitura de posts), `20260911025357` (resolução),
   `20260802001500` (`dm_blocks`), `20261022130511` (`hidden_questions`).
 - Plano: `docs/historico/AUDITORIA_ADERENCIA_2026-10-19.md`, seção 6, lote 5.
-
-## Benefits
-
-- A Comunidade igual à especificação, onde ela não expõe ninguém.
-- O bloqueio passa a proteger de verdade, e numa fonte só.
-- O ocultar deixa de ser enganoso.
-- O grupo nunca fica sem quem o administre.
-- A memória dos grupos encerrados e das resoluções fica.
 
 ## Risks
 

@@ -73,3 +73,7 @@ values (
   decode(repeat('cd', 32), 'hex'),
   now() + interval '7 days'
 );
+
+insert into private.member_confirmations (user_id, method)
+select user_id, 'document' from private.verification_outcomes where status = 'verified'
+on conflict do nothing;

@@ -1,6 +1,7 @@
 ---
 id: ADR-20260925-consulta-outra-cidade
 status: accepted
+Situação hoje: Vigente. A migration `20260925161111_consulta_outra_cidade.sql` abre a leitura conforme o escopo.
 risk: R3
 owner: Juan
 approved_at: 2026-09-25
@@ -15,10 +16,7 @@ critic_review: Aprovação do dono na sessão de 25/09/2026 ("Aprovo a mudança.
 
 ## Problem
 
-A cidade do membro era fixa na interface. O chip do cabeçalho era só texto, e a transferência
-(`declare_locality_transfer`, [ADR-20260816-transferencia-e-pertencimento](ADR-20260816-transferencia-e-pertencimento.md))
-existia no banco sem nenhuma tela que a chamasse. Quem vai ser transferido não conseguia olhar o
-destino antes de chegar: a RLS só deixava ler conteúdo da própria cidade.
+A consulta permite conhecer o destino antes da [transferência](ADR-20260816-transferencia-e-pertencimento.md).
 
 ## Decision
 
@@ -57,28 +55,9 @@ própria cidade.
 - **Abrir tudo, inclusive posts e perfis:** expõe pessoas a quem não é da cidade, o que contraria
   o modelo de confiança por vila.
 
-## Market or reference baseline
-
-Produtos de comunidade local (Nextdoor, Facebook Marketplace) deixam anúncios e informações
-públicas de outra região visíveis para consulta, mas restringem a conversa do bairro a quem é de lá.
-
 ## Proposed divergence from baseline
 
 None.
-
-## Evidence and sources
-
-- `supabase/tests/consulta-outra-cidade.sql`: 19 asserções, com positivos e negativos.
-- Testes antigos que afirmavam a negação agora aberta foram atualizados de forma deliberada, com o
-  comentário "Consulta a outra cidade (20260925161111)": `listing-market`, `listings-moradia`,
-  `arrival-guide`, `guide-article`, `events-rsvp`, `authz-*`, `locality-profile-*` e
-  `full-regression`.
-- `tests/unit/ui/cidade-consulta.test.ts`.
-
-## Benefits
-
-O transferido conhece o destino (Guia, encontros, moradia, mercado) antes de chegar, e a mudança
-de cidade finalmente tem uma tela.
 
 ## Risks
 
@@ -86,10 +65,6 @@ de cidade finalmente tem uma tela.
   anunciante escolhe o alcance; o de comunidade continua fechado.
 - **Consultas que dependiam só da RLS para escopo de cidade passariam a trazer outras cidades.**
   A varredura de 25/09 achou uma: `searchProperties`, agora com escopo obrigatório.
-
-## Reversal cost
-
-Uma migration que recria as quatro policies e a função com o ramo antigo. Não há dado a migrar.
 
 ## Success metric
 

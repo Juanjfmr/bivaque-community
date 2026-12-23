@@ -1,6 +1,8 @@
 ---
 id: ADR-20261118-push-nativo-no-app-de-loja
 status: Aceito por delegação — aguarda ratificação
+
+Situação hoje: Vigente, com implementação parcial. O app ainda não tem plugin de push nativo para cumprir a ordem de saída.
 risk: R3
 owner: Juan
 approved_at: 2026-11-18 (por delegação; mandato do lançamento de 02/11 e instrução do dono de 18/11: "fazer tudo e esperar as chaves")
@@ -14,17 +16,7 @@ critic_review: 1ª rodada sobre o texto — auditoria GPT 6.1 Terra BLOQUEIA (3 
 
 ## Problema
 
-O [ADR-20261107-push-no-aparelho](ADR-20261107-push-no-aparelho.md) (que entra na main pelo #163; este ADR
-só é mesclado depois dele) fixou a tabela `push_subscriptions` (tipos `web`, `android`, `ios`), o envio pelo
-outbox, a frase fixa da tela bloqueada e a permissão em contexto. Ele deixou a loja para depois do
-empacotamento (§7). Ficaram dois pontos sem decisão:
-
-- O Android só recebe push pelo serviço de mensagens do Google. O plugin de push do Capacitor depende do
-  SDK desse serviço, e o teste de limites de produto (`tests/privacy/product-boundaries-and-pii.test.ts`)
-  proíbe o nome da plataforma (§8).
-- O dono decidiu em 18/11 que todo o código do push fica pronto e provado antes de existirem as chaves do
-  Google e da Apple, que são atos dele. Sem projeto no Google nem chave da Apple, não há credencial de teste
-  real.
+Este ADR emenda o [ADR-20261107](ADR-20261107-push-no-aparelho.md) para preparar o push nativo antes das chaves dos provedores.
 
 ## Decisão
 
@@ -120,28 +112,11 @@ empacotamento (§7). Ficaram dois pontos sem decisão:
    - Fica para depois das chaves, como ato do dono no cartão LAN-PUSH: recebimento remoto real, renovação
      de token e toque numa notificação real, em aparelho Android e iOS. O LAN-PUSH só fecha depois disso.
      Antes, fica "pronto para as chaves".
-8. **Ordem e CI.**
-   1. O #163 (web) entra na main.
-   2. Este ADR é mesclado.
-   3. O projeto Capacitor (LAN-LOJA, primeiro item).
-   4. O lote nativo.
-   O build Android e os E2E de emulador e simulador rodam na suíte completa (`ci:full`, ADR-20261114),
-   não no job rápido.
-
-## Consequências
-
-- Uma exceção nomeada, arquivo por arquivo, provada por teste negativo, no lugar de um nome neutro que
-  esconderia a dependência.
-- O coordenador avisa o dono quando o lote nativo passar: é o marco "pronto para receber as chaves".
-- Sem as chaves, a produção continua só com Web Push. Nada quebra se as chaves nunca vierem.
+     O coordenador avisa o dono quando o lote nativo passar: é o marco "pronto para receber as chaves".
+8. **CI.** O build Android e os E2E de emulador e simulador rodam na suíte completa (`ci:full`, ADR-20261114), não no job rápido.
 
 ## Alternativas consideradas
 
-- **Serviço intermediário de push de terceiros (OneSignal e parecidos).** Recusado: é mais um processador
-  do token, pede uma conta nova do dono e não tira a dependência do Google no Android.
-- **Android sem push, só iOS e web.** Recusado: a maioria do público usa Android, e o dono pôs o push no
-  lançamento.
-- **Nome neutro no código, sem exceção no teste.** Recusado: o Gradle e o plugin exigem o nome real.
-  Esconder isso torna o teste uma mentira.
-- **Excluir a árvore Android inteira da varredura.** Recusado na auditoria: desligaria também as outras
-  proibições naqueles arquivos.
+Serviço intermediário foi recusado por acrescentar processador e conta. Excluir toda a árvore Android da varredura foi recusado por eliminar outras proteções.
+
+- **Android sem push, só iOS e web.** Recusado: o dono pôs o push no lançamento.

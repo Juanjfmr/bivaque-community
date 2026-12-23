@@ -1,6 +1,7 @@
 ---
 id: ADR-20261102-progresso-da-entrada
 status: Aceito por delegação — aguarda ratificação
+Situação hoje: "Vigente, com a leitura de versão substituída em parte pelo [ADR-20261122](ADR-20261122-entrada-enxuta.md): converte v2 em v3; a escrita exige a versão atual."
 risk: R3
 owner: Juan
 approved_at: 2026-11-02 (por delegação do dono em 02/11; aguarda ratificação)
@@ -11,20 +12,6 @@ critic_review:
 ---
 
 # O rascunho da entrada mora numa tabela própria, com leitura só do dono e escrita só pela rota
-
-## Problem
-
-A entrada nova (ADR-20261101-entrada-unica-por-codigo) tem etapas que ainda não são
-fato consumado no banco: a pessoa escolhe cidade e momento antes de a verificação terminar,
-marca interesses e grupos antes de o vínculo existir, aceita o combinado e decide os avisos
-antes do provisionamento. As tabelas canônicas não representam esse estado intermediário:
-`locality_memberships` e `profiles` só nascem no provisionamento, e não há tabela de rascunho.
-
-Sem um lugar no servidor, a retomada ("fechar e reabrir o app volta para a mesma etapa", que
-a prévia já demonstra) só funcionaria no aparelho em que a pessoa começou, com estado no
-navegador — inaceitável para a entrada que o app de loja e o link de convite precisam retomar
-em qualquer aparelho. O ADR de entrada diz explicitamente que "o servidor decide o destino pelo
-progresso salvo".
 
 ## Decision
 
@@ -45,84 +32,12 @@ progresso salvo".
   dado pessoal do repositório (`tests/privacy`) lê nomes de etapa com aparência de PII como
   coluna proibida — e a coluna é `text` livre de formato controlado, não um conjunto de
   valores de negócio.
-- **Ciclo de vida:** o rascunho é apagado quando a entrada termina — dentro de
-  `provision_member_entry`, na mesma transação do vínculo, do perfil e do momento (emenda de 04/11, SEC-007; antes era a
-  rota do app, em outra chamada) — e pela purga da conta
-  (`finalize_account_deletion`), porque o GoTrue faz soft delete em `auth.users` e o
-  `ON DELETE CASCADE` nunca dispara.
-- A versão antiga do rascunho não é migrada: a leitura devolve o progresso inicial quando
-  `versao` é diferente da atual (no servidor e no app), o PUT recusa versão diferente da atual
-  (`versao-invalida`), e a pessoa recomeça da porta. Isso substitui migração de
-  rascunho por uma regra simples e sem perda de dado canônico.
-
-## Alternatives considered
-
-1. **Derivar a etapa só das tabelas canônicas.** Rejeitada: não existe linha para cidade,
-   momento, interesses e avisos antes do provisionamento; a etapa "cidade" e a espera da
-   verificação ficariam impossíveis de retomar.
-2. **Guardar o rascunho em `auth.users.user_metadata`.** Rejeitada: o próprio usuário escreve
-   metadata pelo GoTrue, então a etapa viraria dado do cliente — e o servidor prometeu decidir
-   o destino. Além disso, o metadata não tem RLS nem CHECK, e a purga teria de reescrever
-   `raw_user_meta_data` em vez de apagar uma linha.
-3. **Só `localStorage` no app.** Rejeitada: não retoma em outro aparelho, some ao limpar o
-   navegador e não serve ao app de loja depois de reinstalar.
-4. **Colunas novas em `profiles`.** Rejeitada pelo mesmo motivo de `member_entry_moments`:
-   `profiles` tem grant de UPDATE pelo dono e leitura pública com recorte; um rascunho ali
-   entraria no grant e na leitura pública, e a privacidade teria de ser conferida coluna a
-   coluna contra a API pública.
-
-## Market or reference baseline
-
-Apps com onboarding multi-etapa guardam o progresso no servidor (Slack, Notion e LinkedIn
-retomam o cadastro em qualquer aparelho). No Postgres com RLS, o padrão equivalente é uma
-tabela do dono com leitura própria e escrita por função/rota privilegiada — o mesmo padrão de
-`member_entry_moments` já aprovado neste repositório.
-
-## Proposed divergence from baseline
-
-Nenhuma em relação ao padrão; a diferença é o rascunho ser apagado no fim da entrada, em vez de
-manter histórico.
-
-## Evidence and sources
-
-- `docs/decisions/ADR-20261101-entrada-unica-por-codigo.md` (§1, "o servidor decide o destino
-  pelo progresso salvo"; §3, etapa de aceite).
-- `apps/app/src/previa-f01/fluxo.ts` e `servidor-simulado.ts`: a forma do `Progresso` e a
-  promessa de retomada que a prévia demonstra.
-- `supabase/migrations/20261023110000_member_entry_moments.sql`: o padrão de tabela do dono
-  com RLS forçada, leitura própria e escrita por rota, e a purga que copia a função vigente.
-- `supabase/tests/entry-progresso.sql`: prova da decisão (RLS, grants, CHECKs e purga).
-
-## Benefits
-
-- A retomada funciona em qualquer aparelho e depois de reinstalar o app de loja.
-- O rascunho não vira superfície de escrita do cliente: o pior caso de um cliente adulterado é
-  ver o próprio rascunho errado, nunca escrever o de outra pessoa.
-- Poucos campos: a maior parte do progresso já vive nas tabelas canônicas no provisionamento.
-- Apagar o rascunho ao terminar e na purga mantém o dado pessoal com prazo explícito.
-
-## Risks
-
-- **Dado pessoal temporário.** Nome, cidade e escolhas ficam em JSON até o fim da entrada.
-  Mitigação: apagar ao provisionar e na purga; nada de leitura por terceiros.
-- **Rascunho de versão antiga.** Vira progresso inicial; a pessoa recomeça. Aceito porque nada
-  canônico é perdido.
-- **JSONB sem forma fechada.** Os CHECKs garantem objeto, etapa e versão; o conteúdo é validado
-  na rota (única escritora), e um estado fora da forma é recusado antes de gravar.
-- **Dois caminhos para o mesmo dado** (rascunho e canônico) durante a entrada. Mitigação: o
-  rascunho só guarda o que o canônico ainda não tem; no provisionamento, o canônico vence e a
-  linha é apagada.
+- O rascunho e o marcador são apagados ao fim da entrada e na purga da conta. O provisionamento troca o rascunho por marcador, conforme a emenda de 05/11.
+- A leitura converte v2 para v3; a escrita recusa versão diferente da atual. Outras versões incompatíveis devolvem o progresso inicial na leitura, no servidor e no app.
 
 ## Consequences — emenda de 04/11/2026 (SEC-007, lote A do F01)
 
-- **O rascunho sai dentro do provisionamento.** `provision_member_entry` apaga o rascunho
-  atomicamente nos caminhos que o chamam (rota do app e
-  `/api/onboarding` da web). O convite familiar por código chama `family_invite_code_accept` e
-  grava o marcador `interesses` em uma chamada posterior; essa gravação falha fechada com 503 e a
-  nova tentativa retoma o vínculo sem passar pelo preview (emenda SEC-012, 16/11). Uma falha do
-  provisionamento desfaz também a remoção do rascunho (pgTAP em `entry-provision-atomic.sql`).
-- **O destino vem do estado canônico.** O GET devolve a etapa final (`inicio`) a quem já tem vínculo com a cidade, lido
-  pelo cliente do usuário sob RLS; um rascunho que sobrou não manda a pessoa de volta à porta.
+- A emenda de 04/11 previa apagar o rascunho no provisionamento; a emenda de 05/11 substituiu essa regra pela gravação do marcador.
 - **A versão é regra do validador**, não só da leitura: `validarProgresso` recusa versão diferente de `VERSAO_DO_FLUXO`, e
   o app confere a versão de novo ao montar o progresso.
 - **Sobrenome vazio é aceito** no rascunho (quem tem um nome só avança); o nome continua obrigatório.
@@ -140,12 +55,10 @@ novo de graça).
   própria linha; `anon` não tem privilégio; a escrita é só do `service_role`, pela rota `POST /api/app/entry/combinado`, que
   aceita apenas a versão atual do contrato (`CODE_OF_CONDUCT_VERSION`, hoje 2) com o id da sessão.
 - **Some junto com a conta.** A purga (`finalize_account_deletion`, copiada na migration `20261104215006_entry_commitments`
-  com o delete novo) apaga a linha; o rascunho da entrada continua sendo apagado dentro do provisionamento e a purga cobre o
+  com o delete novo) apaga a linha; o rascunho da entrada é substituído por marcador no provisionamento e a purga cobre o
   caso de a conta ser apagada com o combinado já gravado.
-- **Prova.** `supabase/tests/entry-commitments.sql` com 14 asserções (RLS forçada, leitura só do dono, outro membro zero,
-  `anon` e escrita de `authenticated` recusados com 42501, CHECK de versão, purga); `db reset --local --no-seed` +
-  `test:db` PASS 161 arquivos / 2549 asserções. A revisão independente desta emenda continua pendente e está em
-  [RATIFICACAO.md](RATIFICACAO.md).
+
+A revisão independente desta emenda continua pendente e está em [RATIFICACAO.md](RATIFICACAO.md).
 
 ## Consequences — emenda de 05/11/2026 (RUN-004: retomada e prazo)
 
@@ -169,10 +82,6 @@ aceitar escrita do cliente:
 - **A leitura decide pelo rascunho quando ele existe.** Com vínculo e marcador, a etapa devolvida é a
   do marcador; sem marcador, quem tem vínculo terminou (Início). Membro antigo, sem rascunho, também
   cai no Início — o marcador só existe para quem passou pela entrada nova.
-- **Prova.** `entry-provision-atomic.sql` passa a exigir o marcador em vez da ausência da linha;
-  `entry-progress-route.test.ts` cobre o 409 e a retomada pelo marcador. A prova de "sem linha no fim"
-  é a rota dos avisos apagando (teste unitário) mais a consulta no E2E.
-
 ## Consequences — emenda de 16/11/2026 (SEC-012: convite familiar)
 
 O aceite por código familiar chama `family_invite_code_accept` — que consome o convite e
@@ -193,22 +102,9 @@ Código de outra pessoa continua recebendo exatamente a resposta genérica de ho
 convite-invalido`, a mesma de código inexistente, vencido ou revogado): a verificação não virou
 oráculo de quem aceitou o quê.
 
-## Reversal cost
-
-Baixo: apagar a tabela e a rota de progresso; o app volta ao estado em memória. Nenhuma outra
-tabela referencia `entry_progress`.
-
-## Success metric
-
-- Retomar a entrada em outro aparelho abre na etapa em que a pessoa parou (E2E do F01).
-- Nenhum caminho do cliente escreve o rascunho: os testes negativos de INSERT, UPDATE e DELETE
-  recusam com `42501`, e a leitura de outra pessoa devolve zero linhas.
-- A purga da conta zera a tabela para o titular.
-
 ## Reopen condition
 
-Um requisito de histórico da entrada, ou a decisão de manter o rascunho por mais de uma sessão
-de onboarding com dado adicional — nesse caso o ciclo de vida volta à mesa.
+Um requisito de histórico da entrada, ou a decisão de manter o rascunho por mais de uma sessão de onboarding com dado adicional. Nesse caso, o ciclo de vida volta à mesa.
 
 ## Approval
 

@@ -1,6 +1,7 @@
 ---
 id: ADR-20260914-saida-de-comunidade
 status: accepted
+Situação hoje: Vigente. A saída e o cancelamento constam em `supabase/migrations/20260914162402_community_leave_and_cancel.sql`.
 risk: R3
 owner: Juan
 approved_at: 2026-09-14
@@ -14,16 +15,7 @@ critic_review: Veredito registrado por autorização explícita do dono (Juan) e
 
 ## Problem
 
-A prancha 43 desenha duas ações que o runtime não tem: **"Sair"** no hero da comunidade
-(`43-web-comunidade-grupos`) e **"Cancelar pedido"** no estado de pedido pendente. O grep em
-`apps/web` não encontra nenhum `leave_community`, `cancel` de membership ou equivalente: hoje um
-membro não consegue sair de uma vila sozinho, e um pedido pendente fica preso até o dono decidir —
-inclusive quando o solicitante já não quer mais entrar.
-
-Isto é R3 pela `RISK_MATRIX.md`: remover uma linha de membership mexe em RLS, em dados pessoais
-(quem participa de onde) e no alcance de conteúdo de terceiros. A decisão que falta não é de UI —
-é de contrato: o que acontece com o conteúdo de quem sai, com o acesso aos grupos, e com o caso do
-dono.
+A saída deve encerrar o acesso sem apagar o conteúdo ou depender de aprovação.
 
 ## Decision
 
@@ -38,7 +30,7 @@ ele já construiu na vila.
    tem fluxo próprio (denúncia/operação) e jamais é efeito colateral de saída.
 3. **Grupos caem junto, sem apagar nada.** O acesso aos grupos da vila é consequência da
    membership; ao sair, o acesso cessa e nada é removido dos grupos. A regra existente de acesso
-   por grupo permanece intacta.
+   por grupo permanece intacta. Grupos administrados pelo membro são transferidos ao dono da comunidade.
 4. **Reentrada exige novo pedido e nova aprovação do dono.** Não há janela de arrependimento nem
    restauração automática: reentrar é pedir de novo.
 5. **Pedido pendente pode ser cancelado pelo solicitante** antes da decisão. O cancelamento
@@ -52,39 +44,6 @@ ele já construiu na vila.
 8. **Nada de dado novo.** A operação não coleta motivo, não exporta dados e não cria superfície de
    histórico de entradas e saídas. A UI segue a prancha 43: confirmação explícita antes de sair
    ("Sair" no hero) e "Cancelar pedido" no corpo do pedido pendente.
-
-## Alternatives considered
-
-### A. Saída imediata com conteúdo preservado
-
-**Escolhida.** Trata o titular como dono da própria participação e a vila como sala: sair não
-reescreve o que aconteceu nela. É a alternativa de menor perda para os dois lados e a única que
-não inventa um novo fluxo de moderação.
-
-### B. Saída com anonimização do autor
-
-Rejeitada. Quebra o contexto das conversas (a pergunta fica sem quem perguntou, e as respostas
-ficam sem destinatário) sem ganho real de privacidade: `display_name` já é o nome público de
-exibição, e o produto nunca prometeu apagar a autoria ao sair.
-
-### C. Saída degradada para somente-leitura
-
-Rejeitada para vila. É o modelo que a origem da localidade usa
-(`ADR-20260816-transferencia-e-pertencimento`, decisão 4), mas ali existe o evento de
-transferência e um prazo real. Numa vila, meia-presença confunde exatamente a permissão que a
-vila existe para governar — quem participa e quem não.
-
-### D. Manter a mediação pela operação
-
-O comportamento de hoje: sem caminho próprio, a saída vira pedido de suporte. Rejeitada: transforma
-um direito do titular em fila humana e mantém o pedido pendente preso a uma decisão alheia.
-
-## Market or reference baseline
-
-Produtos de comunidade tratam sair como ação do membro e preservam o conteúdo: o Discourse permite
-"leave group" mantendo postagens; Slack permite sair de canais e workspaces com histórico
-preservado; o Reddit permite "leave" de subreddits sem apagar comentários. Anonimização na saída é
-rara e normalmente ligada a exclusão de conta, não a saída de comunidade.
 
 ## Proposed divergence from baseline
 
@@ -107,13 +66,6 @@ promover alguém automaticamente concederia poder que ninguém escolheu.
   são autodefesa e permanecem; nenhum dos dois depende de continuar membro.
 - `docs/historico/BIVAQUE.md` §5.2 / D14 — a vila é concedida pelo dono; sair não muda quem concede.
 
-## Benefits
-
-- Devolve ao titular uma ação que hoje depende de terceiro.
-- Destrava a prancha 43 sem inventar moderação nova: conteúdo fica, permissão termina.
-- Fecha a última brecha do ciclo de participação (pedir → ser aprovado → participar → sair).
-- O cancelamento do pedido limpa a fila do dono de pedidos que já morreram.
-
 ## Risks
 
 - **Saída por engano.** Mitigação: confirmação explícita na UI (prancha 43) e reentrada por novo
@@ -127,12 +79,6 @@ promover alguém automaticamente concederia poder que ninguém escolheu.
 - **RLS mal recortada.** Um delete amplo demais apagaria vínculo de terceiro. Mitigação: RPC
   `security definer` com `auth.uid()` resolvido no servidor e pgTAP negativo (terceiro não apaga
   vínculo alheio).
-
-## Reversal cost
-
-Baixo. Reverter significa deixar de oferecer a ação (código + UI) — as memberships removidas são
-um estado legítimo e não precisam de restauração em massa. O custo sobe depois de lançamento
-apenas no suporte ("quero voltar"), que a reentrada por pedido cobre.
 
 ## Success metric
 

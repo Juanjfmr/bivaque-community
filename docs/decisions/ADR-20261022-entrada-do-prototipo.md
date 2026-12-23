@@ -1,6 +1,7 @@
 ---
 id: ADR-20261022-entrada-do-prototipo
 status: accepted
+Situação hoje: "Parcialmente substituída pela [entrada única](ADR-20261101-entrada-unica-por-codigo.md), pelo [convite familiar](ADR-20261118-convite-familiar-so-no-app.md) e pela [entrada enxuta](ADR-20261122-entrada-enxuta.md)."
 risk: R3
 owner: Juan
 approved_at: 2026-10-22
@@ -15,22 +16,7 @@ critic_review: Aprovado pelo dono em 22/10/2026, a partir do mapeamento protóti
 
 ## Problem
 
-O protótipo é a especificação do Bivaque (opção A, 19/10/2026). Na entrada, o Next diverge dele em sete pontos
-(mapeamento de 22/10/2026):
-
-1. O Next pergunta o tipo de vínculo (4 opções) antes do CPF. O protótipo vai direto ao CPF, explicando por quê.
-2. O convite de familiar no Next só funciona por link e exige a conta já criada. No protótipo, a pessoa digita o
-   código e cria a conta na mesma tela.
-3. No Next, cidade e perfil são telas separadas, sem o momento. O protótipo junta numa tela: cidade, momento
-   (Chegando, Moro aqui ou Saindo), data e destino.
-4. A análise pendente no Next é simples. O protótipo tem linha do tempo, reenvio de documento e "Avise-me quando
-   liberar".
-5. O Next não tem a tela "Você já começou" para retomar a entrada.
-6. O Next não tem a tela "Conta apagada": depois de apagar, volta ao login.
-7. A Ajuda do Next só funciona com login; o protótipo tem Ajuda e contato para quem está fora.
-
-Além disso, quem entrava pelo Google não passava pelo aceite e ficava preso. O hotfix do PR #104 resolve isso com o
-passo "Aceite", que este ADR confirma.
+A entrada precisava seguir o protótipo e permitir retomada, convite e ajuda pública.
 
 ## Decision
 
@@ -82,11 +68,6 @@ análise → cidade e momento → boas-vindas.
 - **Convite só por link.** Rejeitada: o código digitado funciona quando o link se perde, e o protótipo foi aprovado
   assim.
 
-## Market or reference baseline
-
-Cadastro em etapas com indicador de passo e convite por código de uso único: padrão de apps de família e de
-comunidade fechada.
-
 ## Proposed divergence from baseline
 
 Nenhuma.
@@ -96,13 +77,6 @@ Nenhuma.
 - Protótipo: `prototypes/bivaque-html/src/features/entry/*.js`, `legal/pages.js` e `support/help.js`.
 - Mapeamento protótipo × Next de 22/10/2026, registrado no handoff.
 - Hotfix do aceite do Google: PR #104.
-
-## Benefits
-
-- A entrada igual à especificação.
-- Menos atrito.
-- O familiar entra sem depender do link.
-- A pessoa sabe o que esperar na análise.
 
 ## Risks
 

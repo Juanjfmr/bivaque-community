@@ -1,6 +1,7 @@
 ---
 id: ADR-20261022-fundacao-dados-bairros-ocultar-chamados
 status: accepted
+Situação hoje: "Vigente; a proibição da seção 1.4 foi substituída pelo [ADR de localização](ADR-20261022-localizacao-padrao-de-mercado.md)."
 risk: R3
 owner: Juan
 approved_at: 2026-10-22
@@ -14,17 +15,7 @@ critic_review: Aprovado pelo dono em 22/10/2026 com um ajuste (chamado só com c
 
 ## Problem
 
-O protótipo, que é a especificação do produto, tem três domínios que o banco real não tem
-(auditoria de 19/10, seção 2.1):
-
-- **Bairro.** No banco só existe texto livre em anúncios e alertas. Falta o catálogo de bairros, o bairro do perfil
-  com a chave "Mostrar meu bairro" e a base para o filtro "Distância de mim" e para o atendimento por bairro.
-- **Ocultar para mim.** Hoje só existe `is_deleted`, que é moderação e vale para todos. A ocultação pessoal e
-  reversível do protótipo não tem onde ser guardada.
-- **Chamados.** O Next manda a ajuda por e-mail, sem registro. O protótipo tem "Meus chamados", com situação
-  (Em andamento ou Respondido) e a resposta visível no app.
-
-Todos tocam dado pessoal e RLS, por isso o risco é R3.
+Bairros, ocultação pessoal e chamados exigem contratos de dados e RLS.
 
 ## Decision
 
@@ -122,12 +113,6 @@ Todos tocam dado pessoal e RLS, por isso o risco é R3.
   atendimento por bairro coerentes.
 - **Ajuda só por e-mail, sem registro.** Rejeitada: a pessoa não acompanha o que pediu, e a operação não tem fila.
 
-## Market or reference baseline
-
-- Apps de classificados e de comunidade usam bairro de catálogo com texto livre de reserva.
-- "Ocultar" pessoal e reversível é comum em feeds.
-- Central de ajuda com situação do pedido é o padrão.
-
 ## Proposed divergence from baseline
 
 Nenhuma.
@@ -142,12 +127,6 @@ Nenhuma.
 - **Auditoria:** `docs/historico/AUDITORIA_ADERENCIA_2026-10-19.md`, seções 2.1, 2.2 e 6.
 - **Banco atual:** texto livre de bairro em `20260911043053_listings_market_and_homes.sql` e em
   `20260911051005_listing_alert_deliveries.sql`.
-
-## Benefits
-
-- O Next ganha os dados que as telas portadas vão precisar, já protegidos no banco.
-- A ocultação pessoal deixa de depender do aparelho.
-- A operação passa a ter uma fila de ajuda com retorno.
 
 ## Risks
 

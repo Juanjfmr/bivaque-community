@@ -12,6 +12,8 @@ critic_review: Veredito registrado em 2026-08-16 por autorizacao explicita do do
 
 # Papéis são shells; navegação é container; destino novo aterrissa dentro
 
+**Situação hoje:** Vigente em princípios. Os nomes dos containers foram substituídos parcialmente; o catálogo atual do app tem quatro abas.
+
 > **Supersessão parcial — 2026-09-06.** Os quatro containers nomeados neste ADR
 > (`cidade`/`community`/`groups`/`me`) foram substituídos por `inicio`/`explorar`/
 > `comunidades`/`perfil` sob autorização do
@@ -128,44 +130,12 @@ Rejeitada: quebra o teto que o próprio código declara em `bottom-nav.tsx:104-1
 limite do iOS HIG e do Material —, e em 375px seis ícones com rótulo ficam abaixo do alvo de
 toque de 44px, que já é o backlog de 106 achados `high` da auditoria visual.
 
-## Market or reference baseline
-
-O baseline do projeto está no próprio repositório. `docs/historico/agents/nextdoor-refs/ANALYSIS.md:60,175`
-registra o Nextdoor com **4 itens de navegação mais um FAB**: Home, Search, For Sale, Faves.
-
-O dado que importa é o que **não** está lá: o Nextdoor tem grupos, eventos, vizinhos, mensagens,
-notificações e páginas de negócio, e nenhum deles ocupa vaga. Um produto com muito mais
-superfície que o Bivaque resolve com quatro containers e uma busca. **A navegação não cresce com
-o número de features.**
-
 ## Proposed divergence from baseline
 
 **Divergência parcial e deliberada.** O baseline usa busca como escape para a cauda de destinos;
 esta decisão adota apenas os containers por enquanto, porque a busca não existe e porque a D43
 restringe o que ela poderia cobrir. A divergência é temporária: a alternativa B é o complemento
 previsto quando houver densidade para sustentá-la.
-
-## Evidence and sources
-
-- `docs/historico/agents/nextdoor-refs/ANALYSIS.md:60,175` — o baseline, 4 itens mais FAB.
-- `docs/historico/agents/VISUAL_GUIDE.md:46-49` — a spec de navegação que o código não implementa.
-- `apps/web/app/components/bivaque/bottom-nav.tsx:32-77,104-107` — `NAV_ITEMS` e o teto de cinco.
-- `apps/web/app/(shell)/community/page.tsx:203-210` — o guia escondido de quem tem vila.
-- `apps/web/app/(admin)/` — três páginas sem console.
-- `apps/web/app/(shell)/communities/[id]/page.tsx:164-196` — a moderação do dono dentro do feed.
-- `docs/historico/BIVAQUE.md` §1.3 (papéis), §3.1 (níveis), §6.2 e D48 (o que o nível municipal é), §6.3
-  (os dois ciclos), §12 regra 4; D36, D37, D43.
-- Provocação do dono em 2026-08-16: *"precisamos construir o mvp pensando no futuro, hoje temos 5
-  amanhã talvez 13 e nem todos poderão entrar na navegação"*, e o pedido das duas telas de
-  administração.
-
-## Benefits
-
-- A pergunta "onde este destino novo mora?" passa a ter resposta antes de a feature existir.
-- Papéis separados fazem a fronteira de autorização ser estrutural, não condicional.
-- A camada da cidade fica alcançável por quem tem vila — quem chega transferido em dezembro é
-  exatamente quem mais precisa do guia e é o único que hoje não o alcança.
-- A divergência entre `VISUAL_GUIDE.md` e o código é fechada e passa a ter teste.
 
 ## Risks
 

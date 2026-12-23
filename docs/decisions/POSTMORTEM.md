@@ -1,12 +1,10 @@
 # Postmortem — template
 
-> **Loop 3 (incidente → ação rastreada até fechar).** Uso obrigatório quando um
-> incidente abre — o histórico deste repo (quatro vazamentos de privacidade, o
-> perfil fantasma "Visual Capture") mostra que um problema só deixa de voltar
-> quando vira **ação com data e verificador**, não quando vira anedota num doc.
+Situação hoje: vigente como modelo referido pela [matriz de riscos](RISK_MATRIX.md); o destino indicado abaixo conflita com o congelamento de `docs/decisions/`.
+
+> Uso obrigatório quando um incidente abre.
 >
-> Para cada incidente, copie este arquivo para `docs/decisions/POSTMORTEM-<id>-<romeu>.md`
-> e preencha. O card da dívida no quadro fecha só
+> O destino antes indicado, `docs/decisions/POSTMORTEM-<id>-<romeu>.md`, conflita com o congelamento da pasta; o destino permitido ainda precisa ser definido. O card da dívida no quadro fecha só
 > quando a **última ação** da seção 5 está `[*]` **e** o verificador assinou a 7.
 
 ## 1. Identificação

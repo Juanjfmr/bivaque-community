@@ -3198,6 +3198,7 @@ export type Database = {
         Args: {
           p_decision: string
           p_document_id: string
+          p_eligibility_class?: string
           p_operator_user_id: string
           p_reason: string
         }
@@ -3674,6 +3675,7 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: undefined
       }
+      my_access_level: { Args: never; Returns: number }
       my_account_kind: { Args: never; Returns: string }
       my_group_notify_level: {
         Args: { p_group_id: string }
@@ -3861,6 +3863,8 @@ export type Database = {
         Args: { p_contact_email: string; p_user_id: string }
         Returns: number
       }
+      read_access_level: { Args: { p_user_id: string }; Returns: number }
+      read_listing_address: { Args: { p_listing_id: string }; Returns: string }
       read_operator_verification_document: {
         Args: { p_document_id: string; p_operator_user_id: string }
         Returns: {

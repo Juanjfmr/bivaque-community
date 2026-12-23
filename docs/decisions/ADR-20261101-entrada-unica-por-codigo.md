@@ -1,6 +1,7 @@
 ---
 id: ADR-20261101-entrada-unica-por-codigo
 status: Aceito por delegação — aguarda ratificação
+Situação hoje: "Vigente quanto à autenticação; as telas foram parcialmente substituídas pela [entrada enxuta](ADR-20261122-entrada-enxuta.md). Ratificação pendente em [RATIFICACAO](RATIFICACAO.md). Há divergência interna: a decisão de 05/11 permite devolver nome e resultado, mas a seção O que não muda diz que nada do Portal chega ao navegador."
 risk: R3
 owner: Juan
 approved_at: 2026-11-02 (por delegação do dono em 02/11; aceite no lote do F01, aguarda ratificação)
@@ -14,20 +15,7 @@ critic_review:
 
 ## Problem
 
-A régua Nextdoor (handoff de 01/11/2026, §7.2) pôs a entrada do F01 abaixo da régua em quatro pontos que são de
-autenticação, não de tela:
-
-1. **Entrar e criar conta são caminhos separados.** A pessoa precisa saber se já tem conta antes de começar. O
-   cadastro pede nome, e-mail, senha e aceite de uma vez, com o botão desabilitado até o aceite.
-2. **Senha.** Ela é mais um campo no cadastro, mais uma tela de recuperação e mais uma troca de senha a construir
-   (item "Changing password" da régua). E vaza em reuso entre serviços.
-3. **Sem Apple.** A App Store exige uma opção equivalente quando o app oferece login com Google (diretriz 4.8).
-4. **O aceite é uma caixa de seleção no cadastro** (ADR-20260907-consentimento-no-cadastro). Quem entra pelo Google
-   pula o cadastro e precisa da rota `/consent` (PR #104). São dois caminhos para registrar a mesma coisa.
-
-O app de loja (Capacitor, ADR-20261024-front-react-spa §6) acrescenta dois requisitos:
-- o login nativo, sem sair do app quando possível;
-- links que voltem ao app (convite, retorno do login), inclusive abertos em outro aparelho ou navegador.
+Uma única entrada reduz a duplicação de cadastro e aceite, com login nativo e links para o app.
 
 ## Decision
 
@@ -160,16 +148,6 @@ ela persiste e registra.
 5. **Apple ligado já na web.** Adiada pelo dono: exige a conta Apple Developer agora. O botão aparece na prévia e é
    ligado antes da loja.
 
-## Market or reference baseline
-
-- **Nextdoor** (Mobbin, flows Onboarding `68adea93` e Logging in `51617ea5`): Apple, Google, e-mail e Facebook numa
-  tela; "Create an account or enter your existing login credentials" numa tela só; termos numa linha; "Have an invite
-  code?".
-- Slack, Notion, Linear, Substack e Medium entram por código no e-mail, sem senha.
-- App Store Review Guideline 4.8 (Login Services).
-- Docs do Supabase Auth: `signInWithOtp`, `verifyOtp`, `signInWithIdToken` (Google e Apple), PKCE.
-  **Conferir a versão fixada de `@supabase/supabase-js` antes da ligação.**
-
 ## Proposed divergence from baseline
 
 - O Nextdoor mostra os termos numa linha na primeira tela. Aqui o aceite é uma etapa própria antes do CPF, porque o
@@ -178,20 +156,14 @@ ela persiste e registra.
 
 ## Evidence and sources
 
+Antes da ligação das APIs de autenticação, conferir a versão fixada de `@supabase/supabase-js`.
+
 - `docs/agents/regua-nextdoor/HANDOFF.md` §6.5, §7.2, §7.4; `AVALIACAO-79-FLOWS.md` (Entrada e conta).
 - `supabase/config.toml` (`[auth]`, `[auth.email]` com `otp_length = 6`, `additional_redirect_urls`).
 - `supabase/migrations/20260815131000_consent_acceptances.sql` (aceite versionado no servidor).
 - `apps/web/lib/auth/entry-send.ts` e `apps/web/app/(preauth)/login/components/bivaque-sign-in.tsx` (entrada atual).
 - ADR-20260907-login-com-senha, ADR-20260907-consentimento-no-cadastro, ADR-20260901-mobile-session,
   ADR-20261024-front-react-spa §5 e §6, ADR-20260922-identidade-quando-portal-falha.
-
-## Benefits
-
-- Uma tela e uma decisão a menos para quem chega: ninguém escolhe entre "entrar" e "criar conta".
-- Sem senha, não há recuperação, troca nem vazamento por reuso.
-- Apple atende a diretriz da loja.
-- O aceite fica num lugar só, para Google, Apple e e-mail, antes do dado sensível.
-- No app de loja, o login nativo não sai do app, e os links abrem o app certo.
 
 ## Risks
 

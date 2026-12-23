@@ -1,12 +1,10 @@
 # ADR-20261116 — execução da pergunta de origem dupla (Também perguntar à cidade)
 
 - Status: Aceito por delegação — aguarda ratificação do dono (16/11/2026, lote RUN-178/F04)
+
+Situação hoje: Vigente como execução do [ADR de comunidade](ADR-20261024-redesenho-da-comunidade.md). A interface está em reconstrução; a migration veta grupo apagado, enquanto o item 3 também prevê veto a grupo encerrado.
 - Decide sobre: ADR-20261024-redesenho-da-comunidade §1 (regra já aceita pelo dono, R3, critic PASS) — este ADR não reabre a regra; registra as duas escolhas de execução que ele deixou em aberto e o knock-on de privacidade que o §1 chamou de "leituras que dependem da origem"
 - Lotes afetados: F04 (TAMBEM-PERGUNTAR), contagens de perguntas, composer de grupo
-
-## Contexto
-
-A regra aceita: pergunta feita em grupo Aberto aparece também nas Indicações da cidade, com o nome do grupo, mudando numa migration só (CHECK de origem + policy de INSERT + leituras). Restaram duas ambiguidades que o card registrou como escolhas: a FORMA (linha única recomendada pelo ADR vs vínculo post↔request que um mapa anterior aventou) e o que acontece com as leituras/escritas adjacentes que hoje tratam "origem de grupo" como caso proibido (policy de saves com 403 literal "Perguntas de grupo ainda não podem ser seguidas", atalho de contagem que ignora linhas de grupo, e o feed do grupo que só lê posts).
 
 ## Decisão
 

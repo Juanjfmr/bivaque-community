@@ -1,6 +1,7 @@
 ---
 id: ADR-20260910-suspensao-fora-da-exposicao
 status: approved
+Situação hoje: Vigente. A tabela própria consta em `supabase/migrations/20260911033327_move_suspension_out_of_profiles.sql`.
 risk: R3
 owner: Juan
 approved_at: 2026-09-10
@@ -14,27 +15,7 @@ critic_review:
 
 ## Problem
 
-O ADR-20260901-account-suspension introduziu `is_suspended` como coluna de
-`public.profiles` para servir de veto de publicação no RLS. A escolha tinha um
-defeito que só apareceu em runtime:
-
-> RLS é por linha, não por coluna. `profiles_select_visible_in_locality` e
-> `profiles_select_community_comember` liberam a LINHA INTEIRA a qualquer
-> membro que compartilha cidade ou comunidade.
-
-Consequência medida em 10/09/2026 no stack local: um membro autenticado lia o
-status de suspensão de terceiros direto na Data API.
-
-```
-GET /rest/v1/profiles?select=user_id,is_suspended&user_id=eq.<terceiro>
-→ {"is_suspended": true}
-```
-
-Isso contraria a §4.3 anti-enumeração do próprio ADR-20260901 — "outro membro
-não pode saber se um terceiro está suspenso". Os commits `42c055d` e `3acaadd`
-fecharam as duas vias de `/rpc` (anon e terceiro passaram a receber `false`),
-mas **não** fecharam a coluna. O vazamento está na `main` desde o merge do PR
-#54 e é o card `BLOCK-SUSPENSION-EXPOSURE` (Launch blocker).
+RLS por linha em `profiles` expunha a suspensão de terceiros.
 
 ## Decision
 
@@ -53,19 +34,6 @@ SECURITY DEFINER`, `search_path` vazio e a guarda de autoleitura (`p_user_id =
 auth.uid()`), apenas trocando `profiles.is_suspended` por `profile_suspensions`.
 As cinco policies de INSERT que o consomem **não são reescritas**: elas
 referenciam a função por nome, não a coluna.
-
-## Alternatives considered
-
-1. **Revogar o SELECT de tabela em `profiles` e conceder SELECT por coluna
-   (view).** Não move dado, mas espalha a exposição por grants de coluna em
-   várias tabelas e policies; mais frágil de manter do que uma tabela com uma
-   policy. Rejeitada.
-2. **Tirar a coluna e carregar o estado em `app_metadata.is_suspended` (claim do
-   JWT).** Zero coluna exposta, mas exige hook de Auth para sincronizar o claim,
-   invalidação de sessão e reintroduz o estado em todo token. Mais peças móveis
-   para o mesmo resultado. Rejeitada nesta entrega.
-3. **Manter a coluna em `profiles` e aceitar a exposição.** Rejeitada: contraria
-   a §4.3 e é o próprio defeito.
 
 ## Consequences
 

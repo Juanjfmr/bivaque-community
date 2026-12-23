@@ -118,7 +118,7 @@ select throws_ok(
       '50000000-0000-4000-8000-000000000099'::uuid,
       'approved'::text,
       null::text,
-      '10000000-0000-4000-8000-000000000002'::uuid  -- member-two, NAO operador
+      '10000000-0000-4000-8000-000000000002'::uuid, 'active_federal_military'  -- member-two, NAO operador
     )
   $$,
   'only operators can decide verification documents',
@@ -132,7 +132,7 @@ select throws_ok(
       '50000000-0000-4000-8000-0000000000ff'::uuid,
       'approved'::text,
       null::text,
-      '10000000-0000-4000-8000-000000000001'::uuid
+      '10000000-0000-4000-8000-000000000001'::uuid, 'active_federal_military'
     )
   $$,
   'document not found',
@@ -146,7 +146,7 @@ select lives_ok(
       '50000000-0000-4000-8000-000000000095'::uuid,
       'approved'::text,
       null::text,
-      '10000000-0000-4000-8000-000000000001'::uuid
+      '10000000-0000-4000-8000-000000000001'::uuid, 'active_federal_military'
     )
   $$,
   'aprovacao sem locality e sucesso (a cidade vem depois)'
@@ -210,7 +210,7 @@ select lives_ok(
       '50000000-0000-4000-8000-000000000099'::uuid,
       'approved'::text,
       null::text,
-      '10000000-0000-4000-8000-000000000001'::uuid
+      '10000000-0000-4000-8000-000000000001'::uuid, 'active_federal_military'
     )
   $$,
   'aprovacao com operator + document + locality e sucesso'
@@ -324,7 +324,7 @@ select throws_ok(
       '50000000-0000-4000-8000-000000000098'::uuid,
       'approved'::text,
       null::text,
-      '10000000-0000-4000-8000-000000000001'::uuid
+      '10000000-0000-4000-8000-000000000001'::uuid, 'active_federal_military'
     )
   $$,
   'document already reviewed',

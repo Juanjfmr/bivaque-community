@@ -37,8 +37,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const cliente = sessao.sessao.cliente
   const userId = sessao.sessao.usuario.id
 
-  const [verificacao, cidade] = await Promise.all([
+  const [verificacao, nivel, cidade] = await Promise.all([
     cliente.rpc("my_verification_status"),
+    cliente.rpc("my_access_level"),
     cliente
       .from("locality_memberships")
       .select("locality_id")
@@ -47,9 +48,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       .maybeSingle(),
   ])
 
-  if (verificacao.error || cidade.error) {
+  if (verificacao.error || cidade.error || nivel.error || ![0, 1, 2].includes(nivel.data)) {
     log.error("entry verification read failed", {
-      error: verificacao.error?.message ?? cidade.error?.message,
+      error: verificacao.error?.message ?? cidade.error?.message ?? nivel.error?.message,
       userId,
     })
     return responder(request, { autenticado: true, erro: "leitura-indisponivel" }, 503)
@@ -61,6 +62,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     request,
     {
       autenticado: true,
+      nivel: nivel.data,
       status: linha === null ? null : statusValido(linha.status),
       checkedAt: linha?.checked_at ?? null,
       updatedAt: linha?.updated_at ?? null,

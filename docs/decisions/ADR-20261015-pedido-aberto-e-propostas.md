@@ -10,19 +10,13 @@ critic_verdict:
 critic_review:
 ---
 
+Situação hoje: Vigente somente para o protótipo. A alteração de D1 e D5 do [ADR de pedidos](ADR-20260909-pedidos-e-conversa-contextual.md) não autoriza backend. P1 limita os destinatários a prestadores elegíveis e P6 não cobra por proposta; D8 e D10 do [ADR da página do negócio](ADR-20260925-pagina-do-negocio.md) preveem envio a todos os negócios da categoria e limite de respostas gratuitas.
+
 # Pedido aberto: a necessidade vai a todos os prestadores do ramo, que enviam propostas
 
 ## Problem
 
-O dono do produto pediu (15/10/2026) um fluxo no estilo GetNinjas. A pessoa descreve a
-necessidade, escolhe o tipo de serviço e anexa fotos, se tiver. O pedido é **disparado para
-todas as empresas do ramo**, e elas respondem com **propostas de orçamento** (valor, prazo,
-data).
-
-O [ADR de 09/09](ADR-20260909-pedidos-e-conversa-contextual.md) decidiu o contrário em dois
-pontos: **D1**, pedido com um único prestador fixo, e **D5**, "sem valor, sem prazo". A
-condição de reabertura dele se cumpre: *"Se o produto passar a intermediar orçamento [...],
-D1 e D5 mudam."*
+A pessoa precisa comparar propostas de prestadores para uma necessidade. A proposta altera D1 e D5 do [ADR de pedidos](ADR-20260909-pedidos-e-conversa-contextual.md).
 
 ## Decision
 
@@ -84,28 +78,9 @@ O valor passa a ser **exibido** como parte da proposta, mas:
 - Limite de **3 pedidos abertos por pessoa** ao mesmo tempo.
 - Denúncia de pedido ou proposta.
 
-## Alternatives considered
-
-1. **Manter só o pedido direto** (D1): seguro, mas não atende à demanda de comparar
-   orçamentos.
-2. **Pedido aberto sem valor estruturado** (só conversa): volta a misturar estado com
-   conversa, que a §4.6 recusa.
-3. **Cobrança por proposta**, como no GetNinjas: modelo de receita conhecido, mas mistura
-   com monetização, que é uma decisão separada.
-
 ## Risks
 
-- **Spam e baixa qualidade:** muitos prestadores respondendo de forma genérica. Mitigação:
-  limite N, proposta estruturada e só prestadores verificados.
-- **Privacidade das fotos**, agora vistas por vários prestadores (P7).
-- **Expectativa:** a pessoa entender que o Bivaque garante preço ou serviço (P6).
-- **Concorrência na escolha:** duas escolhas simultâneas. A escolha precisa ser
-  transacional.
-
-## Reversal cost
-
-Médio. O pedido direto continua existindo, então desligar o aberto é remover uma entrada e
-uma fila.
+A escolha de proposta precisa ser transacional. Fotos, expectativa de garantia e abuso exigem as proteções de P6 e P7.
 
 ## Prototype first
 

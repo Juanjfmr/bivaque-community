@@ -1,6 +1,7 @@
 ---
 id: ADR-20261130-painel-seguranca-minima
 status: Aceito por delegação — aguarda ratificação
+Situação hoje: "Vigente como decisão pendente de ratificação; aal2 implementado, papéis e ficha não confirmados no código."
 risk: R3
 owner: Juan
 approved_at: 2026-11-30
@@ -14,21 +15,7 @@ critic_review: security-auditor e revisão independente em cada lote (PAINEL-001
 
 ## Problem
 
-Em 30/11/2026 o dono pediu um painel de gestão do Bivaque. O mapa feito sobre a `main` (`8801ac8`)
-mostrou que o painel do operador em `apps/web/app/(admin)` já fecha os três ciclos que o
-`docs/LANCAMENTO.md` exige (verificação manual, denúncia, suspensão), com registro das ações em
-`public.operator_actions`. Três lacunas pesam antes de membros reais entrarem no beta:
-
-1. **Sem segundo fator.** Quem entra no painel vê documentos de identidade e suspende contas. A
-   entrada do Bivaque é por Google, Apple ou código no e-mail (ADR-20261101); quem toma a caixa de
-   e-mail de um operador toma o painel inteiro.
-2. **Um papel só.** `public.operators` concede tudo a todos: quem só deveria atender suporte também
-   vê documentos e suspende. O papel só é dado direto no banco (`private.promote_operator_by_email`).
-3. **Sem busca nem ficha de membro.** O suporte (canal bivaque.suporte@gmail.com, ADR-20261125) não
-   tem como achar a conta de quem escreveu, ver em que situação ela está e agir.
-
-O dono escolheu, no card de 30/11, "Mínimo de segurança antes do beta": estes três itens agora;
-visão geral, módulos, conteúdo, cidades, métricas e comunicação depois do lançamento.
+O painel acessa dados de identidade e permite suspensões. O dono escolheu segundo fator, papéis e ficha de membro como mínimo antes do beta. Ver [entrada única](ADR-20261101-entrada-unica-por-codigo.md) e [textos legais](ADR-20261125-textos-legais-v3-e-termo-de-uso.md).
 
 ## Decision
 
@@ -92,40 +79,7 @@ para depois do lançamento.
 
 ## Alternatives considered
 
-1. **Manter como está** (um papel, sem segundo fator). Zero custo, mas o painel expõe documentos de
-   identidade a quem tomar uma caixa de e-mail.
-2. **Segundo fator só, sem papéis.** Fecha o maior risco, mas suporte e moderação continuam vendo
-   documentos sem precisar.
-3. **Ferramenta externa** (Supabase Studio ou um construtor de painel). Dá busca de graça, mas entrega
-   acesso amplo ao banco a quem atende suporte e não registra em `operator_actions`.
-4. **Chave de acesso (passkey/WebAuthn) em vez de TOTP.** Mais forte contra phishing, mas o Supabase
-   Auth não oferece WebAuthn como fator estável; volta como reabertura.
-
-Escolhida: segundo fator, três papéis e ficha, no próprio painel.
-
-## Market or reference baseline
-
-Painéis internos de produtos com dado de identidade exigem segundo fator e menor privilégio por
-papel, e registram leitura de dado pessoal (LGPD art. 37 e 46: registro das operações e medidas de
-segurança). O Supabase Auth oferece TOTP com nível `aal2` no JWT para RLS.
-
-## Proposed divergence from baseline
-
-Registrar leitura de ficha (`member.view`) sem pedir motivo. O padrão mais rígido pede justificativa
-a cada leitura; no beta, com equipe pequena, o registro basta e o motivo vira reabertura.
-
-## Evidence and sources
-
-- `apps/web/app/(admin)/*`, `apps/web/lib/admin/operator.ts` (resolvedor único).
-- `supabase/migrations/20260806040949_operator_authorization.sql` (`operators`, `private.is_operator`).
-- `supabase/migrations/20261107043609_operator_admissions_audit.sql` (`operator_actions`).
-- `supabase/config.toml` sem seção `[auth.mfa]` na `main` de 30/11.
-- Escolha do dono no card de 30/11/2026: "Mínimo de segurança antes do beta".
-
-## Benefits
-
-Fecha a tomada do painel por e-mail, reduz quem vê documento de identidade e destrava o suporte do
-beta sem acesso direto ao banco.
+Painel externo foi recusado por ampliar o acesso ao banco e não registrar ações. Passkey fica para reabertura.
 
 ## Risks
 
@@ -134,15 +88,9 @@ beta sem acesso direto ao banco.
   pgTAP prova isso.
 - A ficha concentra dado pessoal: mitigado pela lista fechada de campos e pelo registro de leitura.
 
-## Reversal cost
-
-Baixo. A coluna `role` e o helper novo saem por migration; o segundo fator se desliga no resolvedor.
-Nenhum dado de membro muda.
-
 ## Success metric
 
-No beta, 100% das sessões do painel em `aal2`; nenhum operador `suporte` com leitura de documento
-fora da fila; todo atendimento de suporte resolvido sem consulta direta ao banco.
+No beta, 100% das sessões do painel em `aal2`; suporte sem leitura de documento fora da fila; atendimento sem consulta direta ao banco.
 
 ## Reopen condition
 
