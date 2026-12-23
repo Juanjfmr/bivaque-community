@@ -4073,6 +4073,10 @@ export type Database = {
           replaced_storage_object_path: string
         }[]
       }
+      report_provider_referral_note: {
+        Args: { p_provider_id: string; p_reason: string; p_referral_id: string }
+        Returns: string
+      }
       request_account_deletion: { Args: never; Returns: Json }
       request_community_membership: {
         Args: { p_community_id: string; p_reason?: string }
@@ -4104,10 +4108,6 @@ export type Database = {
           key_p256dh: string
           kind: string
         }[]
-      }
-      report_provider_referral_note: {
-        Args: { p_provider_id: string; p_reason: string; p_referral_id: string }
-        Returns: string
       }
       resolve_report: {
         Args: {
