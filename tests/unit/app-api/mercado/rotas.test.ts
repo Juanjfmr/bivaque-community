@@ -160,6 +160,7 @@ type Options = {
   rpcData?: unknown
   rpcThrows?: boolean
   nivel?: number
+  erroNivel?: boolean
   erroEndereco?: boolean
 }
 
@@ -202,8 +203,14 @@ function mockClient(options: Options = {}) {
     })
 
   const rpc = (name: string, args: Record<string, unknown>) => {
-    if (name === "my_access_level")
-      return Promise.resolve({ data: options.nivel ?? 2, error: null })
+    if (name === "my_access_level") {
+      rpcCalls.push({ name, args })
+      return Promise.resolve(
+        options.erroNivel
+          ? { data: null, error: { message: "erro" } }
+          : { data: options.nivel ?? 2, error: null },
+      )
+    }
     if (name === "read_listing_address") {
       leiturasEndereco.push(name)
       return Promise.resolve({
@@ -1155,7 +1162,7 @@ describe("rotas de mercado do app", () => {
       fotoMock.mockResolvedValue("b1000000/0-foto.png")
       const resposta = await editar(req("PATCH", `${BASE}/${ID}`, EDICAO_FOTO), context)
       expect(resposta.status).toBe(200)
-      expect(mock.rpcCalls).toEqual([
+      expect(mock.rpcCalls.filter((chamada) => chamada.name !== "my_access_level")).toEqual([
         {
           name: "replace_listing_photo",
           args: { p_listing_id: ID, p_path: "b1000000/0-foto.png", p_position: 0 },
@@ -1222,7 +1229,7 @@ describe("rotas de mercado do app", () => {
         erro: "falha-na-foto",
         mensagem: "Envie uma imagem JPEG, PNG ou WebP válida.",
       })
-      expect(mock.rpcCalls).toHaveLength(0)
+      expect(mock.rpcCalls.map(({ name }) => name)).toEqual(["my_access_level"])
     })
 
     it("recusa de RLS na escrita vira 403 sem ecoar o Postgres", async () => {
@@ -1706,4 +1713,32 @@ describe("rotas de mercado do app", () => {
       expect(await json(resposta)).toEqual({ erro: "leitura-indisponivel" })
     })
   })
+})
+
+it.each([false, true])(
+  "edição com foto bloqueia nível ou falha de leitura: %s",
+  async (erroNivel) => {
+    const mock = mockClient({ listing: MEU_ITEM, nivel: 1, erroNivel })
+    authenticate(mock)
+    const resposta = await editar(req("PATCH", `${BASE}/${ID}`, EDICAO_FOTO), context)
+    expect(resposta.status).toBe(erroNivel ? 503 : 403)
+    expect(await resposta.json()).toEqual(
+      erroNivel
+        ? { erro: "escrita-indisponivel" }
+        : {
+            erro: "nivel-dois-necessario",
+            motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+            caminhos: ["email-funcional", "documento"],
+          },
+    )
+    expect(fotoMock).not.toHaveBeenCalled()
+  },
+)
+
+it("edição sem foto não consulta nível", async () => {
+  const mock = mockClient({ listing: MEU_ITEM, nivel: 1 })
+  authenticate(mock)
+  const resposta = await editar(req("PATCH", `${BASE}/${ID}`, EDICAO), context)
+  expect(resposta.status).toBe(200)
+  expect(mock.rpcCalls.some(({ name }) => name === "my_access_level")).toBe(false)
 })

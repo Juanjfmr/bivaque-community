@@ -1,6 +1,7 @@
 import type { ProviderCategory } from "@bivaque/domain"
 import { PROVIDER_CATEGORIES, PROVIDER_CATEGORY_LABELS } from "@bivaque/domain"
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -101,6 +102,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       ...(dados.descricao === null ? {} : { p_bio: dados.descricao }),
     })
     if (error) {
+      if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
       const falha = falhaDoNegocio(error.code)
       return responder(request, { erro: falha.erro, mensagem: falha.mensagem }, falha.status)
     }
@@ -143,6 +145,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       ...(dados.descricao === null ? {} : { p_bio: dados.descricao }),
     })
     if (error) {
+      if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
       const falha = falhaDoNegocio(error.code)
       return responder(request, { erro: falha.erro, mensagem: falha.mensagem }, falha.status)
     }

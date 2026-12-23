@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -104,7 +105,8 @@ export async function PATCH(request: NextRequest, { params }: Contexto): Promise
     if (error) throw error
     if (data === null) return responder(request, { erro: "servico-nao-encontrado" }, 404)
     return devolverServicos(request, client, ficha.id)
-  } catch {
+  } catch (error) {
+    if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
     return responder(request, { erro: "escrita-indisponivel" }, 503)
   }
 }
@@ -131,7 +133,8 @@ export async function DELETE(request: NextRequest, { params }: Contexto): Promis
     if (error) throw error
     if (data === null) return responder(request, { erro: "servico-nao-encontrado" }, 404)
     return devolverServicos(request, client, ficha.id)
-  } catch {
+  } catch (error) {
+    if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
     return responder(request, { erro: "escrita-indisponivel" }, 503)
   }
 }

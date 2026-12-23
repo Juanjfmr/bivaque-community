@@ -6,6 +6,8 @@ select plan(21);
 \ir fixtures/foundation.inc
 \ir fixtures/notifications.inc
 
+insert into private.member_confirmations (user_id, method) values ('10000000-0000-4000-8000-000000000011', 'document') on conflict do nothing;
+
 -- ── 1. Comment on post → notify post author ──────────────────────────────────
 
 set local role authenticated;

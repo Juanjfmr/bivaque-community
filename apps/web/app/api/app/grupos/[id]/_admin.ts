@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../lib/app-api/nivel-dois"
 import { responder } from "../../../../../lib/app-api/rota-do-app"
 import { interpretarErroDoBanco } from "../../eventos/_comum"
 import { registrarFalha } from "../_comum"
@@ -7,6 +8,7 @@ export function resultado(
   request: NextRequest,
   error: { code?: string; message?: string } | null,
 ): NextResponse {
+  if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
   if (!error) {
     const resposta = responder(request, {}, 200)
     return new NextResponse(null, { status: 204, headers: resposta.headers })

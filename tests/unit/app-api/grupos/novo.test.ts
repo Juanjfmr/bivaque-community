@@ -140,3 +140,20 @@ it("grupo criado que não volta na leitura é 503, não sucesso vazio", async ()
   autenticar(mock)
   expect((await POST(req("POST", BASE, corpo))).status).toBe(503)
 })
+
+it("criacao traduz somente a recusa de nivel dois", async () => {
+  const mock = mockClient({
+    grupos: [],
+    rpcErro: "create_group",
+    codigo: "42501",
+    mensagemErro: "level_two_required",
+  })
+  autenticar(mock)
+  const resposta = await POST(req("POST", BASE, corpo))
+  expect(resposta.status).toBe(403)
+  expect(await resposta.json()).toEqual({
+    erro: "nivel-dois-necessario",
+    motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+    caminhos: ["email-funcional", "documento"],
+  })
+})

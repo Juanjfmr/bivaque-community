@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -128,6 +129,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       ...(regras === "" ? {} : { p_rules: regras }),
     })
     if (criado.error) {
+      if (ehNivelDoisNecessario(criado.error)) return respostaNivelDois(request)
       const falha = interpretarErroDoBanco(criado.error.code, {
         recusado: "Sua conta não pode criar grupos nesta cidade.",
         dados: "Revise os dados do grupo: algo não é aceito.",

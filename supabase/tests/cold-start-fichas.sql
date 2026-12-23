@@ -2,6 +2,12 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(67);
 \ir fixtures/foundation.inc
+insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at) values
+  ('10000000-0000-4000-8000-000000000002', 'verified', 'veteran', now()),
+  ('10000000-0000-4000-8000-000000000003', 'verified', 'veteran', now());
+insert into private.member_confirmations (user_id, method) values
+  ('10000000-0000-4000-8000-000000000002', 'document'),
+  ('10000000-0000-4000-8000-000000000003', 'document');
 insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, secondary_phone, contact_is_public, listing_source)
 values ('90000000-0000-4000-8000-000000000001', null, 'Teste comunitario', 'alimentacao', '+5592999999999', '+5592988888888', true, 'seed_whatsapp');
 insert into public.provider_reach (provider_id, scope_type, scope_id, source, active)

@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -54,6 +55,7 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
       .select(CAMPOS_DA_PUBLICACAO)
       .single()
     if (criado.error) {
+      if (ehNivelDoisNecessario(criado.error)) return respostaNivelDois(request)
       const falha = interpretarErroDoBanco(criado.error.code, {
         recusado: "Sua conta não pode publicar neste grupo.",
         dados: "Revise o texto e as fotos da publicação.",

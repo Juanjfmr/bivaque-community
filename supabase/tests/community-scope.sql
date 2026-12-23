@@ -200,6 +200,8 @@ select throws_ok(
   'caso 11: post com group_id e community_id e rejeitado pelo CHECK'
 );
 
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+
 select throws_ok(
   $$
     insert into public.groups (name, visibility, locality_id, community_id, created_by, owner_user_id)
@@ -216,6 +218,7 @@ select throws_ok(
   null,
   'caso 12: grupo de comunidade em outra localidade e rejeitado pela FK composta'
 );
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000005', true);
 
 select throws_ok(
   $$

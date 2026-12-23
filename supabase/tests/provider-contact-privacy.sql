@@ -82,6 +82,7 @@ select throws_ok(
 );
 
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
 update public.provider_profiles set contact_is_public = true
  where id = '30000000-0000-4000-8000-000000000020';
 set local role authenticated;
@@ -118,6 +119,7 @@ select is(
 );
 
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
 update public.provider_profiles set is_deleted = true
  where id = '30000000-0000-4000-8000-000000000020';
 set local role authenticated;
@@ -135,9 +137,11 @@ select is(
 );
 
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
 update public.provider_profiles set is_deleted = false, contact_is_public = false
  where id = '30000000-0000-4000-8000-000000000020';
 set local role service_role;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 select set_config('request.jwt.claim.role', 'service_role', true);
 select is(
   (select contact_phone from public.provider_profiles

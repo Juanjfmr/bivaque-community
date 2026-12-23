@@ -1,5 +1,9 @@
 import type { NextRequest, NextResponse } from "next/server"
 import {
+  ehNivelDoisNecessario,
+  respostaNivelDois,
+} from "../../../../../../../lib/app-api/nivel-dois"
+import {
   conferirEscrita,
   exigirSessao,
   lerCorpoJson,
@@ -107,6 +111,7 @@ export async function PUT(request: NextRequest, { params }: Context): Promise<Ne
         : await client.from(tabela).delete().eq("user_id", userId).eq("post_id", id)
     }
     if (result.error) {
+      if (ehNivelDoisNecessario(result.error)) return respostaNivelDois(request)
       const falha = interpretarErroDoBanco(result.error.code, {
         recusado: "Sua conta não pode realizar esta ação.",
         dados: "Revise a ação escolhida.",

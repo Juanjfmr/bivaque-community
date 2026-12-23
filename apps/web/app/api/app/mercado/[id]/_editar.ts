@@ -2,6 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest, NextResponse } from "next/server"
 import type { Database } from "supabase/database.generated"
 import {
+  conferirNivelParaUpload,
+  ehNivelDoisNecessario,
+  respostaNivelDois,
+} from "../../../../../lib/app-api/nivel-dois"
+import {
   clienteDeServicoOuNulo,
   conferirEscrita,
   exigirSessao,
@@ -69,6 +74,11 @@ export async function PATCH(request: NextRequest, { params }: Context): Promise<
   const userId = auth.sessao.usuario.id
   try {
     const client = auth.sessao.cliente
+    if (lida.foto !== null) {
+      const nivel = await conferirNivelParaUpload(client)
+      if (nivel === "nivel") return respostaNivelDois(request)
+      if (nivel === "indisponivel") return responder(request, { erro: "escrita-indisponivel" }, 503)
+    }
     const existente = await client
       .from("listings")
       .select(SELECT_EDITAVEL)
@@ -93,6 +103,7 @@ export async function PATCH(request: NextRequest, { params }: Context): Promise<
     if (linha.kind !== "item") return responder(request, { erro: "anuncio-nao-encontrado" }, 404)
     return await editarDesapego(request, client, userId, id, linha, corpo, lida.foto)
   } catch (erro) {
+    if (ehNivelDoisNecessario(erro)) return respostaNivelDois(request)
     if (erro instanceof FalhaDaFoto) {
       return responder(request, { erro: "falha-na-foto", mensagem: erro.message }, erro.status)
     }
