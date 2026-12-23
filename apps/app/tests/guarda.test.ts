@@ -1,0 +1,186 @@
+import { describe, expect, it } from "vitest"
+import { progressoInicial } from "../src/entrada/estrutura/fluxo"
+import { ABAS_PRINCIPAIS, abaDoCaminho } from "../src/navegacao/abas"
+import { guardarRolagem, lerRolagem, limparRolagens } from "../src/navegacao/rolagem"
+import { tituloDaPagina } from "../src/navegacao/titulo"
+import { aoVoltarNoAparelho } from "../src/navegacao/voltar"
+import {
+  caminhoDeEntrada,
+  decidirAcesso,
+  destinoDoRetorno,
+  passoConhecido,
+  rotaDaGuarda,
+} from "../src/sessao/guarda"
+import type { Sessao } from "../src/sessao/sessao"
+
+const visitante: Sessao = { estado: "visitante" }
+const conta: Sessao = { estado: "conta", nivel: 2 }
+const contaZero: Sessao = { estado: "conta", nivel: 0 }
+const entrada: Sessao = {
+  estado: "entrada",
+  passo: "cidade",
+  nivel: 0,
+  progresso: { ...progressoInicial(), etapa: "cidade", autenticado: true },
+}
+
+describe("ordem das abas", () => {
+  it("são quatro, na ordem Explorar, Comunidade, Negócios, Você", () => {
+    expect(ABAS_PRINCIPAIS.map((aba) => aba.rotulo)).toEqual([
+      "Explorar",
+      "Comunidade",
+      "Negócios",
+      "Você",
+    ])
+    expect(ABAS_PRINCIPAIS.map((aba) => aba.aba)).toEqual([
+      "inicio",
+      "comunidade",
+      "mercado",
+      "voce",
+    ])
+    expect(ABAS_PRINCIPAIS.map((aba) => aba.caminho)).toEqual([
+      "/",
+      "/comunidade",
+      "/negocios",
+      "/voce",
+    ])
+  })
+
+  it("cada caminho acende a aba certa, inclusive o apelido /inicio", () => {
+    expect(abaDoCaminho("/")).toBe("inicio")
+    expect(abaDoCaminho("/inicio")).toBe("inicio")
+    expect(abaDoCaminho("/comunidade")).toBe("comunidade")
+    expect(abaDoCaminho("/negocios")).toBe("mercado")
+    expect(abaDoCaminho("/voce")).toBe("voce")
+  })
+})
+
+describe("guarda de rota", () => {
+  it("visitante abre Negócios e nas outras abas vê o convite", () => {
+    expect(decidirAcesso("negocios", visitante)).toEqual({ tipo: "mostrar" })
+    for (const aba of ["inicio", "comunidade", "voce"] as const) {
+      expect(decidirAcesso(aba, visitante), aba).toEqual({ tipo: "convite" })
+    }
+  })
+
+  it("conta entra em todas as abas e é devolvida ao retorno quando abre a entrada", () => {
+    for (const aba of ["inicio", "comunidade", "negocios", "voce"] as const) {
+      expect(decidirAcesso(aba, conta), aba).toEqual({ tipo: "mostrar" })
+      expect(decidirAcesso(aba, contaZero), aba).toEqual({ tipo: "mostrar" })
+    }
+    expect(decidirAcesso("entrar", conta)).toEqual({ tipo: "ir-para-retorno" })
+  })
+
+  it("quem está no meio da entrada volta ao passo certo em qualquer aba", () => {
+    for (const aba of ["inicio", "comunidade", "negocios", "voce"] as const) {
+      expect(decidirAcesso(aba, entrada), aba).toEqual({
+        tipo: "ir-para-entrada",
+        estado: "cidade",
+      })
+    }
+    expect(decidirAcesso("entrar", entrada)).toEqual({ tipo: "mostrar" })
+    expect(decidirAcesso("entrar", visitante)).toEqual({ tipo: "mostrar" })
+  })
+
+  it("o caminho do roteador vira a aba da guarda", () => {
+    expect(rotaDaGuarda("/")).toBe("inicio")
+    expect(rotaDaGuarda("/inicio")).toBe("inicio")
+    expect(rotaDaGuarda("/negocios")).toBe("negocios")
+    expect(rotaDaGuarda("/voce")).toBe("voce")
+    expect(rotaDaGuarda("/entrar")).toBe("entrar")
+    expect(rotaDaGuarda("/entrar/cidade")).toBe("entrar")
+  })
+
+  it("só aceita passo de entrada conhecido", () => {
+    expect(passoConhecido("cidade")).toBe("cidade")
+    expect(passoConhecido("inicio")).toBe("inicio")
+    expect(passoConhecido("nao-existe")).toBeNull()
+    expect(passoConhecido(null)).toBeNull()
+    expect(passoConhecido(undefined)).toBeNull()
+  })
+})
+
+describe("retorno da entrada", () => {
+  it("monta a entrada levando o endereço interno de volta", () => {
+    expect(caminhoDeEntrada("/voce", "")).toBe("/entrar?redirect=%2Fapp%2Fvoce")
+    expect(caminhoDeEntrada("/", "")).toBe("/entrar?redirect=%2Fapp%2F")
+    expect(caminhoDeEntrada("/comunidade", "?aba=1")).toBe(
+      "/entrar?redirect=%2Fapp%2Fcomunidade%3Faba%3D1",
+    )
+  })
+
+  it("devolve para o caminho do roteador quando o retorno é do próprio app", () => {
+    expect(destinoDoRetorno("/app/voce")).toBe("/voce")
+    expect(destinoDoRetorno("/app/comunidade?aba=1#topo")).toBe("/comunidade?aba=1#topo")
+    expect(destinoDoRetorno("/app/")).toBe("/")
+    expect(destinoDoRetorno(`/invite/${"a".repeat(64)}`)).toBe("/")
+  })
+
+  it("recusa endereço externo ou fora do app e cai no Explorar", () => {
+    for (const externo of [
+      "https://exemplo.invalid/app/voce",
+      "http://exemplo.invalid",
+      "//exemplo.invalid/app/voce",
+      "javascript:alert(1)",
+      "/app/../login",
+      "/login",
+      "\\app\\voce",
+      "/app",
+      "",
+      null,
+      undefined,
+      42,
+    ]) {
+      expect(destinoDoRetorno(externo), String(externo)).toBe("/")
+    }
+  })
+})
+
+describe("moldura e Voltar do aparelho", () => {
+  it("cada aba guarda a própria rolagem e o zero limpa a posição", () => {
+    limparRolagens()
+    guardarRolagem("/", 240)
+    guardarRolagem("/voce", 80)
+    expect(lerRolagem("/")).toBe(240)
+    expect(lerRolagem("/voce")).toBe(80)
+    expect(lerRolagem("/comunidade")).toBe(0)
+    guardarRolagem("/", 0)
+    expect(lerRolagem("/")).toBe(0)
+    limparRolagens()
+  })
+
+  it("o Voltar do aparelho volta no histórico ou sai do app", () => {
+    let voltou = 0
+    let saiu = 0
+    aoVoltarNoAparelho(
+      true,
+      () => {
+        voltou += 1
+      },
+      () => {
+        saiu += 1
+      },
+    )
+    aoVoltarNoAparelho(
+      false,
+      () => {
+        voltou += 1
+      },
+      () => {
+        saiu += 1
+      },
+    )
+    expect(voltou).toBe(1)
+    expect(saiu).toBe(1)
+  })
+
+  it("cada rota tem seu título de página", () => {
+    expect(tituloDaPagina("/")).toBe("Explorar · Bivaque")
+    expect(tituloDaPagina("/inicio")).toBe("Explorar · Bivaque")
+    expect(tituloDaPagina("/comunidade")).toBe("Comunidade · Bivaque")
+    expect(tituloDaPagina("/negocios")).toBe("Negócios · Bivaque")
+    expect(tituloDaPagina("/voce")).toBe("Você · Bivaque")
+    expect(tituloDaPagina("/entrar")).toBe("Entrar · Bivaque")
+    expect(tituloDaPagina("/entrar/cidade")).toBe("Entrar · Bivaque")
+    expect(tituloDaPagina("/nao-existe")).toBe("Página não encontrada · Bivaque")
+  })
+})

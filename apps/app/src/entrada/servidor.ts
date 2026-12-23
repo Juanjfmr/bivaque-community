@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core"
 import { requisitar } from "@/lib/api/cliente"
 import { aceitarPar } from "@/lib/nativo/sessao"
+import { avisarMudancaDeSessao } from "@/src/sessao/cache"
 
 /**
  * Cliente do app para as rotas `/api/app/entry/*` (LAN-F01).
@@ -157,6 +158,7 @@ export async function verificarCodigo(email: string, codigo: string): Promise<Ve
         return { estado: "indisponivel" }
       }
     }
+    avisarMudancaDeSessao()
     return { estado: "autenticado" }
   }
   if (resposta.status === 400) return { estado: "codigo-invalido" }
@@ -177,6 +179,8 @@ export async function aceitarTermos(): Promise<void> {
 export type StatusDaVerificacao = Readonly<{
   status: string | null
   membroDaCidade: boolean
+  /** Nível de acesso da conta: 0 sem verificação, 1 CPF, 2 documento. */
+  nivel?: 0 | 1 | 2
 }>
 
 export async function lerVerificacao(): Promise<StatusDaVerificacao> {
@@ -189,9 +193,11 @@ export async function lerVerificacao(): Promise<StatusDaVerificacao> {
     )
   }
   const status = resposta.corpo["status"]
+  const nivel = resposta.corpo["nivel"]
   return {
     status: typeof status === "string" ? status : null,
     membroDaCidade: resposta.corpo["membroDaCidade"] === true,
+    ...(nivel === 0 || nivel === 1 || nivel === 2 ? { nivel } : {}),
   }
 }
 
