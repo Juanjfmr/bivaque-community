@@ -29,7 +29,7 @@ create function private.work_email_send_gate(p_user_id uuid, p_email_hash text, 
 returns integer language plpgsql security definer set search_path = '' as $$
 declare v_wait integer := 0; v_until timestamptz;
 begin
-  -- Uma trava global serializa as quatro cotas e a limpeza.
+  -- Uma trava global serializa as cotas e a limpeza.
   perform pg_advisory_xact_lock(hashtextextended('work_email_send_gate', 0));
   delete from private.work_email_sends where sent_at <= now() - interval '1 day';
   select max(t) into v_until from (
@@ -40,6 +40,8 @@ begin
     select min(sent_at) + interval '1 day' from private.work_email_sends where user_id = p_user_id having count(*) >= 10
     union all
     select min(sent_at) + interval '1 hour' from private.work_email_sends where email_hash = p_email_hash and sent_at > now() - interval '1 hour' having count(*) >= 5
+    union all
+    select min(sent_at) + interval '1 day' from private.work_email_sends where email_hash = p_email_hash having count(*) >= 10
     union all
     select min(sent_at) + interval '1 hour' from private.work_email_sends where p_ip_hash is not null and ip_hash = p_ip_hash and sent_at > now() - interval '1 hour' having count(*) >= 20
   ) limites;
@@ -55,6 +57,7 @@ create function public.work_email_begin(p_user_id uuid, p_email_hash text, p_cod
 returns table(wait_seconds integer, address_taken boolean) language plpgsql security definer set search_path = '' as $$
 declare v_wait integer; v_taken boolean;
 begin
+  if private.account_deletion_requested(p_user_id) or not exists (select 1 from auth.users where id = p_user_id and deleted_at is null) then raise exception 'not eligible' using errcode = '22023'; end if;
   if exists (select 1 from private.family_account_links where family_user_id = p_user_id) then raise exception 'family account' using errcode = '22023'; end if;
   if not exists (select 1 from private.verification_outcomes where user_id = p_user_id and status = 'verified') then raise exception 'not eligible' using errcode = '22023'; end if;
   if exists (select 1 from private.member_confirmations where user_id = p_user_id) then raise exception 'already confirmed' using errcode = '22023'; end if;
@@ -77,6 +80,8 @@ begin
   update private.work_email_codes set attempts = attempts + 1 where user_id = p_user_id;
   if v_code.code_hash <> p_code_hash or p_code_hash is null
      or not exists (select 1 from private.verification_outcomes where user_id = p_user_id and status = 'verified')
+     or private.account_deletion_requested(p_user_id)
+     or not exists (select 1 from auth.users where id = p_user_id and deleted_at is null)
      or exists (select 1 from private.family_account_links where family_user_id = p_user_id) then return 'invalid'; end if;
   begin
     insert into private.work_email_claims(user_id, email_hash) values (p_user_id, v_code.email_hash);

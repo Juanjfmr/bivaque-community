@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(54);
 \ir fixtures/foundation.inc
 \ir fixtures/communities.inc
 
@@ -17,6 +17,15 @@ insert into private.family_account_links (invitation_id, holder_user_id, family_
 select throws_ok($$select public.work_email_begin('10000000-0000-4000-8000-000000000002',repeat('a',64),repeat('b',64))$$, '22023', 'family account', 'family rejected');
 select is((select wait_seconds from public.work_email_begin('10000000-0000-4000-8000-000000000001',repeat('a',64),repeat('b',64))), 0, 'eligible starts');
 select ok((select wait_seconds from public.work_email_begin('10000000-0000-4000-8000-000000000001',repeat('a',64),repeat('b',64))) > 0, 'resend limited');
+insert into public.account_deletion_requests (user_id, due_at) values ('10000000-0000-4000-8000-000000000001', now() + interval '15 days');
+select throws_ok($$select public.work_email_begin('10000000-0000-4000-8000-000000000001',repeat('a',64),repeat('b',64))$$, '22023', 'not eligible', 'pending deletion cannot begin');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('b',64)), 'invalid', 'pending deletion cannot confirm');
+delete from public.account_deletion_requests where user_id = '10000000-0000-4000-8000-000000000001';
+update auth.users set deleted_at = now() where id = '10000000-0000-4000-8000-000000000001';
+select throws_ok($$select public.work_email_begin('10000000-0000-4000-8000-000000000001',repeat('a',64),repeat('b',64))$$, '22023', 'not eligible', 'deleted account cannot begin');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('b',64)), 'invalid', 'deleted account cannot confirm');
+update auth.users set deleted_at = null where id = '10000000-0000-4000-8000-000000000001';
+update private.work_email_codes set attempts = 0 where user_id = '10000000-0000-4000-8000-000000000001';
 select is(public.work_email_confirm('10000000-0000-4000-8000-000000000002',repeat('b',64)), 'invalid', 'code bound to account');
 select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('c',64)), 'invalid', 'wrong code');
 select is((select attempts from private.work_email_codes where user_id = '10000000-0000-4000-8000-000000000001'), 1, 'wrong attempt counted');
@@ -58,6 +67,10 @@ select ok(private.work_email_send_gate('10000000-0000-4000-8000-000000000003', r
 delete from private.work_email_sends;
 insert into private.work_email_sends select ('10000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid, repeat('1',64), null, now() - interval '10 minutes' from generate_series(1,5) n;
 select ok(private.work_email_send_gate('10000000-0000-4000-8000-000000000003', repeat('1',64), null) > 0, 'cinco por hora por endereco entre contas');
+delete from private.work_email_sends;
+insert into private.work_email_sends select ('10000000-0000-4000-8000-' || lpad(((n % 2) + 1)::text,12,'0'))::uuid, repeat('1',64), null, now() - interval '2 hours' from generate_series(1,9) n;
+select is(private.work_email_send_gate('10000000-0000-4000-8000-000000000003', repeat('1',64), null), 0, 'decimo envio diario por endereco permitido');
+select ok(private.work_email_send_gate('10000000-0000-4000-8000-000000000004', repeat('1',64), null) > 0, 'dez por dia por endereco entre contas');
 delete from private.work_email_sends;
 insert into private.work_email_sends select '10000000-0000-4000-8000-000000000001', repeat('1',64), repeat('3',64), now() - interval '10 minutes' from generate_series(1,20);
 select ok(private.work_email_send_gate('10000000-0000-4000-8000-000000000003', repeat('2',64), repeat('3',64)) > 0, 'vinte por hora por IP');

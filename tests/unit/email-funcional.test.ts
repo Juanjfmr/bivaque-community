@@ -16,6 +16,19 @@ describe("e-mail funcional", () => {
       expect(emailFuncional(email)?.aceito).toBe(true)
     for (const email of ["a@xfab.mil.br", "a@fab.mil.br.exemplo.com"])
       expect(emailFuncional(email)?.aceito).toBe(false)
+    for (const email of [
+      "=?utf-8?q?eu=40evil.com=3e=20?=x@eb.mil.br",
+      "a%evil.com@eb.mil.br",
+      "a!b@eb.mil.br",
+      '"a"@eb.mil.br',
+      "a,b@eb.mil.br",
+      "a<b@eb.mil.br",
+      "a;b@eb.mil.br",
+      ".a@eb.mil.br",
+      "a.@eb.mil.br",
+      "a..b@eb.mil.br",
+    ])
+      expect(emailFuncional(email)).toBeNull()
     expect(emailFuncional("\u212a@fab.mil.br")).toBeNull()
     for (const email of ["a@b@fab.mil.br", "a@fab.mil.br.", "á@fab.mil.br", "a b@fab.mil.br"])
       expect(emailFuncional(email)).toBeNull()

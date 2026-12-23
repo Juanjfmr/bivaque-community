@@ -14,7 +14,7 @@ export function emailFuncional(valor: unknown): { email: string; aceito: boolean
     !local ||
     local.length > 64 ||
     !dominio ||
-    !/^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/.test(local) ||
+    !/^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*$/.test(local) ||
     !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(dominio) ||
     dominio.split(".").some((p) => p.length > 63 || p.startsWith("-") || p.endsWith("-")) ||
     local.split("+")[0] === ""
