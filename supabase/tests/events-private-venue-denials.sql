@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(23);
 
 \ir fixtures/foundation.inc
 \ir fixtures/events.inc
@@ -194,6 +194,12 @@ select lives_ok(
 
 -- ── unverified member cannot create events ──────────────────────────────────
 
+reset role;
+select set_config('request.jwt.claim.sub', '', true);
+insert into private.member_confirmations (user_id, method, confirmed_at)
+values ('10000000-0000-4000-8000-000000000004', 'document', now())
+on conflict do nothing;
+
 set local role authenticated;
 select set_config(
   'request.jwt.claim.sub',
@@ -214,11 +220,47 @@ select throws_ok(
     )
   $$,
   42501,
-  null,
+  'level_two_required',
   'unverified locality member cannot create an event'
 );
 
+select set_config(
+  'request.jwt.claim.sub',
+  '10000000-0000-4000-8000-000000000001',
+  true
+);
+
+select throws_ok(
+  $$
+    insert into public.events (organizer_id, locality_id, title, starts_at, venue)
+    values (
+      '10000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000002',
+      'Evento de nível 2 em outra cidade',
+      '2026-09-10 10:00:00+00',
+      'Parque Municipal'
+    )
+  $$,
+  42501,
+  'new row violates row-level security policy for table "events"',
+  'nível 2 é barrado pela RLS ao criar evento em outra cidade'
+);
+
 -- ── cross-locality user cannot create an event in another locality ───────────
+
+reset role;
+select set_config('request.jwt.claim.sub', '', true);
+insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at)
+values (
+  '10000000-0000-4000-8000-000000000003',
+  'verified',
+  'military_pensioner',
+  '2026-08-02 12:00:00+00'
+)
+on conflict (user_id) do nothing;
+insert into private.member_confirmations (user_id, method, confirmed_at)
+values ('10000000-0000-4000-8000-000000000003', 'document', now())
+on conflict do nothing;
 
 set local role authenticated;
 select set_config(
@@ -240,7 +282,7 @@ select throws_ok(
     )
   $$,
   42501,
-  null,
+  'new row violates row-level security policy for table "events"',
   'cross-locality user cannot create an event in another locality'
 );
 
@@ -283,6 +325,20 @@ select throws_ok(
 
 -- ── nonmember cannot create events ──────────────────────────────────────────
 
+reset role;
+select set_config('request.jwt.claim.sub', '', true);
+insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at)
+values (
+  '10000000-0000-4000-8000-000000000005',
+  'verified',
+  'veteran',
+  '2026-08-02 12:00:00+00'
+)
+on conflict (user_id) do nothing;
+insert into private.member_confirmations (user_id, method, confirmed_at)
+values ('10000000-0000-4000-8000-000000000005', 'document', now())
+on conflict do nothing;
+
 set local role authenticated;
 select set_config(
   'request.jwt.claim.sub',
@@ -303,11 +359,17 @@ select throws_ok(
     )
   $$,
   42501,
-  null,
+  'new row violates row-level security policy for table "events"',
   'nonmember cannot create an event'
 );
 
 -- ── waitlist user cannot create events ──────────────────────────────────────
+
+reset role;
+select set_config('request.jwt.claim.sub', '', true);
+insert into private.member_confirmations (user_id, method, confirmed_at)
+values ('10000000-0000-4000-8000-000000000006', 'document', now())
+on conflict do nothing;
 
 set local role authenticated;
 select set_config(
@@ -329,8 +391,30 @@ select throws_ok(
     )
   $$,
   42501,
-  null,
+  'level_two_required',
   'waitlist user cannot create an event'
+);
+
+select set_config(
+  'request.jwt.claim.sub',
+  '10000000-0000-4000-8000-000000000002',
+  true
+);
+
+select throws_ok(
+  $$
+    insert into public.events (organizer_id, locality_id, title, starts_at, venue)
+    values (
+      '10000000-0000-4000-8000-000000000002',
+      '00000000-0000-4000-8000-000000000002',
+      'Evento de nível 2 em outra cidade',
+      '2026-09-10 10:00:00+00',
+      'Parque Municipal'
+    )
+  $$,
+  42501,
+  'new row violates row-level security policy for table "events"',
+  'nível 2 é barrado pela RLS ao criar evento em outra cidade'
 );
 
 -- ── organizer sets a free-text venue ───────────────────────────────────────

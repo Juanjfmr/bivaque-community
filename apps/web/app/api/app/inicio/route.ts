@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest, NextResponse } from "next/server"
 import type { Database } from "supabase/database.generated"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
+import { lerLocaisDosEventos } from "../../../../lib/events/locais-dos-eventos"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
@@ -191,7 +192,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         }),
         client
           .from("events")
-          .select("id,title,venue,starts_at")
+          .select("id,title,starts_at,organizer_id")
           .eq("locality_id", cidade.id)
           .eq("status", "upcoming")
           .gte("starts_at", new Date().toISOString())
@@ -214,6 +215,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       throw new Error("leitura indisponível")
     }
     const listas = [perguntas.data ?? [], eventos.data ?? [], anuncios.data ?? []] as const
+    const eventosDaPagina = listas[1].slice(0, TAMANHO)
+    const { locais, nivel } = await lerLocaisDosEventos(
+      client,
+      eventosDaPagina.map((linha) => linha.id),
+    )
     return responder(
       request,
       {
@@ -225,7 +231,18 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           is_resolved: linha.is_resolved,
           group_name: linha.group_name,
         })),
-        eventos: listas[1].slice(0, TAMANHO),
+        eventos: eventosDaPagina.map((linha) => {
+          const local = locais.get(linha.id) ?? null
+          return {
+            id: linha.id,
+            title: linha.title,
+            starts_at: linha.starts_at,
+            local,
+            localRestrito: linha.organizer_id !== userId && nivel < 2,
+            // `venue` é o nome que o app lê (apps/app/lib/dados/inicio.ts).
+            venue: local,
+          }
+        }),
         anuncios: listas[2].slice(0, TAMANHO),
         negocios: (negocios.data ?? []).slice(0, TAMANHO).map((linha) => ({
           id: linha.id,

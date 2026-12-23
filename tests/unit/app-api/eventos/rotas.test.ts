@@ -49,10 +49,15 @@ type Options = {
   updateError?: { code: string; message: string } | null
   insertError?: { code: string; message: string } | null
   upsertError?: { code: string; message: string } | null
+  nivel?: number
+  venues?: Record<string, string | null>
+  venuesError?: { code?: string; message: string } | null
+  nivelError?: { code?: string; message: string } | null
 }
 
 function mockClient(options: Options = {}) {
   const eqCalls: Array<{ table: string; column: string; value: unknown }> = []
+  const selects: Array<{ table: string; fields: string }> = []
   const inserts: Array<{ table: string; value: unknown }> = []
   const upserts: unknown[] = []
   const updates: unknown[] = []
@@ -64,6 +69,29 @@ function mockClient(options: Options = {}) {
   const rpc = function (this: unknown, nome: string, args: unknown) {
     donosDoRpc.push(this)
     chamadasRpc.push({ nome, args })
+    if (nome === "my_access_level") {
+      return Promise.resolve({
+        data: options.nivelError ? null : (options.nivel ?? 2),
+        error: options.nivelError ?? null,
+      })
+    }
+    if (nome === "read_event_venues") {
+      if (options.venuesError) return Promise.resolve({ data: null, error: options.venuesError })
+      const listados = options.event === null ? [] : (options.events ?? [options.event ?? event])
+      const porId = new Map(listados.map((linha) => [linha.id, linha]))
+      const ids = ((args as { p_event_ids?: string[] } | undefined)?.p_event_ids ?? []) as string[]
+      return Promise.resolve({
+        data: ids.map((id) => {
+          if (options.venues && id in options.venues)
+            return { event_id: id, venue: options.venues[id] }
+          const linha = porId.get(id)
+          const podeVer =
+            linha !== undefined && (linha.organizer_id === USER || (options.nivel ?? 2) >= 2)
+          return { event_id: id, venue: podeVer ? linha.venue : null }
+        }),
+        error: null,
+      })
+    }
     if (nome === "open_event_question" && options.aberturaError)
       return Promise.resolve({ data: null, error: options.aberturaError })
     if (nome === "send_conversation_message") {
@@ -128,7 +156,8 @@ function mockClient(options: Options = {}) {
       return { data: null, error: null }
     }
     const query: Record<string, unknown> = {}
-    query["select"] = (_fields: string, args?: { count?: string; head?: boolean }) => {
+    query["select"] = (fields: string, args?: { count?: string; head?: boolean }) => {
+      selects.push({ table, fields })
       isCount = args?.count === "exact" && args.head === true
       return query
     }
@@ -180,6 +209,7 @@ function mockClient(options: Options = {}) {
     client: { from, rpc } as never,
     from,
     rpc,
+    selects,
     eqCalls,
     inserts,
     upserts,
@@ -340,15 +370,102 @@ describe("rotas de eventos do app", () => {
       authenticate(cheia)
       const corpo = await json(await listar(req("GET", `${BASE}?limite=1`)))
       expect(corpo["eventos"]).toEqual([
-        { id: ID, titulo: "Encontro", local: "Manaus", comecaEm: DATE, situacao: "upcoming" },
+        {
+          id: ID,
+          titulo: "Encontro",
+          local: "Manaus",
+          localRestrito: false,
+          comecaEm: DATE,
+          situacao: "upcoming",
+        },
       ])
       // Cursor composto: o id desempata dois encontros no mesmo horário.
       expect(corpo["proximo"]).toBe(`${DATE}|${ID}`)
+      // O local vem da função, nunca da coluna (que a sessão não lê).
+      const selectDeEventos = cheia.selects.find((item) => item.table === "events")
+      expect(selectDeEventos?.fields).not.toContain("venue")
+      expect(selectDeEventos?.fields).toContain("organizer_id")
+      expect(JSON.stringify(corpo)).not.toContain("organizer_id")
 
       const curta = mockClient({ events: [event] })
       authenticate(curta)
       const outra = await json(await listar(req("GET", `${BASE}?limite=2`)))
       expect(outra["proximo"]).toBeNull()
+    })
+
+    it.each([
+      {
+        nivel: 1,
+        dono: false,
+        local: null,
+        restrito: true,
+      },
+      {
+        nivel: 2,
+        dono: false,
+        local: "Manaus",
+        restrito: false,
+      },
+      {
+        nivel: 1,
+        dono: true,
+        local: "Manaus",
+        restrito: false,
+      },
+      {
+        nivel: 2,
+        dono: true,
+        local: "Manaus",
+        restrito: false,
+      },
+    ])(
+      "protege o local na agenda: nível $nivel, dono $dono",
+      async ({ nivel, dono, local, restrito }) => {
+        const mock = mockClient({
+          nivel,
+          events: [{ ...event, organizer_id: dono ? USER : "outro-organizador" }],
+        })
+        authenticate(mock)
+        const corpo = await json(await listar(req("GET")))
+        expect(corpo["eventos"]).toEqual([
+          {
+            id: ID,
+            titulo: "Encontro",
+            local,
+            localRestrito: restrito,
+            comecaEm: DATE,
+            situacao: "upcoming",
+          },
+        ])
+      },
+    )
+
+    it("sem eventos não pergunta local nem nível ao banco", async () => {
+      const mock = mockClient({ events: [] })
+      authenticate(mock)
+      const resposta = await listar(req("GET"))
+      expect(resposta.status).toBe(200)
+      expect(mock.chamadasRpc).toHaveLength(0)
+    })
+
+    it("falha da RPC do local vira 503, nunca lista sem local mascarada", async () => {
+      const mock = mockClient({ venuesError: { message: "boom" } })
+      authenticate(mock)
+      const resposta = await listar(req("GET"))
+      expect(resposta.status).toBe(503)
+      expect(await json(resposta)).toEqual({ erro: "leitura-indisponivel" })
+
+      const semNivel = mockClient({ nivelError: { message: "boom" } })
+      authenticate(semNivel)
+      expect((await listar(req("GET"))).status).toBe(503)
+    })
+
+    it("nível fora de 0/1/2 da RPC vira 503, nunca um local inventado", async () => {
+      const mock = mockClient({ nivel: 9 })
+      authenticate(mock)
+      const resposta = await listar(req("GET"))
+      expect(resposta.status).toBe(503)
+      expect(await json(resposta)).toEqual({ erro: "leitura-indisponivel" })
     })
 
     it("usa o cursor composto na consulta seguinte", async () => {
@@ -406,6 +523,8 @@ describe("rotas de eventos do app", () => {
         id: ID,
         titulo: "Encontro",
         cidade: "Manaus",
+        local: "Manaus",
+        localRestrito: false,
         situacao: "upcoming",
       })
       expect(corpo["presenca"]).toEqual({ confirmados: 3, minha: "going" })
@@ -413,6 +532,42 @@ describe("rotas de eventos do app", () => {
       expect(corpo["visitante"]).toBe(false)
       // Mídia não sai como caminho do bucket: esta tela não desenha capa.
       expect(JSON.stringify(corpo)).not.toContain("cover_path")
+    })
+
+    it.each([
+      { nivel: 1, dono: false, local: null, restrito: true },
+      { nivel: 2, dono: false, local: "Manaus", restrito: false },
+      { nivel: 1, dono: true, local: "Manaus", restrito: false },
+      { nivel: 2, dono: true, local: "Manaus", restrito: false },
+    ])(
+      "protege o local no detalhe: nível $nivel, dono $dono",
+      async ({ nivel, dono, local, restrito }) => {
+        const mock = mockClient({
+          nivel,
+          event: { ...event, organizer_id: dono ? USER : "outro-organizador" },
+        })
+        authenticate(mock)
+        const resposta = await detalhe(req("GET"), context)
+        expect(resposta.status).toBe(200)
+        const corpo = await json(resposta)
+        expect(corpo["evento"]).toMatchObject({ local, localRestrito: restrito })
+        expect(corpo["souOrganizador"]).toBe(dono)
+        expect(JSON.stringify(corpo)).not.toContain("organizer_id")
+      },
+    )
+
+    it("detalhe não seleciona venue e falha da RPC do local é 503", async () => {
+      const mock = mockClient()
+      authenticate(mock)
+      await detalhe(req("GET"), context)
+      const selectDeEventos = mock.selects.find((item) => item.table === "events")
+      expect(selectDeEventos?.fields).not.toContain("venue")
+
+      const falha = mockClient({ venuesError: { message: "boom" } })
+      authenticate(falha)
+      const resposta = await detalhe(req("GET"), context)
+      expect(resposta.status).toBe(503)
+      expect(await json(resposta)).toEqual({ erro: "leitura-indisponivel" })
     })
 
     it("encontro de outra cidade abre como visitante e sem presença", async () => {
@@ -632,6 +787,54 @@ describe("rotas de eventos do app", () => {
       })
     })
 
+    it("PATCH de edição no nível 1 responde 403 nivel-dois-necessario", async () => {
+      const mock = mockClient({
+        updateError: { code: "42501", message: "level_two_required" },
+      })
+      authenticate(mock)
+      const resposta = await editar(
+        req("PATCH", `${BASE}/${ID}`, JSON.stringify({ titulo: "Outro", comecaEm: DATE })),
+        context,
+      )
+      expect(resposta.status).toBe(403)
+      expect(await json(resposta)).toEqual({
+        erro: "nivel-dois-necessario",
+        motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+        caminhos: ["email-funcional", "documento"],
+      })
+    })
+
+    it("POST de criação no nível 1 responde 403 nivel-dois-necessario", async () => {
+      const mock = mockClient({
+        insertError: { code: "42501", message: "level_two_required" },
+      })
+      authenticate(mock)
+      const resposta = await criar(
+        req("POST", BASE, JSON.stringify({ titulo: "Encontro", comecaEm: DATE })),
+      )
+      expect(resposta.status).toBe(403)
+      expect(await json(resposta)).toEqual({
+        erro: "nivel-dois-necessario",
+        motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+        caminhos: ["email-funcional", "documento"],
+      })
+    })
+
+    it("POST com outro 42501 preserva a recusa comum", async () => {
+      const mock = mockClient({
+        insertError: { code: "42501", message: "new row violates row-level security policy" },
+      })
+      authenticate(mock)
+      const resposta = await criar(
+        req("POST", BASE, JSON.stringify({ titulo: "Encontro", comecaEm: DATE })),
+      )
+      expect(resposta.status).toBe(403)
+      expect(await json(resposta)).toEqual({
+        erro: "recusado",
+        mensagem: "Sua conta não pode criar encontros nesta cidade.",
+      })
+    })
+
     it("falha de banco no PATCH é 503", async () => {
       const mock = mockClient({ errorTable: "events" })
       authenticate(mock)
@@ -685,6 +888,16 @@ describe("rotas de eventos do app", () => {
       expect(await json(resposta)).toEqual({ evento: { id: ID } })
       // Sem escrita não há mudança de situação: o aviso em cascata não repete.
       expect(mock.updates).toHaveLength(0)
+    })
+
+    it("organizador nível 1 cancela livremente, sem exigir nível 2", async () => {
+      const mock = mockClient({ nivel: 1 })
+      authenticate(mock)
+      const resposta = await editar(req("PATCH", `${BASE}/${ID}`, cancelarCorpo), context)
+      expect(resposta.status).toBe(200)
+      expect(await json(resposta)).toEqual({ evento: { id: ID } })
+      expect(mock.updates).toEqual([{ status: "cancelled" }])
+      expect(mock.chamadasRpc).toHaveLength(0)
     })
 
     it.each([

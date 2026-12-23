@@ -48,9 +48,10 @@ select lives_ok(
 
 select results_eq(
   $$
-    select title, venue
-    from public.events
-    where title = 'Nova Confraternização'
+    select e.title, v.venue
+    from public.events e
+    join public.read_event_venues(array[e.id]) v on v.event_id = e.id
+    where e.title = 'Nova Confraternização'
   $$,
   $$ values ('Nova Confraternização'::text, 'Centro de Convenções'::text) $$,
   'created event with venue is visible'
