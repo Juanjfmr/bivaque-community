@@ -1,0 +1,220 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { FalhaDaApi } from "@/lib/api/cliente"
+import type { ConsultaDeCidade } from "@/lib/dados/cidade"
+import type { SugestaoDeNegocio } from "@/lib/dados/sugestoes-negocio"
+import { AVISO_ANTES_DO_ENVIO } from "@/src/negocios/sugestao"
+import { chaveDasSugestoes } from "@/src/negocios/sugestoes"
+import { fixarEscopoDaConta } from "@/src/sessao/cache"
+import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
+import { MinhasSugestoes } from "@/src/telas/negocios/MinhasSugestoes"
+import { Sugerir } from "@/src/telas/negocios/Sugerir"
+
+const CONTA = "a".repeat(32)
+const CIDADE_ID = "10000000-0000-4000-8000-000000000001"
+
+const tela = vi.hoisted(() => ({
+  localizacao: {
+    pathname: "/negocios/sugerir",
+    search: {} as Readonly<Record<string, unknown>>,
+    searchStr: "",
+    state: {} as unknown,
+  },
+  navegar: vi.fn(),
+  voltar: vi.fn(),
+}))
+
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => tela.localizacao,
+  useNavigate: () => tela.navegar,
+  useRouter: () => ({ history: { back: tela.voltar } }),
+}))
+
+const CIDADE: ConsultaDeCidade = {
+  cidade: { id: CIDADE_ID, nome: "Cidade Nova", uf: "AM" },
+  atual: { id: CIDADE_ID, nome: "Cidade Nova" },
+  minha: true,
+  guia: [],
+  encontros: [],
+  desapegos: [],
+  imoveis: [],
+}
+
+function clienteDeTela(nivel: 0 | 1 | 2 = 1): QueryClient {
+  const cliente = new QueryClient({
+    defaultOptions: { queries: { retry: false, retryOnMount: false, refetchOnMount: false } },
+  })
+  cliente.setQueryData(CHAVE_DA_SESSAO, { estado: "conta", escopo: CONTA, nivel })
+  cliente.setQueryData(["cidade", CONTA, "atual"], CIDADE)
+  return cliente
+}
+
+function renderizar(cliente: QueryClient, elemento: ReturnType<typeof createElement>): string {
+  return renderToStaticMarkup(createElement(QueryClientProvider, { client: cliente }, elemento))
+}
+
+function sugestao(partes: Partial<SugestaoDeNegocio> = {}): SugestaoDeNegocio {
+  return {
+    id: "10000000-0000-4000-8000-000000000010",
+    nome: "Padaria Central",
+    categoria: "alimentacao",
+    bairro: "Centro",
+    criadaEm: "2026-12-23T00:00:00Z",
+    situacao: "recebida",
+    ...partes,
+  }
+}
+
+beforeEach(() => {
+  fixarEscopoDaConta(CONTA)
+  tela.localizacao = {
+    pathname: "/negocios/sugerir",
+    search: {},
+    searchStr: "",
+    state: {},
+  }
+  tela.navegar.mockClear()
+  tela.voltar.mockClear()
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe("tela de sugerir um negócio", () => {
+  it("mostra cidade atual, aviso antes do envio e campos; sem foto no nível 1", () => {
+    const html = renderizar(clienteDeTela(1), createElement(Sugerir))
+    expect(html).toContain("Sugerir um negócio")
+    expect(html).toContain("Cidade")
+    expect(html).toContain("Cidade Nova")
+    expect(html).toContain("Nome do negócio")
+    expect(html).toContain("Categoria")
+    expect(html).toContain("Bairro")
+    expect(html).toContain("Telefone do negócio")
+    expect(html).toContain("Enviar sugestão")
+    // O texto avisa antes: revisão e telefone do negócio, não pessoal de terceiro.
+    expect(html).toContain("revisa antes de publicar")
+    expect(html).toContain("não o pessoal de alguém sem autorização")
+    expect(html).not.toContain("Foto do negócio")
+    expect(html).not.toContain("Adicionar foto")
+    expect(html).not.toContain("Recebemos sua sugestão")
+    expect(html).toContain("Suas sugestões")
+  })
+
+  it("nível 2 oferece a foto opcional", () => {
+    const html = renderizar(clienteDeTela(2), createElement(Sugerir))
+    expect(html).toContain("Foto do negócio")
+    expect(html).toContain("(opcional)")
+    expect(html).toContain("Adicionar foto do negócio")
+    expect(html).toContain(AVISO_ANTES_DO_ENVIO)
+  })
+
+  it("cidade que falhou não vira campo editável: explica e oferece tentar de novo", () => {
+    const cliente = clienteDeTela(1)
+    cliente.removeQueries({ queryKey: ["cidade", CONTA, "atual"] })
+    const query = cliente.getQueryCache().build(cliente, { queryKey: ["cidade", CONTA, "atual"] })
+    query.setState({
+      status: "error",
+      error: new FalhaDaApi("nao-encontrado", 404),
+      fetchStatus: "idle",
+    })
+    const html = renderizar(cliente, createElement(Sugerir))
+    expect(html).toContain("Não foi possível confirmar sua cidade atual.")
+    expect(html).toContain("Tentar de novo")
+    expect(html).not.toContain("Cidade Nova")
+  })
+})
+
+describe("lista das próprias sugestões", () => {
+  function clienteComSugestoes(sugestoes: readonly SugestaoDeNegocio[]): QueryClient {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDasSugestoes(CONTA), {
+      pages: [{ sugestoes: [...sugestoes], proximo: null }],
+      pageParams: [null],
+    })
+    return cliente
+  }
+
+  it("mostra só Recebida ou Analisada, com nome, categoria e bairro", () => {
+    const html = renderizar(
+      clienteComSugestoes([
+        sugestao({ id: "s1", nome: "Padaria Central", situacao: "recebida" }),
+        sugestao({
+          id: "s2",
+          nome: "Chaveiro Bom",
+          categoria: "assistencia_tecnica",
+          bairro: "Flores",
+          situacao: "analisada",
+        }),
+      ]),
+      createElement(MinhasSugestoes),
+    )
+    expect(html).toContain("Padaria Central")
+    expect(html).toContain("Recebida")
+    expect(html).toContain("Chaveiro Bom")
+    expect(html).toContain("Assistência técnica")
+    expect(html).toContain("Flores")
+    expect(html).toContain("Analisada")
+    expect(html).not.toContain("telefone")
+    expect(html).not.toContain("99999")
+    expect(html).not.toContain("motivo")
+    expect(html).not.toContain("operador")
+  })
+
+  it("sem sugestões convida ao próximo passo e nunca promete publicação", () => {
+    const html = renderizar(clienteComSugestoes([]), createElement(MinhasSugestoes))
+    expect(html).toContain("Você ainda não sugeriu nenhum negócio.")
+    expect(html).not.toContain("0 sugestões")
+    expect(html).not.toContain("publicad")
+  })
+
+  it("503 pede nova tentativa sem prometer envio automático", () => {
+    const cliente = clienteDeTela(1)
+    const query = cliente.getQueryCache().build(cliente, {
+      queryKey: chaveDasSugestoes(CONTA),
+    })
+    query.setState({
+      status: "error",
+      error: new FalhaDaApi("indisponivel", 503),
+      fetchStatus: "idle",
+    })
+    const html = renderizar(cliente, createElement(MinhasSugestoes))
+    expect(html).toContain("Serviço indisponível")
+    expect(html).toContain("O serviço está indisponível agora. Tente de novo em instantes.")
+    expect(html).toContain("Tentar de novo")
+    expect(html).not.toContain("sai sozinho quando a internet voltar")
+  })
+
+  it("403 vira sem permissão com o motivo", () => {
+    const cliente = clienteDeTela(1)
+    const query = cliente.getQueryCache().build(cliente, {
+      queryKey: chaveDasSugestoes(CONTA),
+    })
+    query.setState({
+      status: "error",
+      error: new FalhaDaApi("recusado", 403, "sem-cidade"),
+      fetchStatus: "idle",
+    })
+    const html = renderizar(cliente, createElement(MinhasSugestoes))
+    expect(html).toContain("Não foi possível ver suas sugestões")
+    expect(html).toContain("Escolha a sua cidade para ver os negócios de lá.")
+  })
+
+  it("sem conexão pede tentativa manual", () => {
+    const cliente = clienteDeTela(1)
+    const query = cliente.getQueryCache().build(cliente, {
+      queryKey: chaveDasSugestoes(CONTA),
+    })
+    query.setState({
+      status: "error",
+      error: new FalhaDaApi("rede", 0),
+      fetchStatus: "idle",
+    })
+    const html = renderizar(cliente, createElement(MinhasSugestoes))
+    expect(html).toContain("Sem conexão")
+    expect(html).toContain("Confira a internet e tente de novo.")
+    expect(html).toContain("Tentar de novo")
+  })
+})

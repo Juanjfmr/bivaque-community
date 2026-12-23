@@ -27,6 +27,7 @@ import {
   ehUuid,
   interpretarErroDoBanco,
   lerFotoDoCorpo,
+  lerRetiradaEPrazo,
   respostaDaLocalizacao,
 } from "./_comum"
 import { lerMudanca } from "./_mudanca"
@@ -72,6 +73,14 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
     if (!cidade) return responder(request, { erro: "sem-cidade" }, 403)
     const dados = lerNovoDesapego(corpo, cidade.id)
     if (!dados) return responder(request, { erro: "dados-invalidos" }, 400)
+    const extras = lerRetiradaEPrazo(corpo)
+    if (!extras.ok) {
+      return responder(
+        request,
+        { erro: "dados-invalidos", campo: extras.campo, mensagem: extras.mensagem },
+        400,
+      )
+    }
 
     // Desapego de Mudança (V1-005): mês previsto MM/AAAA e o endereço pela escolha exato/aproximado.
     // É o único desapego que oferece local exato; o CEP passa a ser obrigatório.
@@ -138,6 +147,8 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
       price_cents: dados.priceCents,
       category: dados.category,
       condition: dados.condition,
+      pickup_note: extras.retirada ?? null,
+      available_until: extras.disponivelAte ?? null,
       ...(localizacao === null
         ? {}
         : {

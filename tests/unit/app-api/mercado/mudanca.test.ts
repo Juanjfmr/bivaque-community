@@ -111,6 +111,8 @@ function linha(extra: Partial<LinhaComEndereco> = {}): LinhaComEndereco {
     address: null,
     localizacao_publica: "aproximada",
     moving_month: MES,
+    pickup_note: null,
+    available_until: null,
     localities: { city_name: "Manaus" },
     property_details: null,
     listing_photos: [],

@@ -147,13 +147,24 @@ function armazenamentoDoAlvo(alvo: AlvoDeAviso): Storage | null {
   }
 }
 
+function limparAoAvisoDeSaida(armazenamento: Storage | null, escopo: string): void {
+  limparRecentes(armazenamento, escopo)
+  if (armazenamento === null) return
+  try {
+    // Mesma chave de `src/perguntas/rascunho.ts`: aqui não se importa a tela.
+    armazenamento.removeItem(`bivaque:perguntar:${escopo}`)
+  } catch {
+    // Aparelho sem armazenamento: não há rascunho a apagar.
+  }
+}
+
 function aplicarAvisoRemoto(
   cliente: ClienteDeCache,
   alvo: AlvoDeAviso,
   aviso: AvisoDeSessao,
 ): void {
   if (aviso.tipo === "saida" && aviso.escopo !== undefined) {
-    limparRecentes(armazenamentoDoAlvo(alvo), aviso.escopo)
+    limparAoAvisoDeSaida(armazenamentoDoAlvo(alvo), aviso.escopo)
   }
   limparCache(cliente)
 }
@@ -191,7 +202,7 @@ export function limparCacheAoMudarConta(
   const aoMudarLocal: EventListener = (evento) => {
     const aviso = avisoDoEvento(evento)
     if (aviso?.tipo === "saida" && aviso.escopo !== undefined) {
-      limparRecentes(armazenamentoDoAlvo(alvo), aviso.escopo)
+      limparAoAvisoDeSaida(armazenamentoDoAlvo(alvo), aviso.escopo)
     }
     limparCache(cliente)
   }

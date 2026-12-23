@@ -7,8 +7,8 @@ import {
   useLocation,
 } from "@tanstack/react-router"
 import { useEffect } from "react"
-import { DefsIlustracoes } from "@/src/ds"
 import { tituloDaPagina } from "@/src/navegacao/titulo"
+import { parseSearchDaUrl } from "@/src/negocios/parseSearch"
 import { AvisoSemConexao } from "@/src/telas/AvisoSemConexao"
 import { Carregando } from "@/src/telas/Carregando"
 import { ErroDaTela } from "@/src/telas/ErroDaTela"
@@ -26,7 +26,6 @@ function Raiz() {
       <div className="relative min-h-0 flex-1">
         <Outlet />
       </div>
-      <DefsIlustracoes />
     </div>
   )
 }
@@ -81,6 +80,34 @@ const negocios = createRoute({
   errorComponent: ErroDaTela,
 })
 
+const negocio = createRoute({
+  getParentRoute: () => abas,
+  path: "/negocio/$id",
+  component: lazyRouteComponent(() => import("./telas/negocios/Ficha"), "Ficha"),
+  errorComponent: ErroDaTela,
+})
+
+const sugerirNegocio = createRoute({
+  getParentRoute: () => abas,
+  path: "/negocios/sugerir",
+  component: lazyRouteComponent(() => import("./telas/negocios/Sugerir"), "Sugerir"),
+  errorComponent: ErroDaTela,
+})
+
+const pergunta = createRoute({
+  getParentRoute: () => abas,
+  path: "/pergunta/$id",
+  component: lazyRouteComponent(() => import("./telas/comunidade/Pergunta"), "Pergunta"),
+  errorComponent: ErroDaTela,
+})
+
+const perguntar = createRoute({
+  getParentRoute: () => abas,
+  path: "/perguntar",
+  component: lazyRouteComponent(() => import("./telas/comunidade/Perguntar"), "Perguntar"),
+  errorComponent: ErroDaTela,
+})
+
 const voce = createRoute({
   getParentRoute: () => abas,
   path: "/voce",
@@ -125,11 +152,23 @@ export const roteador = createRouter({
   basepath: "/app",
   ...(origem === undefined ? {} : { origin: origem }),
   routeTree: raiz.addChildren([
-    abas.addChildren([explorar, inicio, comunidade, busca, negocios, voce]),
+    abas.addChildren([
+      explorar,
+      inicio,
+      comunidade,
+      busca,
+      negocios,
+      negocio,
+      sugerirNegocio,
+      pergunta,
+      perguntar,
+      voce,
+    ]),
     entrar,
     entrarNoEstado,
     ...rotasDeDesenvolvimento,
   ]),
+  parseSearch: parseSearchDaUrl,
   scrollRestoration: false,
   // Prefetch por intenção (V4 §1.2): ao tocar ou passar o mouse num link, o
   // código e o loader da rota começam a carregar. As telas novas entram com

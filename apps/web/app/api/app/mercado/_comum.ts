@@ -102,6 +102,90 @@ export function cepDoCorpo(valor: unknown): string | null {
   return valor.trim() === "" ? null : valor
 }
 
+/** Data de calendário real no formato `AAAA-MM-DD` (o CHECK do banco é `date`). */
+function dataDoDia(valor: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false
+  const data = new Date(`${valor}T00:00:00.000Z`)
+  return !Number.isNaN(data.getTime()) && data.toISOString().startsWith(valor)
+}
+
+export const RETIRADA_MAX = 120
+
+export type RetiradaEPrazo =
+  | Readonly<{
+      ok: true
+      /** `undefined` = campo ausente (edição preserva; criação fica nula). */
+      retirada: string | null | undefined
+      disponivelAte: string | null | undefined
+    }>
+  | Readonly<{ ok: false; campo: "retirada" | "disponivelAte"; mensagem: string }>
+
+/**
+ * Observação de retirada (`pickup_note`, até 120 caracteres) e prazo
+ * (`available_until`, `AAAA-MM-DD`), os dois opcionais. Criar e editar usam a
+ * mesma leitura: `undefined` preserva o gravado, vazio ou nulo apaga, e tipo,
+ * tamanho ou data tortos são 400 antes de tocar o banco.
+ */
+export function lerRetiradaEPrazo(corpo: Record<string, unknown>): RetiradaEPrazo {
+  const brutaRetirada = corpo["retirada"]
+  let retirada: string | null | undefined
+  if (brutaRetirada === undefined) retirada = undefined
+  else if (brutaRetirada === null) retirada = null
+  else if (typeof brutaRetirada !== "string") {
+    return { ok: false, campo: "retirada", mensagem: "Informe a retirada em texto." }
+  } else {
+    const limpa = brutaRetirada.trim().replace(/\s+/g, " ")
+    if (limpa.length > RETIRADA_MAX) {
+      return {
+        ok: false,
+        campo: "retirada",
+        mensagem: "A retirada pode ter até 120 caracteres.",
+      }
+    }
+    retirada = limpa === "" ? null : limpa
+  }
+
+  const brutoPrazo = corpo["disponivelAte"]
+  let disponivelAte: string | null | undefined
+  if (brutoPrazo === undefined) disponivelAte = undefined
+  else if (brutoPrazo === null) disponivelAte = null
+  else if (typeof brutoPrazo !== "string") {
+    return {
+      ok: false,
+      campo: "disponivelAte",
+      mensagem: "Informe uma data válida para a disponibilidade.",
+    }
+  } else {
+    const limpo = brutoPrazo.trim()
+    if (limpo === "") disponivelAte = null
+    else if (!dataDoDia(limpo)) {
+      return {
+        ok: false,
+        campo: "disponivelAte",
+        mensagem: "Informe uma data válida para a disponibilidade.",
+      }
+    } else disponivelAte = limpo
+  }
+
+  return { ok: true, retirada, disponivelAte }
+}
+
+/** A retirada e o prazo como o detalhe e "meus" devolvem. */
+export function retiradaEPrazoDoAnuncio(row: AnuncioBruto): {
+  retirada: string | null
+  disponivelAte: string | null
+} {
+  const retirada =
+    typeof row.pickup_note === "string" && row.pickup_note.trim() !== ""
+      ? row.pickup_note.trim()
+      : null
+  const disponivelAte =
+    typeof row.available_until === "string" && dataDoDia(row.available_until)
+      ? row.available_until
+      : null
+  return { retirada, disponivelAte }
+}
+
 /**
  * A foto do corpo, no formato combinado com o app (`{tipo, conteudo}` base64).
  * `null` é "sem foto"; `"invalida"` é recusa da rota (400) antes de tocar o
@@ -161,6 +245,7 @@ export function interpretarErroDoBanco(
 export const SELECT_ANUNCIO =
   "id, kind, title, description, price_cents, neighborhood, condition, category, " +
   "status, created_at, owner_user_id, localizacao_publica, moving_month, " +
+  "pickup_note, available_until, " +
   "localities(city_name), " +
   "property_details(deal, property_type, bedrooms, area_m2, condo_fee_cents, rent_cents, sale_price_cents), " +
   "listing_photos(id, path, position)"
@@ -186,6 +271,10 @@ export interface AnuncioBruto {
   localizacao_publica: string | null
   /** Mês previsto da mudança, MM/AAAA (V1-005); nulo fora da coleção Mudança. */
   moving_month: string | null
+  /** Observação de retirada (até 120 caracteres); nulo é "a combinar". */
+  pickup_note: string | null
+  /** Último dia de disponibilidade, AAAA-MM-DD; nulo é "a combinar". */
+  available_until: string | null
   localities: { city_name: string } | null
   property_details: {
     deal: "rent" | "sale"

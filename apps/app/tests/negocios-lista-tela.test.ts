@@ -1,0 +1,418 @@
+import {
+  InfiniteQueryObserver,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { FalhaDaApi } from "@/lib/api/cliente"
+import type { ListaDeNegocios as ListaDaApi, ResumoDoNegocio } from "@/lib/dados/negocios"
+import { ProvedorDeAvisos } from "@/src/ds"
+import { chaveDaLista, opcoesDaLista } from "@/src/negocios/consulta"
+import { FILTROS_DE_NEGOCIOS_VAZIOS, type FiltrosDeNegocios } from "@/src/negocios/filtros"
+import { deveBuscarProximaPagina } from "@/src/negocios/paginacao"
+import { fixarEscopoDaConta } from "@/src/sessao/cache"
+import { ListaDeNegocios } from "@/src/telas/negocios/Lista"
+
+const CONTA = "a".repeat(32)
+
+const tela = vi.hoisted(() => ({
+  localizacao: {
+    pathname: "/negocios",
+    search: {} as Readonly<Record<string, unknown>>,
+    searchStr: "",
+    state: {} as unknown,
+  },
+  navegar: vi.fn(),
+  voltar: vi.fn(),
+  parametros: {} as { id?: string },
+}))
+
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => tela.localizacao,
+  useNavigate: () => tela.navegar,
+  useRouter: () => ({ history: { back: tela.voltar } }),
+  useParams: () => tela.parametros,
+}))
+
+function resumo(partes: Partial<ResumoDoNegocio> & { id: string; nome: string }): ResumoDoNegocio {
+  return {
+    categoria: "assistencia_tecnica",
+    categoriaNome: "Assistência técnica",
+    descricao: null,
+    reivindicado: false,
+    indicacoes: 0,
+    ...partes,
+  }
+}
+
+function pagina(partes: Partial<ListaDaApi> = {}): ListaDaApi {
+  return {
+    negocios: [],
+    categorias: [
+      { id: "assistencia_tecnica", nome: "Assistência técnica" },
+      { id: "casa_e_reformas", nome: "Casa e reformas" },
+    ],
+    cidade: "Cidade Nova",
+    proximo: null,
+    ...partes,
+  }
+}
+
+function clienteComPaginas(
+  paginas: readonly ListaDaApi[],
+  categoria: string | null = null,
+): QueryClient {
+  const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  cliente.setQueryData(chaveDaLista(CONTA, categoria), {
+    pages: [...paginas],
+    pageParams: paginas.map(() => null),
+  })
+  return cliente
+}
+
+function renderizar(cliente: QueryClient, opcoes?: { aoLado?: boolean }): string {
+  return renderToStaticMarkup(
+    createElement(
+      QueryClientProvider,
+      { client: cliente },
+      createElement(ProvedorDeAvisos, null, createElement(ListaDeNegocios, opcoes ?? {})),
+    ),
+  )
+}
+
+function estadoDeErro(cliente: QueryClient, erro: Error, comErroDeProxima = false): void {
+  const chave = chaveDaLista(CONTA, null)
+  const query = cliente.getQueryCache().find({ queryKey: chave, exact: true })
+  if (query === undefined) throw new Error("consulta da lista não existe")
+  query.setState({
+    status: "error",
+    error: erro,
+    errorUpdatedAt: Date.now(),
+    fetchStatus: "idle",
+    ...(comErroDeProxima ? { fetchMeta: { fetchMore: { direction: "forward" as const } } } : {}),
+  })
+}
+
+beforeEach(() => {
+  fixarEscopoDaConta(CONTA)
+  tela.localizacao = { pathname: "/negocios", search: {}, searchStr: "", state: {} }
+  tela.navegar.mockClear()
+  tela.voltar.mockClear()
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  onlineManager.setOnline(true)
+})
+
+function clienteDeTela(): QueryClient {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, retryOnMount: false, refetchOnMount: false } },
+  })
+}
+
+describe("lista: busca e salvos não declaram vazio antes do cursor", () => {
+  it("com busca e cursor, mostra Procurando em mais negócios e não o vazio", () => {
+    const cliente = clienteComPaginas([
+      pagina({
+        negocios: [resumo({ id: "n1", nome: "Climatiza" })],
+        proximo: "cursor-2",
+      }),
+    ])
+    tela.localizacao.search = { q: "chaveiro" }
+    const html = renderizar(cliente)
+    expect(html).toContain("Procurando em mais negócios")
+    expect(html).not.toContain("Nenhum negócio com esses filtros")
+    expect(html).not.toContain("Mostrando")
+  })
+
+  it("o vazio definitivo só aparece quando o cursor acabou", () => {
+    const cliente = clienteComPaginas([
+      pagina({
+        negocios: [resumo({ id: "n1", nome: "Climatiza" })],
+        proximo: null,
+      }),
+    ])
+    tela.localizacao.search = { q: "chaveiro" }
+    const html = renderizar(cliente)
+    expect(html).toContain("Nenhum negócio com esses filtros")
+    expect(html).not.toContain("Procurando em mais negócios")
+  })
+
+  it("sem filtro mantém Ver mais e a contagem não parece o total da cidade", () => {
+    const cliente = clienteComPaginas([
+      pagina({
+        negocios: [resumo({ id: "n1", nome: "Climatiza" })],
+        proximo: "cursor-2",
+      }),
+    ])
+    const html = renderizar(cliente)
+    expect(html).toContain("Ver mais")
+    expect(html).toContain("Mostrando 1 negócio")
+    expect(html).not.toContain("Procurando em mais negócios")
+  })
+
+  it("falha no meio mostra resultado parcial identificado e Tentar de novo", () => {
+    const cliente = clienteComPaginas([
+      pagina({
+        negocios: [resumo({ id: "n1", nome: "Climatiza" })],
+        proximo: "cursor-2",
+      }),
+    ])
+    tela.localizacao.search = { q: "climatiza" }
+    estadoDeErro(cliente, new FalhaDaApi("rede", 0), true)
+    const html = renderizar(cliente)
+    expect(html).toContain("Resultado parcial")
+    expect(html).toContain("Tentar de novo")
+    expect(html).toContain("Climatiza")
+    expect(html).not.toContain("Nenhum negócio com esses filtros")
+  })
+})
+
+describe("lista: recusa de acesso vence o cache", () => {
+  it("403 retira os resultados e ações mesmo com lista anterior em cache", () => {
+    const cliente = clienteComPaginas([
+      pagina({
+        negocios: [resumo({ id: "n1", nome: "Climatiza", salvo: true })],
+        proximo: "cursor-2",
+      }),
+    ])
+    estadoDeErro(cliente, new FalhaDaApi("recusado", 403, "sem-cidade"))
+    const html = renderizar(cliente)
+    expect(html).toContain("Não foi possível abrir os negócios")
+    expect(html).toContain("Escolha a sua cidade para ver os negócios de lá.")
+    expect(html).not.toContain("Climatiza")
+    expect(html).not.toContain("Remover dos salvos")
+    expect(html).not.toContain("Ver mais")
+  })
+
+  it("401 vence o cache com a frase de sessão vencida", () => {
+    const cliente = clienteComPaginas([
+      pagina({ negocios: [resumo({ id: "n1", nome: "Climatiza" })], proximo: null }),
+    ])
+    estadoDeErro(cliente, new FalhaDaApi("sem-sessao", 401))
+    const html = renderizar(cliente)
+    expect(html).toContain("Não foi possível abrir os negócios")
+    expect(html).toContain("Sua sessão expirou")
+    expect(html).not.toContain("Climatiza")
+  })
+})
+
+describe("lista: sem conexão, pausa e 503", () => {
+  it("consulta pausada sem cache não fica no esqueleto e pede tentativa manual", () => {
+    onlineManager.setOnline(false)
+    const cliente = clienteDeTela()
+    const chave = chaveDaLista(CONTA, null)
+    const query = cliente.getQueryCache().build(cliente, { queryKey: chave })
+    query.setState({ status: "pending", fetchStatus: "paused", data: undefined, error: null })
+    const html = renderizar(cliente)
+    expect(html).toContain("Sem conexão")
+    expect(html).toContain("Tentar de novo")
+    expect(html).not.toContain("animate-pulse")
+  })
+
+  it("erro de rede pede tentativa manual, sem prometer envio automático", () => {
+    const cliente = clienteDeTela()
+    const chave = chaveDaLista(CONTA, null)
+    const query = cliente.getQueryCache().build(cliente, { queryKey: chave })
+    query.setState({
+      status: "error",
+      error: new FalhaDaApi("rede", 0),
+      fetchStatus: "idle",
+    })
+    const html = renderizar(cliente)
+    expect(html).toContain("Sem conexão")
+    expect(html).toContain("Confira a internet e tente de novo.")
+    expect(html).not.toContain("sai sozinho quando a internet voltar")
+  })
+
+  it("503 aparece como serviço indisponível", () => {
+    const cliente = clienteDeTela()
+    const chave = chaveDaLista(CONTA, null)
+    const query = cliente.getQueryCache().build(cliente, { queryKey: chave })
+    query.setState({
+      status: "error",
+      error: new FalhaDaApi("indisponivel", 503),
+      fetchStatus: "idle",
+    })
+    const html = renderizar(cliente)
+    expect(html).toContain("Serviço indisponível")
+  })
+})
+
+function instalarFetch(paginas: readonly (Record<string, unknown> | "falha")[]) {
+  const pedidos: string[] = []
+  let emVoo = 0
+  let maxEmVoo = 0
+  const fetch = vi.fn(async (entrada: string | URL | Request) => {
+    const url =
+      typeof entrada === "string" ? entrada : entrada instanceof URL ? entrada.href : entrada.url
+    pedidos.push(url)
+    emVoo += 1
+    maxEmVoo = Math.max(maxEmVoo, emVoo)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    emVoo -= 1
+    const indice = pedidos.length - 1
+    const resposta = paginas[indice]
+    if (resposta === undefined || resposta === "falha") throw new TypeError("rede fora")
+    return new Response(JSON.stringify(resposta), { status: 200 })
+  })
+  vi.stubGlobal("fetch", fetch)
+  return {
+    fetch,
+    pedidos,
+    maxEmVoo: () => maxEmVoo,
+  }
+}
+
+function corpoDaPagina(
+  negocios: Record<string, unknown>[],
+  proximo: string | null,
+): Record<string, unknown> {
+  return {
+    negocios,
+    categorias: [{ id: "assistencia_tecnica", nome: "Assistência técnica" }],
+    cidade: "Cidade Nova",
+    proximo,
+  }
+}
+
+function jsonDe(negocio: ResumoDoNegocio): Record<string, unknown> {
+  return {
+    id: negocio.id,
+    nome: negocio.nome,
+    categoria: negocio.categoria,
+    categoriaNome: negocio.categoriaNome,
+    descricao: negocio.descricao,
+    reivindicado: negocio.reivindicado,
+    indicacoes: negocio.indicacoes,
+    ...(negocio.salvo === undefined ? {} : { salvo: negocio.salvo }),
+  }
+}
+
+describe("paginação automática pelo QueryClient real", () => {
+  it("com busca percorre uma página por vez até o cursor acabar", async () => {
+    const primeiro = resumo({ id: "n1", nome: "Alfa" })
+    const segundo = resumo({ id: "n2", nome: "Chaveiro Bom" })
+    const terceiro = resumo({ id: "n3", nome: "Chaveiro Central" })
+    const fetch = instalarFetch([
+      corpoDaPagina([jsonDe(primeiro)], "c1"),
+      corpoDaPagina([jsonDe(segundo)], "c2"),
+      corpoDaPagina([jsonDe(terceiro)], null),
+    ])
+    const cliente = new QueryClient()
+    const observador = new InfiniteQueryObserver(cliente, opcoesDaLista(CONTA, null))
+    const filtros: FiltrosDeNegocios = { ...FILTROS_DE_NEGOCIOS_VAZIOS, q: "chaveiro" }
+    const cancelar = observador.subscribe((resultado) => {
+      if (
+        deveBuscarProximaPagina({
+          filtros,
+          temDados: resultado.data !== undefined,
+          temMais: resultado.hasNextPage,
+          buscandoProxima: resultado.isFetchingNextPage,
+          erroProxima: resultado.isFetchNextPageError,
+          pausada: resultado.fetchStatus === "paused",
+          semPermissao: false,
+        })
+      ) {
+        void observador.fetchNextPage()
+      }
+    })
+    try {
+      await vi.waitFor(() => {
+        expect(observador.getCurrentResult().data?.pages.length).toBe(3)
+        expect(observador.getCurrentResult().hasNextPage).toBe(false)
+      })
+      expect(fetch.fetch).toHaveBeenCalledTimes(3)
+      expect(fetch.maxEmVoo()).toBe(1)
+      expect(new URL(fetch.pedidos[0] ?? "", "http://x").searchParams.get("depois")).toBeNull()
+      expect(new URL(fetch.pedidos[1] ?? "", "http://x").searchParams.get("depois")).toBe("c1")
+      expect(new URL(fetch.pedidos[2] ?? "", "http://x").searchParams.get("depois")).toBe("c2")
+    } finally {
+      cancelar()
+    }
+  })
+
+  it("sem filtro não percorre sozinho: uma página e Ver mais", async () => {
+    const primeiro = resumo({ id: "n1", nome: "Climatiza" })
+    const fetch = instalarFetch([corpoDaPagina([jsonDe(primeiro)], "c1")])
+    const cliente = new QueryClient()
+    const observador = new InfiniteQueryObserver(cliente, opcoesDaLista(CONTA, null))
+    const filtros = FILTROS_DE_NEGOCIOS_VAZIOS
+    const cancelar = observador.subscribe((resultado) => {
+      if (
+        deveBuscarProximaPagina({
+          filtros,
+          temDados: resultado.data !== undefined,
+          temMais: resultado.hasNextPage,
+          buscandoProxima: resultado.isFetchingNextPage,
+          erroProxima: resultado.isFetchNextPageError,
+          pausada: resultado.fetchStatus === "paused",
+          semPermissao: false,
+        })
+      ) {
+        void observador.fetchNextPage()
+      }
+    })
+    try {
+      await vi.waitFor(() => expect(observador.getCurrentResult().data?.pages.length).toBe(1))
+      await new Promise((resolve) => setTimeout(resolve, 30))
+      expect(fetch.fetch).toHaveBeenCalledTimes(1)
+      expect(observador.getCurrentResult().hasNextPage).toBe(true)
+    } finally {
+      cancelar()
+    }
+  })
+
+  it("falha no meio interrompe o percurso e deixa o resultado parcial na tela", async () => {
+    const primeiro = resumo({ id: "n1", nome: "Climatiza" })
+    instalarFetch([corpoDaPagina([jsonDe(primeiro)], "c1"), "falha"])
+    const cliente = clienteDeTela()
+    const observador = new InfiniteQueryObserver(cliente, opcoesDaLista(CONTA, null))
+    const filtros: FiltrosDeNegocios = { ...FILTROS_DE_NEGOCIOS_VAZIOS, q: "climatiza" }
+    const cancelar = observador.subscribe((resultado) => {
+      if (
+        deveBuscarProximaPagina({
+          filtros,
+          temDados: resultado.data !== undefined,
+          temMais: resultado.hasNextPage,
+          buscandoProxima: resultado.isFetchingNextPage,
+          erroProxima: resultado.isFetchNextPageError,
+          pausada: resultado.fetchStatus === "paused",
+          semPermissao: false,
+        })
+      ) {
+        void observador.fetchNextPage()
+      }
+    })
+    await vi.waitFor(() => {
+      expect(observador.getCurrentResult().isFetchNextPageError).toBe(true)
+    })
+    cancelar()
+    expect(observador.getCurrentResult().data?.pages.length).toBe(1)
+    expect(observador.getCurrentResult().hasNextPage).toBe(true)
+    tela.localizacao.search = { q: "climatiza" }
+    const html = renderizar(cliente)
+    expect(html).toContain("Resultado parcial")
+    expect(html).toContain("Tentar de novo")
+    expect(html).toContain("Climatiza")
+    expect(html).not.toContain("Nenhum negócio com esses filtros")
+  })
+})
+
+describe("lista: botão de sugerir um negócio", () => {
+  it("aparece na lista vazia e na lista com negócios", () => {
+    const vazia = renderizar(clienteComPaginas([pagina()]))
+    expect(vazia).toContain("Nenhum negócio ainda")
+    expect(vazia).toContain("Sugerir um negócio")
+
+    const cheia = renderizar(
+      clienteComPaginas([pagina({ negocios: [resumo({ id: "n1", nome: "Climatiza" })] })]),
+    )
+    expect(cheia).toContain("Climatiza")
+    expect(cheia).toContain("Sugerir um negócio")
+  })
+})

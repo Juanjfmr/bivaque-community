@@ -1,7 +1,7 @@
 import { createElement, useState } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { useAvisos } from "@/src/ds/componentes/Aviso"
+import { ProvedorDeAvisos, useAvisos } from "@/src/ds/componentes/Aviso"
 import { prepararFotos } from "@/src/ds/componentes/CampoFotos"
 import { CampoPreco, limparPreco } from "@/src/ds/componentes/CampoPreco"
 import { CartoesDeEscolha } from "@/src/ds/componentes/CartoesDeEscolha"
@@ -87,7 +87,7 @@ describe("aviso", () => {
       if (n < 2) setN(n + 1)
       return null
     }
-    renderToStaticMarkup(createElement(Sonda))
+    renderToStaticMarkup(createElement(ProvedorDeAvisos, null, createElement(Sonda)))
     expect(vistos).toHaveLength(3)
     expect(new Set(vistos).size).toBe(1)
   })

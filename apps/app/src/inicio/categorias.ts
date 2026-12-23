@@ -65,6 +65,11 @@ export const EXPLORAR: readonly GrupoDeCategoria[] = [
   },
 ]
 
+/** Código de categoria que a tela e o servidor conhecem; qualquer outro não vira filtro. */
+export function categoriaConhecida(codigo: string): boolean {
+  return Object.hasOwn(ROTULOS, codigo)
+}
+
 export function negocioDoGrupo(grupoId: string | null, categoria: string): boolean {
   const grupo = EXPLORAR.find((item) => item.id === grupoId)
   return grupo !== undefined && grupo.codigos.includes(categoria)

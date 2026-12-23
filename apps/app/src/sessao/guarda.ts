@@ -25,7 +25,7 @@ export function decidirAcesso(rota: RotaDaGuarda, sessao: Sessao): DecisaoDaGuar
 export function rotaDaGuarda(caminho: string): RotaDaGuarda {
   if (caminho === "/" || caminho === "/inicio") return "inicio"
   if (caminho === "/comunidade") return "comunidade"
-  if (caminho === "/negocios") return "negocios"
+  if (caminho === "/negocios" || caminho.startsWith("/negocio/")) return "negocios"
   if (caminho === "/voce") return "voce"
   if (caminho === "/entrar" || caminho.startsWith("/entrar/")) return "entrar"
   return "inicio"

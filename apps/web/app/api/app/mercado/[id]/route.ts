@@ -2,7 +2,13 @@ import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
 import { signPhotoPaths } from "../../../../../lib/listings/queries"
 import { log } from "../../../../../lib/logger"
-import { type AnuncioBruto, baseDoAnuncio, ehUuid, SELECT_ANUNCIO } from "../_comum"
+import {
+  type AnuncioBruto,
+  baseDoAnuncio,
+  ehUuid,
+  retiradaEPrazoDoAnuncio,
+  SELECT_ANUNCIO,
+} from "../_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -75,6 +81,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
       {
         anuncio: {
           ...baseDoAnuncio(row),
+          ...retiradaEPrazoDoAnuncio(row),
           // O endereço só sai no nível que o anunciante escolheu publicar: a
           // escolha aproximada mostra bairro · cidade (ADR-20261022 §1).
           endereco,

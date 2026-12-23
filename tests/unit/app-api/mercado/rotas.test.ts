@@ -67,6 +67,8 @@ const ANUNCIO: AnuncioBruto = {
   owner_user_id: OWNER,
   localizacao_publica: null,
   moving_month: null,
+  pickup_note: null,
+  available_until: null,
   localities: { city_name: "Manaus" },
   property_details: null,
   listing_photos: [{ id: "photo-1", path: "fotos/1.jpg", position: 0 }],

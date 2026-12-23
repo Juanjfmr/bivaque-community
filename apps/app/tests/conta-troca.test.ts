@@ -1,6 +1,7 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { lerRecentes, registrarRecente } from "@/src/busca/recentes"
+import { guardarRascunhoPerguntar, lerRascunhoPerguntar } from "@/src/perguntas/rascunho"
 import {
   avisarMudancaDeSessao,
   avisarSaidaDeConta,
@@ -196,6 +197,8 @@ describe("troca de conta pelo servidor", () => {
     // Mesmo sem window.localStorage no stub, o aparelho guarda o recente pelo escopo.
     vi.stubGlobal("window", Object.assign(janela, { localStorage: local }))
     registrarRecente("berço", local, CONTA_A)
+    guardarRascunhoPerguntar(CONTA_A, { titulo: "Da conta A", texto: "x", topico: "" }, local)
+    guardarRascunhoPerguntar(CONTA_B, { titulo: "Da conta B", texto: "", topico: "" }, local)
     expect(lerRecentes(local, CONTA_A)).toEqual(["berço"])
 
     fetchFalso.mockResolvedValue({ status: 200, ok: true, json: async () => ({ ok: true }) })
@@ -203,6 +206,8 @@ describe("troca de conta pelo servidor", () => {
     await sairDaContaNoApp(cliente)
 
     expect(lerRecentes(local, CONTA_A)).toEqual([])
+    expect(lerRascunhoPerguntar(CONTA_A, local).titulo).toBe("")
+    expect(lerRascunhoPerguntar(CONTA_B, local).titulo).toBe("Da conta B")
     expect(escopoDaConta()).not.toBe(CONTA_A)
   })
 
@@ -277,6 +282,8 @@ describe("aviso entre abas e foco", () => {
     vi.stubGlobal("window", janelaB)
     await lerSessao()
     registrarRecente("berço", local, CONTA_A)
+    guardarRascunhoPerguntar(CONTA_A, { titulo: "Da conta A", texto: "", topico: "" }, local)
+    guardarRascunhoPerguntar(CONTA_B, { titulo: "Da conta B", texto: "", topico: "" }, local)
     const clienteB = new QueryClient()
     const cancelarAviso = limparCacheAoMudarConta(clienteB as never, janelaB as never)
 
@@ -284,6 +291,8 @@ describe("aviso entre abas e foco", () => {
     avisarSaidaDeConta(CONTA_A)
 
     expect(lerRecentes(local, CONTA_A)).toEqual([])
+    expect(lerRascunhoPerguntar(CONTA_A, local).titulo).toBe("")
+    expect(lerRascunhoPerguntar(CONTA_B, local).titulo).toBe("Da conta B")
     cancelarAviso()
   })
 

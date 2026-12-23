@@ -32,6 +32,7 @@ import {
   ehUuid,
   interpretarErroDoBanco,
   lerFotoDoCorpo,
+  lerRetiradaEPrazo,
   MENSAGEM_DO_AVO,
   respostaDaLocalizacao,
 } from "../_comum"
@@ -128,6 +129,14 @@ async function editarDesapego(
   }
   if (CAMPOS_OBRIGATORIOS.some((campo) => typeof corpo[campo] !== "string")) {
     return responder(request, { erro: "dados-invalidos" }, 400)
+  }
+  const extras = lerRetiradaEPrazo(corpo)
+  if (!extras.ok) {
+    return responder(
+      request,
+      { erro: "dados-invalidos", campo: extras.campo, mensagem: extras.mensagem },
+      400,
+    )
   }
 
   const validacao = validateListingEdit({
@@ -232,6 +241,9 @@ async function editarDesapego(
       category: valor.category,
       condition: valor.condition,
       neighborhood: valor.neighborhood || localizacao?.bairroDerivado || null,
+      // Ausente no corpo preserva o gravado; vazio ou nulo apaga.
+      ...(extras.retirada === undefined ? {} : { pickup_note: extras.retirada }),
+      ...(extras.disponivelAte === undefined ? {} : { available_until: extras.disponivelAte }),
       address:
         emMudanca && localizacao !== null
           ? localizacao.localizacaoPublica === "exata"

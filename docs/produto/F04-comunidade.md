@@ -1,0 +1,66 @@
+---
+jornada: F04
+titulo: Comunidade e perguntas
+status: rascunho
+conferido_em: 2026-12-23
+---
+
+# F04 — Comunidade e perguntas
+
+## Objetivo
+
+Quem mora na cidade pergunta, responde e acompanha as perguntas da Comunidade. Ao final, a
+pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair do app.
+
+## Regras
+
+- **R1.** Visitante sem conta não lê nem participa: a Comunidade mostra o convite para entrar. Toda leitura e escrita passa pela sessão sob RLS; a cidade é a do vínculo atual.
+- **R2.** A lista de perguntas usa os filtros do servidor: `ajuda` (abertas de outras pessoas), `resolvidas` e `minhas`. O filtro e a busca ficam na URL (sempre texto, inclusive `q`) e voltam iguais ao retornar de uma pergunta. A lista lateral da pergunta lê os filtros da origem guardada no histórico e trocá-los não sai da conversa; nela, abrir outra pergunta usa `replace`, e se o filtro mudou dentro da conversa o Voltar vai direto para a origem atualizada. A busca usa a rota real de busca da cidade e não filtra por conta própria.
+- **R3.** Pergunta fora da cidade de quem lê, removida ou inexistente responde 404 e a tela diz que ela não está disponível. Ação sem permissão responde 403 e a tela diz isso sem oferecer repetição inútil; o estado sem permissão da lista tem saída real (403 oferece "Ver negócios", nunca "Entrar" de volta à mesma tela). Numa releitura, 401/403 escondem os dados da lista; outra falha mantém os dados e avisa com tentativa.
+- **R4.** Só a autoria edita ou exclui a própria pergunta e marca a resposta que resolveu ou reabre. Só a autoria da resposta a edita ou exclui. Conteúdo próprio não é denunciável (403); a denúncia alheia guarda motivo da lista fechada e explicação opcional.
+- **R5.** Limites do servidor: título da pergunta de 8 a 300 caracteres; texto de detalhes (o `assunto` da API) até 60; resposta de 5 a 2000. O app recusa antes de enviar com a frase do campo e o servidor continua sendo quem decide.
+- **R6.** O rascunho do perguntar fica neste aparelho, separado pelo escopo da conta: outra conta no mesmo aparelho não lê o rascunho anterior. O rascunho só sai depois de a pergunta ser publicada ou ao sair da conta (neste aparelho e no aviso remoto de saída).
+- **R7.** Salvar e seguir são a mesma ação (`recommendation_saves`): a lista e a conversa mostram o estado gravado pelo servidor, com Desfazer quando a pessoa tira dos salvos. Uma trava por conta e pergunta guarda os dois toques; a releitura em voo é cancelada antes da mudança otimista, a lista de salvas não é inventada quando ainda não chegou, o cache é invalidado ao terminar e salvas não carregadas não aparecem como "não salvo".
+- **R8.** Envio repetido não duplica: o botão bloqueia e uma segunda chamada em curso é ignorada; a trava de envio fica fora do componente, por conta e pergunta, para sair e voltar não permitir duplicar. Uma resposta de envio que chega depois de sair da tela não navega (publicar e excluir). Falha mantém o texto no campo; só a confirmação do servidor limpa. O rascunho da resposta fica em memória por conta e pergunta, não expira pelo `gcTime` padrão de 5 min e some ao sair da conta; ao alternar de pergunta, o texto de uma não vai para outra.
+- **R9.** A pergunta de origem em grupo informa o nome do grupo, sem link enquanto a tela de grupo não existir. O verbete gerado por uma resposta não é linkado enquanto a rota do Guia não existir. Sem conexão, a consulta pausada sem dado mostra o estado de sem conexão com "Tentar de novo", inclusive na busca e em Perguntar.
+- **R10.** Desapegos é de outra entrega: enquanto a tela não existir, a Comunidade mostra só Perguntas, sem aba vazia; `?aba=desapegos` cai em Perguntas.
+
+## Telas e estados
+
+### Comunidade — Perguntas
+
+- **Mostra:** filtros (Precisam de ajuda, Resolvidas, Minhas), busca, cidade, perguntas paginadas e o marcador de salvar (o de cada linha diz de qual pergunta é; o carregamento aparece só no botão tocado). A busca avisa quando chega ao limite de 20 perguntas.
+- **Ações:** trocar filtro, buscar, limpar busca, salvar ou tirar dos salvos, abrir pergunta e fazer uma pergunta.
+- **Estados:** carregando com esqueleto, vazio com próximo passo por filtro, erro recuperável, sem conexão, sem permissão com saída pela entrada e erro de releitura avisando sem apagar a lista.
+
+### Pergunta
+
+- **Mostra:** assunto, situação de resolvida, grupo de origem (quando houver), título, detalhes, autoria e hora, respostas com marca de editada e de resolução, e o compositor de resposta.
+- **Ações:** salvar, responder, editar e excluir o que é próprio, marcar a resposta que resolveu, resolver sem resposta, reabrir e denunciar o que é de outra pessoa. No computador a lista fica ao lado a partir de 1024 px; no celular é tela cheia com Voltar que preserva a lista, os filtros e a rolagem. Voltar usa o histórico quando a origem é interna e vai direto à lista quando não é, ou à origem atualizada quando o filtro mudou na lateral; excluir usa `replace` e limpa o cache; o foco vai à linha de origem ao voltar (inclusive quando a pergunta foi aberta por um resultado da busca) e ao título ao abrir a pergunta.
+- **Estados:** carregando, não encontrada (404), sem permissão (403), erro com tentar de novo, sem conexão, pergunta sem resposta e resposta removida pela moderação. Com dado em cache, só 401/403/404 trocam a tela; outra falha mantém a conversa e avisa com tentativa.
+
+### Perguntar
+
+- **Mostra:** campo da pergunta, perguntas parecidas pela busca real enquanto a pessoa escreve, detalhes opcionais e assunto da lista fechada.
+- **Ações:** publicar, abrir uma pergunta parecida e voltar.
+- **Estados:** rascunho restaurado por conta, busca de parecidas carregando/vazia/com erro, envio em curso, falha com texto preservado e publicação levando à pergunta nova.
+
+## Critérios de aceite
+
+- Filtro e busca sobrevivem à recarga e ao Voltar de uma pergunta; filtro inválido na URL cai no padrão; `?q=1e2` volta como o texto digitado, não como número. Voltar devolve o foco à linha de origem, com ou sem busca, e a rolagem da lista é restaurada na volta.
+- Na lista lateral, trocar busca ou filtro não sai da pergunta nem perde o campo; abrir outra pergunta repassa a mesma origem atualizada.
+- Ver mais pagina até o cursor terminar e não repete pergunta entre páginas. A busca avisa ao chegar ao limite de 20.
+- Envio que falha mantém o texto; toque duplo gera uma única chamada, e a trava compartilhada por conta e pergunta sobrevive a sair e voltar da tela. Resposta que chega depois de sair não navega (publicar e excluir). O rascunho de resposta separa conta e pergunta, não expira em 5 min e some ao sair da conta; o de perguntar não passa para outra conta e some ao sair.
+- 403 mostra sem permissão com saída, 404 mostra pergunta não encontrada e falta de conexão (inclusive consulta pausada sem dado) mostra o estado próprio com "Tentar de novo".
+- A autoria vê editar e excluir na pergunta e na resposta; outra conta vê só denunciar. O caso negativo prova que a outra conta não recebe editar nem excluir.
+- Rascunho salvo na conta A não aparece na conta B do mesmo aparelho.
+- Salvar mantém uma trava por conta e pergunta, cancela leituras em voo antes da alteração otimista, não inventa salvas não carregadas e invalida ao terminar; o botão de cada linha identifica a pergunta e só o botão tocado mostra carregamento.
+- A cadeia lista filtrada, Perguntar, pergunta parecida, Voltar, Voltar preserva os filtros; excluir sai com `replace` e remove o cache.
+- Publicar uma pergunta acima ou abaixo dos limites é recusado no campo antes do envio.
+
+## Fora do escopo
+
+- Citar negócio na resposta, voto útil e fila sem conexão: o servidor não oferece essas capacidades para perguntas.
+- Desapegos da Comunidade: outra entrega, com o componente isolado em `src/telas/comunidade/Desapegos.tsx`.
+- Link do verbete no Guia e link do perfil de quem respondeu: rotas de outro lote; ficam como texto até existirem.
+- Perguntas fixas, mural de espera e "Apareceu para você": sem leitura no servidor de perguntas.

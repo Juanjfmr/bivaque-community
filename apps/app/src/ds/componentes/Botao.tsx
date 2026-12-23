@@ -1,9 +1,13 @@
 import { cva, type VariantProps } from "class-variance-authority"
-import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react"
+import { type ButtonHTMLAttributes, lazy, type MouseEvent, type ReactNode, Suspense } from "react"
 import { cn } from "../cn"
-import { CarregandoFormas } from "./Forma"
 import { Icon, type NomeIcone } from "./Icon"
 import { TextoMorph } from "./TextoMorph"
+
+// As formas do indicador de envio entram sob demanda: não pesam no JS inicial.
+const CarregandoFormas = lazy(() =>
+  import("./Forma").then((modulo) => ({ default: modulo.CarregandoFormas })),
+)
 
 export const botao = cva(
   "toque relative inline-flex max-w-full flex-none items-center justify-center gap-2 font-semibold select-none disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none aria-disabled:opacity-70",
@@ -78,7 +82,9 @@ export function Botao({
       aria-disabled={carregando || props["aria-disabled"]}
     >
       {carregando ? (
-        <CarregandoFormas className="size-5" cor="text-current" rotulo="Enviando" />
+        <Suspense fallback={null}>
+          <CarregandoFormas className="size-5" cor="text-current" rotulo="Enviando" />
+        </Suspense>
       ) : (
         icone && (
           <Icon
