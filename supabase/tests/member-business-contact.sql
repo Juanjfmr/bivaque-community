@@ -9,7 +9,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(71);
 
 \ir fixtures/foundation.inc
 \ir fixtures/communities.inc
@@ -17,11 +17,16 @@ select plan(39);
 -- member-two também precisa de nível 2 para criar a própria página (gatilho
 -- a_level_two_business); member-one já tem o documento em foundation.inc.
 insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at)
-values ('10000000-0000-4000-8000-000000000002', 'verified', 'active_federal_military', now())
+values
+  ('10000000-0000-4000-8000-000000000002', 'verified', 'active_federal_military', now()),
+  ('10000000-0000-4000-8000-000000000004', 'verified', 'active_federal_military', now())
 on conflict (user_id) do nothing;
 insert into private.member_confirmations (user_id, method)
 select user_id, 'document' from private.verification_outcomes
-where user_id = '10000000-0000-4000-8000-000000000002'
+where user_id in (
+  '10000000-0000-4000-8000-000000000002',
+  '10000000-0000-4000-8000-000000000004'
+)
 on conflict do nothing;
 
 -- Prestador civil (conta convidada) com página própria: a RPC do membro recusa
@@ -378,7 +383,43 @@ update public.locality_memberships
  where user_id = '10000000-0000-4000-8000-000000000001'
    and locality_id = '00000000-0000-4000-8000-000000000001';
 
--- ── Número repetido e formato inválido ─────────────────────────────────────
+-- ── Número repetido: privado passa, público é recusado ─────────────────────
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_id')::uuid, '(92) 98888-7777', false
+     ) $$,
+  'owner hides the phone before the private duplicate test'
+);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_b')::uuid, '(92) 98888-7777', false
+     ) $$,
+  'a repeated private phone is accepted on another page'
+);
+reset role;
+select ok(
+  (select contact_phone = '+5592988887777' and contact_is_public = false
+     from public.provider_profiles
+    where id = current_setting('test.provider_b')::uuid),
+  'the repeated private phone is saved in E.164 and stays private'
+);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_id')::uuid, '(92) 98888-7777', true
+     ) $$,
+  'owner makes the original phone public again'
+);
+reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
@@ -387,14 +428,20 @@ select throws_ok(
        current_setting('test.provider_b')::uuid, '(92) 98888-7777', true
      ) $$,
   '23505', null,
-  'a repeated active phone is refused by the unique index'
+  'a repeated public phone is refused by the unique index'
+);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_b')::uuid, '', true
+     ) $$,
+  'the other member erases the repeated private phone'
 );
 reset role;
 select is(
   (select contact_phone from public.provider_profiles
     where id = current_setting('test.provider_b')::uuid),
   null::text,
-  'the repeated phone is not saved on the other page'
+  'the erased repeated phone is null'
 );
 
 set local role authenticated;
@@ -413,6 +460,248 @@ select is(
     where id = current_setting('test.provider_id')::uuid),
   '+5592988887777',
   'invalid phone leaves the saved phone untouched'
+);
+
+-- ── Conta com exclusão pedida ──────────────────────────────────────────────
+reset role;
+insert into public.account_deletion_requests (user_id, due_at)
+values ('10000000-0000-4000-8000-000000000001', now() + interval '7 days');
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select throws_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_id')::uuid, '(92) 97777-6666', true
+     ) $$,
+  '42501', null,
+  'account with pending deletion cannot set the page phone'
+);
+reset role;
+delete from public.account_deletion_requests
+ where user_id = '10000000-0000-4000-8000-000000000001';
+select is(
+  (select contact_phone from public.provider_profiles
+    where id = current_setting('test.provider_id')::uuid),
+  '+5592988887777',
+  'pending deletion leaves the page phone untouched'
+);
+
+-- ── Prestador revogado continua fora da RPC de membro ──────────────────────
+reset role;
+update public.provider_accounts set revoked_at = now()
+ where auth_user_id = '10000000-0000-4000-8000-000000000020';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000020', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select throws_ok(
+  $$ select public.set_member_business_contact(
+       '30000000-0000-4000-8000-000000000001'::uuid, '(92) 97777-6666', true
+     ) $$,
+  '42501', null,
+  'revoked provider account cannot use the member contact RPC'
+);
+reset role;
+update public.provider_accounts set revoked_at = null
+ where auth_user_id = '10000000-0000-4000-8000-000000000020';
+
+-- ── Sessão sem sub ─────────────────────────────────────────────────────────
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config('request.jwt.claim.sub', '', true);
+select throws_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_id')::uuid, '(92) 94444-0000', true
+     ) $$,
+  '28000', null,
+  'session without sub is refused as unauthenticated'
+);
+
+-- ── Cota de trocas de telefone por conta ───────────────────────────────────
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000004', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config(
+  'test.provider_quota',
+  public.create_member_business_page('Cota de Contato', 'alimentacao', null)::text,
+  true
+);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '(92) 91000-0001', false
+     ) $$,
+  'the first phone of the account is saved'
+);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '(92) 91000-0001', false
+     ) $$,
+  'repeating the same phone does not spend quota'
+);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '(92) 91000-0001', true
+     ) $$,
+  'repeating the same phone as public does not spend quota'
+);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '(92) 91000-0001', false
+     ) $$,
+  'repeating the same phone privately again does not spend quota'
+);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '(92) 91000-0002', false
+     ) $$,
+  'a second distinct phone passes'
+);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '(92) 91000-0003', false
+     ) $$,
+  'a third distinct phone passes'
+);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '(92) 91000-0004', false
+     ) $$,
+  'a fourth distinct phone passes'
+);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '(92) 91000-0005', false
+     ) $$,
+  'a fifth distinct phone passes'
+);
+select throws_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '(92) 91000-0006', false
+     ) $$,
+  '54000', 'too many phone changes today',
+  'a sixth distinct phone in 24 hours is refused by the quota'
+);
+reset role;
+select is(
+  (select contact_phone from public.provider_profiles
+    where id = current_setting('test.provider_quota')::uuid),
+  '+5592910000005',
+  'the quota refusal leaves the last phone untouched'
+);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000004', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '(92) 91000-0005', true
+     ) $$,
+  'making the same phone public does not spend quota'
+);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '(92) 91000-0005', false
+     ) $$,
+  'hiding the phone is never blocked by the quota'
+);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_quota')::uuid, '', true
+     ) $$,
+  'erasing the phone is never blocked by the quota'
+);
+reset role;
+select ok(
+  (select contact_phone is null and contact_is_public = false
+     from public.provider_profiles
+    where id = current_setting('test.provider_quota')::uuid),
+  'the erased phone is null and private'
+);
+
+-- ── Quem perdeu o nível 2: ocultar e apagar passam; trocar continua recusado ─
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_b')::uuid, '(92) 93333-4444', true
+     ) $$,
+  'member with level 2 sets the phone public before losing it'
+);
+reset role;
+delete from private.member_confirmations
+ where user_id = '10000000-0000-4000-8000-000000000002';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select throws_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_b')::uuid, '(92) 93333-5555', false
+     ) $$,
+  '42501', 'level_two_required',
+  'without level 2 a new phone is refused'
+);
+reset role;
+select ok(
+  (select contact_phone = '+5592933334444' and contact_is_public
+     from public.provider_profiles
+    where id = current_setting('test.provider_b')::uuid),
+  'the refused change without level 2 leaves the phone untouched'
+);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_b')::uuid, '(92) 93333-4444', false
+     ) $$,
+  'without level 2 the owner can still hide the phone'
+);
+reset role;
+select ok(
+  (select contact_phone = '+5592933334444' and not contact_is_public
+     from public.provider_profiles
+    where id = current_setting('test.provider_b')::uuid),
+  'hiding without level 2 clears only the public flag'
+);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select lives_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_b')::uuid, '', true
+     ) $$,
+  'without level 2 the owner can still erase the phone'
+);
+reset role;
+select ok(
+  (select contact_phone is null and contact_is_public = false
+     from public.provider_profiles
+    where id = current_setting('test.provider_b')::uuid),
+  'erasing without level 2 clears the phone and the public flag'
+);
+
+-- ── Ficha apagada é recusada ───────────────────────────────────────────────
+reset role;
+update public.provider_profiles set is_deleted = true
+ where id = current_setting('test.provider_id')::uuid;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select throws_ok(
+  $$ select public.set_member_business_contact(
+       current_setting('test.provider_id')::uuid, '(92) 94444-5555', true
+     ) $$,
+  '42501', 'business page not found',
+  'a deleted page is refused by the member contact RPC'
+);
+reset role;
+select is(
+  (select contact_phone from public.provider_profiles
+    where id = current_setting('test.provider_id')::uuid),
+  '+5592988887777',
+  'the deleted page keeps its phone untouched'
 );
 
 -- ── Grants: authenticated executa; anon e service_role não ─────────────────
