@@ -47,6 +47,7 @@ const NAO_PUBLICOS = [
   "/prestador-convitex",
   "/landing",
   "/landing/",
+  "/landingx",
   "/landing/hero-bivaque-arrival.webp",
   "/onboarding/statusx",
   "/auth/confirmar-email",

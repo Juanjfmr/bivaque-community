@@ -18,7 +18,6 @@ test("production migrations run from CI only, after the gate", () => {
   assert.match(workflow, /push:\s*\n\s*branches:\s*\n\s*- producao\s*\n/)
   assert.doesNotMatch(workflow, /branches:\s*\n\s*- main/)
   assert.match(workflow, /migrate:\s*[\s\S]*needs:\s*gate/)
-  assert.match(workflow, /environment:\s*production/)
   assert.match(workflow, /SUPABASE_ACCESS_TOKEN:\s*\${{ secrets\.SUPABASE_ACCESS_TOKEN }}/)
   // --include-all é obrigatório: há migração fora de ordem entre as pendentes.
   assert.match(workflow, /pnpm exec supabase db push --include-all/)

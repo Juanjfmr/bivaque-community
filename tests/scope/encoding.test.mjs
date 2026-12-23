@@ -38,7 +38,6 @@ const excecoes = new Map([
   ["apps/web/app/api/app/voce/localizacao/route.ts", bomDeEditor],
   ["tests/scope/conversas-porta.test.mjs", bomDeEditor],
   ["tests/scope/f02-dados.test.mjs", bomDeEditor],
-  ["tests/scope/f02-inicio-real.test.mjs", bomDeEditor],
 ])
 
 function arquivosDeTexto() {

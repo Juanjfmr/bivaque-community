@@ -21,10 +21,6 @@ const files = readdirSync(MIGRATIONS)
 const dataMigration = files.find((name) => name.includes("locality_catalog_data"))
 const defaultMigration = files.find((name) => name.includes("admission_mode_verification_default"))
 
-test("the catalog data migration exists for the scope check to read", () => {
-  assert.ok(dataMigration, "locality_catalog_data migration not found")
-})
-
 test("the admission_mode default is set to verification_gated after the catalog load", () => {
   // Given the migration that flips the default
   assert.ok(defaultMigration, "admission_mode_verification_default migration not found")
@@ -46,6 +42,7 @@ test("the admission_mode default is set to verification_gated after the catalog 
 
 test("no catalog locality is born waitlist_only", () => {
   // Given the generated catalog load
+  assert.ok(dataMigration, "locality_catalog_data migration not found")
   const dataSql = readFileSync(join(MIGRATIONS, dataMigration), "utf8")
 
   // Then no inserted locality row carries the old default explicitly
