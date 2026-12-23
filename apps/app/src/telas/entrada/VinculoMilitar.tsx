@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Botao, Campo, Entrada, ErroDoCampo, Icon } from "@/src/ds"
+import { Botao, Campo, CampoArquivo, Entrada, ErroDoCampo, Icon } from "@/src/ds"
 import { mascararCpf, type Verificacao } from "@/src/entrada/estrutura/fluxo"
 import { confirmarCpf } from "@/src/entrada/jornada"
 import { mensagemDaFalha, mensagemDoCpf } from "@/src/entrada/respostas"
@@ -113,10 +113,10 @@ export function VinculoMilitar({
             ajuda="PDF, JPEG ou PNG de até 10 MB."
             erro={acao.erro}
           >
-            <Entrada
-              type="file"
+            <CampoArquivo
               accept="application/pdf,image/jpeg,image/png"
               disabled={acao.ocupado}
+              arquivo={arquivo}
               onChange={(evento) => {
                 setArquivo(evento.target.files?.[0])
                 acao.setErro("")
@@ -182,6 +182,21 @@ export function VinculoMilitar({
             }}
           />
         </Campo>
+        {oferecerDocumento && (
+          <Botao
+            type="button"
+            cheio
+            variante="tonal"
+            disabled={acao.ocupado}
+            onClick={() => {
+              setCpf("")
+              acao.setErro("")
+              ir("documento")
+            }}
+          >
+            Enviar documento
+          </Botao>
+        )}
         <Botao
           type="submit"
           cheio
@@ -195,20 +210,6 @@ export function VinculoMilitar({
           <Icon name="lock" className="text-primary" /> Não guardamos seu CPF
         </p>
       </form>
-      {oferecerDocumento && (
-        <Botao
-          cheio
-          variante="tonal"
-          disabled={acao.ocupado}
-          onClick={() => {
-            setCpf("")
-            acao.setErro("")
-            ir("documento")
-          }}
-        >
-          Enviar documento
-        </Botao>
-      )}
     </MolduraDaEntrada>
   )
 }

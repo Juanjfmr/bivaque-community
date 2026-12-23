@@ -54,7 +54,11 @@ export function Entrar() {
         passo="sem-conexao"
         titulo="Sem conexão"
         descricao="Volte à internet para continuar sua entrada."
-      />
+      >
+        <Botao cheio onClick={() => void sessao.refetch()}>
+          Tentar de novo
+        </Botao>
+      </MolduraDaEntrada>
     )
   }
 

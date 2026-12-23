@@ -6,7 +6,7 @@ export function LinkDeTexto({ className, ...props }: ComponentProps<"a">) {
     <a
       {...props}
       className={cn(
-        "toque flex min-h-12 items-center rounded-medio px-2 font-semibold text-primary underline",
+        "toque inline-flex min-h-12 items-center -mx-2 rounded-medio px-2 font-semibold text-primary underline",
         className,
       )}
     />

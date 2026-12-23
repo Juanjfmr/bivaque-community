@@ -30,25 +30,27 @@ export function MolduraDaEntrada({
       <CenaRua className={cenaAlta ? "h-48 lg:h-full" : "h-32 lg:h-full"} />
       <div ref={miolo} className="min-w-0 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-md gap-4 px-4 pt-4 pb-10 sm:px-6 lg:pt-12">
-          {voltar && (
-            <Botao
-              variante="texto"
-              icone="arrow_back"
-              className="justify-self-start"
-              onClick={voltar}
-            >
-              Voltar
-            </Botao>
-          )}
           {progresso && <Passos {...progresso} rotulo="Progresso da entrada" />}
-          <h1
-            key={passo}
-            ref={focarTitulo}
-            tabIndex={-1}
-            className="disp text-titulo-1 text-balance"
-          >
-            {titulo}
-          </h1>
+          <div className="relative pt-12">
+            <h1
+              key={passo}
+              ref={focarTitulo}
+              tabIndex={-1}
+              className="disp text-titulo-1 text-balance focus:outline-none"
+            >
+              {titulo}
+            </h1>
+            {voltar && (
+              <Botao
+                variante="texto"
+                icone="arrow_back"
+                className="absolute top-0 left-0 justify-self-start"
+                onClick={voltar}
+              >
+                Voltar
+              </Botao>
+            )}
+          </div>
           {descricao && <p className="text-corpo text-muted-foreground">{descricao}</p>}
           {children}
         </div>

@@ -41,6 +41,7 @@ export type PropsCampoBusca = {
   placeholder?: string
   rotulo: string
   autoFocus?: boolean
+  disabled?: boolean
   className?: string
   id?: string
 }
@@ -56,6 +57,7 @@ export function CampoBusca({
   placeholder = "Buscar em tudo",
   rotulo,
   autoFocus,
+  disabled,
   className,
   id,
 }: PropsCampoBusca) {
@@ -73,6 +75,7 @@ export function CampoBusca({
         id={id}
         // biome-ignore lint/a11y/noAutofocus: só quando a tela pede, na busca que a pessoa abriu
         autoFocus={autoFocus}
+        disabled={disabled}
         value={valor}
         onChange={(ev) => onChange(ev.target.value)}
         onKeyDown={onKeyDown}

@@ -65,7 +65,7 @@ export function LinhaEscolha({
 
 export function GrupoEscolha({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-folha bg-card [&>*+*]:shadow-[inset_0_1px_0_var(--bv-linha)]">
+    <div className="overflow-hidden rounded-folha bg-card [&>*+*]:shadow-[inset_0_1px_0_var(--bv-linha)] [&>button]:focus-visible:relative [&>button]:focus-visible:z-10 [&>button]:focus-visible:rounded-folha [&>button]:focus-visible:outline-3 [&>button]:focus-visible:outline-ring">
       {children}
     </div>
   )

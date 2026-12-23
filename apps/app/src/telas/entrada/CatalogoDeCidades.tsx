@@ -4,7 +4,7 @@ import { lerEstados, lerMunicipiosDaUf, type MunicipioDoCatalogo } from "@/lib/d
 import {
   Botao,
   Campo,
-  Entrada,
+  CampoBusca,
   ErroDoCampo,
   Esqueleto,
   Estado,
@@ -111,17 +111,18 @@ export function CatalogoDeCidades({
       {uf && (
         <>
           <Campo id={`${id}-busca`} rotulo={rotulo} erro={erro}>
-            <Entrada
-              type="search"
+            <CampoBusca
               disabled={disabled}
-              value={termo}
+              valor={termo}
+              onChange={(valor) => {
+                setTermo(valor)
+                setLimite(TAMANHO_DA_PAGINA)
+              }}
+              rotulo={rotulo}
+              id={`${id}-busca`}
               placeholder="Busque pelo nome"
               onKeyDown={(evento) => {
                 if (evento.key === "Enter") evento.preventDefault()
-              }}
-              onChange={(evento) => {
-                setTermo(evento.target.value)
-                setLimite(TAMANHO_DA_PAGINA)
               }}
             />
           </Campo>

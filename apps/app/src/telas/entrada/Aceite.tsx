@@ -34,7 +34,7 @@ export function Aceite({
       progresso={{ atual: 2, total: 5 }}
       {...(!acao.ocupado ? { voltar: sair } : {})}
     >
-      <ul>
+      <ul className="grid">
         {DOCUMENTOS.map(([caminho, rotulo]) => (
           <li key={caminho}>
             <LinkDeTexto
