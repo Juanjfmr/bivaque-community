@@ -2,7 +2,12 @@ import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import type { AnuncioDaLista } from "@/lib/dados/mercado"
-import { anuncioPertoDeCasa, rotuloDaSituacao, rotuloDoPreco } from "@/src/desapegos/anuncio"
+import {
+  anuncioPertoDeCasa,
+  idsNaOrdemDaGrade,
+  rotuloDaSituacao,
+  rotuloDoPreco,
+} from "@/src/desapegos/anuncio"
 import {
   CATEGORIAS_DOS_DESAPEGOS,
   type CategoriaDeDesapego,
@@ -311,9 +316,6 @@ export function Desapegos({
   const anunciar = () => {
     void abrirAnunciar({ navegar, origem })
   }
-  const idsDaLista = juntada?.anuncios.map((anuncio) => anuncio.id) ?? []
-  useTeclado(idsDaLista, idDaRota, abrir, aoLado && idDaRota !== "" ? aoFechar : undefined, fixa)
-
   const ativos = contarFiltrosAtivos(filtros)
   const procurando = filtros.q.trim() !== ""
   const temRecorte = ativos > 0 || procurando
@@ -321,6 +323,8 @@ export function Desapegos({
     mostrarGrade && juntada !== null
       ? anuncioPertoDeCasa(juntada.anuncios, bairroDaConta.data?.bairro ?? null, filtros)
       : null
+  const idsDaLista = juntada === null ? [] : idsNaOrdemDaGrade(juntada.anuncios, pertoDeCasa)
+  useTeclado(idsDaLista, idDaRota, abrir, aoLado && idDaRota !== "" ? aoFechar : undefined, fixa)
   const rotuloLimpar =
     procurando && ativos > 0
       ? "Limpar filtros e busca"
@@ -350,8 +354,8 @@ export function Desapegos({
           valor={texto}
           onChange={mudarTexto}
           onLimpar={limparBusca}
-          rotulo="Buscar desapegos e bairros"
-          placeholder="Desapegos e bairros"
+          rotulo="Buscar desapego"
+          placeholder="Buscar desapego"
         />
       </div>
       <div className={cn("flex flex-wrap items-center gap-1 px-2 py-1", emColuna && "flex-none")}>

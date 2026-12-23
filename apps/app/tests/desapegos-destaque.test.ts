@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AnuncioDaLista } from "@/lib/dados/mercado"
-import { anuncioPertoDeCasa } from "@/src/desapegos/anuncio"
+import { anuncioPertoDeCasa, idsNaOrdemDaGrade } from "@/src/desapegos/anuncio"
 import { FILTROS_DOS_DESAPEGOS_VAZIOS, type FiltrosDosDesapegos } from "@/src/desapegos/filtros-url"
 
 function anuncio(id: string, bairro: string | null): AnuncioDaLista {
@@ -58,5 +58,13 @@ describe("destaque perto de você na grade", () => {
 
   it("sem anúncio no bairro da conta não há destaque", () => {
     expect(anuncioPertoDeCasa(anuncios, "Aparecida", FILTROS_DOS_DESAPEGOS_VAZIOS)).toBeNull()
+  })
+
+  it("as setas seguem a ordem visual: destaque na frente, o resto como veio", () => {
+    expect(idsNaOrdemDaGrade(anuncios, anuncios[1] ?? null)).toEqual(["b", "a"])
+  })
+
+  it("sem destaque a ordem continua a da lista (negativo)", () => {
+    expect(idsNaOrdemDaGrade(anuncios, null)).toEqual(["a", "b"])
   })
 })

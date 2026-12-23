@@ -275,6 +275,37 @@ describe("conversas: conversa", () => {
     expect(html).toContain('data-mensagem="m1"')
     expect(html).toContain('data-mensagem="m2"')
     expect(html).not.toMatch(/Força|OM de|telefone|e-mail de/i)
+    // o assunto não estica para ocupar a conversa e mostra a reserva sem foto
+    expect(html).toContain("content-start")
+    expect(html).toContain("#il-casa")
+    expect(html).not.toContain("<img")
+  })
+
+  it("o anúncio da conversa mostra a foto com a ilustração de reserva por baixo", () => {
+    const cliente = clienteDaConversa(detalhe())
+    cliente.setQueryData(["item-da-conversa", CONTA, "listing", conversa().contextoId], {
+      titulo: "Sofá de três lugares",
+      foto: "https://exemplo.invalid/sofa.jpg",
+      preco: "R$ 450",
+    })
+    const html = renderizar(cliente, createElement(Conversa))
+    expect(html).toContain('alt="Sofá de três lugares"')
+    expect(html).toContain("https://exemplo.invalid/sofa.jpg")
+    expect(html.indexOf("#il-casa")).toBeGreaterThan(-1)
+    expect(html.indexOf("#il-casa")).toBeLessThan(html.indexOf("sofa.jpg"))
+  })
+
+  it("assunto sem foto (pergunta da comunidade) não ganha miniatura", () => {
+    const cliente = clienteDaConversa(
+      detalhe({ conversa: conversa({ tipo: "recommendation_thread" }) }),
+    )
+    cliente.setQueryData(
+      ["item-da-conversa", CONTA, "recommendation_thread", conversa().contextoId],
+      { titulo: "Aceita troca?", foto: null, preco: null },
+    )
+    const html = renderizar(cliente, createElement(Conversa))
+    expect(html).toContain("Aceita troca?")
+    expect(html).not.toContain("#il-casa")
   })
 
   it("conversa bloqueada mostra o estado próprio com saída e sem compositor", () => {

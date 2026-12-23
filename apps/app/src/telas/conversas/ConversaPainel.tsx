@@ -24,6 +24,7 @@ import {
   Avatar,
   Botao,
   BotaoIcone,
+  FotoDesapego,
   Icon,
   type ItemMenu,
   LinhaAjuste,
@@ -80,6 +81,12 @@ function AssuntoDaConversa({
     )
   }
   const descricao = item.preco ?? origem?.titulo ?? "Assunto da conversa"
+  const capa =
+    tipo === "listing" || tipo === "provider" || item.foto !== null ? (
+      <span className="block size-16 flex-none overflow-hidden rounded-medio bg-muted">
+        <FotoDesapego fotos={item.foto === null ? [] : [item.foto]} titulo={item.titulo} />
+      </span>
+    ) : undefined
   if (href === null) {
     return (
       <div className="mx-4 flex min-h-14 items-center gap-3 rounded-folha bg-card px-4 py-3">
@@ -98,6 +105,8 @@ function AssuntoDaConversa({
         titulo={item.titulo}
         desc={descricao}
         onClick={() => aoAbrir(href)}
+        direita={capa}
+        className="min-w-0 flex-1"
       />
     </div>
   )
@@ -389,7 +398,10 @@ export function ConversaPainel({
           ref={rolagem.ref}
           {...(emColuna ? { "data-rolagem-conversa": "" } : {})}
           onScroll={rolagem.onScroll}
-          className={cn("grid min-w-0 gap-3", emColuna && "min-h-24 flex-1 overflow-y-auto")}
+          className={cn(
+            "grid min-w-0 content-start gap-3",
+            emColuna && "min-h-24 flex-1 overflow-y-auto",
+          )}
         >
           {assunto}
           {mensagensBloco}

@@ -3,6 +3,16 @@ import { contarFiltrosAtivos, type FiltrosDosDesapegos } from "./filtros-url"
 
 /** Leitura dos desapegos para o que a tela mostra: nunca inventa valor. */
 
+/** Ordem que a grade mostra: o destaque na frente, o resto como veio. */
+export function idsNaOrdemDaGrade(
+  anuncios: readonly AnuncioDaLista[],
+  destaque: AnuncioDaLista | null,
+): string[] {
+  const ids = anuncios.map((anuncio) => anuncio.id)
+  if (destaque === null) return ids
+  return [destaque.id, ...ids.filter((id) => id !== destaque.id)]
+}
+
 /** O destaque "Perto de você" da grade: só na lista inteira, sem busca, filtro ou ordem trocada. */
 export function anuncioPertoDeCasa(
   anuncios: readonly AnuncioDaLista[],

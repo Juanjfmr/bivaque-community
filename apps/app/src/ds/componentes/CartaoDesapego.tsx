@@ -76,9 +76,9 @@ export function CartaoDesapego({
   const rotulo = precoTexto ?? rotuloDePreco(preco)
   if (variante === "destaque") {
     return (
-      <article className={cn("relative min-w-0", className)}>
+      <article className={cn("relative h-full min-w-0", className)}>
         <button type="button" onClick={onAbrir} className="toque flex size-full flex-col text-left">
-          <span className="relative block aspect-4/3 w-full overflow-hidden rounded-folha bg-card">
+          <span className="relative block aspect-4/3 w-full grow overflow-hidden rounded-folha bg-card">
             {foto}
             <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-noite via-noite/75 to-transparent px-4 pt-16 pb-4 text-noite-foreground">
               {bairro && (
