@@ -1,0 +1,125 @@
+---
+jornada: F10
+titulo: Você, família e conta
+status: rascunho
+conferido_em: 2026-12-23
+---
+
+# F10 — Você, família e conta
+
+## Objetivo
+
+Quem já tem conta cuida do próprio perfil, confere o estado da verificação, acompanha o que
+publicou e o que guardou, ajusta avisos, família, bloqueios e a própria conta, e pode sair ou
+pedir a exclusão com o prazo que o servidor informa. Só o próprio dono vê estes dados.
+
+## Regras
+
+- **R1.** Visitante em `/voce` e nas opções é convidado a entrar; a área inteira lê pela sessão sob RLS e cada consulta leva o escopo da conta na chave, então a conta A nunca lê o cache da conta B. Toda escrita é feita pelo cliente único com o cabeçalho do app.
+- **R2.** O resumo do Você mostra nome, foto (quando há), cidade e bairro do próprio perfil, o estado da verificação vindo de `GET /api/app/entry/verification` e atalhos. Não existe porcentagem, contagem ou selo inventado. Bairro vem da leitura do Início; se ela falhar, a cidade continua e o bairro não é inventado. Se houver saída em transferência registrada no perfil, a tela mostra a cidade de saída e a data quando o servidor a informa.
+- **R3.** O estado da verificação fala a verdade do nível 0/1/2 e da situação do documento: nível 0 pede CPF ou documento como próximo passo; nível 1 sem documento pede documento; documento em análise pede espera; documento recusado pede outro; nível 2 está confirmado. O CPF só vai no corpo da consulta, nunca em URL, log, rascunho ou armazenamento, e o campo é limpo depois de cada consulta; CPF inválido não chega à rede. O documento aceita PDF, JPEG ou PNG de até 10 MB e é enviado em multipart.
+- **R4.** Editar perfil e foto grava nome de 2 a 80 caracteres (espaços colapsados), sem CPF nem CEP, e apresentação de até 300 caracteres, sem CPF nem CEP. A mesma varredura de CPF/CEP vale para o nome gravado no provisionamento da entrada. A foto é opcional: pode ser enviada (multipart) ou removida. O rascunho fica em memória por conta e não vaza para outra conta; falha mantém o texto digitado; toque duplo grava uma vez. Falha na foto depois do perfil gravado mantém o perfil gravado e avisa; prévia de foto torta falha antes de qualquer chamada.
+- **R5.** Minhas contribuições lista as próprias perguntas (com respostas e resolvida), os próprios desapegos em qualquer situação — ativo, pausado, vendido, doado, rascunho ou encerrado — e as sugestões de negócio, paginados pelo cursor do servidor. Cada item leva à tela própria: pergunta em `/pergunta/$id`, desapego em `/anuncio/$id` (inclusive pausado, vendido e doado para o dono), sugestão na tela de sugerir negócio. Anúncio de imóvel não entra na lista de desapegos. Falha de uma seção não apaga as outras.
+- **R6.** Salvos mostra perguntas seguidas, desapegos salvos do tipo item e negócios salvos, cada um levando à tela própria. Negócios salvos vêm do indicador `salvo` da listagem em lote, percorrendo as páginas até o cursor terminar; o que a API não devolve não vira cartão fantasma. Seções vazias só dizem “você ainda não salvou” depois de ler todas as páginas e oferecem o caminho real de cada uma; falha na página seguinte sem nenhum item encontrado mostra o erro com “Tentar de novo”, nunca esqueleto para sempre.
+- **R7.** Preferências de avisos mostram os cinco tipos de aviso, o resumo da cidade (não receber, diário ou semanal) e os canais aplicativo, e-mail e celular. Cada mudança grava o conjunto inteiro pelo PATCH e mostra o estado que o servidor gravou; falha reverte ao estado anterior e avisa; toque duplo grava uma vez. Se a gravação termina depois de a pessoa sair da tela, o cache da conta que gravou ainda é atualizado, e não é atualizado se o escopo mudou. Sem linha gravada, a tela diz que valem os padrões.
+- **R8.** Família mostra o estado real do vínculo aceito e se a conta pode convidar. O convite é por e-mail (link que vale 7 dias), com validação de endereço antes do envio e as recusas do servidor traduzidas (nível 2, teto de 5 convites, limite, e-mail inválido). Convite pendente mostra o e-mail mascarado e a validade, e pode ser cancelado depois de confirmação; cancelar não existe para convite cancelado ou alheio (o servidor responde 404 igual). Falha no envio mantém o e-mail digitado.
+- **R9.** Pessoas bloqueadas lista quem o próprio membro bloqueou, com o nome quando o servidor o entrega e “Pessoa bloqueada” quando não, e permite desbloquear com uma chamada por vez. Vazio não inventa pessoa nem botão morto.
+- **R10.** Força e OM mostra apenas o que o próprio dono já lê hoje (`GET/PUT /api/app/voce/afiliacao`), com aviso de que outras pessoas não veem; não há controle de visibilidade. A Força vem da lista fechada e a OM tem até 80 caracteres, sem CPF nem CEP; escolher “Nenhuma” e deixar a OM vazia apaga as linhas. Quando o cliente não traz a afiliação (404), a tela não mostra valores nem formulário; erro 5xx mostra falha com “Tentar de novo”. A gravação que termina depois de sair da tela ainda atualiza o cache da conta que gravou, se o escopo for o mesmo.
+- **R11.** Conta e privacidade reúne os três documentos legais (Política de Privacidade, Termo de Uso e Código de Conduta; outra aba na web e navegador do sistema no nativo), sair e apagar a conta. Sair usa `src/sessao/sair.ts`: no sucesso encerra a sessão no servidor, limpa o cache, rascunhos e recentes, avisa as outras partes do app e volta ao Início; em falha do servidor o erro aparece com a tela ainda montada e a sessão lida é apenas invalidada para reler, sem presumir visitante. No aparelho, sair usa `sairNativo` sob demanda: engole falha de rede, limpa tudo e avisa as outras partes. Apagar a conta vive em `/apagar-conta`, fora da guarda das abas para o pedido continuar na tela depois que o servidor encerra a sessão.
+- **R12.** `/apagar-conta` mostra o aviso inteiro (o que acontece agora, o que sai no prazo de até 15 dias e o que permanece: moderação anonimizada e registros de acesso por 6 meses, Marco Civil art. 15). O pedido só é enviado depois de digitar APAGAR; palavra diferente ou incompleta cancela sem chamar o servidor. Voltar fica desabilitado enquanto envia e desmontar a tela não aborta o POST; o pedido mantém um sinal próprio de recibo para não redirecionar à entrada. Falha de rede, 5xx ou 401 depois de envio incerto diz que não foi possível confirmar se o pedido foi registrado e orienta procurar o canal de ajuda; recusa clara (400, 403, 409, 429) continua dizendo que não foi registrado. O sucesso mostra o prazo que o servidor devolveu (`prazoEm`), tira a ação de oferta, limpa do aparelho rascunhos, recentes e o cache da conta (e o cofre no aparelho) sem perder o comprovante na tela; toque duplo envia uma vez. A palavra, o erro e o resultado não passam para outra conta, mas o comprovante da própria conta continua visível depois que o servidor encerra a sessão.
+- **R13.** A partir de 1024 px, as telas do Você e de suas opções (inclusive Salvos e Pessoas bloqueadas) mostram a lista de opções ao lado do detalhe. No celular, a raiz mostra o resumo e a lista de opções e cada opção aberta por `?opcao=` é tela própria com Voltar. Carregando, vazio com próximo passo, erro com tentar de novo, sem conexão e sem permissão têm estado próprio; no 401 a saída é Entrar e no 403 é Ir para o Início, nunca a mesma tela.
+- **R14.** A raiz do Você, as opções abertas por `?opcao=`, Salvos, Pessoas bloqueadas e Apagar a conta entram sob demanda, fora do JS inicial; o JS inicial fica dentro do teto de 120 kB gzip (`apps/app/scripts/orcamento.mjs`).
+
+## Telas e estados
+
+### Você (`/voce`)
+
+- **Mostra:** foto ou iniciais, nome, cidade e bairro, saída em transferência quando houver, bloco de verificação com título, texto e próximo passo, atalhos (Minhas contribuições, Salvos, Editar perfil e foto) e a lista de opções (no computador na barra lateral; no celular abaixo do resumo).
+- **Ações:** abrir cada opção, editar perfil, enviar documento ou confirmar vínculo, abrir Minhas contribuições e Salvos.
+- **Estados:** carregando com esqueleto, erro com tentar de novo, sem conexão, sem permissão com saída real (Entrar no 401; Início no 403); falha no bloco de verificação não derruba o perfil.
+
+### Verificação (`/voce?opcao=verificacao`)
+
+- **Mostra:** estado atual e próximo passo; formulário de CPF no nível 0; formulário de documento nos níveis 0 e 1 (escondido enquanto o documento está em análise; título “Enviar outro documento” quando recusado).
+- **Ações:** confirmar CPF, enviar documento.
+- **Estados:** carregando, erro de leitura, sem conexão, envio em curso, falha com mensagem e campo/arquivo preservados, sucesso com aviso, 404 do nível indisponível.
+
+### Editar perfil e foto (`/voce?opcao=editar`)
+
+- **Mostra:** nome de exibição, apresentação com contador, prévia da foto e o campo de foto.
+- **Ações:** alterar campos, escolher/trocar/remover foto, salvar.
+- **Estados:** carregando, erro de leitura, rascunho restaurado por conta, validação no campo, envio em curso, falha com texto preservado, sucesso.
+
+### Minhas contribuições (`/voce?opcao=contribuicoes`)
+
+- **Mostra:** seções de Perguntas, Desapegos e Sugestões de negócio com seus itens paginados.
+- **Ações:** abrir a pergunta, o anúncio ou a tela de sugestão; ver mais; criar pergunta, anunciar ou sugerir no vazio.
+- **Estados:** carregando, erro, sem conexão, sem permissão, vazio com próximo passo por seção, erro de próxima página com tentativa, aviso de releitura.
+
+### Salvos (`/salvos`)
+
+- **Mostra:** seções de Perguntas, Desapegos e Negócios salvos.
+- **Ações:** abrir pergunta, anúncio ou negócio; ver mais; caminhar para a Comunidade, Desapegos ou Negócios no vazio.
+- **Estados:** os mesmos de Minhas contribuições por seção; negócios salvos procuram nas próximas páginas enquanto o cursor continua; falha sem itens na página seguinte mostra erro com “Tentar de novo”, e o vazio só aparece depois de ler todas as páginas.
+
+### Preferências de avisos (`/voce?opcao=avisos`)
+
+- **Mostra:** os cinco tipos de aviso, o resumo da cidade e a matriz de canais por aviso.
+- **Ações:** ligar/desligar tipo, escolher frequência do resumo, ligar/desligar canal.
+- **Estados:** carregando, erro, sem conexão, sem permissão, gravando, falha que reverte e avisa, sucesso.
+
+### Família (`/voce?opcao=familia`)
+
+- **Mostra:** vínculo aceito real, se a conta pode convidar, formulário de convite quando pode, convites pendentes com e-mail mascarado e validade.
+- **Ações:** convidar por e-mail, cancelar convite com confirmação.
+- **Estados:** carregando, erro, sem conexão, sem permissão, validação do e-mail, envio em curso, falha com e-mail preservado, sucesso, confirmação aberta/fechada.
+
+### Pessoas bloqueadas (`/bloqueados`)
+
+- **Mostra:** nome ou “Pessoa bloqueada”, data do bloqueio quando há e o botão desbloquear; vazio com volta ao Você.
+- **Ações:** desbloquear.
+- **Estados:** carregando, erro, sem conexão, sem permissão, desbloqueando, falha que mantém a pessoa na lista, sucesso.
+
+### Força e OM (`/voce?opcao=forca-om`)
+
+- **Mostra:** aviso de privacidade, seleção da Força e campo da OM com contador.
+- **Ações:** salvar.
+- **Estados:** carregando, erro 5xx com “Tentar de novo”, sem conexão, sem permissão, validação da OM, salvando, falha mantendo os campos, sucesso; fora do contrato (404), não mostra valores nem formulário nem “indisponível” para outro erro.
+
+### Conta e privacidade (`/voce?opcao=conta`)
+
+- **Mostra:** os três documentos legais, a seção de sair e a de apagar a conta.
+- **Ações:** abrir documento legal, sair, ir para apagar a conta.
+- **Estados:** saindo, falha ao sair com mensagem e a tela ainda montada (sessão invalidada para reler, nunca presumida visitante), saída nativa limpando tudo no aparelho.
+
+### Apagar a conta (`/apagar-conta`)
+
+- **Mostra:** aviso completo em três blocos, campo de confirmação e botão desabilitado até a palavra APAGAR.
+- **Ações:** digitar a confirmação, pedir a exclusão, ir ao Início depois do pedido.
+- **Estados:** carregando sessão, erro de leitura, sessão ausente ou entrada com convite para entrar, enviando com Voltar desabilitado, falha clara mantendo o texto dizendo que não foi registrado, falha incerta orientando o canal de ajuda sem redirecionar no 401, pedido registrado com o prazo do servidor, ação fora de oferta e aparelho limpo sem perder o comprovante; cancelada pela palavra não chama o servidor. Trocar de conta limpa palavra, erro e resultado; encerrar a própria sessão após o pedido mantém o comprovante.
+
+## Critérios de aceite
+
+- O resumo mostra nome, foto, cidade e bairro do próprio membro e o estado real de verificação 0/1/2 sem selo, contagem ou porcentagem inventada; falha da verificação mantém perfil e atalhos.
+- A verificação parte do CPF e do documento já existentes: CPF inválido nunca vai à rede, CPF não aparece em URL, log ou armazenamento, campo limpo depois da consulta, documento recusado explica o formato, toque duplo manda um envio só.
+- Editar perfil falha mantendo o texto; nome e apresentação respeitam os limites e a varredura de CPF/CEP; rascunho aparece só na conta que o escreveu; foto torta não chama rede; falha na foto depois do perfil mantém o perfil gravado; toque duplo grava uma vez.
+- Minhas contribuições lista pergunta resolvida com contagem, desapego ativo, pausado, vendido e doado (e omite imóvel) e sugestão, com os destinos certos; vazio oferece o próximo passo; 403 numa seção não apaga as demais.
+- Salvos lista pergunta, desapego e negócio do usuário; negócio não salvo não aparece; vazio só depois de ler todas as páginas e oferece o destino de cada seção; falha sem itens na página seguinte mostra erro com tentativa.
+- Preferências gravam tipos, resumo e canais pelo PATCH e mostram o estado gravado; 503 devolve falha e reverte; canais e tipos sem linha gravada saem como padrões.
+- Família mostra vínculo real, permite convite por e-mail e cancelamento com confirmação; 409 e 403 trazem a frase certa; 503 mantém o e-mail; quem não pode convidar não vê o formulário.
+- Bloqueados mostram o nome ou “Pessoa bloqueada” e desbloqueiam; 403 e sem conexão têm estado próprio.
+- Força e OM só leem a própria afiliação com aviso de privacidade; OM com CPF/CEP é recusada; vazio apaga; 404 não mostra valores nem formulário.
+- Conta reúne os três documentos legais, sair e apagar a conta; Sair limpa tudo no sucesso, e falha do servidor mostra a mensagem com a tela montada, invalida a sessão lida para reler e não presume visitante; no aparelho sai pelo `sairNativo` avisando as outras partes.
+- Apagar a conta: palavra incompleta cancela sem chamar o servidor, toque duplo manda um pedido, rede/5xx/401 após envio incerto orientam o canal de ajuda sem redirecionar, recusa clara diz que não foi registrado, sucesso mostra o prazo devolvido pelo servidor, limpa rascunhos/recentes/cache (e cofre no aparelho) sem perder o comprovante; troca de conta não herda estado.
+- Força e OM: erro 5xx mostra falha com “Tentar de novo”; só 404 mostra indisponível para a conta; gravação concluída após fechar a tela atualiza o cache da conta que enviou se o escopo for o mesmo.
+- Em 375, 768, 1366 e 1920 px, normal e texto a 200%: alvos de ao menos 44 px, sem corte nem sobreposição nem rolagem lateral, e a lista de opções ao lado do detalhe a partir de 1024 px.
+- O JS inicial do build fica dentro de 122.880 bytes gzip com todas as telas do Você sob demanda.
+
+## Fora do escopo
+
+- Mudança de cidade e edição de CEP/bairro no perfil: o formulário de transferência e a localização continuam fora desta entrega.
+- Meu negócio, Avisos, Ajuda, Conversas e Mudança: sem tela nesta entrega, não viram botão morto no Você.
+- Itens ocultados: há leitura e remoção no servidor, mas a tela própria não entrou nesta entrega.
+- Troca de e-mail, senha e recuperação de conta: fora do lançamento pelo ADR-20261117.
+- Confirmação de nível 2 por e-mail funcional: a tela oferece o envio de documento, que já tem rota; o caminho do e-mail funcional não tem tela no app.
+- Denunciar anúncio e editar publicação: pertencem às jornadas de origem.

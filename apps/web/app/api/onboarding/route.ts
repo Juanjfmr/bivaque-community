@@ -9,6 +9,7 @@ import {
   verifyEligibility,
 } from "../../../lib/onboarding/verifyAndProvision"
 import { withoutReason } from "../../../lib/portal/browser-outcome"
+import { normalizarNome, validarNome } from "../../../lib/profile/nome"
 import { createServerClient } from "../../../lib/supabase/server"
 
 export const runtime = "nodejs"
@@ -208,11 +209,15 @@ export async function POST(request: Request) {
       if (typeof displayName !== "string" || displayName.trim().length < 2) {
         return NextResponse.json({ error: "display_name is required" }, { status: 400 })
       }
+      const problema = validarNome(displayName)
+      if (problema !== null) {
+        return NextResponse.json({ error: problema }, { status: 400 })
+      }
 
       const result = await acceptFamilyInvitationAndProvision(supabase, {
         tokenHex,
         userId,
-        displayName: displayName.trim(),
+        displayName: normalizarNome(displayName),
         consentVersion,
       })
       return NextResponse.json(result)

@@ -1,0 +1,540 @@
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { FalhaDaApi } from "@/lib/api/cliente"
+import { fixarEscopoDaConta } from "@/src/sessao/cache"
+import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
+import { Contribuicoes } from "@/src/telas/voce/Contribuicoes"
+import { EditarPerfil } from "@/src/telas/voce/EditarPerfil"
+import { Resumo } from "@/src/telas/voce/Resumo"
+import { Salvos } from "@/src/telas/voce/Salvos"
+import {
+  chaveDasMinhasPerguntas,
+  chaveDasMinhasSugestoes,
+  chaveDasPerguntasSalvas,
+  chaveDaVerificacao,
+  chaveDoAvatar,
+  chaveDoBairro,
+  chaveDoPerfil,
+  chaveDosDesapegosSalvos,
+  chaveDosMeusDesapegos,
+  chaveDosNegociosSalvos,
+} from "@/src/voce/consulta"
+import { guardarRascunhoDoPerfil, limparRascunhosDoPerfil } from "@/src/voce/rascunho-perfil"
+
+const CONTA = "a".repeat(32)
+
+const tela = vi.hoisted(() => ({
+  localizacao: {
+    pathname: "/voce",
+    search: {} as Readonly<Record<string, unknown>>,
+    searchStr: "",
+    state: {} as unknown,
+  },
+  navegar: vi.fn(),
+}))
+
+vi.mock("@tanstack/react-router", () => ({
+  useLocation: () => tela.localizacao,
+  useNavigate: () => tela.navegar,
+  useRouter: () => ({ history: { back: vi.fn(), canGoBack: () => true }, navigate: tela.navegar }),
+  Outlet: () => null,
+}))
+
+const PERFIL = {
+  perfil: {
+    nome: "Ana Souza",
+    bio: "Mãe de dois",
+    cidade: { id: "00000000-0000-4000-8000-000000000001", nome: "Manaus" },
+    outbound: null,
+    localizacao: { cep: "69000-000", definida: true },
+    distanciaDisponivel: false,
+  },
+  contagens: { salvos: 0, anuncios: 0, perguntas: 0, grupos: 0 },
+  conta: { exclusaoPendente: false },
+}
+const VERIFICACAO_2 = {
+  status: "verified",
+  membroDaCidade: true,
+  documento: "approved",
+  nivel: 2,
+}
+const VERIFICACAO_1 = {
+  status: "verified",
+  membroDaCidade: true,
+  documento: "none",
+  nivel: 1,
+}
+const VERIFICACAO_1_ANALISE = {
+  status: "verified",
+  membroDaCidade: true,
+  documento: "in_review",
+  nivel: 1,
+}
+const AVATAR = { temFoto: true, url: "https://exemplo.invalid/foto.jpg" }
+const BAIRRO = { cidade: "Manaus", bairro: "Centro", lido: true }
+
+function clienteDeTela(nivel: 0 | 1 | 2 = 1): QueryClient {
+  const cliente = new QueryClient({
+    defaultOptions: { queries: { retry: false, retryOnMount: false, refetchOnMount: false } },
+  })
+  cliente.setQueryData(CHAVE_DA_SESSAO, { estado: "conta", escopo: CONTA, nivel })
+  return cliente
+}
+
+function renderizar(cliente: QueryClient, elemento: ReturnType<typeof createElement>): string {
+  return renderToStaticMarkup(createElement(QueryClientProvider, { client: cliente }, elemento))
+}
+
+function falhar(cliente: QueryClient, queryKey: readonly unknown[], erro: unknown) {
+  const consulta = cliente.getQueryCache().build(cliente, { queryKey })
+  consulta.setState({ status: "error", error: erro as Error, fetchStatus: "idle", data: undefined })
+}
+
+function anuncio(partes: Partial<Record<string, unknown>> = {}) {
+  return {
+    id: "anuncio-1",
+    tipo: "item",
+    titulo: "Estante ativa",
+    descricao: null,
+    precoCents: 30000,
+    deal: null,
+    bairro: "Centro",
+    cidade: "Manaus",
+    status: "active",
+    mesDaMudanca: null,
+    condicao: "used",
+    categoria: "casa_moveis",
+    quartos: null,
+    tipoImovel: null,
+    areaM2: null,
+    condoFeeCents: null,
+    foto: null,
+    salvo: false,
+    criadoEm: "2026-12-01T12:00:00.000Z",
+    localizacaoPublica: "aproximada",
+    cep: null,
+    retirada: null,
+    disponivelAte: null,
+    doado: false,
+    ...partes,
+  }
+}
+
+beforeEach(() => {
+  fixarEscopoDaConta(CONTA)
+  tela.localizacao = { pathname: "/voce", search: {}, searchStr: "", state: {} }
+  tela.navegar.mockClear()
+  limparRascunhosDoPerfil()
+})
+
+afterEach(() => {
+  onlineManager.setOnline(true)
+  vi.unstubAllGlobals()
+})
+
+describe("tela Você (resumo)", () => {
+  it("mostra nome, foto, cidade e bairro, verificação confirmada e atalhos", () => {
+    const cliente = clienteDeTela(2)
+    cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
+    cliente.setQueryData(chaveDoAvatar(CONTA), AVATAR)
+    cliente.setQueryData(chaveDoBairro(CONTA), BAIRRO)
+    cliente.setQueryData(chaveDaVerificacao(CONTA), VERIFICACAO_2)
+    const html = renderizar(cliente, createElement(Resumo))
+    expect(html).toContain("Ana Souza")
+    expect(html).toContain("Centro, Manaus")
+    expect(html).toContain("https://exemplo.invalid/foto.jpg")
+    expect(html).toContain("Conta confirmada")
+    expect(html).toContain("Atalhos")
+    expect(html).toContain("Minhas contribuições")
+    expect(html).toContain("Salvos")
+    expect(html).toContain("Editar perfil")
+    expect(html).not.toContain("Enviar documento")
+  })
+
+  it("nível 1 sem documento pede o documento como próximo passo real", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
+    cliente.setQueryData(chaveDoAvatar(CONTA), { temFoto: false, url: null })
+    cliente.setQueryData(chaveDoBairro(CONTA), BAIRRO)
+    cliente.setQueryData(chaveDaVerificacao(CONTA), VERIFICACAO_1)
+    const html = renderizar(cliente, createElement(Resumo))
+    expect(html).toContain("CPF confirmado")
+    expect(html).toContain("Enviar documento")
+    expect(html).toContain("convidar familiares")
+    expect(html).not.toContain("Conta confirmada")
+  })
+
+  it("documento em análise não mostra botão de envio", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
+    cliente.setQueryData(chaveDaVerificacao(CONTA), VERIFICACAO_1_ANALISE)
+    const html = renderizar(cliente, createElement(Resumo))
+    expect(html).toContain("em análise")
+    expect(html).toContain("Aguarde")
+    expect(html).not.toContain("Enviar documento")
+  })
+
+  it("403 oferece saída real (Início) e 401 oferece Entrar", () => {
+    const cliente = clienteDeTela(1)
+    falhar(cliente, chaveDoPerfil(CONTA), new FalhaDaApi("recusado", 403))
+    const negado = renderizar(cliente, createElement(Resumo))
+    expect(negado).toContain("Não foi possível abrir o seu perfil")
+    expect(negado).toContain("Ir para o Início")
+    expect(negado).not.toContain("Tentar de novo")
+
+    const cliente401 = clienteDeTela(1)
+    falhar(cliente401, chaveDoPerfil(CONTA), new FalhaDaApi("sem-sessao", 401))
+    const semSessao = renderizar(cliente401, createElement(Resumo))
+    expect(semSessao).toContain("Entrar")
+    expect(semSessao).not.toContain("Ir para o Início")
+  })
+
+  it("sem conexão mostra o estado próprio; 503 mostra erro com tentar de novo", () => {
+    onlineManager.setOnline(false)
+    const cliente = clienteDeTela(1)
+    const consulta = cliente.getQueryCache().build(cliente, { queryKey: chaveDoPerfil(CONTA) })
+    consulta.setState({ status: "pending", fetchStatus: "paused", data: undefined, error: null })
+    const pausada = renderizar(cliente, createElement(Resumo))
+    expect(pausada).toContain("Sem conexão")
+    expect(pausada).toContain("Tentar de novo")
+    onlineManager.setOnline(true)
+
+    const cliente503 = clienteDeTela(1)
+    falhar(cliente503, chaveDoPerfil(CONTA), new FalhaDaApi("indisponivel", 503))
+    const erro = renderizar(cliente503, createElement(Resumo))
+    expect(erro).toContain("Não carregou seu perfil")
+    expect(erro).toContain("O serviço está indisponível agora")
+    expect(erro).toContain("Tentar de novo")
+  })
+
+  it("erro na verificação não derruba o perfil: mostra tentar de novo no bloco", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
+    falhar(cliente, chaveDaVerificacao(CONTA), new FalhaDaApi("indisponivel", 503))
+    const html = renderizar(cliente, createElement(Resumo))
+    expect(html).toContain("Ana Souza")
+    expect(html).toContain("O serviço está indisponível agora")
+    expect(html).toContain("Tentar de novo")
+  })
+})
+
+describe("tela de editar perfil e foto", () => {
+  it("mostra os campos com o valor atual e a foto", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
+    cliente.setQueryData(chaveDoAvatar(CONTA), AVATAR)
+    const html = renderizar(cliente, createElement(EditarPerfil))
+    expect(html).toContain("Editar perfil e foto")
+    expect(html).toContain("Ana Souza")
+    expect(html).toContain("Mãe de dois")
+    expect(html).toContain("https://exemplo.invalid/foto.jpg")
+    expect(html).toContain("Salvar alterações")
+  })
+
+  it("restaura o rascunho da conta sem vazar para outra conta", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
+    cliente.setQueryData(chaveDoAvatar(CONTA), { temFoto: false, url: null })
+    guardarRascunhoDoPerfil(CONTA, { nome: "Rascunho da Ana", bio: "Texto guardado" })
+    const html = renderizar(cliente, createElement(EditarPerfil))
+    expect(html).toContain("Rascunho da Ana")
+    expect(html).toContain("Texto guardado")
+  })
+
+  it("503 ao carregar o perfil mostra erro com tentar de novo", () => {
+    const cliente = clienteDeTela(1)
+    falhar(cliente, chaveDoPerfil(CONTA), new FalhaDaApi("indisponivel", 503))
+    const html = renderizar(cliente, createElement(EditarPerfil))
+    expect(html).toContain("Não carregou o seu perfil")
+    expect(html).toContain("Tentar de novo")
+  })
+})
+
+describe("tela de minhas contribuições", () => {
+  function semearContribuicoes(cliente: QueryClient) {
+    cliente.setQueryData(chaveDasMinhasPerguntas(CONTA), {
+      pages: [
+        {
+          perguntas: [
+            {
+              id: "q1",
+              titulo: "Onde consertar celular?",
+              assunto: "Serviços",
+              criadaEm: "2026-12-01T12:00:00.000Z",
+              autor: "Ana",
+              autorId: "u1",
+              propria: true,
+              resolvida: true,
+              respostas: 2,
+              grupo: null,
+            },
+          ],
+          proximo: null,
+          cidade: "Manaus",
+          resolvidas: 1,
+        },
+      ],
+      pageParams: [null],
+    })
+    cliente.setQueryData(chaveDosMeusDesapegos(CONTA), {
+      pages: [
+        {
+          anuncios: [
+            anuncio({ id: "a1", titulo: "Estante ativa" }),
+            anuncio({ id: "a2", titulo: "Colchão pausado", status: "paused" }),
+            anuncio({ id: "a3", titulo: "TV vendida", status: "sold", precoCents: 40000 }),
+            anuncio({
+              id: "a4",
+              titulo: "Cadeira doada",
+              status: "sold",
+              precoCents: 0,
+              doado: true,
+            }),
+            anuncio({
+              id: "a5",
+              titulo: "Apartamento inteiro",
+              tipo: "property",
+              status: "active",
+            }),
+          ],
+          proximo: null,
+          cidade: null,
+        },
+      ],
+      pageParams: [null],
+    })
+    cliente.setQueryData(chaveDasMinhasSugestoes(CONTA), {
+      pages: [
+        {
+          sugestoes: [
+            {
+              id: "s1",
+              nome: "Padaria Central",
+              categoria: "alimentacao",
+              bairro: "Centro",
+              criadaEm: "2026-12-01T12:00:00.000Z",
+              situacao: "recebida",
+            },
+          ],
+          proximo: null,
+        },
+      ],
+      pageParams: [null],
+    })
+  }
+
+  it("lista perguntas, desapegos (inclusive pausado, vendido e doado) e sugestões", () => {
+    const cliente = clienteDeTela(1)
+    semearContribuicoes(cliente)
+    const html = renderizar(cliente, createElement(Contribuicoes))
+    expect(html).toContain("Minhas contribuições")
+    expect(html).toContain("Onde consertar celular?")
+    expect(html).toContain("Resolvida")
+    expect(html).toContain("2 respostas")
+    expect(html).toContain("Estante ativa")
+    expect(html).toContain("Disponível")
+    expect(html).toContain("Colchão pausado")
+    expect(html).toContain("Pausado")
+    expect(html).toContain("TV vendida")
+    expect(html).toContain("Vendido")
+    expect(html).toContain("Cadeira doada")
+    expect(html).toContain("Doado")
+    expect(html).not.toContain("Apartamento inteiro")
+    expect(html).toContain("Padaria Central")
+    expect(html).toContain("Recebida")
+    expect(html).toContain("Sugestões de negócio")
+  })
+
+  it("vazio traz o próximo passo de cada seção", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDasMinhasPerguntas(CONTA), {
+      pages: [{ perguntas: [], proximo: null, cidade: "Manaus", resolvidas: 0 }],
+      pageParams: [null],
+    })
+    cliente.setQueryData(chaveDosMeusDesapegos(CONTA), {
+      pages: [{ anuncios: [], proximo: null, cidade: null }],
+      pageParams: [null],
+    })
+    cliente.setQueryData(chaveDasMinhasSugestoes(CONTA), {
+      pages: [{ sugestoes: [], proximo: null }],
+      pageParams: [null],
+    })
+    const html = renderizar(cliente, createElement(Contribuicoes))
+    expect(html).toContain("Você ainda não perguntou")
+    expect(html).toContain("Fazer uma pergunta")
+    expect(html).toContain("Você ainda não anunciou nenhum desapego")
+    expect(html).toContain("Anunciar um desapego")
+    expect(html).toContain("Você ainda não sugeriu nenhum negócio")
+    expect(html).toContain("Sugerir um negócio")
+  })
+
+  it("403 numa seção não apaga as outras e oferece saída real", () => {
+    const cliente = clienteDeTela(1)
+    semearContribuicoes(cliente)
+    falhar(cliente, chaveDasMinhasPerguntas(CONTA), new FalhaDaApi("recusado", 403))
+    const html = renderizar(cliente, createElement(Contribuicoes))
+    expect(html).toContain("Não foi possível carregar suas perguntas")
+    expect(html).toContain("Ir para o Início")
+    expect(html).toContain("Padaria Central")
+  })
+})
+
+describe("tela de salvos", () => {
+  it("lista perguntas, desapegos e negócios salvos", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDasPerguntasSalvas(CONTA), [
+      {
+        id: "q1",
+        titulo: "Pergunta salva",
+        assunto: "Saúde",
+        criadaEm: "2026-12-01T12:00:00.000Z",
+        resolvida: false,
+      },
+    ])
+    cliente.setQueryData(chaveDosDesapegosSalvos(CONTA), {
+      pages: [
+        { anuncios: [anuncio({ id: "a-s", titulo: "Sofá salvo", salvo: true })], proximo: null },
+      ],
+      pageParams: [null],
+    })
+    cliente.setQueryData(chaveDosNegociosSalvos(CONTA), {
+      pages: [
+        {
+          negocios: [
+            {
+              id: "n1",
+              nome: "Oficina do Zé",
+              categoria: "automotivo",
+              categoriaNome: "Automotivo",
+              descricao: null,
+              reivindicado: false,
+              salvo: true,
+              indicacoes: 0,
+            },
+            {
+              id: "n2",
+              nome: "Não salvo",
+              categoria: "outros",
+              categoriaNome: "Outros",
+              descricao: null,
+              reivindicado: false,
+              salvo: false,
+              indicacoes: 0,
+            },
+          ],
+          categorias: [],
+          cidade: "Manaus",
+          proximo: null,
+        },
+      ],
+      pageParams: [null],
+    })
+    const html = renderizar(cliente, createElement(Salvos))
+    expect(html).toContain("Salvos")
+    expect(html).toContain("Perguntas")
+    expect(html).toContain("Pergunta salva")
+    expect(html).toContain("Desapegos")
+    expect(html).toContain("Sofá salvo")
+    expect(html).toContain("Negócios")
+    expect(html).toContain("Oficina do Zé")
+    expect(html).toContain("Automotivo")
+    expect(html).not.toContain("Não salvo")
+  })
+
+  it("vazio de salvos oferece o caminho de cada seção", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDasPerguntasSalvas(CONTA), [])
+    cliente.setQueryData(chaveDosDesapegosSalvos(CONTA), {
+      pages: [{ anuncios: [], proximo: null }],
+      pageParams: [null],
+    })
+    cliente.setQueryData(chaveDosNegociosSalvos(CONTA), {
+      pages: [
+        {
+          negocios: [],
+          categorias: [],
+          cidade: "Manaus",
+          proximo: null,
+        },
+      ],
+      pageParams: [null],
+    })
+    const html = renderizar(cliente, createElement(Salvos))
+    expect(html).toContain("Você ainda não salvou perguntas")
+    expect(html).toContain("Ver a Comunidade")
+    expect(html).toContain("Você ainda não salvou desapegos")
+    expect(html).toContain("Ver desapegos")
+    expect(html).toContain("Você ainda não salvou negócios")
+    expect(html).toContain("Ver negócios")
+  })
+
+  it("falha na página seguinte sem itens mostra erro com tentar de novo, não esqueleto nem vazio", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDasPerguntasSalvas(CONTA), [])
+    cliente.setQueryData(chaveDosDesapegosSalvos(CONTA), {
+      pages: [{ anuncios: [], proximo: null }],
+      pageParams: [null],
+    })
+    const consulta = cliente
+      .getQueryCache()
+      .build(cliente, { queryKey: chaveDosNegociosSalvos(CONTA) })
+    consulta.setState({
+      status: "error",
+      error: new FalhaDaApi("indisponivel", 503),
+      fetchStatus: "idle",
+      data: {
+        pages: [{ negocios: [], categorias: [], cidade: "Manaus", proximo: "p2" }],
+        pageParams: [null],
+      },
+      fetchMeta: { fetchMore: { direction: "forward" } },
+    })
+    const html = renderizar(cliente, createElement(Salvos))
+    expect(html).toContain("Não foi possível carregar mais negócios salvos. Tente de novo.")
+    expect(html).toContain("Tentar de novo")
+    expect(html).not.toContain("Você ainda não salvou negócios")
+  })
+
+  it("falha na próxima página de desapegos sem itens mostra erro com tentar de novo", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDasPerguntasSalvas(CONTA), [])
+    cliente.setQueryData(chaveDosNegociosSalvos(CONTA), {
+      pages: [{ negocios: [], categorias: [], cidade: "Manaus", proximo: null }],
+      pageParams: [null],
+    })
+    const consulta = cliente
+      .getQueryCache()
+      .build(cliente, { queryKey: chaveDosDesapegosSalvos(CONTA) })
+    consulta.setState({
+      status: "error",
+      error: new FalhaDaApi("indisponivel", 503),
+      fetchStatus: "idle",
+      data: {
+        pages: [{ anuncios: [], proximo: "p2" }],
+        pageParams: [null],
+      },
+      fetchMeta: { fetchMore: { direction: "forward" } },
+    })
+    const html = renderizar(cliente, createElement(Salvos))
+    expect(html).toContain("Não foi possível carregar mais desapegos salvos. Tente de novo.")
+    expect(html).toContain("Tentar de novo")
+    expect(html).not.toContain("Você ainda não salvou desapegos")
+  })
+
+  it("não diz que nada foi salvo enquanto ainda há páginas para ler", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDasPerguntasSalvas(CONTA), [])
+    cliente.setQueryData(chaveDosDesapegosSalvos(CONTA), {
+      pages: [{ anuncios: [], proximo: "proxima" }],
+      pageParams: [null],
+    })
+    cliente.setQueryData(chaveDosNegociosSalvos(CONTA), {
+      pages: [{ negocios: [], categorias: [], cidade: "Manaus", proximo: "proxima" }],
+      pageParams: [null],
+    })
+    const html = renderizar(cliente, createElement(Salvos))
+    expect(html).not.toContain("Você ainda não salvou desapegos")
+    expect(html).not.toContain("Você ainda não salvou negócios")
+  })
+})

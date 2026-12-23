@@ -364,12 +364,16 @@ describe("área Você do app", () => {
     expect((await editar(req("PATCH", "", body))).status).toBe(400)
   })
 
-  it("recusa apresentação acima do teto ou com CPF", async () => {
+  it("recusa apresentação acima do teto ou com CPF e nome com CPF ou CEP", async () => {
     autenticar()
     const longa = JSON.stringify({ bio: "x".repeat(301) })
     expect((await editar(req("PATCH", "", longa))).status).toBe(400)
     const cpf = JSON.stringify({ bio: "meu cpf 123.456.789-09" })
     expect((await editar(req("PATCH", "", cpf))).status).toBe(400)
+    const nomeCpf = JSON.stringify({ nome: "Ana 529.982.247-25" })
+    expect((await editar(req("PATCH", "", nomeCpf))).status).toBe(400)
+    const nomeCep = JSON.stringify({ nome: "Ana 69050-000" })
+    expect((await editar(req("PATCH", "", nomeCep))).status).toBe(400)
   })
 
   it.each([headers.origin, "https://fora.example"])("recusa porta incorreta %s", async (origem) => {

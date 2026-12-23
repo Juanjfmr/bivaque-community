@@ -31,6 +31,8 @@
 // A existência no catálogo do destino é conferida pela rota, como a da cidade:
 // esta função separa formato de existência para o teste negativo ser possível.
 
+import { detectCep, detectCpf } from "@bivaque/domain"
+
 export type EntryMoment = "arriving" | "resident" | "leaving"
 
 export const ENTRY_MOMENTS: readonly EntryMoment[] = ["arriving", "resident", "leaving"] as const
@@ -40,6 +42,8 @@ export type ProvisionValidationError =
   | "locality is unknown"
   | "display_name is required"
   | "display_name is too long"
+  | "display_name contains cpf"
+  | "display_name contains cep"
   | "moment is required"
   | "date is invalid"
   | "date is in the past"
@@ -148,6 +152,14 @@ export function validateProvisionInput(
 
   if (displayName.length > DISPLAY_NAME_MAX_LENGTH) {
     return { ok: false, error: "display_name is too long" }
+  }
+
+  if (detectCpf(displayName)) {
+    return { ok: false, error: "display_name contains cpf" }
+  }
+
+  if (detectCep(displayName)) {
+    return { ok: false, error: "display_name contains cep" }
   }
 
   const moment = text(input.moment)

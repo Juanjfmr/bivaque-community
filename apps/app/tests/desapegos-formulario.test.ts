@@ -16,13 +16,13 @@ import {
 } from "@/src/desapegos/formulario"
 import {
   apagarRascunhoDoDesapego,
-  apagarRascunhosDoDesapego,
   camposDaEdicao,
   guardarRascunhoDoDesapego,
   lerRascunhoDoDesapego,
   rascunhoIgual,
   salvarRascunhoDaEdicao,
 } from "@/src/desapegos/rascunho"
+import { apagarRascunhosDoDesapego } from "@/src/desapegos/rascunhosDaConta"
 import { escopoDaConta, fixarEscopoDaConta } from "@/src/sessao/cache"
 
 const CONTA_A = "a".repeat(32)
