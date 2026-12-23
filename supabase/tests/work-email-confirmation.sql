@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(48);
 \ir fixtures/foundation.inc
 \ir fixtures/communities.inc
 
@@ -34,7 +34,7 @@ select is(private.access_level('10000000-0000-4000-8000-000000000001'), 2, 'hold
 select is(private.access_level('10000000-0000-4000-8000-000000000002'), 2, 'family inherits level');
 select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('b',64)), 'invalid', 'single use');
 select throws_ok($$select public.work_email_begin('10000000-0000-4000-8000-000000000001',repeat('a',64),repeat('b',64))$$, '22023', 'already confirmed', 'already confirmed');
-insert into private.verification_outcomes (user_id, status, eligibility_class) values ('10000000-0000-4000-8000-000000000003', 'verified', 'veteran') on conflict (user_id) do update set status = 'verified';
+insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at) values ('10000000-0000-4000-8000-000000000003', 'verified', 'veteran', now()) on conflict (user_id) do update set status = 'verified', eligibility_class = 'veteran', checked_at = now();
 select is((select address_taken from public.work_email_begin('10000000-0000-4000-8000-000000000003',repeat('a',64),repeat('d',64))), true, 'claimed email is taken');
 select is(public.work_email_confirm('10000000-0000-4000-8000-000000000003',repeat('d',64)), 'invalid', 'taken email creates no usable code');
 select is((select count(*)::integer from private.work_email_codes where user_id = '10000000-0000-4000-8000-000000000003'), 0, 'no code for claimed email');
@@ -43,5 +43,48 @@ select ok(not has_function_privilege('authenticated', 'public.work_email_discard
 select public.settle_account_possessions('10000000-0000-4000-8000-000000000001');
 select is((select count(*)::integer from private.work_email_claims where user_id = '10000000-0000-4000-8000-000000000001'), 0, 'account settlement removes claim');
 select is((select count(*)::integer from private.work_email_sends where user_id = '10000000-0000-4000-8000-000000000001'), 0, 'account settlement removes sends');
+
+-- Cada limite usa registros anteriores para n?o depender de espera real.
+delete from private.work_email_sends;
+insert into private.work_email_sends values ('10000000-0000-4000-8000-000000000003', repeat('1',64), null, now() - interval '30 seconds');
+select is(private.work_email_send_gate('10000000-0000-4000-8000-000000000003', repeat('2',64), null), 30, 'intervalo de 60 segundos');
+select is((select count(*)::integer from private.work_email_sends), 1, 'recusa nao grava envio');
+delete from private.work_email_sends;
+insert into private.work_email_sends select '10000000-0000-4000-8000-000000000003', repeat('1',64), null, now() - interval '10 minutes' from generate_series(1,5);
+select ok(private.work_email_send_gate('10000000-0000-4000-8000-000000000003', repeat('2',64), null) > 0, 'cinco por hora por conta');
+delete from private.work_email_sends;
+insert into private.work_email_sends select '10000000-0000-4000-8000-000000000003', repeat('1',64), null, now() - interval '2 hours' from generate_series(1,10);
+select ok(private.work_email_send_gate('10000000-0000-4000-8000-000000000003', repeat('2',64), null) > 0, 'dez por dia por conta');
+delete from private.work_email_sends;
+insert into private.work_email_sends select ('10000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid, repeat('1',64), null, now() - interval '10 minutes' from generate_series(1,5) n;
+select ok(private.work_email_send_gate('10000000-0000-4000-8000-000000000003', repeat('1',64), null) > 0, 'cinco por hora por endereco entre contas');
+delete from private.work_email_sends;
+insert into private.work_email_sends select '10000000-0000-4000-8000-000000000001', repeat('1',64), repeat('3',64), now() - interval '10 minutes' from generate_series(1,20);
+select ok(private.work_email_send_gate('10000000-0000-4000-8000-000000000003', repeat('2',64), repeat('3',64)) > 0, 'vinte por hora por IP');
+delete from private.work_email_sends;
+insert into private.work_email_sends select '10000000-0000-4000-8000-000000000003', repeat('1',64), repeat('3',64), now() - interval '1 day' - interval '1 second' from generate_series(1,20);
+select is(private.work_email_send_gate('10000000-0000-4000-8000-000000000003', repeat('1',64), repeat('3',64)), 0, 'liberado depois da janela');
+delete from private.work_email_sends;
+select is((select wait_seconds from public.work_email_begin('10000000-0000-4000-8000-000000000003', repeat('e',64), repeat('f',64))), 0, 'primeiro codigo');
+update private.work_email_sends set sent_at = now() - interval '61 seconds';
+select is((select wait_seconds from public.work_email_begin('10000000-0000-4000-8000-000000000003', repeat('e',64), repeat('d',64))), 0, 'novo codigo');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000003', repeat('f',64)), 'invalid', 'novo codigo invalida antigo');
+select public.work_email_discard('10000000-0000-4000-8000-000000000003', repeat('f',64));
+select is((select count(*)::integer from private.work_email_codes where user_id = '10000000-0000-4000-8000-000000000003'), 1, 'discard com hash errado preserva');
+select public.work_email_discard('10000000-0000-4000-8000-000000000003', repeat('d',64));
+select is((select count(*)::integer from private.work_email_codes where user_id = '10000000-0000-4000-8000-000000000003'), 0, 'discard com hash certo apaga');
+-- Dados de duas pessoas coexistem antes da liquida??o.
+insert into private.work_email_codes values ('10000000-0000-4000-8000-000000000001', repeat('a',64), repeat('b',64), now() + interval '1 hour', 0), ('10000000-0000-4000-8000-000000000003', repeat('e',64), repeat('d',64), now() + interval '1 hour', 0);
+insert into private.work_email_claims(user_id,email_hash) values ('10000000-0000-4000-8000-000000000001',repeat('a',64)), ('10000000-0000-4000-8000-000000000003',repeat('e',64));
+insert into private.member_confirmations(user_id,method) values ('10000000-0000-4000-8000-000000000001','work_email'), ('10000000-0000-4000-8000-000000000003','work_email');
+insert into private.work_email_sends(user_id,email_hash) values ('10000000-0000-4000-8000-000000000001',repeat('a',64));
+select public.settle_account_possessions('10000000-0000-4000-8000-000000000001');
+select is((select count(*)::integer from private.work_email_codes where user_id = '10000000-0000-4000-8000-000000000001'), 0, 'liquidacao apaga codigo');
+select is((select count(*)::integer from private.member_confirmations where user_id = '10000000-0000-4000-8000-000000000001'), 0, 'liquidacao apaga confirmacao');
+select ok(exists(select 1 from private.work_email_codes where user_id = '10000000-0000-4000-8000-000000000003') and exists(select 1 from private.work_email_claims where user_id = '10000000-0000-4000-8000-000000000003') and exists(select 1 from private.work_email_sends where user_id = '10000000-0000-4000-8000-000000000003') and exists(select 1 from private.member_confirmations where user_id = '10000000-0000-4000-8000-000000000003'), 'liquidacao preserva outra pessoa');
+delete from private.member_confirmations where user_id = '10000000-0000-4000-8000-000000000003';
+delete from private.work_email_sends where user_id = '10000000-0000-4000-8000-000000000003';
+select is((select address_taken from public.work_email_begin('10000000-0000-4000-8000-000000000003', repeat('a',64), repeat('d',64))), false, 'endereco livre depois da exclusao');
+
 select * from finish();
 rollback;

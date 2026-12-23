@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from "next/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const rpc = vi.fn()
+const state = vi.hoisted(() => ({ session: true, porta: "ok" }))
 vi.mock("web/lib/app-api/rota-do-app", () => ({
-  exigirSessao: async () => ({ ok: true, sessao: { via: "cookie", usuario: { id: "user-a" } } }),
-  conferirEscrita: () => "ok",
+  exigirSessao: async () =>
+    state.session
+      ? { ok: true, sessao: { via: "cookie", usuario: { id: "user-a" } } }
+      : { ok: false, resposta: NextResponse.json({ erro: "sem-sessao" }, { status: 401 }) },
+  conferirEscrita: () => state.porta,
   lerCorpoJson: async (request: Request) => ({ ok: true, corpo: await request.json() }),
   clienteDeServicoOuNulo: () => ({ rpc }),
   responder: (_request: Request, body: unknown, status: number, headers?: HeadersInit) =>
@@ -26,6 +30,8 @@ beforeEach(() => {
   vi.unstubAllEnvs()
   vi.stubEnv("RESEND_API_KEY", "test-key")
   vi.stubEnv("RESEND_FROM_EMAIL", "test@example.invalid")
+  state.session = true
+  state.porta = "ok"
   rpc.mockReset()
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }))
 })
@@ -36,6 +42,7 @@ describe("rotas de email funcional", () => {
     const a = await POST(request({ email: "a@fab.mil.br" }))
     const b = await POST(request({ email: "a@fab.mil.br" }))
     expect(a.status).toBe(200)
+    expect(b.status).toBe(a.status)
     expect(await a.json()).toEqual(await b.json())
   })
   it("descarta codigo quando o provedor falha", async () => {
@@ -58,6 +65,7 @@ describe("rotas de email funcional", () => {
     vi.stubEnv("BIVAQUE_LIMITER_PEPPER", "")
     expect((await POST(request({ email: "a@fab.mil.br" }))).status).toBe(503)
     expect(rpc).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
   })
   it("nao expoe erro do provedor nem registra dados", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {})
@@ -75,5 +83,51 @@ describe("rotas de email funcional", () => {
     const response = await confirmar(request({ codigo: "123456" }))
     expect(response.status).toBe(400)
     expect((await response.json()).erro).toBe("codigo-invalido")
+  })
+  it("recusa sem sessao", async () => {
+    state.session = false
+    expect((await POST(request({ email: "a@fab.mil.br" }))).status).toBe(401)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+  it.each(["origem-recusada", "cabecalho-ausente"])("recusa %s", async (porta) => {
+    state.porta = porta
+    expect((await POST(request({ email: "a@fab.mil.br" }))).status).toBe(403)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+  it.each(["family account", "not eligible", "already confirmed"])(
+    "recusa %s com 409",
+    async (message) => {
+      rpc.mockResolvedValueOnce({ data: null, error: { code: "22023", message } })
+      expect((await POST(request({ email: "a@fab.mil.br" }))).status).toBe(409)
+      expect(fetch).not.toHaveBeenCalled()
+    },
+  )
+  it.each(["123", "abcdef", 123456, null])(
+    "formato invalido nao consulta banco: %s",
+    async (codigo) => {
+      expect((await confirmar(request({ codigo }))).status).toBe(400)
+      expect(rpc).not.toHaveBeenCalled()
+    },
+  )
+  it.each(["provedor", "banco"])("nao registra dados em falha do %s", async (falha) => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => {}),
+    )
+    try {
+      if (falha === "banco") {
+        rpc.mockResolvedValueOnce({ data: null, error: { message: "a@fab.mil.br 123456" } })
+      } else {
+        rpc.mockResolvedValueOnce({
+          data: [{ wait_seconds: 0, address_taken: false }],
+          error: null,
+        })
+        rpc.mockResolvedValueOnce({ error: null })
+        vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("a@fab.mil.br 123456")))
+      }
+      expect((await POST(request({ email: "a@fab.mil.br" }))).status).toBe(503)
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled()
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+    }
   })
 })

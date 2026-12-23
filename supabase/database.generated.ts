@@ -4136,12 +4136,6 @@ export type Database = {
         Returns: undefined
       }
       set_profile_bio: { Args: { p_bio: string }; Returns: undefined }
-      work_email_begin: {
-        Args: { p_user_id: string; p_email_hash: string; p_code_hash: string; p_ip_hash?: string }
-        Returns: { wait_seconds: number; address_taken: boolean }[]
-      }
-      work_email_confirm: { Args: { p_user_id: string; p_code_hash: string }; Returns: string }
-      work_email_discard: { Args: { p_user_id: string; p_code_hash: string }; Returns: undefined }
       settle_account_possessions: {
         Args: { p_user_id: string }
         Returns: undefined
@@ -4226,6 +4220,26 @@ export type Database = {
       verification_reconcile_step: {
         Args: { p_user_id: string }
         Returns: string
+      }
+      work_email_begin: {
+        Args: {
+          p_code_hash: string
+          p_email_hash: string
+          p_ip_hash?: string
+          p_user_id: string
+        }
+        Returns: {
+          address_taken: boolean
+          wait_seconds: number
+        }[]
+      }
+      work_email_confirm: {
+        Args: { p_code_hash: string; p_user_id: string }
+        Returns: string
+      }
+      work_email_discard: {
+        Args: { p_code_hash: string; p_user_id: string }
+        Returns: undefined
       }
     }
     Enums: {
