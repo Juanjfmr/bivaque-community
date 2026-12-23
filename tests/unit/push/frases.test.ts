@@ -71,7 +71,7 @@ describe("conteúdo do push", () => {
     expect(
       conteudoDoPush("support_answered", { target_type: "support_ticket", target_id: "ignorado" })
         .destino,
-    ).toBe("/app/chamados")
+    ).toBe("/app/voce?opcao=ajuda")
     expect(conteudoDoPush("tipo_desconhecido", { target_type: "desconhecido" }).destino).toBe(
       "/app/voce",
     )

@@ -198,6 +198,36 @@ export async function exigirSessao(request: Request): Promise<SessaoOuRecusa> {
   return { ok: true, sessao }
 }
 
+/**
+ * Sessão quando existe, com visitante só para a ausência de credencial.
+ * Token inválido, conflito de credencial ou cookie vencido continuam 401: uma
+ * credencial que falhou nunca vira visita anônima (a rota da Ajuda aceita as
+ * duas coisas, mas não no mesmo pedido).
+ */
+export type SessaoOuVisitante =
+  | { readonly ok: true; readonly sessao: SessaoAutenticada | null }
+  | { readonly ok: false; readonly resposta: NextResponse }
+
+export async function resolverSessaoOuVisitante(request: Request): Promise<SessaoOuVisitante> {
+  const sessao = await resolverSessaoDaRequisicao(
+    request as unknown as Parameters<typeof resolverSessaoDaRequisicao>[0],
+  )
+  if (sessao.estado === "indisponivel") {
+    return { ok: false, resposta: respostaIndisponivel(request) }
+  }
+  if (sessao.estado === "recusada") {
+    if (sessao.sessao.motivo === "sem-credencial") return { ok: true, sessao: null }
+    return {
+      ok: false,
+      resposta: responder(request, { autenticado: false, motivo: sessao.sessao.motivo }, 401),
+    }
+  }
+  if (sessao.cookiesParaGravar !== undefined && sessao.cookiesParaGravar.length > 0) {
+    cookiesDaRequisicao.set(request, sessao.cookiesParaGravar)
+  }
+  return { ok: true, sessao }
+}
+
 export type SessaoOpcional =
   | { readonly estado: "autenticada"; readonly sessao: SessaoAutenticada }
   | { readonly estado: "anonima" }

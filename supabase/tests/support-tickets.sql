@@ -14,7 +14,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(53);
+select plan(127);
 
 \ir fixtures/foundation.inc
 
@@ -68,8 +68,8 @@ select is(
     where n.nspname = 'public'
       and t.typname = 'support_ticket_topic'
   ),
-  'conta,comunidade,anuncios,seguranca,outro',
-  'o assunto e um entre conta, comunidade, anuncios, seguranca e outro'
+  'conta,comunidade,anuncios,seguranca,outro,entrar,defeito',
+  'o assunto e um entre conta, comunidade, anuncios, seguranca, outro, entrar e defeito'
 );
 
 select is(
@@ -280,6 +280,14 @@ select is(
   (select payload ->> 'reply' from public.outbox where type = 'support_answered'),
   'A moderacao segue as regras publicadas na Ajuda. Obrigado por perguntar.',
   'o e-mail na fila leva o texto da resposta'
+);
+
+select is(
+  (select payload ->> 'has_account' from public.outbox
+    where type = 'support_answered'
+      and payload ->> 'ticket_id' = '70000000-0000-4000-8000-000000000001'),
+  'true',
+  'o e-mail do chamado com conta leva has_account verdadeiro'
 );
 
 -- ── 8.1. o titular le a resposta, nao quem respondeu ──────────────────────
@@ -628,6 +636,843 @@ select is(
     where id = '70000000-0000-4000-8000-000000000001'),
   'true|true',
   'a purga apaga a autoria (answered_by) e preserva a resposta'
+);
+
+-- ── 14. chamado sem conta, contato e idempotencia ───────────────────────────
+--
+-- A tabela continua sem escrita do cliente; o novo caminho de abertura sem
+-- conta e uma funcao separada, so de service_role. Um operador novo atende os
+-- chamados desta parte (o operador 00b foi revogado pela purga da secao 13).
+
+insert into auth.users (id, email) values
+  ('10000000-0000-4000-8000-000000000006', null),
+  ('10000000-0000-4000-8000-00000000000d', 'op-support@example.invalid');
+
+insert into public.operators (auth_user_id, notes) values
+  ('10000000-0000-4000-8000-00000000000d', 'fixture: active operator for support');
+
+select is(
+  has_column_privilege('authenticated', 'public.support_tickets', 'contact', 'SELECT'),
+  false,
+  'authenticated nao tem leitura da coluna contact'
+);
+
+select is(
+  has_column_privilege('authenticated', 'public.support_tickets', 'request_key', 'SELECT'),
+  false,
+  'authenticated nao tem leitura da coluna request_key'
+);
+
+set local role anon;
+select set_config('request.jwt.claim.role', 'anon', true);
+select throws_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'entrar', 'Anonimo tentando abrir chamado sem conta.', 'guest-anon@example.invalid',
+       '71000000-0000-4000-8000-000000000000'::uuid) $$,
+  '42501',
+  null,
+  'anonimo nao executa a abertura sem conta'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select throws_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'entrar', 'Membro tentando abrir chamado sem conta.', 'guest-member@example.invalid',
+       '71000000-0000-4000-8000-000000000000'::uuid) $$,
+  '42501',
+  null,
+  'membro comum nao executa a abertura sem conta'
+);
+
+reset role;
+set local role service_role;
+select set_config('request.jwt.claim.sub', '', true);
+
+select lives_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'entrar', 'Nao consigo entrar na minha conta nova.',
+       'Guest.One@Example.invalid',
+       '71000000-0000-4000-8000-000000000001'::uuid) $$,
+  'service_role abre chamado sem conta com contato de e-mail'
+);
+
+reset role;
+
+select is(
+  (select (user_id is null)::text || '|' || (email is null)::text || '|' || contact
+     from public.support_tickets
+    where request_key = '71000000-0000-4000-8000-000000000001'),
+  'true|true|Guest.One@Example.invalid',
+  'o chamado sem conta nasce sem user_id e sem email, com o contato informado'
+);
+
+select set_config(
+  'bivaque.guest_email_ticket',
+  (select id::text from public.support_tickets
+    where request_key = '71000000-0000-4000-8000-000000000001'),
+  true
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select is(
+  (select count(*) from public.support_tickets
+    where id = current_setting('bivaque.guest_email_ticket')::uuid),
+  0::bigint,
+  'membro autenticado nao le chamado sem conta'
+);
+select throws_ok(
+  $$ select contact from public.support_tickets
+      where id = current_setting('bivaque.guest_email_ticket')::uuid $$,
+  '42501',
+  null,
+  'authenticated nao le a coluna contact'
+);
+reset role;
+
+set local role service_role;
+select throws_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'entrar', 'Contato invalido nao pode abrir chamado.', '123',
+       '71000000-0000-4000-8000-000000000002'::uuid) $$,
+  '22023',
+  null,
+  'contato sem formato de e-mail nem telefone com DDD e recusado'
+);
+
+-- Contato invalido, CPF e e-mail com parte local acentuada sao recusados aqui tambem.
+select throws_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'entrar', 'Contato com CPF como telefone nao pode abrir chamado.',
+       '529' || '982' || '247' || '25',
+       '71000000-0000-4000-8000-000000000010'::uuid) $$,
+  '22023',
+  null,
+  'CPF com 11 digitos seguidos e recusado como contato no banco'
+);
+
+select throws_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'entrar', 'Contato com CPF formatado nao pode abrir chamado.',
+       '529' || '.' || '982' || '.' || '247' || '-' || '25',
+       '71000000-0000-4000-8000-000000000011'::uuid) $$,
+  '22023',
+  null,
+  'CPF com ponto e traco e recusado como contato no banco'
+);
+
+select throws_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'entrar', 'Contato com CPF dentro do e-mail nao pode abrir chamado.',
+       '529' || '982' || '247' || '25' || '@example.invalid',
+       '71000000-0000-4000-8000-000000000012'::uuid) $$,
+  '22023',
+  null,
+  'CPF dentro do e-mail e recusado como contato no banco'
+);
+
+select throws_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'entrar', 'E-mail com parte local acentuada nao pode abrir chamado.',
+       'josé@example.invalid',
+       '71000000-0000-4000-8000-000000000013'::uuid) $$,
+  '22023',
+  null,
+  'e-mail com parte local acentuada e recusado no banco'
+);
+
+select lives_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'defeito', 'Telefone com DDD entre parenteses continua aceito.',
+       '(52) 99822-4725',
+       '71000000-0000-4000-8000-000000000014'::uuid) $$,
+  'telefone com parenteses e traco parecido com CPF continua aceito no banco'
+);
+
+select throws_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'entrar', 'curto', 'guest-short@example.invalid',
+       '71000000-0000-4000-8000-000000000003'::uuid) $$,
+  '22023',
+  null,
+  'texto curto do chamado sem conta e recusado'
+);
+
+-- A mesma chave com o mesmo contato (normalizado) devolve a mesma linha.
+select lives_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'entrar', 'Outro texto que nao pode duplicar o chamado.',
+       '  guest.one@example.invalid ', '71000000-0000-4000-8000-000000000001'::uuid) $$,
+  'repetir a chave com o mesmo contato e aceito'
+);
+reset role;
+
+select is(
+  (select count(*) from public.support_tickets
+    where request_key = '71000000-0000-4000-8000-000000000001'),
+  1::bigint,
+  'a chave repetida do mesmo contato nao cria segundo chamado'
+);
+
+select is(
+  (select id::text from public.support_tickets
+    where request_key = '71000000-0000-4000-8000-000000000001'),
+  current_setting('bivaque.guest_email_ticket'),
+  'a chave repetida devolve a mesma linha'
+);
+
+-- Outro contato com a mesma chave nao enxerga a linha do primeiro.
+set local role service_role;
+select lives_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'defeito', 'Outro contato usando a mesma chave de envio.',
+       'guest.two@example.invalid', '71000000-0000-4000-8000-000000000001'::uuid) $$,
+  'outro contato com a mesma chave abre o proprio chamado'
+);
+reset role;
+
+select is(
+  (select count(*) from public.support_tickets
+    where request_key = '71000000-0000-4000-8000-000000000001'),
+  2::bigint,
+  'a mesma chave para outro contato nao devolve a linha alheia'
+);
+
+-- Teto de abertos por contato: 3.
+set local role service_role;
+select lives_ok(
+  $$ select public.open_anonymous_support_ticket('defeito', 'Primeiro chamado aberto do limite.', 'guest.limit@example.invalid', '71111111-0000-4000-8000-000000000001'::uuid),
+            public.open_anonymous_support_ticket('defeito', 'Segundo chamado aberto do limite.', 'guest.limit@example.invalid', '71111111-0000-4000-8000-000000000002'::uuid),
+            public.open_anonymous_support_ticket('defeito', 'Terceiro chamado aberto do limite.', 'guest.limit@example.invalid', '71111111-0000-4000-8000-000000000003'::uuid) $$,
+  'o mesmo contato chega a tres chamados abertos'
+);
+
+select throws_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'defeito', 'Quarto chamado aberto do mesmo contato.', 'guest.limit@example.invalid',
+       '71111111-0000-4000-8000-000000000004'::uuid) $$,
+  '54000',
+  null,
+  'o quarto chamado aberto do mesmo contato e recusado'
+);
+reset role;
+
+-- Teto de 24 h: 5 por contato, mesmo respondidos.
+insert into public.support_tickets (
+  user_id, email, contact, topic, body, status, reply, answered_by, answered_at, created_at
+)
+select null, null, 'guest.day@example.invalid', 'outro',
+       'chamado respondido para preencher o teto diario', 'answered',
+       'resposta do teto diario',
+       '10000000-0000-4000-8000-00000000000d',
+       now() - interval '1 hour', now() - interval '1 hour'
+from generate_series(1, 5);
+
+set local role service_role;
+select throws_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'outro', 'Sexto chamado do contato em 24 horas.', 'guest.day@example.invalid',
+       '71111111-0000-4000-8000-000000000005'::uuid) $$,
+  '54000',
+  null,
+  'o sexto chamado do mesmo contato em 24 h e recusado'
+);
+reset role;
+
+update public.support_tickets
+   set created_at = now() - interval '25 hours'
+ where contact = 'guest.day@example.invalid';
+
+set local role service_role;
+select lives_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'outro', 'Passadas 24 horas o contato volta a abrir.', 'guest.day@example.invalid',
+       '71111111-0000-4000-8000-000000000006'::uuid) $$,
+  'passadas 24 h o contato volta a abrir chamado'
+);
+reset role;
+
+-- Conta sem e-mail continua abrindo e recebendo aviso no app.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000006', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+
+select lives_ok(
+  $$ select public.open_support_ticket(
+       'conta', 'Conta sem e-mail ainda pede ajuda pelo app.') $$,
+  'conta sem e-mail abre chamado'
+);
+reset role;
+
+select is(
+  (select (email is null)::text from public.support_tickets
+    where user_id = '10000000-0000-4000-8000-000000000006'),
+  'true',
+  'o chamado da conta sem e-mail fica com email nulo'
+);
+
+select set_config(
+  'bivaque.ticket_no_email',
+  (select id::text from public.support_tickets
+    where user_id = '10000000-0000-4000-8000-000000000006'),
+  true
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-00000000000d', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+
+select lives_ok(
+  $$ select public.answer_support_ticket(
+       current_setting('bivaque.ticket_no_email')::uuid,
+       'Resposta para a conta sem e-mail chega no app.'
+     ) $$,
+  'operador responde chamado de conta sem e-mail'
+);
+reset role;
+
+select is(
+  (select count(*) from public.notifications
+    where recipient_user_id = '10000000-0000-4000-8000-000000000006'
+      and type = 'support_answered'
+      and target_id = current_setting('bivaque.ticket_no_email')::uuid),
+  1::bigint,
+  'a conta sem e-mail recebe o aviso no app'
+);
+
+select is(
+  (select count(*) from public.outbox
+    where type = 'support_answered'
+      and payload ->> 'ticket_id' = current_setting('bivaque.ticket_no_email')),
+  0::bigint,
+  'a conta sem e-mail nao gera linha de e-mail na fila'
+);
+
+-- Idempotencia com conta: mesma pessoa, mesma chave; outra pessoa, chave igual.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000004', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+
+select lives_ok(
+  $$ select public.open_support_ticket(
+       'conta', 'Chamado com chave repetida para provar idempotencia.',
+       '74000000-0000-4000-8000-000000000001'::uuid) $$,
+  'conta abre chamado com chave de envio'
+);
+reset role;
+
+select set_config(
+  'bivaque.ticket_chave',
+  (select id::text from public.support_tickets
+    where request_key = '74000000-0000-4000-8000-000000000001'),
+  true
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000004', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+
+select lives_ok(
+  $$ select public.open_support_ticket(
+       'conta', 'Repeticao da mesma chave pelo mesmo dono.',
+       '74000000-0000-4000-8000-000000000001'::uuid) $$,
+  'a mesma chave pela mesma conta e aceita'
+);
+reset role;
+
+select is(
+  (select count(*) from public.support_tickets
+    where request_key = '74000000-0000-4000-8000-000000000001'),
+  1::bigint,
+  'a chave repetida da conta devolve a mesma linha'
+);
+
+select is(
+  (select id::text from public.support_tickets
+    where request_key = '74000000-0000-4000-8000-000000000001'),
+  current_setting('bivaque.ticket_chave'),
+  'a chave repetida da conta devolve o mesmo id'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+
+select lives_ok(
+  $$ select public.open_support_ticket(
+       'conta', 'Outra conta com a mesma chave nao pode ver a linha alheia.',
+       '74000000-0000-4000-8000-000000000001'::uuid) $$,
+  'outra conta com a mesma chave abre o proprio chamado'
+);
+reset role;
+
+select is(
+  (select count(*) from public.support_tickets
+    where request_key = '74000000-0000-4000-8000-000000000001'),
+  2::bigint,
+  'a chave igual em outra conta nao devolve a linha do primeiro dono'
+);
+
+-- A chave repetida DEPOIS de respondida devolve so o uuid, sem answered_by.
+set local role service_role;
+select lives_ok(
+  $$ select public.operator_answer_support_ticket(
+       '10000000-0000-4000-8000-00000000000d'::uuid,
+       current_setting('bivaque.ticket_chave')::uuid,
+       'Resposta antes de repetir a chave depois de respondido.'
+     ) $$,
+  'o operador responde o chamado da chave antes da repeticao'
+);
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000004', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+
+select is(
+  public.open_support_ticket(
+    'conta', 'Repeticao da chave depois de o chamado ser respondido.',
+    '74000000-0000-4000-8000-000000000001'::uuid
+  )::text,
+  current_setting('bivaque.ticket_chave'),
+  'repetir a chave depois da resposta devolve o mesmo id'
+);
+
+select is(
+  pg_typeof(public.open_support_ticket(
+    'conta', 'Repeticao da chave depois de o chamado ser respondido.',
+    '74000000-0000-4000-8000-000000000001'::uuid
+  ))::text,
+  'uuid',
+  'as duas aberturas devolvem so o uuid do chamado, nunca a linha com answered_by'
+);
+reset role;
+
+select is(
+  (select count(*) from public.support_tickets
+    where request_key = '74000000-0000-4000-8000-000000000001'),
+  2::bigint,
+  'repetir a chave depois da resposta nao cria chamado novo'
+);
+
+-- ── 15. resposta do chamado sem conta: e-mail na fila, telefone so grava ───
+
+set local role service_role;
+select lives_ok(
+  $$ select public.open_anonymous_support_ticket(
+       'defeito', 'Meu telefone para retorno sobre o defeito no app.',
+       '(11) 91234-5678', '72000000-0000-4000-8000-000000000001'::uuid) $$,
+  'service_role abre chamado sem conta com telefone com DDD'
+);
+reset role;
+
+select set_config(
+  'bivaque.guest_phone_ticket',
+  (select id::text from public.support_tickets
+    where request_key = '72000000-0000-4000-8000-000000000001'),
+  true
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-00000000000d', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+
+select lives_ok(
+  $$ select public.answer_support_ticket(
+       current_setting('bivaque.guest_email_ticket')::uuid,
+       'Resposta ao chamado sem conta por e-mail.'
+     ) $$,
+  'operador responde chamado sem conta com contato de e-mail'
+);
+
+select lives_ok(
+  $$ select public.answer_support_ticket(
+       current_setting('bivaque.guest_phone_ticket')::uuid,
+       'Resposta ao chamado sem conta por telefone.'
+     ) $$,
+  'operador responde chamado sem conta com contato de telefone'
+);
+reset role;
+
+select is(
+  (select count(*) from public.outbox
+    where type = 'support_answered'
+      and payload ->> 'ticket_id' = current_setting('bivaque.guest_email_ticket')
+      and recipient = 'guest.one@example.invalid'),
+  1::bigint,
+  'chamado sem conta com e-mail poe a resposta na fila para esse endereco'
+);
+
+select is(
+  (select payload ->> 'has_account' from public.outbox
+    where type = 'support_answered'
+      and payload ->> 'ticket_id' = current_setting('bivaque.guest_email_ticket')),
+  'false',
+  'o e-mail do chamado sem conta leva has_account falso'
+);
+
+select is(
+  (select count(*) from public.notifications
+    where type = 'support_answered'
+      and target_id = current_setting('bivaque.guest_email_ticket')::uuid),
+  0::bigint,
+  'chamado sem conta nao tenta aviso no app sem destinatario'
+);
+
+select is(
+  (select count(*) from public.outbox
+    where type = 'support_answered'
+      and payload ->> 'ticket_id' = current_setting('bivaque.guest_phone_ticket')),
+  0::bigint,
+  'chamado sem conta com telefone nao gera linha de e-mail'
+);
+
+select is(
+  (select (status::text in ('answered'))::text || '|' || (reply is not null)::text
+     from public.support_tickets
+    where id = current_setting('bivaque.guest_phone_ticket')::uuid),
+  'true|true',
+  'chamado sem conta com telefone fica respondido com a resposta gravada'
+);
+
+select is(
+  (select count(*) from public.operator_actions
+    where target_type = 'support_ticket'
+      and target_id = current_setting('bivaque.guest_phone_ticket')::uuid
+      and action = 'support_ticket_answered'
+      and actor_id = '10000000-0000-4000-8000-00000000000d'),
+  1::bigint,
+  'a resposta registra a acao na auditoria da operacao'
+);
+
+-- ── 16. leitura do painel: so operador, abertos primeiro, sem dado pessoal ─
+
+select is(
+  has_function_privilege(
+    'authenticated',
+    'public.operator_list_support_tickets(uuid, public.support_ticket_status, timestamptz, uuid, integer)',
+    'EXECUTE'
+  ),
+  false,
+  'membro comum nao executa a leitura da fila do painel'
+);
+
+set local role service_role;
+select throws_ok(
+  $$ select * from public.operator_list_support_tickets(
+       '10000000-0000-4000-8000-000000000001'::uuid, null, null, null, 50) $$,
+  '42501',
+  null,
+  'a leitura do painel recusa quem nao e operador'
+);
+reset role;
+
+with linhas as (
+  select row_number() over () as n, status, created_at, id
+  from public.operator_list_support_tickets(
+    '10000000-0000-4000-8000-00000000000d'::uuid, null, null, null, 50
+  )
+)
+select is(
+  (select count(*)
+     from linhas a
+     join linhas b on b.n = a.n + 1
+    where (a.status = 'answered' and b.status = 'open')
+       or (a.status = b.status and (b.created_at, b.id) < (a.created_at, a.id))),
+  0::bigint,
+  'a fila traz abertos primeiro e, dentro do estado, mais antigos antes'
+);
+
+select is(
+  (select status::text from public.operator_list_support_tickets(
+     '10000000-0000-4000-8000-00000000000d'::uuid, null, null, null, 50
+   ) limit 1),
+  'open',
+  'a primeira linha da fila e um chamado aberto enquanto houver aberto'
+);
+
+select is(
+  (select contact from public.operator_read_support_ticket(
+     '10000000-0000-4000-8000-00000000000d'::uuid,
+     current_setting('bivaque.ticket_no_email')::uuid
+   )),
+  null,
+  'a leitura do painel nao expoe contato de chamado de conta'
+);
+
+select is(
+  (select contact from public.operator_read_support_ticket(
+     '10000000-0000-4000-8000-00000000000d'::uuid,
+     current_setting('bivaque.guest_phone_ticket')::uuid
+   )),
+  '(11) 91234-5678',
+  'a leitura do painel mostra o contato do chamado sem conta'
+);
+
+select set_config(
+  'bivaque.cursor_id',
+  (select id::text from public.operator_list_support_tickets(
+     '10000000-0000-4000-8000-00000000000d'::uuid, null, null, null, 2
+   ) offset 1 limit 1),
+  true
+);
+
+select is(
+  (select count(*) from public.operator_list_support_tickets(
+     '10000000-0000-4000-8000-00000000000d'::uuid,
+     null, null, null, 2
+   )
+   where id = current_setting('bivaque.cursor_id')::uuid),
+  1::bigint,
+  'o cursor ainda aparece na primeira pagina de tamanho 2'
+);
+
+select is(
+  (select count(*) from (
+     -- A funcao devolve uma linha a mais para dizer se ha proxima pagina.
+     select id from public.operator_list_support_tickets(
+       '10000000-0000-4000-8000-00000000000d'::uuid, null, null, null, 2
+     ) limit 2
+   ) as primeira
+   join public.operator_list_support_tickets(
+     '10000000-0000-4000-8000-00000000000d'::uuid,
+     (select status from public.operator_list_support_tickets(
+        '10000000-0000-4000-8000-00000000000d'::uuid, null, null, null, 2
+      ) offset 1 limit 1),
+     (select created_at from public.operator_list_support_tickets(
+        '10000000-0000-4000-8000-00000000000d'::uuid, null, null, null, 2
+      ) offset 1 limit 1),
+     current_setting('bivaque.cursor_id')::uuid,
+     2
+   ) as seguinte on seguinte.id = primeira.id),
+  0::bigint,
+  'a pagina seguinte com o cursor nao repete a anterior'
+);
+
+set local role service_role;
+select throws_ok(
+  $$ select * from public.operator_list_support_tickets(
+       '10000000-0000-4000-8000-00000000000d'::uuid,
+       'open'::public.support_ticket_status, null, null, 2) $$,
+  '22023',
+  null,
+  'cursor incompleto e recusado'
+);
+reset role;
+
+-- ── 17. retencao: respondido ha 90 dias e aberto ha 180 dias ────────────────
+
+insert into public.support_tickets (
+  id, user_id, email, contact, topic, body, status, reply, answered_by, answered_at, created_at
+) values
+  ('73000000-0000-4000-8000-000000000001', null, null, 'old-guest@example.invalid',
+   'outro', 'Texto antigo do chamado sem conta que precisa sair.',
+   'answered', 'Resposta antiga', '10000000-0000-4000-8000-00000000000d',
+   now() - interval '91 days', now() - interval '92 days'),
+  ('73000000-0000-4000-8000-000000000002', null, null, 'recent-guest@example.invalid',
+   'outro', 'Texto recente do chamado sem conta que ainda fica.',
+   'answered', 'Resposta recente', '10000000-0000-4000-8000-00000000000d',
+   now() - interval '89 days', now() - interval '90 days'),
+  ('73000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001',
+   'member-one@example.invalid', null, 'outro',
+   'Texto de chamado de conta respondido ha 91 dias.',
+   'answered', 'Resposta de conta', '10000000-0000-4000-8000-00000000000d',
+   now() - interval '91 days', now() - interval '92 days');
+
+insert into public.support_tickets (
+  id, user_id, email, contact, topic, body, created_at
+) values
+  ('73000000-0000-4000-8000-000000000004', null, null, 'old-open@example.invalid',
+   'outro', 'Texto aberto antigo do chamado sem conta que precisa sair.',
+   now() - interval '181 days'),
+  ('73000000-0000-4000-8000-000000000005', null, null, 'recent-open@example.invalid',
+   'outro', 'Texto aberto recente do chamado sem conta que ainda fica.',
+   now() - interval '179 days');
+
+insert into public.outbox (recipient, channel, type, payload)
+values (
+  'old-guest@example.invalid', 'email', 'support_answered',
+  jsonb_build_object('ticket_id', '73000000-0000-4000-8000-000000000001', 'reply', 'Resposta antiga')
+);
+
+select is(
+  private.purge_answered_guest_support_tickets(),
+  2::bigint,
+  'a rotina diaria apaga o respondido ha 90 dias e o aberto ha 180 dias'
+);
+
+select is(
+  (select (
+     contact is null
+     and body is null
+     and reply = 'Resposta apagada pelo prazo de guarda.'
+     and status = 'answered'
+   )::text from public.support_tickets
+    where id = '73000000-0000-4000-8000-000000000001'),
+  'true',
+  'o chamado sem conta antigo perde contato, texto e teor da resposta'
+);
+
+select is(
+  (select (contact is not null and body is not null and reply = 'Resposta recente')::text
+     from public.support_tickets
+    where id = '73000000-0000-4000-8000-000000000002'),
+  'true',
+  'o chamado sem conta respondido ha menos de 90 dias fica intacto'
+);
+
+select is(
+  (select (contact is null and body is not null)::text from public.support_tickets
+    where id = '73000000-0000-4000-8000-000000000003'),
+  'true',
+  'a retencao do visitante nao apaga chamado de conta'
+);
+
+select is(
+  (select (
+     contact is null
+     and body is null
+     and status = 'open'
+     and reply is null
+     and answered_at is null
+   )::text from public.support_tickets
+    where id = '73000000-0000-4000-8000-000000000004'),
+  'true',
+  'o chamado sem conta aberto ha 180 dias perde contato e texto sem virar respondido'
+);
+
+select is(
+  (select (contact is not null and body is not null and status = 'open')::text
+     from public.support_tickets
+    where id = '73000000-0000-4000-8000-000000000005'),
+  'true',
+  'o chamado sem conta aberto ha menos de 180 dias fica intacto'
+);
+
+select is(
+  (select count(*) from public.outbox
+    where payload ->> 'ticket_id' = '73000000-0000-4000-8000-000000000001'),
+  0::bigint,
+  'a fila de envio do chamado sem conta antigo tambem sai'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-00000000000d', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+select throws_ok(
+  $$ select public.answer_support_ticket(
+       '73000000-0000-4000-8000-000000000004'::uuid,
+       'tentativa de responder chamado que perdeu os dados'
+     ) $$,
+  'P0005',
+  null,
+  'o banco recusa responder chamado aberto que perdeu os dados na retencao'
+);
+reset role;
+
+-- ── 18. limitador do visitante: RLS forcada, IP antes do contato e teto global ─
+
+select is(
+  (select (c.relrowsecurity and c.relforcerowsecurity)::text
+     from pg_class c
+     join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'private'
+      and c.relname = 'support_guest_limits'),
+  'true',
+  'a tabela do limitador tem RLS habilitada e forcada'
+);
+
+set local role service_role;
+select is(
+  public.support_guest_attempt(
+    p_ip_hash => repeat('1', 64),
+    p_contact_hash => repeat('2', 64),
+    p_ip_max => 1,
+    p_contact_max => 5,
+    p_window_seconds => 600,
+    p_global_hash => repeat('3', 64),
+    p_global_max => 200,
+    p_global_window_seconds => 3600
+  ),
+  true,
+  'a primeira tentativa do IP dentro do limite passa'
+);
+select is(
+  public.support_guest_attempt(
+    p_ip_hash => repeat('1', 64),
+    p_contact_hash => repeat('2', 64),
+    p_ip_max => 1,
+    p_contact_max => 5,
+    p_window_seconds => 600,
+    p_global_hash => repeat('3', 64),
+    p_global_max => 200,
+    p_global_window_seconds => 3600
+  ),
+  false,
+  'o segundo IP acima do teto e recusado'
+);
+reset role;
+
+select is(
+  (select hits from private.support_guest_limits
+    where scope = 'contact' and key_hash = repeat('2', 64)),
+  1,
+  'IP barrado nao gasta a cota de contato'
+);
+
+set local role service_role;
+select is(
+  public.support_guest_attempt(
+    p_ip_hash => repeat('4', 64),
+    p_contact_hash => repeat('5', 64),
+    p_ip_max => 10,
+    p_contact_max => 10,
+    p_window_seconds => 600,
+    p_global_hash => repeat('6', 64),
+    p_global_max => 1,
+    p_global_window_seconds => 3600
+  ),
+  true,
+  'a primeira tentativa dentro do teto global passa'
+);
+select is(
+  public.support_guest_attempt(
+    p_ip_hash => repeat('4', 64),
+    p_contact_hash => repeat('5', 64),
+    p_ip_max => 10,
+    p_contact_max => 10,
+    p_window_seconds => 600,
+    p_global_hash => repeat('6', 64),
+    p_global_max => 1,
+    p_global_window_seconds => 3600
+  ),
+  false,
+  'a segunda tentativa e recusada pelo teto global por hora'
+);
+reset role;
+
+select is(
+  (select hits from private.support_guest_limits
+    where scope = 'global' and key_hash = repeat('6', 64)),
+  2,
+  'o teto global conta as duas chamadas'
+);
+
+select is(
+  (select hits from private.support_guest_limits
+    where scope = 'contact' and key_hash = repeat('5', 64)),
+  1,
+  'o teto global barra antes de contar o contato'
 );
 
 select * from finish();

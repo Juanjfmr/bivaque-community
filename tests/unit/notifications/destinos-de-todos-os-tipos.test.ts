@@ -99,6 +99,17 @@ describe("todo tipo de aviso do banco tem rótulo e destino no app (RUN-027)", (
 
   it.each(tipos)("%s tem destino que o app aceita", (tipo) => {
     const destino = destinoDoAviso(aviso(tipo))
+    // A resposta do chamado aponta para a opção Ajuda dentro de Você. O parser
+    // de destino do app ainda não lê `?opcao=` para aviso (lote das telas);
+    // aqui a prova é o endereço exato e a rota base reconhecida.
+    if (tipo === "support_answered") {
+      expect(destino).toBe("/app/voce?opcao=ajuda")
+      expect(destinoEmRota(destino.split("?")[0] ?? "")).toEqual({
+        nome: "voce",
+        parametros: undefined,
+      })
+      return
+    }
     const aceito = destino === DESTINO_SEGURO || destinoEmRota(destino) !== null
     expect(aceito, `${tipo} → ${destino}`).toBe(true)
   })

@@ -26,6 +26,8 @@ it("recusa destinatários inválidos antes de chamar o provedor", async () => {
     "event-invite:123",
     "a..b@example.com",
     "a@-example.com",
+    "a@example.x",
+    "josé@example.invalid",
     "a@example.com,b@example.com",
   ]) {
     for (const type of ["community_invite", "event_invite"] as const) {

@@ -30,4 +30,41 @@ describe("e-mail de chamado respondido", () => {
   it("não cai no aviso genérico", () => {
     expect(renderEmail(answered({ reply: "ok" })).subject).not.toBe("Atualização do Bivaque")
   })
+
+  it("sem texto de resposta ainda é o e-mail do chamado, com o caminho da Ajuda", () => {
+    const email = renderEmail(answered({ ticket_id: "t-1", topic: "entrar" }))
+    expect(email.subject).toBe("Respondemos o seu chamado")
+    expect(email.text).toContain("A equipe do Bivaque respondeu o seu chamado:")
+    expect(email.text).toContain("/ajuda")
+    expect(email.text).not.toContain("Atualização")
+  })
+
+  it("sem conta leva só a resposta e como pedir ajuda de novo pelo app", () => {
+    const email = renderEmail(
+      answered({
+        ticket_id: "t-1",
+        topic: "entrar",
+        reply: "Tente entrar pelo convite recebido.",
+        has_account: false,
+      }),
+    )
+    expect(email.subject).toBe("Respondemos o seu chamado")
+    expect(email.text).toContain("Tente entrar pelo convite recebido.")
+    expect(email.text).not.toContain("Meus chamados")
+    expect(email.text).not.toContain("/ajuda")
+    expect(email.text).toContain("peça ajuda de novo pelo app")
+  })
+
+  it("has_account verdadeiro mantém o caminho de Meus chamados", () => {
+    const email = renderEmail(
+      answered({
+        ticket_id: "t-1",
+        topic: "conta",
+        reply: "Sua conta segue ativa.",
+        has_account: true,
+      }),
+    )
+    expect(email.text).toContain("Meus chamados")
+    expect(email.text).toContain("/ajuda")
+  })
 })

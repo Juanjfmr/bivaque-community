@@ -1,3 +1,4 @@
+import { normalizarEmailDeEnvio } from "@bivaque/contracts/ajuda"
 import type { ChannelAdapter, OutboxChannel, OutboxMessage } from "@bivaque/domain"
 import { adaptadorPush, pushDesligado } from "../push/adaptador"
 import { montarEmailDoResumo } from "../resumo/conteudo"
@@ -221,9 +222,22 @@ export function renderEmail(message: OutboxMessage): RenderedEmail {
       }
     }
     case "support_answered": {
-      // ADR-20261022-fundacao-dados (DATA-002): a resposta do chamado chega por e-mail, como no
-      // protótipo, e fica também em Meus chamados.
+      // ADR-20261022-fundacao-dados (DATA-002): a resposta do chamado chega por
+      // e-mail. Quem tem conta recebe o caminho de Meus chamados; quem não tem
+      // conta só a resposta e como pedir ajuda de novo pelo app.
       const reply = typeof payload["reply"] === "string" ? payload["reply"] : ""
+      if (payload["has_account"] === false) {
+        return {
+          subject: "Respondemos o seu chamado",
+          text: [
+            "A equipe do Bivaque respondeu o seu chamado:",
+            "",
+            reply,
+            "",
+            "Se precisar de mais alguma coisa, peça ajuda de novo pelo app.",
+          ].join("\n"),
+        }
+      }
       return {
         subject: "Respondemos o seu chamado",
         text: [
@@ -248,19 +262,7 @@ export function renderEmail(message: OutboxMessage): RenderedEmail {
 function resendAdapter(): ChannelAdapter {
   return {
     async send(message: OutboxMessage) {
-      const [local, domain] = message.recipient.split("@")
-      if (
-        message.recipient.length > 254 ||
-        !local ||
-        local.length > 64 ||
-        !domain ||
-        !/^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*$/.test(local) ||
-        !/^[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(domain) ||
-        domain
-          .split(".")
-          .some((label) => label.length > 63 || label.startsWith("-") || label.endsWith("-")) ||
-        message.recipient !== `${local}@${domain}`
-      ) {
+      if (normalizarEmailDeEnvio(message.recipient) === null) {
         return { ok: false, error: "invalid email recipient" }
       }
       const apiKey = process.env["RESEND_API_KEY"]

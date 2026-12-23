@@ -101,11 +101,12 @@ function gruposDoIpv6(ip: string): number[] | null {
 
 /**
  * HMAC-SHA256 em hex (64 caracteres), o formato que o banco exige. O IP entra pelo
- * /64 (IPv6) e a chave do e-mail é a do endereço em minúsculas que a rota já
- * normalizou. Lança se não há segredo (produção sem `BIVAQUE_LIMITER_PEPPER`):
- * as rotas conferem `limitadorConfigurado()` antes e respondem 503.
+ * /64 (IPv6), a chave do contato é a do endereço em minúsculas que a rota já
+ * normalizou e o escopo global usa a chave fixa hasheada. Lança se não há
+ * segredo (produção sem `BIVAQUE_LIMITER_PEPPER`): as rotas conferem
+ * `limitadorConfigurado()` antes e respondem 503.
  */
-export function chaveDeLimite(escopo: "email" | "ip", valor: string): string {
+export function chaveDeLimite(escopo: "email" | "ip" | "global", valor: string): string {
   const segredo = segredoDoLimitador()
   if (segredo === null) throw new Error("BIVAQUE_LIMITER_PEPPER is required in production")
   const entrada = escopo === "ip" ? normalizarIp(valor) : valor
