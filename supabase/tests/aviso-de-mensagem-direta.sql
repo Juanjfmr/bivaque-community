@@ -7,15 +7,18 @@
 -- Negativo: preferência messages desligada, bloqueio nos dois sentidos, conta
 -- suspensa, exclusão pedida, repetição (um aviso não lido por conversa),
 -- reenvio com a mesma chave, event_question sem duplicar, service_request sem
--- aviso novo, e terceiro que não vê o aviso pela RLS.
+-- aviso novo, lido pelo RPC libera novo aviso, terceiro não marca aviso alheio,
+-- pedido antigo sem aviso direct_message na primeira resposta (e avisando nas
+-- seguintes), e terceiro que não vê o aviso pela RLS.
 -- Fixtures sintéticas (example.invalid), transacionais.
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(36);
 
 \ir fixtures/foundation.inc
 \ir fixtures/dm.inc
+\ir fixtures/communities.inc
 
 -- Membros do dm.inc (008, 009, 010) também no nível 2.
 insert into private.member_confirmations (user_id, method)
@@ -47,7 +50,36 @@ values
   ('41000000-0000-4000-8000-000000000106', '10000000-0000-4000-8000-000000000008', '10000000-0000-4000-8000-000000000011', 'accepted_family', '20000000-0000-4000-8000-000000000001'),
   ('41000000-0000-4000-8000-000000000107', '10000000-0000-4000-8000-000000000009', '10000000-0000-4000-8000-000000000011', 'event_question', '30000000-0000-4000-8000-000000000001'),
   ('41000000-0000-4000-8000-000000000108', '10000000-0000-4000-8000-000000000008', '10000000-0000-4000-8000-000000000011', 'service_request', '60000000-0000-4000-8000-000000000001'),
-  ('41000000-0000-4000-8000-000000000109', '10000000-0000-4000-8000-000000000008', '10000000-0000-4000-8000-000000000010', 'shared_group', '40000000-0000-4000-8000-000000000001');
+  ('41000000-0000-4000-8000-000000000109', '10000000-0000-4000-8000-000000000008', '10000000-0000-4000-8000-000000000010', 'shared_group', '40000000-0000-4000-8000-000000000001'),
+  ('41000000-0000-4000-8000-000000000110', '10000000-0000-4000-8000-000000000010', '10000000-0000-4000-8000-000000000011', 'provider', '30000000-0000-4000-8000-000000000026');
+
+-- Pedido antigo: a conversa tem contexto provider, não service_request.
+insert into public.provider_accounts (auth_user_id, invited_by, community_id, locality_id)
+values (
+  '10000000-0000-4000-8000-000000000011',
+  '10000000-0000-4000-8000-000000000001',
+  '70000000-0000-4000-8000-000000000001',
+  '00000000-0000-4000-8000-000000000001'
+);
+insert into public.provider_profiles (id, owner_user_id, display_name, category)
+values (
+  '30000000-0000-4000-8000-000000000026',
+  '10000000-0000-4000-8000-000000000011',
+  'Prestador Pedido Antigo',
+  'assistencia_tecnica'
+);
+insert into public.service_requests
+  (id, requester_user_id, provider_id, provider_user_id, category, description, status, conversation_id)
+values (
+  '60000000-0000-4000-8000-000000000010',
+  '10000000-0000-4000-8000-000000000010',
+  '30000000-0000-4000-8000-000000000026',
+  '10000000-0000-4000-8000-000000000011',
+  'assistencia_tecnica',
+  'Pedido antigo compartilhando a conversa do par',
+  'open',
+  '41000000-0000-4000-8000-000000000110'
+);
 
 -- ── listing: avisa o outro participante e não copia o texto ────────────────
 
@@ -225,6 +257,96 @@ select is(
   'reenviar a mesma chave não cria outro aviso'
 );
 
+-- ── lido pelo RPC: marca o aviso da própria pessoa e libera o próximo ────────
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000008', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select lives_ok(
+  $$select public.mark_conversation_read('41000000-0000-4000-8000-000000000103')$$,
+  'destinatário marca a conversa como lida pelo RPC'
+);
+reset role;
+
+select is(
+  (select count(*)::int from public.notifications
+    where recipient_user_id = '10000000-0000-4000-8000-000000000008'
+      and type = 'direct_message'
+      and target_type = 'conversation'
+      and target_id = '41000000-0000-4000-8000-000000000103'
+      and read_at is null),
+  0,
+  'RPC marca como lido o aviso de mensagem direta da própria pessoa na conversa'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select public.send_conversation_message('41000000-0000-4000-8000-000000000103', 'Mensagem depois de lida pelo RPC');
+reset role;
+
+select is(
+  (select count(*)::int from public.notifications
+    where recipient_user_id = '10000000-0000-4000-8000-000000000008'
+      and target_id = '41000000-0000-4000-8000-000000000103'
+      and type = 'direct_message'),
+  2,
+  'lido pelo RPC libera um novo aviso na próxima mensagem'
+);
+
+select is(
+  (select count(*)::int from public.notifications
+    where recipient_user_id = '10000000-0000-4000-8000-000000000008'
+      and target_id = '41000000-0000-4000-8000-000000000103'
+      and type = 'direct_message'
+      and read_at is null),
+  1,
+  'o novo aviso nasce não lido'
+);
+
+-- ── terceiro não marca aviso alheio ─────────────────────────────────────────
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000010', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select throws_ok(
+  $$select public.mark_conversation_read('41000000-0000-4000-8000-000000000103')$$,
+  '42501',
+  'not a participant',
+  'terceiro não marca a conversa como lida'
+);
+reset role;
+
+select is(
+  (select count(*)::int from public.notifications
+    where recipient_user_id = '10000000-0000-4000-8000-000000000008'
+      and target_id = '41000000-0000-4000-8000-000000000103'
+      and type = 'direct_message'
+      and read_at is null),
+  1,
+  'terceiro não marca o aviso alheio'
+);
+
+-- O outro participante que lê também não marca o aviso de 008.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select lives_ok(
+  $$select public.mark_conversation_read('41000000-0000-4000-8000-000000000103')$$,
+  'outro participante marca a própria leitura'
+);
+reset role;
+
+select is(
+  (select count(*)::int from public.notifications
+    where recipient_user_id = '10000000-0000-4000-8000-000000000008'
+      and target_id = '41000000-0000-4000-8000-000000000103'
+      and type = 'direct_message'
+      and read_at is null),
+  1,
+  'ler a conversa não marca o aviso do outro participante'
+);
+
 -- ── preferência messages desligada ──────────────────────────────────────────
 
 insert into public.notification_preferences (user_id, messages)
@@ -289,6 +411,47 @@ select is(
       and type = 'direct_message'),
   0,
   'service_request não recebe o aviso novo (evita duplicar a primeira resposta)'
+);
+
+-- ── pedido antigo (conversa fora do contexto service_request) ───────────────
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000011', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select public.send_conversation_message('41000000-0000-4000-8000-000000000110', 'Primeira resposta do prestador');
+reset role;
+
+select is(
+  (select count(*)::int from public.notifications
+    where target_id = '41000000-0000-4000-8000-000000000110'
+      and type = 'direct_message'),
+  0,
+  'pedido antigo: a primeira resposta não gera aviso direct_message'
+);
+
+select is(
+  (select count(*)::int from public.notifications
+    where recipient_user_id = '10000000-0000-4000-8000-000000000010'
+      and target_id = '60000000-0000-4000-8000-000000000010'
+      and type = 'service_request'
+      and action = 'provider_first_reply'),
+  1,
+  'pedido antigo: a primeira resposta já é avisada como service_request'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000011', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select public.send_conversation_message('41000000-0000-4000-8000-000000000110', 'Segunda resposta do prestador');
+reset role;
+
+select is(
+  (select count(*)::int from public.notifications
+    where recipient_user_id = '10000000-0000-4000-8000-000000000010'
+      and target_id = '41000000-0000-4000-8000-000000000110'
+      and type = 'direct_message'),
+  1,
+  'pedido antigo: as mensagens seguintes avisam como direct_message'
 );
 
 -- ── bloqueio nos dois sentidos ──────────────────────────────────────────────
