@@ -102,16 +102,24 @@ async function tirarFoto(page: Page, caminho: string): Promise<void> {
   }
 }
 
-/** Sem esqueleto e sem indicador de carregamento em tela (Esqueleto usa `animate-pulse`). */
+/**
+ * Sem esqueleto e sem indicador de carregamento em tela (Esqueleto usa `animate-pulse`).
+ * A CSP do app proíbe `eval`, e `waitForFunction` avalia a função no contexto da
+ * página; `page.evaluate` roda fora dela, então o intervalo é feito aqui.
+ */
 async function esperarSemEsqueleto(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () =>
-      document.querySelectorAll(
-        "[role='status'][aria-label='Carregando'], [aria-label='Carregando'], .animate-pulse",
-      ).length === 0,
-    undefined,
-    { timeout: 20_000 },
-  )
+  const limite = Date.now() + 20_000
+  let terminou = false
+  while (!terminou && Date.now() < limite) {
+    terminou = await page.evaluate(
+      () =>
+        document.querySelectorAll(
+          "[role='status'][aria-label='Carregando'], [aria-label='Carregando'], .animate-pulse",
+        ).length === 0,
+    )
+    if (!terminou) await page.waitForTimeout(100)
+  }
+  if (!terminou) throw new Error("A tela continuou carregando depois de 20 s.")
   await page.waitForTimeout(150)
 }
 

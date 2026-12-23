@@ -20,22 +20,24 @@ export function FotoDesapego({
 }) {
   const [erro, setErro] = useState(false)
   const src = fotos?.[0]
-  if (src && !erro) {
-    return (
-      <img
-        src={src}
-        alt={titulo ?? ""}
-        loading="lazy"
-        decoding="async"
-        onError={() => setErro(true)}
-        className={cn("size-full object-cover", className)}
-      />
-    )
-  }
-  if (!ilustracao) return null
   return (
-    <span className={cn("grid size-full place-items-center bg-(--bv-il-fundo)", className)}>
-      <Ilustracao id={reserva} className="w-1/2 max-w-36" />
+    <span className={cn("relative block size-full overflow-hidden", className)}>
+      {/* a reserva fica por baixo: cobre a espera da foto e o erro */}
+      {ilustracao && (
+        <span className="absolute inset-0 grid place-items-center bg-(--bv-il-fundo)">
+          <Ilustracao id={reserva} className="w-1/2 max-w-36" />
+        </span>
+      )}
+      {src && !erro && (
+        <img
+          src={src}
+          alt={titulo ?? ""}
+          loading="lazy"
+          decoding="async"
+          onError={() => setErro(true)}
+          className="relative size-full object-cover"
+        />
+      )}
     </span>
   )
 }
@@ -67,11 +69,32 @@ export function CartaoDesapego({
   reserva?: NomeIlustracao
   onAbrir: () => void
   className?: string
-  variante?: "trilho" | "grade"
+  variante?: "trilho" | "grade" | "destaque"
   children?: ReactNode
 }) {
   const foto = <FotoDesapego {...(fotos ? { fotos } : {})} {...(reserva ? { reserva } : {})} />
   const rotulo = precoTexto ?? rotuloDePreco(preco)
+  if (variante === "destaque") {
+    return (
+      <article className={cn("relative min-w-0", className)}>
+        <button type="button" onClick={onAbrir} className="toque flex size-full flex-col text-left">
+          <span className="relative block aspect-4/3 w-full overflow-hidden rounded-folha bg-card">
+            {foto}
+            <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-noite via-noite/75 to-transparent px-4 pt-16 pb-4 text-noite-foreground">
+              {bairro && (
+                <span className="block text-corpo-p font-semibold text-ceu">
+                  Perto de você, em {bairro}
+                </span>
+              )}
+              <b className="disp mt-1 block text-titulo-1 text-balance wrap-break-word">{titulo}</b>
+              <span className="num block text-corpo">{rotulo}</span>
+            </span>
+          </span>
+        </button>
+        {children}
+      </article>
+    )
+  }
   if (variante === "trilho") {
     return (
       <button

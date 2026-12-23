@@ -6,6 +6,7 @@ import { Botao, Lado, ListaEDetalhe, Painel, Segmentado, useDisposicao, Vazio } 
 import { cn } from "@/src/ds/cn"
 import { lerFiltrosDaComunidade, urlDaComunidade } from "@/src/perguntas/filtros"
 import { irParaPerguntar } from "@/src/perguntas/navegacao"
+import { useBairroDaConta } from "@/src/voce/consulta"
 import { Desapegos, desapegosDisponiveis } from "./comunidade/Desapegos"
 import { ListaDePerguntas } from "./comunidade/ListaDePerguntas"
 
@@ -20,6 +21,8 @@ export function Comunidade() {
   const disposicao = useDisposicao()
   const emColuna = !disposicao.umaColuna
   const filtros = lerFiltrosDaComunidade(localizacao.searchStr, desapegosDisponiveis)
+  const bairroDaConta = useBairroDaConta()
+  const cidade = bairroDaConta.data?.cidade ?? ""
   const perguntar = () => {
     void irParaPerguntar({ navegar, origem: urlDaComunidade(filtros) })
   }
@@ -60,7 +63,9 @@ export function Comunidade() {
         <div className={cn("min-w-0", emColuna && "flex-1")}>
           <h1 className="disp text-titulo-1">Comunidade</h1>
           <p className="mt-1 max-w-[62ch] text-corpo text-muted-foreground">
-            Perguntas, respostas e desapegos de quem mora por aqui.
+            {cidade === ""
+              ? "Perguntas, respostas e desapegos de quem mora por aqui."
+              : `Famílias de ${cidade}`}
           </p>
         </div>
         {emColuna && secoes !== null && <div className="w-72 flex-none">{secoes}</div>}

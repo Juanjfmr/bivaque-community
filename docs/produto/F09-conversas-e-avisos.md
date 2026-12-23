@@ -21,7 +21,8 @@ tela certa de cada aviso sem caçar link morto.
   da pessoa sob RLS; a conta é a do vínculo da sessão.
 - **R2.** A caixa (`/conversas`) mostra as conversas da pessoa com o nome público do outro
   participante, a prévia da última mensagem, a hora relativa (`horaDaCaixa`) e o marcador de
-  não lida. A lista é paginada pelo cursor opaco do servidor (`Ver mais conversas`), sem
+  não lida. A caixa e a conversa não acendem aba na barra nem no menu lateral; no celular a
+  caixa tem Voltar no cabeçalho (pelo histórico; sem histórico vai à Comunidade). A lista é paginada pelo cursor opaco do servidor (`Ver mais conversas`), sem
   repetir conversa entre páginas. Sem conversas, o vazio leva aos Desapegos
   (`/comunidade?aba=desapegos`). O atalho Conversas fica na Comunidade, no Você e nos Avisos,
   no celular e no computador, sem contagem inventada: sem número na casca, não há contador.
@@ -107,7 +108,7 @@ tela certa de cada aviso sem caçar link morto.
 
 ### Conversas (`/conversas`)
 
-- **Mostra:** título, explicação, lista de conversas com nome público, prévia da última
+- **Mostra:** título, explicação, Voltar no cabeçalho em uma coluna, lista de conversas com nome público, prévia da última
   mensagem, hora, marcador de não lida e paginação.
 - **Ações:** abrir uma conversa, ver mais conversas, ir aos Desapegos no vazio.
 - **Estados:** esqueleto de carregamento, vazio com saída para Desapegos, erro recuperável,

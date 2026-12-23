@@ -19,7 +19,7 @@ export function BarraNav({
   aoTrocar,
 }: {
   abas: AbaNav[]
-  atual: string
+  atual: string | null
   aoTrocar: (id: string) => void
 }) {
   const barra = useRef<HTMLElement>(null)

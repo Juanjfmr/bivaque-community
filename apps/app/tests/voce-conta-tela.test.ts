@@ -178,7 +178,7 @@ describe("tela de verificação", () => {
 })
 
 describe("tela de preferências de avisos", () => {
-  it("mostra os cinco tipos, o resumo da cidade e os canais", () => {
+  it("mostra os quatro tipos visíveis (Encontros fica oculto), o resumo da cidade e os canais", () => {
     const cliente = clienteDeTela()
     cliente.setQueryData(chaveDasPreferencias(CONTA), {
       preferencias: preferencias(),
@@ -187,7 +187,7 @@ describe("tela de preferências de avisos", () => {
     const html = renderizar(cliente, createElement(Preferencias))
     expect(html).toContain("Preferências de avisos")
     expect(html).toContain("Comentários")
-    expect(html).toContain("Encontros")
+    expect(html).not.toContain("Encontros")
     expect(html).toContain("Novidades do Bivaque")
     expect(html).toContain("Perguntas e indicações")
     expect(html).toContain("Mensagens")

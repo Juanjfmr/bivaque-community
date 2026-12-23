@@ -60,6 +60,12 @@ describe("ordem das abas", () => {
     expect(abaDoCaminho("/negocios")).toBe("mercado")
     expect(abaDoCaminho("/voce")).toBe("voce")
   })
+
+  it("Conversas e conversa não acendem aba (positivo e negativo)", () => {
+    expect(abaDoCaminho("/conversas")).toBeNull()
+    expect(abaDoCaminho("/conversa/abc")).toBeNull()
+    expect(abaDoCaminho("/comunidade")).toBe("comunidade")
+  })
 })
 
 describe("guarda de rota", () => {

@@ -53,4 +53,16 @@ describe("pílulas de lente no Explorar", () => {
     expect(html).toContain("Manaus ainda não tem publicações")
     expect(html).not.toContain("Onde procurar os desapegos")
   })
+
+  it("desapego do Início aparece em trilho com preço e bairro", () => {
+    const html = renderizarExplorar(
+      cidadeVazia({
+        anuncios: [{ id: "a1", title: "Sofá", tipo: "item", precoCentavos: 0, bairro: "Centro" }],
+      }),
+    )
+    expect(html).toContain("Desapegos da cidade")
+    expect(html).toContain("Sofá")
+    expect(html).toContain("Doação")
+    expect(html).toContain("Centro")
+  })
 })

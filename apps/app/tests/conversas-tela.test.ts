@@ -184,6 +184,14 @@ describe("conversas: caixa", () => {
     expect(html).toContain("Ver desapegos")
   })
 
+  it("em uma coluna o cabeçalho da caixa tem Voltar", () => {
+    const html = renderizar(
+      clienteDaCaixa({ conversas: [], proximo: null, porLer: 0 }),
+      createElement(Conversas),
+    )
+    expect(html).toContain('aria-label="Voltar"')
+  })
+
   it("com próxima página mostra Ver mais conversas", () => {
     const html = renderizar(
       clienteDaCaixa({ conversas: [conversa()], proximo: "cursor", porLer: 0 }),

@@ -72,26 +72,39 @@ function BlocosDaFicha({ negocio }: { negocio: Negocio }) {
         </section>
       )}
 
-      {horario !== "" && (
-        <section aria-label="Horário de atendimento">
-          <h2 className="disp text-titulo-2">Horário de atendimento</h2>
-          <div className="mt-2 flex items-start gap-3 rounded-folha bg-card p-4">
-            <Icon name="schedule" className="mt-0.5 text-titulo-3 text-primary" />
-            <p className="min-w-0 text-corpo break-words whitespace-pre-line">{horario}</p>
-          </div>
-        </section>
-      )}
-
-      {negocio.bairros.length > 0 && (
-        <section aria-label="Bairros atendidos">
-          <h2 className="disp text-titulo-2">Bairros atendidos</h2>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {negocio.bairros.map((bairro) => (
-              <Etiqueta key={bairro} tom="primaria" icone="location_on">
-                {bairro}
-              </Etiqueta>
-            ))}
-          </div>
+      {(horario !== "" || negocio.bairros.length > 0) && (
+        <section aria-label="Onde e quando" className="grid gap-3">
+          <h2 className="disp text-titulo-2">Onde e quando</h2>
+          {negocio.bairros.length > 0 && (
+            <section
+              aria-label="Bairros atendidos"
+              className="flex items-start gap-3 rounded-folha bg-card p-4"
+            >
+              <Icon name="location_on" className="mt-0.5 text-titulo-3 text-primary" />
+              <div className="min-w-0">
+                <h3 className="text-corpo font-semibold">Bairros atendidos</h3>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {negocio.bairros.map((bairro) => (
+                    <Etiqueta key={bairro} tom="primaria">
+                      {bairro}
+                    </Etiqueta>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+          {horario !== "" && (
+            <section
+              aria-label="Horário de atendimento"
+              className="flex items-start gap-3 rounded-folha bg-card p-4"
+            >
+              <Icon name="schedule" className="mt-0.5 text-titulo-3 text-primary" />
+              <div className="min-w-0">
+                <h3 className="text-corpo font-semibold">Horário de atendimento</h3>
+                <p className="mt-1 text-corpo break-words whitespace-pre-line">{horario}</p>
+              </div>
+            </section>
+          )}
         </section>
       )}
     </>

@@ -493,8 +493,11 @@ describe("página do negócio em modo de prévia", () => {
     expect(html).toContain("O que faz")
     expect(html).toContain("Marmita completa")
     expect(html).toContain("R$ 25,90")
+    expect(html).toContain("Onde e quando")
     expect(html).toContain("Horário de atendimento")
     expect(html).toContain("Bairros atendidos")
+    expect(html.indexOf("O que faz")).toBeLessThan(html.indexOf("Onde e quando"))
+    expect(html.indexOf("Onde e quando")).toBeLessThan(html.indexOf("Falar com o negócio"))
     expect(html).toContain("Falar com o negócio")
     expect(html).toContain("Este negócio ainda não informou telefone.")
     for (const proibido of [

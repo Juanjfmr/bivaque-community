@@ -36,7 +36,7 @@ export const ORDENS_DOS_DESAPEGOS: readonly Readonly<{
   valor: OrdemDosDesapegos
   rotulo: string
 }>[] = [
-  { valor: "recent", rotulo: "Mais recentes" },
+  { valor: "recent", rotulo: "Mais novos" },
   { valor: "price_asc", rotulo: "Menor preço" },
   { valor: "price_desc", rotulo: "Maior preço" },
 ]
@@ -70,5 +70,5 @@ export function rotuloDaCondicao(valor: string | null | undefined): string | nul
 }
 
 export function rotuloDaOrdem(valor: OrdemDosDesapegos): string {
-  return ORDENS_DOS_DESAPEGOS.find((ordem) => ordem.valor === valor)?.rotulo ?? "Mais recentes"
+  return ORDENS_DOS_DESAPEGOS.find((ordem) => ordem.valor === valor)?.rotulo ?? "Mais novos"
 }

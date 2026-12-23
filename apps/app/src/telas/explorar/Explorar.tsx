@@ -2,11 +2,13 @@ import { useQueryClient } from "@tanstack/react-query"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { InicioDaCidade } from "@/lib/dados/inicio"
 import { type Lente, opcoesDeLente } from "@/lib/lentes"
+import { rotuloDoPreco } from "@/src/desapegos/anuncio"
 import {
   AtalhoIcone,
   Botao,
   BotaoIcone,
   CampoBuscaBotao,
+  CartaoDesapego,
   CartaoDestaque,
   CartaoNegocio,
   CartaoPergunta,
@@ -27,7 +29,6 @@ import {
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import {
-  descricaoDoAnuncio,
   mostrarDesapegos,
   mostrarSeletorDeLente,
   mostrarVazioGeral,
@@ -200,17 +201,18 @@ export function Explorar() {
           />
         )}
         {dados.anuncios.length > 0 ? (
-          <Lista variante="linhas" className="mt-2">
+          <Trilho rotulo="Desapegos" className="pt-2">
             {dados.anuncios.map((anuncio) => (
-              <LinhaAjuste
+              <CartaoDesapego
                 key={anuncio.id}
-                icone="sell"
                 titulo={anuncio.title}
-                desc={descricaoDoAnuncio(anuncio)}
-                onClick={() => ir("anuncio", { id: anuncio.id })}
+                preco={anuncio.precoCentavos === null ? 0 : anuncio.precoCentavos / 100}
+                precoTexto={rotuloDoPreco(anuncio.precoCentavos)}
+                {...(anuncio.bairro !== null ? { bairro: anuncio.bairro } : {})}
+                onAbrir={() => ir("anuncio", { id: anuncio.id })}
               />
             ))}
-          </Lista>
+          </Trilho>
         ) : (
           <div className="flex flex-col items-start gap-2 px-4 pt-2">
             <p className="text-corpo-p text-muted-foreground">

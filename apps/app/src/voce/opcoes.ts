@@ -64,9 +64,8 @@ export const ITEM_CONVERSAS: ItemDoMenu = {
   icone: "chat",
 }
 
-/** As opções do menu de Você: as seções e o atalho de Conversas. */
+/** As opções do menu de Você: Conversas e as seções que não estão nos Atalhos do resumo. */
 export const OPCOES_DO_MENU_DE_VOCE: readonly ItemDoMenu[] = [
-  ...OPCOES_DE_VOCE.slice(0, 3),
   ITEM_CONVERSAS,
   ...OPCOES_DE_VOCE.slice(3),
 ]
