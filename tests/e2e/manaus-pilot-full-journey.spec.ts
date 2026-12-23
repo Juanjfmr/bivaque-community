@@ -78,11 +78,9 @@ test.describe("family invite journey", () => {
   test("the legacy invite link lands on the app entry", async ({ page }) => {
     // Given someone without a session who arrives from an old invite link
     // When the forwarded address opens (SEC-017: the old web screen is gone)
-    await page.goto("/convite?legado=1")
+    await abreRotaAntiga(page, "/convite?legado=1", "/app/entrar")
 
     // Then the app entry opens, without a password field
-    await expect(page).toHaveURL(/\/app\/entrar/)
-    await expect(page.getByText("Bivaque — em reconstrução")).toBeVisible()
     await expect(page.locator('input[type="password"]')).toHaveCount(0)
   })
 })
@@ -96,7 +94,7 @@ test.describe("community feed", () => {
     // Given an unauthenticated browser without consent
     // When the user navigates directly to /community
     // A rota antiga redireciona ao app no servidor (307 para /app/comunidade); a
-    // casca sem portão de sessão mostra só o aviso de reconstrução.
+    // aba de membro mostra o convite para entrar, sem conteúdo da comunidade.
     await afirmaRedirectAntigo(page, "/community", "/app/comunidade")
     await abreRotaAntiga(page, "/community", "/app/comunidade")
   })
