@@ -1,6 +1,7 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
 import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
+import { contarIndicacoes } from "../../../../../lib/providers/app-indicacoes"
 import {
   alcanceDaCidade,
   consultaNegocios,
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
     if (perfil.error) throw perfil.error
     if (perfil.data === null) return responder(request, { erro: "negocio-nao-encontrado" }, 404)
 
-    const [servicos, detalhes, fotos, contatos, favorito] = await Promise.all([
+    const [servicos, detalhes, fotos, contatos, favorito, indicacoes] = await Promise.all([
       servicosComPreco(client, id),
       detalhesDaFicha(client, id),
       client
@@ -43,6 +44,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
         .eq("provider_id", id)
         .eq("user_id", auth.sessao.usuario.id)
         .maybeSingle(),
+      contarIndicacoes(client, [id]),
     ])
     if (fotos.error) throw fotos.error
     if (contatos.error) throw contatos.error
@@ -60,7 +62,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
       request,
       {
         negocio: {
-          ...resumoDoNegocio(perfil.data),
+          ...resumoDoNegocio(perfil.data, indicacoes.get(id) ?? 0),
           cidade: cidade.nome,
           podePedir:
             perfil.data.owner_user_id !== null &&

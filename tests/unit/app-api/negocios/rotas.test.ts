@@ -75,6 +75,7 @@ type Opcoes = {
   /** V1-005: ids que o banco devolve como ocultos por relato de segurança. */
   ocultos?: string[]
   erroOcultos?: boolean
+  erroIndicacoes?: boolean
 }
 
 function cliente(opcoes: Opcoes = {}) {
@@ -93,6 +94,11 @@ function cliente(opcoes: Opcoes = {}) {
     // RUN-179: a distância é calculada por linha pelo banco, do ponto de vista
     // de quem lê. Sem origem no perfil, o banco responde null.
     if (nome === "service_request_distance") return { data: null, error: null }
+    if (nome === "count_provider_referrals") {
+      return opcoes.erroIndicacoes
+        ? { data: null, error: { code: "PGRST202", message: "RPC ausente" } }
+        : { data: [{ provider_id: ID, total: 7 }], error: null }
+    }
     if (nome === "hidden_provider_ids") {
       return opcoes.erroOcultos
         ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
@@ -298,7 +304,7 @@ describe("F07 — rotas sob a sessão", () => {
         categoriaNome: "Assistência técnica",
         descricao: "Instalação e manutenção",
         reivindicado: true,
-        indicacoes: 0,
+        indicacoes: 7,
       },
     ])
     expect(dados.categorias).toContainEqual({
@@ -433,7 +439,7 @@ describe("F07 — rotas sob a sessão", () => {
     expect(resposta.status).toBe(200)
     expect((await resposta.json()).negocio).toMatchObject({
       reivindicado: false,
-      indicacoes: 0,
+      indicacoes: 7,
       podePedir: false,
       telefone: "+5592999999999",
       telefoneSecundario: null,
@@ -919,4 +925,29 @@ describe("V1-005 — a listagem tira o negócio oculto por relato de segurança"
     expect(Object.keys(corpo).sort()).toEqual(["categorias", "cidade", "negocios", "proximo"])
     expect(JSON.stringify(corpo)).not.toContain(OCULTO)
   })
+})
+
+it("conta a página inteira de negócios com uma RPC e mantém zeros legítimos", async () => {
+  const outro = "10000000-0000-4000-8000-000000000099"
+  const mock = cliente({ negocios: [negocio, { ...negocio, id: outro }] })
+  autenticar(mock)
+  const resposta = await listar(req("negocios"))
+  expect(resposta.status).toBe(200)
+  expect((await resposta.json()).negocios.map((n: { indicacoes: number }) => n.indicacoes)).toEqual(
+    [7, 0],
+  )
+  expect(mock.rpc.mock.calls.filter(([nome]) => nome === "count_provider_referrals")).toEqual([
+    ["count_provider_referrals", { p_provider_ids: [ID, outro] }],
+  ])
+})
+
+it("lista e detalhe falham fechados antes da migration de indicações", async () => {
+  autenticar(cliente({ erroIndicacoes: true }))
+  for (const resposta of [
+    await listar(req("negocios")),
+    await detalhe(req(`negocios/${ID}`), contexto),
+  ]) {
+    expect(resposta.status).toBe(503)
+    expect(await resposta.json()).toEqual({ erro: "leitura-indisponivel" })
+  }
 })

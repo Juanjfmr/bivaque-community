@@ -40,7 +40,7 @@ export function consultaNegocios(client: Cliente, alcance: string) {
     .or(alcance, { referencedTable: "provider_reach" })
 }
 
-export function resumoDoNegocio(perfil: Perfil) {
+export function resumoDoNegocio(perfil: Perfil, indicacoes: number) {
   return {
     id: perfil.id,
     nome: perfil.display_name,
@@ -48,6 +48,6 @@ export function resumoDoNegocio(perfil: Perfil) {
     categoriaNome: PROVIDER_CATEGORY_LABELS[perfil.category],
     descricao: perfil.bio,
     reivindicado: perfil.owner_user_id !== null,
-    indicacoes: 0,
+    indicacoes,
   }
 }

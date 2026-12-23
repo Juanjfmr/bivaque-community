@@ -5,6 +5,10 @@ select plan(42);
 
 \ir fixtures/foundation.inc
 \ir fixtures/communities.inc
+insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at) values
+  ('10000000-0000-4000-8000-000000000004', 'verified', 'veteran', now());
+insert into private.member_confirmations (user_id, method) values
+  ('10000000-0000-4000-8000-000000000004', 'document');
 
 insert into auth.users (id, email)
 values ('10000000-0000-4000-8000-000000000020', 'civil-provider@example.invalid');

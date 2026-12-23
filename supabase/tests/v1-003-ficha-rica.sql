@@ -692,6 +692,7 @@ select is((
 -- Limite diario: 10 por dia no total. As notas de outros negocios sao fabricadas com o gatilho
 -- desligado (a ficha da casa so aceita 3 por negocio); o gatilho volta antes de qualquer teste.
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
 insert into auth.users (id, email)
 select ('10000000-0000-4000-8000-0000000000e' || g)::uuid, 'dummy' || g || '@example.invalid'
 from generate_series(1, 3) g;
@@ -998,6 +999,8 @@ delete from public.provider_neighbor_notes where provider_id = current_setting('
 
 -- ── Autor apagado: a nota cai junto com a conta.
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
+select set_config('request.jwt.claims', '', true);
 select is((
   select count(*)::integer from public.provider_neighbor_notes
   where author_user_id = '10000000-0000-4000-8000-000000000004'
@@ -1018,6 +1021,8 @@ select is((
   select count(*)::integer from public.list_provider_neighbor_notes(current_setting('test.negocio')::uuid)
 ), 0, 'negocio ocultado leva as notas junto na leitura');
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
+select set_config('request.jwt.claims', '', true);
 update public.provider_profiles set is_deleted = false
 where id = current_setting('test.negocio')::uuid;
 

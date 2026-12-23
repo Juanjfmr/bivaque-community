@@ -136,3 +136,33 @@ it("valida corpos e traduz erros sem divulgar detalhes", async () => {
     expect(JSON.stringify(await resposta.json())).not.toContain("segredo-do-banco")
   }
 })
+
+it.each([
+  [regras, "PUT", { regras: "Respeito" }],
+  [decidir, "POST", { decisao: "aprovar" }],
+] as const)("traduz recusa de nível dois na administração", async (fn, metodo, corpo) => {
+  const mock = mockClient()
+  mock.rpc.mockResolvedValue({
+    data: null,
+    error: { code: "42501", message: "level_two_required" },
+  })
+  autenticar(mock)
+  const resposta = await fn(req(metodo, undefined, corpo), alvo)
+  expect(resposta.status).toBe(403)
+  expect(await resposta.json()).toEqual({
+    erro: "nivel-dois-necessario",
+    motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+    caminhos: ["email-funcional", "documento"],
+  })
+})
+
+it.each([
+  [regras, "PUT", { regras: "Respeito" }, "set_group_rules"],
+  [decidir, "POST", { decisao: "aprovar" }, "approve_group_member"],
+] as const)("%s preserva outra recusa 42501", async (fn, metodo, corpo, rpc) => {
+  const mock = mockClient({ rpcErro: rpc, codigo: "42501", mensagemErro: "outra recusa" })
+  autenticar(mock)
+  const resposta = await fn(req(metodo, undefined, corpo), alvo)
+  expect(resposta.status).toBe(403)
+  expect(await resposta.json()).toEqual({ erro: "recusado", mensagem: "Operação recusada." })
+})

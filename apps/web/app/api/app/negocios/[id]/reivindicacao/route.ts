@@ -4,6 +4,7 @@ import {
   ipConfiavel,
   limitadorConfigurado,
 } from "../../../../../../lib/app-api/entrada-limite"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../../lib/app-api/nivel-dois"
 import {
   clienteDeServicoOuNulo,
   conferirEscrita,
@@ -68,6 +69,7 @@ export async function POST(request: NextRequest, { params }: Contexto): Promise<
       // sem mensagem, o texto vazio é o "sem nota" da fila do operador.
       p_note: typeof mensagem === "string" ? mensagem.trim() : "",
     })
+    if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
     if (error) return respostaIndisponivel(request)
     return responder(request, { recebido: true }, 202)
   } catch {

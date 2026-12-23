@@ -355,7 +355,10 @@ export default async function AdminReportDetailPage({
                   </p>
                 </div>
               ) : (
-                <DecisionForm action={decideAction} />
+                <DecisionForm
+                  action={decideAction}
+                  notaDeIndicacao={view.targetType === "provider_referral_note"}
+                />
               )}
             </div>
           </section>

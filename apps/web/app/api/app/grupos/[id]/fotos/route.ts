@@ -1,5 +1,9 @@
 import type { NextRequest, NextResponse } from "next/server"
 import {
+  conferirNivelParaUpload,
+  respostaNivelDois,
+} from "../../../../../../lib/app-api/nivel-dois"
+import {
   conferirEscrita,
   exigirSessao,
   lerCorpoJson,
@@ -34,6 +38,9 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
       return responder(request, { erro: "grupo-nao-encontrado" }, 404)
     const membro = await participacao(client, id, userId)
     if (membro?.status !== "approved") return responder(request, { erro: "nao-membro" }, 403)
+    const nivel = await conferirNivelParaUpload(client)
+    if (nivel === "nivel") return respostaNivelDois(request)
+    if (nivel === "indisponivel") return responder(request, { erro: "foto-indisponivel" }, 503)
     const resultado = await enviarFotoDoGrupo(client, userId, id, file)
     if ("recusada" in resultado)
       return responder(

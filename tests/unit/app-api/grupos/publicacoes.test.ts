@@ -419,3 +419,70 @@ describe("publicar, ler e comentar em grupo", () => {
     expect((await detalhe(req(), postContext)).status).toBe(503)
   })
 })
+
+it.each([1, "falha"] as const)(
+  "upload de grupo bloqueia nivel insuficiente ou leitura indisponivel",
+  async (nivel) => {
+    const mock = mockClient()
+    const rpcOriginal = mock.rpc.getMockImplementation()
+    if (!rpcOriginal) throw new Error("mock sem RPC")
+    mock.rpc.mockImplementation((nome, args) =>
+      nome === "my_access_level"
+        ? Promise.resolve(
+            nivel === "falha"
+              ? { data: null, error: { code: "PGRST" } }
+              : { data: nivel, error: null },
+          )
+        : rpcOriginal(nome, args),
+    )
+    autenticar(mock)
+    const resposta = await foto(req("POST", fotos, imagem), context)
+    expect(resposta.status).toBe(nivel === "falha" ? 503 : 403)
+    if (nivel === 1)
+      expect(await resposta.json()).toEqual({
+        erro: "nivel-dois-necessario",
+        motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+        caminhos: ["email-funcional", "documento"],
+      })
+    expect(mock.upload).not.toHaveBeenCalled()
+  },
+)
+
+it("publicacao traduz recusa do banco para foto", async () => {
+  const mock = mockClient({
+    erroEscrita: "posts",
+    codigo: "42501",
+    mensagemErro: "level_two_required",
+  })
+  autenticar(mock)
+  const resposta = await publicar(
+    req("POST", publicacoes, {
+      texto: "Texto",
+      fotos: [`${USER}/grupos/${ID}/30000000-0000-4000-8000-000000000001.png`],
+    }),
+    context,
+  )
+  expect(resposta.status).toBe(403)
+  expect(await resposta.json()).toEqual({
+    erro: "nivel-dois-necessario",
+    motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+    caminhos: ["email-funcional", "documento"],
+  })
+})
+
+it("outra recusa 42501 ao publicar foto preserva a resposta", async () => {
+  const mock = mockClient({ erroEscrita: "posts", codigo: "42501", mensagemErro: "outra recusa" })
+  autenticar(mock)
+  const resposta = await publicar(
+    req("POST", publicacoes, {
+      texto: "Foto",
+      fotos: [`${USER}/grupos/${ID}/30000000-0000-4000-8000-000000000001.png`],
+    }),
+    context,
+  )
+  expect(resposta.status).toBe(403)
+  expect(await resposta.json()).toEqual({
+    erro: "recusado",
+    mensagem: "Sua conta n\u00e3o pode publicar neste grupo.",
+  })
+})

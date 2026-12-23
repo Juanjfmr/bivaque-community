@@ -213,3 +213,28 @@ it.each(["post_saves", "hidden_posts", "comment_reactions"])(
     expect((await GET(req(), postContext)).status).toBe(503)
   },
 )
+
+it("fixar traduz a recusa de nivel dois", async () => {
+  const mock = mockClient({
+    rpcErro: "pin_group_post",
+    codigo: "42501",
+    mensagemErro: "level_two_required",
+  })
+  autenticar(mock)
+  const resposta = await PUT(req("PUT", url, { acao: "fixar", valor: true }), postContext)
+  expect(resposta.status).toBe(403)
+  expect(await resposta.json()).toEqual({
+    erro: "nivel-dois-necessario",
+    motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+    caminhos: ["email-funcional", "documento"],
+  })
+})
+
+it("fixar preserva outra recusa 42501", async () => {
+  autenticar(
+    mockClient({ rpcErro: "pin_group_post", codigo: "42501", mensagemErro: "outra recusa" }),
+  )
+  const resposta = await PUT(req("PUT", url, { acao: "fixar", valor: true }), postContext)
+  expect(resposta.status).toBe(403)
+  expect((await resposta.json()).erro).not.toBe("nivel-dois-necessario")
+})

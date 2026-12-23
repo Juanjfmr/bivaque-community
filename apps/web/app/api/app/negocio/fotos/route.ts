@@ -1,5 +1,10 @@
 import type { NextRequest, NextResponse } from "next/server"
 import {
+  conferirNivelParaUpload,
+  ehNivelDoisNecessario,
+  respostaNivelDois,
+} from "../../../../../lib/app-api/nivel-dois"
+import {
   clienteDeServicoOuNulo,
   conferirEscrita,
   exigirSessao,
@@ -110,6 +115,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         400,
       )
     }
+    const nivel = await conferirNivelParaUpload(client, { servico, userId: auth.sessao.usuario.id })
+    if (nivel === "nivel") return respostaNivelDois(request)
+    if (nivel === "indisponivel") return responder(request, { erro: "escrita-indisponivel" }, 503)
     const { error: erroDoUpload } = await servico.storage
       .from("provider-photos")
       .upload(caminho, imagem, { contentType: arquivo.type })
@@ -156,11 +164,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (erroDaLinha !== null) {
       // Rejeição definitiva: o INSERT não commitou, então sem a linha o objeto
       // fica órfão. Com o veto de conta antes do upload, defesa extra (AUTHZ-007).
-      await removerObjetoSemLinha()
+      try {
+        await removerObjetoSemLinha()
+      } catch {
+        console.error("[negocio] falha ao remover objeto sem linha")
+      }
       throw erroDaLinha
     }
     return responder(request, { fotos: await fotosDaFicha(client, ficha.id) }, 201)
-  } catch {
+  } catch (error) {
+    if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
     return responder(request, { erro: "escrita-indisponivel" }, 503)
   }
 }
