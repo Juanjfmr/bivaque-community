@@ -1,0 +1,54 @@
+import { expect, test } from "@playwright/test"
+import { criarPersona, telefoneSintetico, textoUnico } from "./apoio"
+
+test("lista de negócios abre a ficha, salva, indica e sugere um negócio", async ({
+  page,
+  baseURL,
+}) => {
+  await criarPersona(page, baseURL, { prefixo: "negocios" })
+
+  await page.goto("/app/negocios")
+  await expect(page.getByRole("heading", { name: "Negócios", level: 1 })).toBeVisible()
+  const linha = page.getByRole("button", { name: /Climatiza Manaus/ }).first()
+  await expect(linha).toBeVisible()
+  await linha.click()
+  await expect(page).toHaveURL(/\/app\/negocio\/[0-9a-f-]+/)
+  await expect(page.getByRole("heading", { name: "Climatiza Manaus", level: 1 })).toBeVisible()
+
+  const salvar = page.waitForResponse(
+    (resposta) =>
+      resposta.request().method() === "POST" &&
+      /\/api\/app\/negocios\/[0-9a-f-]+\/salvo/.test(resposta.url()) &&
+      resposta.ok(),
+  )
+  await page.getByRole("button", { name: "Salvar", exact: true }).last().click()
+  await salvar
+  await expect(page.getByRole("button", { name: "Remover dos salvos" }).last()).toBeVisible()
+
+  await page.getByRole("button", { name: "Indicar", exact: true }).first().click()
+  const nota = textoUnico("Instalou o ar-condicionado no prazo e cobrou o combinado:")
+  await page
+    .getByPlaceholder("O que fizeram, se cumpriram o combinado, se voltaria a chamar")
+    .fill(nota)
+  await page.getByRole("button", { name: "Indicar", exact: true }).last().click()
+  await expect(page.getByText("Indicação registrada.", { exact: true })).toBeVisible()
+  await expect(
+    page.getByText("Sua família indicou este negócio. Obrigado por ajudar outras famílias."),
+  ).toBeVisible()
+
+  await page.goto("/app/negocios")
+  await page.getByRole("button", { name: "Sugerir um negócio" }).click()
+  await page.waitForURL(/\/app\/negocios\/sugerir/)
+  await expect(page.getByRole("heading", { name: "Sugerir um negócio", level: 1 })).toBeVisible()
+
+  const nome = textoUnico("Padaria 11a")
+  await page.getByLabel("Nome do negócio").fill(nome)
+  await page.getByLabel("Categoria").selectOption("alimentacao")
+  await page.getByLabel("Bairro").fill("Centro")
+  await page.getByLabel("Telefone do negócio").fill(telefoneSintetico())
+  await page.getByRole("button", { name: "Enviar sugestão" }).click()
+
+  await expect(page.getByRole("heading", { name: "Recebemos sua sugestão" })).toBeVisible()
+  await expect(page.getByText(nome, { exact: true })).toBeVisible()
+  await expect(page.getByText("Recebida", { exact: true }).first()).toBeVisible()
+})

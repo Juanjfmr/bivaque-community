@@ -1,0 +1,256 @@
+import { createHash } from "node:crypto"
+import { type Browser, type BrowserContext, expect, type Page } from "@playwright/test"
+import {
+  criarContaVerificada,
+  enderecoSintetico,
+  provisionarMembroDescartavel,
+  urlDoSupabase,
+} from "../entrada-real-ajuda"
+import { readEnvLocal, signInAsWithPassword } from "../helpers/session"
+
+/**
+ * Apoio das jornadas do app novo (11a).
+ *
+ * Cada teste cria contas sintéticas próprias: verifica o vínculo, provisiona a
+ * cidade pela rota real da entrada e confirma o nível 2 pelas RPCs públicas do
+ * banco (o mesmo caminho de `work_email_begin`/`confirm`, com a chave de
+ * serviço que o CI já injeta). Assim três viewports em paralelo e uma nova
+ * tentativa do CI nunca disputam a mesma persona da semeadura.
+ */
+
+export const CIDADE_MANAUS = { ibge: "1302603", nome: "Manaus" } as const
+export const CIDADE_RIO = { ibge: "3304557", nome: "Rio de Janeiro" } as const
+
+export type Cidade = Readonly<{ ibge: string; nome: string }>
+
+export type Persona = Readonly<{
+  email: string
+  userId: string
+  senha: string
+  nome: string
+}>
+
+export type OpcoesDaPersona = Readonly<{
+  prefixo?: string
+  nome?: string
+  cidade?: Cidade
+}>
+
+/** Sufixo curto e único por chamada (os três projetos rodam ao mesmo tempo). */
+export function marca(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+export function textoUnico(rotulo: string): string {
+  return `${rotulo} ${marca()}`
+}
+
+function chaveDeServico(): string {
+  const chave =
+    process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? readEnvLocal("SUPABASE_SERVICE_ROLE_KEY")
+  if (!chave) {
+    throw new Error(
+      "SUPABASE_SERVICE_ROLE_KEY é necessária para criar as contas sintéticas do teste.",
+    )
+  }
+  return chave
+}
+
+async function chamarRpcDeServico(
+  nome: string,
+  corpo: Readonly<Record<string, unknown>>,
+): Promise<{ ok: boolean; status: number; texto: string }> {
+  const chave = chaveDeServico()
+  const resposta = await fetch(`${urlDoSupabase()}/rest/v1/rpc/${nome}`, {
+    method: "POST",
+    headers: {
+      apikey: chave,
+      Authorization: `Bearer ${chave}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(corpo),
+  })
+  return { ok: resposta.ok, status: resposta.status, texto: await resposta.text() }
+}
+
+/**
+ * Confirma a conta no nível 2 sem passar pelo documento: `work_email_begin`
+ * guarda o hash que o teste escolhe e `work_email_confirm` aceita o mesmo hash,
+ * gravando `private.member_confirmations`. As duas RPCs são públicas para o
+ * serviço e não conhecem regra de e-mail; o e-mail é sintético.
+ */
+async function confirmarNivelDois(email: string, userId: string): Promise<void> {
+  const emailHash = createHash("sha256").update(email).digest("hex")
+  const codeHash = createHash("sha256").update(`11a-nivel-dois:${email}`).digest("hex")
+  const inicio = await chamarRpcDeServico("work_email_begin", {
+    p_user_id: userId,
+    p_email_hash: emailHash,
+    p_code_hash: codeHash,
+  })
+  if (!inicio.ok) {
+    throw new Error(
+      `work_email_begin recusou (HTTP ${inicio.status}): ${inicio.texto.slice(0, 200)}`,
+    )
+  }
+  const confirmacao = await chamarRpcDeServico("work_email_confirm", {
+    p_user_id: userId,
+    p_code_hash: codeHash,
+  })
+  if (!confirmacao.ok || !confirmacao.texto.includes("confirmed")) {
+    throw new Error(
+      `work_email_confirm não confirmou (HTTP ${confirmacao.status}): ${confirmacao.texto.slice(0, 200)}`,
+    )
+  }
+}
+
+/** Cria uma conta nova (nível 2) já membro da cidade escolhida, com a sessão instalada. */
+export async function criarPersona(
+  page: Page,
+  baseURL: string | undefined,
+  opcoes: OpcoesDaPersona = {},
+): Promise<Persona> {
+  const cidade = opcoes.cidade ?? CIDADE_MANAUS
+  const email = enderecoSintetico(`11a-${opcoes.prefixo ?? "membro"}`)
+  const conta = await criarContaVerificada(email)
+  await signInAsWithPassword(page.context(), conta.email, conta.senha)
+  const nome = opcoes.nome ?? `Pessoa ${marca()}`
+  await provisionarMembroDescartavel(page, baseURL, { nome, ibge: cidade.ibge })
+  await confirmarNivelDois(conta.email, conta.userId)
+  return { email: conta.email, userId: conta.userId, senha: conta.senha, nome }
+}
+
+/** Uma segunda conta, num contexto separado com o mesmo tamanho de tela. */
+export async function criarPersonaEmOutroContexto(
+  browser: Browser,
+  page: Page,
+  baseURL: string | undefined,
+  opcoes: OpcoesDaPersona = {},
+): Promise<{ context: BrowserContext; page: Page; persona: Persona }> {
+  const viewport = page.viewportSize()
+  const context = await browser.newContext({
+    baseURL: baseURL ?? "http://127.0.0.1:3000",
+    ...(viewport === null ? {} : { viewport }),
+  })
+  const outraPagina = await context.newPage()
+  const persona = await criarPersona(outraPagina, baseURL, opcoes)
+  return { context, page: outraPagina, persona }
+}
+
+export function idDaUrl(page: Page, padrao: RegExp): string {
+  const achado = padrao.exec(page.url())
+  const id = achado?.[1]
+  if (id === undefined) throw new Error(`A URL ${page.url()} não trouxe o id esperado.`)
+  return id
+}
+
+/** Telefone celular brasileiro sintético e único (11 dígitos, DDD 92). */
+export function telefoneSintetico(): string {
+  const sufixo = String(Math.floor(Math.random() * 90_000_000) + 10_000_000)
+  return `(92) 9${sufixo.slice(0, 4)}-${sufixo.slice(4)}`
+}
+
+/** Foto PNG válida de 1x1 para o CampoFoto (o preparo do app a reduz antes de enviar). */
+const FOTO_SINTETICA = Buffer.from(
+  [
+    "iVBORw0KGgoAAAANSUhEUgAA",
+    "AAEAAAABCAQAAAC1HAwCAA",
+    "AAC0lEQVR42mP8/x8AAusB",
+    "9Wl2n2sAAAAASUVORK5CYII=",
+  ].join(""),
+  "base64",
+)
+
+/** Põe uma foto sintética no primeiro CampoFoto e espera a prévia pronta. */
+export async function escolherFotoSintetica(page: Page): Promise<void> {
+  await page.locator('input[type="file"]').first().setInputFiles({
+    name: "foto-11a.png",
+    mimeType: "image/png",
+    buffer: FOTO_SINTETICA,
+  })
+  await expect(page.getByRole("img", { name: "Prévia da foto" })).toBeVisible({ timeout: 15_000 })
+}
+
+export async function publicarPergunta(page: Page, titulo: string, detalhes = ""): Promise<string> {
+  await page.goto("/app/comunidade")
+  await page.getByRole("button", { name: "Fazer uma pergunta" }).click()
+  await page.waitForURL(/\/app\/perguntar/)
+  await page.getByLabel("Sua pergunta").fill(titulo)
+  if (detalhes !== "") await page.getByLabel("Detalhes").fill(detalhes)
+  await page.getByRole("button", { name: "Publicar pergunta" }).click()
+  await page.waitForURL(/\/app\/pergunta\/[0-9a-f-]+/)
+  await expect(page.getByRole("heading", { name: titulo })).toBeVisible()
+  return idDaUrl(page, /\/app\/pergunta\/([0-9a-f-]+)/)
+}
+
+export async function responderPergunta(
+  page: Page,
+  perguntaId: string,
+  resposta: string,
+): Promise<void> {
+  await page.goto(`/app/pergunta/${perguntaId}`)
+  await page.getByLabel("Sua resposta").fill(resposta)
+  await page.getByRole("button", { name: "Responder" }).click()
+  await expect(page.getByText(resposta, { exact: true })).toBeVisible()
+}
+
+export type OpcoesDoAnuncio = Readonly<{
+  titulo: string
+  preco?: string
+  descricao?: string
+  bairro?: string
+  comFoto?: boolean
+}>
+
+/** Publica um desapego pela tela e devolve o id do anúncio aberto. */
+export async function criarAnuncio(page: Page, opcoes: OpcoesDoAnuncio): Promise<string> {
+  await page.goto("/app/anunciar")
+  await expect(page.getByRole("heading", { name: "Anunciar um desapego" })).toBeVisible()
+  if (opcoes.comFoto ?? true) await escolherFotoSintetica(page)
+  await page.getByLabel("O que é").fill(opcoes.titulo)
+  await page.getByLabel("Categoria").selectOption("casa_moveis")
+  await page.getByLabel("Condição").selectOption("used")
+  await page.getByLabel("Preço (R$)").fill(opcoes.preco ?? "450")
+  await page.getByLabel("Descrição").fill(opcoes.descricao ?? textoUnico("Item sintético"))
+  await page.getByLabel("Bairro").fill(opcoes.bairro ?? "Centro")
+  const publicar = page.getByRole("button", { name: "Publicar anúncio" })
+  await expect(publicar).toBeEnabled({ timeout: 15_000 })
+  await publicar.click()
+  await page.waitForURL(/\/app\/anuncio\/[0-9a-f-]+/)
+  await expect(page.getByRole("heading", { name: opcoes.titulo })).toBeVisible()
+  return idDaUrl(page, /\/app\/anuncio\/([0-9a-f-]+)/)
+}
+
+/** Abre o anúncio pela tela, clica em "Tenho interesse" e devolve o id da conversa. */
+export async function abrirInteresse(page: Page, anuncioId: string): Promise<string> {
+  await page.goto(`/app/anuncio/${anuncioId}`)
+  await page.getByRole("button", { name: "Tenho interesse" }).click()
+  await page.waitForURL(/\/app\/conversa\/[0-9a-f-]+/)
+  await expect(page.getByLabel("Sua mensagem")).toBeVisible()
+  return idDaUrl(page, /\/app\/conversa\/([0-9a-f-]+)/)
+}
+
+export async function enviarMensagem(page: Page, texto: string): Promise<void> {
+  await page.getByLabel("Sua mensagem").fill(texto)
+  await page.getByRole("button", { name: "Enviar", exact: true }).click()
+  await expect(page.getByText(texto, { exact: true })).toBeVisible()
+}
+
+/** Espera a resposta da API que a própria tela disparou (sem interceptar nem trocar o corpo). */
+export async function esperarResposta(
+  page: Page,
+  metodo: string,
+  trechoDaUrl: string,
+  status = 200,
+): Promise<void> {
+  const resposta = await page.waitForResponse(
+    (r) =>
+      r.request().method() === metodo && r.url().includes(trechoDaUrl) && r.status() === status,
+  )
+  await resposta.finished()
+}
+
+export async function lerCorpoDaApi(page: Page, caminho: string): Promise<unknown> {
+  const resposta = await page.request.get(caminho)
+  expect(resposta.status(), `GET ${caminho}`).toBe(200)
+  return resposta.json()
+}
