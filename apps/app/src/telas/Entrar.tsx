@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core"
 import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
@@ -5,7 +6,7 @@ import { Botao, ErroDoCampo, Esqueleto, Estado } from "@/src/ds"
 import { mensagemDaFalha } from "@/src/entrada/respostas"
 import { retornoValido } from "@/src/entrada/retorno"
 import { FalhaDaEntrada } from "@/src/entrada/servidor"
-import { destinoDoRetorno } from "@/src/sessao/entrada-destinos"
+import { navegacaoDoRetorno } from "@/src/sessao/entrada-destinos"
 import { useConectado } from "@/src/sessao/rede"
 import { sairDaContaNoApp } from "@/src/sessao/sair"
 import { falhaDaSessaoSemDado, useSessao } from "@/src/sessao/useSessao"
@@ -24,7 +25,7 @@ export function Entrar() {
   const [saindo, setSaindo] = useState(false)
   const busca = localizacao.search as Readonly<Record<string, unknown>>
   const redirect = retornoValido(typeof busca["redirect"] === "string" ? busca["redirect"] : null)
-  const retorno = destinoDoRetorno(redirect)
+  const retorno = navegacaoDoRetorno(redirect, Capacitor.isNativePlatform())
   const dados = sessao.data
   const atualizar = () => sessao.refetch({ throwOnError: true })
   const estado = dados?.estado
@@ -32,8 +33,10 @@ export function Entrar() {
     localizacao.pathname === "/entrar" || localizacao.pathname.startsWith("/entrar/")
 
   useEffect(() => {
-    if (naEntrada && estado === "conta") void navegar({ href: retorno, replace: true })
-  }, [naEntrada, estado, retorno, navegar])
+    if (!naEntrada || estado !== "conta") return
+    if (retorno.completa) window.location.replace(retorno.href)
+    else void navegar({ href: retorno.href, replace: true })
+  }, [naEntrada, estado, retorno.completa, retorno.href, navegar])
 
   async function sair(negocios = false) {
     setSaindo(true)

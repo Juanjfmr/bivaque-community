@@ -44,14 +44,44 @@ export function alvoDaTelaDeEntrada(
   return estadoNaUrl !== null && conhecido === null ? caminhoDoPassoDaEntrada(null, redirect) : null
 }
 
-/** O retorno validado vira caminho do roteador; qualquer endereço externo cai no Explorar. */
-export function destinoDoRetorno(redirect: unknown): string {
+const ORIGEM_BASE = "https://bivaque.example.invalid"
+
+/** O retorno validado é de outra aplicação (painel, convite ou grupo no Next). */
+export function retornoDeOutraAplicacao(redirect: unknown): boolean {
+  if (typeof redirect !== "string") return false
+  const valido = retornoValido(redirect)
+  if (valido === null) return false
+  return !new URL(valido, ORIGEM_BASE).pathname.startsWith("/app/")
+}
+
+/**
+ * O retorno validado vira caminho do app ou endereço do Next; qualquer
+ * endereço externo cai no Explorar. No aparelho o painel não abre: cai no início.
+ */
+export function destinoDoRetorno(redirect: unknown, nativo = false): string {
   if (typeof redirect !== "string") return "/"
   const valido = retornoValido(redirect)
   if (valido === null) return "/"
-  const url = new URL(valido, "https://bivaque.example.invalid")
-  if (!url.pathname.startsWith("/app/")) return "/"
-  const caminho = url.pathname.slice("/app".length) || "/"
-  if (caminho.startsWith("//")) return "/"
-  return `${caminho}${url.search}${url.hash}`
+  const url = new URL(valido, ORIGEM_BASE)
+  if (url.pathname.startsWith("/app/")) {
+    const caminho = url.pathname.slice("/app".length) || "/"
+    if (caminho.startsWith("//")) return "/"
+    return `${caminho}${url.search}${url.hash}`
+  }
+  if (nativo) return "/"
+  return `${url.pathname}${url.search}${url.hash}`
+}
+
+/**
+ * Para onde a entrada leva quem já tem sessão: do app é navegação do roteador
+ * (`completa: false`); do Next é troca da página inteira com `replace`.
+ */
+export function navegacaoDoRetorno(
+  redirect: unknown,
+  nativo = false,
+): Readonly<{ href: string; completa: boolean }> {
+  return {
+    href: destinoDoRetorno(redirect, nativo),
+    completa: !nativo && retornoDeOutraAplicacao(redirect),
+  }
 }

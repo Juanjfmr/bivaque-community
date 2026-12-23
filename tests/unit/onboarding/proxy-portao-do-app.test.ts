@@ -165,3 +165,25 @@ describe("bypass de autenticação só em development", () => {
     }
   })
 })
+
+describe("proxy leva o caminho e a query do painel para a entrada", () => {
+  it.each([
+    ["/admissions?tab=pendentes&q=maria", "/admissions?tab=pendentes&q=maria"],
+    [
+      "/admissions/60000000-0000-4000-8000-000000000001?aba=1",
+      "/admissions/60000000-0000-4000-8000-000000000001?aba=1",
+    ],
+    [
+      "/reports/60000000-0000-4000-8000-000000000001?estado=aberto",
+      "/reports/60000000-0000-4000-8000-000000000001?estado=aberto",
+    ],
+  ])("sem sessão, %s vira /app/entrar?redirect=...", async (caminho, esperado) => {
+    vi.resetModules()
+    const proxy = await carregarProxy()
+    const resposta = await pedir(proxy, caminho)
+    expect(resposta.status).toBe(307)
+    const destino = new URL(resposta.headers.get("location") ?? "")
+    expect(destino.pathname).toBe("/app/entrar")
+    expect(destino.searchParams.get("redirect")).toBe(esperado)
+  })
+})

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { DEFAULT_NEXT, sanitizeNext } from "web/lib/security/sanitize-next"
+import { DEFAULT_NEXT, sanitizeAppReturn, sanitizeNext } from "web/lib/security/sanitize-next"
 
 describe("sanitizeNext", () => {
   describe("positives", () => {
@@ -53,5 +53,42 @@ describe("sanitizeNext", () => {
       expect(sanitizeNext({} as unknown as string)).toBe(DEFAULT_NEXT)
       expect(sanitizeNext([] as unknown as string)).toBe(DEFAULT_NEXT)
     })
+  })
+})
+
+describe("sanitizeAppReturn", () => {
+  const ID = "60000000-0000-4000-8000-000000000001"
+  const CONVITE = "a".repeat(64)
+
+  it.each([
+    "/app/negocios?busca=bolo#lista",
+    "/admissions?tab=pendentes",
+    `/admissions/${ID}?aba=1`,
+    `/admissions/document/${ID}?x=1`,
+    `/reports/${ID}?estado=aberto`,
+    `/support-tickets/${ID}?x=1`,
+    `/business-suggestions/${ID}?x=1`,
+    `/invite/${CONVITE}`,
+    `/groups/${ID}?origem=app`,
+  ])("aceita %s quando é retorno interno da entrada", (input) => {
+    expect(sanitizeAppReturn(input)).toBe(input)
+  })
+
+  it.each([
+    "https://exemplo.invalid/admissions",
+    "//exemplo.invalid/admissions",
+    "/\\admissions",
+    "/admissionsx",
+    "/admissions/%2e%2e/reports",
+    "/admissions//x",
+    "/login",
+    "/app/../login",
+    "/app//x",
+    "/admissions\u0000",
+    `/invite/${CONVITE}?x=1`,
+    "",
+    null,
+  ])("recusa %s", (input) => {
+    expect(sanitizeAppReturn(input)).toBeNull()
   })
 })

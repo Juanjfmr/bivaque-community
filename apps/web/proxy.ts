@@ -116,7 +116,7 @@ async function encaminhar(request: NextRequest, headers: Headers) {
 
   if (!user) {
     const entryUrl = new URL("/app/entrar", request.url)
-    entryUrl.searchParams.set("redirect", pathname)
+    entryUrl.searchParams.set("redirect", `${pathname}${request.nextUrl.search}`)
     return NextResponse.redirect(entryUrl)
   }
 

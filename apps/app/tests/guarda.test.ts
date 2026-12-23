@@ -13,7 +13,9 @@ import {
   alvoDaTelaDeEntrada,
   caminhoDoPassoDaEntrada,
   destinoDoRetorno,
+  navegacaoDoRetorno,
   passoConhecido,
+  retornoDeOutraAplicacao,
 } from "../src/sessao/entrada-destinos"
 import { caminhoDeEntrada, decidirAcesso, rotaDaGuarda } from "../src/sessao/guarda"
 import type { Sessao } from "../src/sessao/sessao"
@@ -118,6 +120,9 @@ describe("retorno da entrada", () => {
     expect(caminhoDoPassoDaEntrada("cidade", "/app/voce?aba=1")).toBe(
       "/entrar/cidade?redirect=%2Fapp%2Fvoce%3Faba%3D1",
     )
+    expect(caminhoDoPassoDaEntrada("cidade", "/admissions?tab=pendentes")).toBe(
+      "/entrar/cidade?redirect=%2Fadmissions%3Ftab%3Dpendentes",
+    )
     expect(caminhoDoPassoDaEntrada(null, "/app/voce")).toBe("/entrar?redirect=%2Fapp%2Fvoce")
     for (const externo of [
       "https://exemplo.invalid/app/voce",
@@ -156,7 +161,48 @@ describe("retorno da entrada", () => {
     expect(destinoDoRetorno("/app/voce")).toBe("/voce")
     expect(destinoDoRetorno("/app/comunidade?aba=1#topo")).toBe("/comunidade?aba=1#topo")
     expect(destinoDoRetorno("/app/")).toBe("/")
-    expect(destinoDoRetorno(`/invite/${"a".repeat(64)}`)).toBe("/")
+  })
+
+  it("devolve o endereço do Next para painel, convite e grupo", () => {
+    expect(destinoDoRetorno("/admissions?tab=pendentes")).toBe("/admissions?tab=pendentes")
+    expect(destinoDoRetorno("/reports/60000000-0000-4000-8000-000000000001?estado=aberto")).toBe(
+      "/reports/60000000-0000-4000-8000-000000000001?estado=aberto",
+    )
+    expect(destinoDoRetorno(`/invite/${"a".repeat(64)}`)).toBe(`/invite/${"a".repeat(64)}`)
+    expect(destinoDoRetorno("/groups/60000000-0000-4000-8000-000000000001?origem=app")).toBe(
+      "/groups/60000000-0000-4000-8000-000000000001?origem=app",
+    )
+    expect(destinoDoRetorno("/admissionsx")).toBe("/")
+  })
+
+  it("no aparelho o painel não abre: cai no início do app", () => {
+    expect(destinoDoRetorno("/admissions", true)).toBe("/")
+    expect(destinoDoRetorno("/admissions?tab=pendentes", true)).toBe("/")
+    expect(destinoDoRetorno("/app/voce", true)).toBe("/voce")
+    expect(navegacaoDoRetorno("/admissions", true)).toEqual({ href: "/", completa: false })
+  })
+
+  it("separa a navegação do roteador da troca de página inteira", () => {
+    expect(navegacaoDoRetorno("/app/voce?aba=1")).toEqual({
+      href: "/voce?aba=1",
+      completa: false,
+    })
+    expect(navegacaoDoRetorno("/admissions?tab=pendentes")).toEqual({
+      href: "/admissions?tab=pendentes",
+      completa: true,
+    })
+    expect(navegacaoDoRetorno("https://exemplo.invalid")).toEqual({
+      href: "/",
+      completa: false,
+    })
+    expect(retornoDeOutraAplicacao("/admissions")).toBe(true)
+    expect(retornoDeOutraAplicacao("/app/voce")).toBe(false)
+    expect(retornoDeOutraAplicacao("https://exemplo.invalid")).toBe(false)
+  })
+
+  it("não devolve quem tem sessão não operador ao ciclo da entrada", () => {
+    expect(destinoDoRetorno("/admissions", false)).not.toBe("/entrar")
+    expect(destinoDoRetorno("/admissions", false).startsWith("/app/entrar")).toBe(false)
   })
 
   it("recusa endereço externo ou fora do app e cai no Explorar", () => {

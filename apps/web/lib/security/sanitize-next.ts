@@ -1,3 +1,5 @@
+import { retornoAceito } from "@bivaque/contracts/retorno"
+
 // Accept only internal paths so the auth callback cannot redirect the freshly
 // authenticated user to a hostile origin. `new URL(next, request.url)` honors
 // the base only when the first argument is relative; an absolute URL or a
@@ -32,8 +34,5 @@ export function sanitizeNext(value: string | null | undefined): string {
 }
 
 export function sanitizeAppReturn(value: string | null): string | null {
-  const path = sanitizeNext(value)
-  if (!path.startsWith("/app/")) return null
-  const url = new URL(path, "https://bivaque.example.invalid")
-  return url.pathname.startsWith("/app/") ? path : null
+  return retornoAceito(value)
 }
