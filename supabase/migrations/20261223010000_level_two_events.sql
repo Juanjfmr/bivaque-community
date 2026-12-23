@@ -31,7 +31,10 @@ begin
     raise exception 'level_two_required' using errcode = '42501';
   end if;
   if new.status is distinct from old.status
-     and new.status::text not in ('cancelled', 'completed') then
+     and not (
+       old.status::text = 'upcoming'
+       and new.status::text in ('cancelled', 'completed')
+     ) then
     raise exception 'level_two_required' using errcode = '42501';
   end if;
   return new;

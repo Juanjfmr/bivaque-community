@@ -1,4 +1,4 @@
--- Nível 2 em eventos (migration 20261210110000_level_two_events).
+-- Nível 2 em eventos (migration 20261223010000_level_two_events).
 --
 -- Nível 1 lista e abre eventos, confirma presença, pergunta e cancela/conclui o
 -- próprio; criar/editar e ver o local exato (`venue`) são do nível 2. O local
@@ -7,7 +7,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(26);
 
 \ir fixtures/foundation.inc
 \ir fixtures/events.inc
@@ -126,12 +126,45 @@ select throws_ok(
 
 select throws_ok(
   $$
+    update public.events
+    set cover_path = '10000000-0000-4000-8000-000000000007/capa.webp'
+    where id = '30000000-0000-4000-8000-000000000070'
+  $$,
+  '42501',
+  'level_two_required',
+  'nível 1 não edita cover_path do próprio evento'
+);
+
+select throws_ok(
+  $$
+    update public.events
+    set recurrence_type = 'monthly_day_of_month',
+        recurrence_day_of_month = 15
+    where id = '30000000-0000-4000-8000-000000000070'
+  $$,
+  '42501',
+  'level_two_required',
+  'nível 1 não edita a recorrência do próprio evento'
+);
+
+select throws_ok(
+  $$
     update public.events set status = 'upcoming'
     where id = '30000000-0000-4000-8000-000000000071'
   $$,
   '42501',
   'level_two_required',
   'nível 1 não reabre evento cancelado'
+);
+
+select throws_ok(
+  $$
+    update public.events set status = 'completed'
+    where id = '30000000-0000-4000-8000-000000000071'
+  $$,
+  '42501',
+  'level_two_required',
+  'nível 1 não conclui evento cancelado'
 );
 
 select throws_ok(
@@ -153,13 +186,13 @@ select throws_ok(
   'nível 1 não filtra por venue'
 );
 
-select is(
-  (
+select results_eq(
+  $$
     select venue
     from public.read_event_venues(array['30000000-0000-4000-8000-000000000001']::uuid[])
     where event_id = '30000000-0000-4000-8000-000000000001'
-  ),
-  null::text,
+  $$,
+  $$ values (null::text) $$,
   'nível 1 não lê o local de evento alheio pela função'
 );
 
