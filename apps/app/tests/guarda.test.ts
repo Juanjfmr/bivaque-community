@@ -63,9 +63,8 @@ describe("ordem das abas", () => {
 })
 
 describe("guarda de rota", () => {
-  it("visitante abre Negócios e nas outras abas vê o convite", () => {
-    expect(decidirAcesso("negocios", visitante)).toEqual({ tipo: "mostrar" })
-    for (const aba of ["inicio", "comunidade", "voce"] as const) {
+  it("visitante vê o convite em todas as abas", () => {
+    for (const aba of ["inicio", "comunidade", "negocios", "voce"] as const) {
       expect(decidirAcesso(aba, visitante), aba).toEqual({ tipo: "convite" })
     }
   })

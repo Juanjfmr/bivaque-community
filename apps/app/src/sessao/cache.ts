@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query"
 import { limparRecentes } from "@/src/busca/recentes"
+import { apagarRascunhosDoDesapego } from "@/src/desapegos/rascunho"
 
 export const AVISO_DE_TROCA_DE_CONTA = "bivaque:autenticacao"
 export const CHAVE_DA_SESSAO = ["sessao"] as const
@@ -149,6 +150,7 @@ function armazenamentoDoAlvo(alvo: AlvoDeAviso): Storage | null {
 
 function limparAoAvisoDeSaida(armazenamento: Storage | null, escopo: string): void {
   limparRecentes(armazenamento, escopo)
+  apagarRascunhosDoDesapego(escopo, armazenamento)
   if (armazenamento === null) return
   try {
     // Mesma chave de `src/perguntas/rascunho.ts`: aqui não se importa a tela.

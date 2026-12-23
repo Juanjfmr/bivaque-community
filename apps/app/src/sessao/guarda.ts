@@ -17,7 +17,7 @@ export function decidirAcesso(rota: RotaDaGuarda, sessao: Sessao): DecisaoDaGuar
     return { tipo: "mostrar" }
   }
   if (sessao.estado === "entrada") return { tipo: "ir-para-entrada", estado: sessao.passo }
-  if (sessao.estado === "visitante" && rota !== "negocios") return { tipo: "convite" }
+  if (sessao.estado === "visitante") return { tipo: "convite" }
   return { tipo: "mostrar" }
 }
 

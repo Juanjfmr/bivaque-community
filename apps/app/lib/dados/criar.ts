@@ -58,20 +58,18 @@ export async function publicarPergunta(
 export async function publicarDesapego(
   dados: DadosDoDesapego,
   opcoes: { signal?: AbortSignal } = {},
-) {
+): Promise<{ id: string; jaExistia: boolean }> {
   const foto = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(dados.foto)
   if (dados.foto !== "" && !foto) throw new FalhaDaApi("invalido", 400)
-  return idGravado(
-    await enviar(
-      "POST",
-      "/api/app/mercado",
-      {
-        ...dados,
-        preco: dados.preco.replace(".", ","),
-        foto: foto ? { tipo: foto[1], conteudo: foto[2] } : null,
-      },
-      opcoes,
-    ),
-    "anuncio",
+  const corpo = await enviar(
+    "POST",
+    "/api/app/mercado",
+    {
+      ...dados,
+      preco: dados.preco.replace(".", ","),
+      foto: foto ? { tipo: foto[1], conteudo: foto[2] } : null,
+    },
+    opcoes,
   )
+  return { id: idGravado(corpo, "anuncio"), jaExistia: corpo["jaExistia"] === true }
 }

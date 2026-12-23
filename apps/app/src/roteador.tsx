@@ -108,6 +108,28 @@ const perguntar = createRoute({
   errorComponent: ErroDaTela,
 })
 
+// Desapegos (F06): detalhe, publicar e editar entram sob demanda.
+const anuncio = createRoute({
+  getParentRoute: () => abas,
+  path: "/anuncio/$id",
+  component: lazyRouteComponent(() => import("./telas/comunidade/Anuncio"), "Anuncio"),
+  errorComponent: ErroDaTela,
+})
+
+const anunciar = createRoute({
+  getParentRoute: () => abas,
+  path: "/anunciar",
+  component: lazyRouteComponent(() => import("./telas/comunidade/AnuncioForm"), "Anunciar"),
+  errorComponent: ErroDaTela,
+})
+
+const editarAnuncio = createRoute({
+  getParentRoute: () => abas,
+  path: "/anuncio/$id/editar",
+  component: lazyRouteComponent(() => import("./telas/comunidade/AnuncioForm"), "EditarAnuncio"),
+  errorComponent: ErroDaTela,
+})
+
 const voce = createRoute({
   getParentRoute: () => abas,
   path: "/voce",
@@ -162,6 +184,9 @@ export const roteador = createRouter({
       sugerirNegocio,
       pergunta,
       perguntar,
+      anuncio,
+      anunciar,
+      editarAnuncio,
       voce,
     ]),
     entrar,

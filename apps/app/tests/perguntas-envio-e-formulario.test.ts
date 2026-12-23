@@ -16,6 +16,7 @@ import {
   problemaDaResposta,
 } from "@/src/perguntas/formulario"
 import {
+  acompanharApagamentoDoRascunhoPerguntar,
   apagarRascunhoPerguntar,
   guardarRascunhoPerguntar,
   lerRascunhoPerguntar,
@@ -121,6 +122,10 @@ describe("o texto do campo depois do envio", () => {
     )
     expect(textoDepoisDoEnvio("meu texto", { tipo: "ignorado" })).toBe("meu texto")
     expect(textoDepoisDoEnvio("meu texto", { tipo: "enviado", valor: "id" })).toBe("")
+    expect(textoDepoisDoEnvio("texto novo", { tipo: "enviado", valor: "id" }, "meu texto")).toBe(
+      "texto novo",
+    )
+    expect(textoDepoisDoEnvio("meu texto", { tipo: "enviado", valor: "id" }, "meu texto")).toBe("")
   })
 })
 
@@ -262,5 +267,88 @@ describe("rascunho do perguntar por conta", () => {
     guardarRascunhoPerguntar("conta-a", { titulo: "A", texto: "", topico: "" }, local)
     guardarRascunhoPerguntar("conta-a", { titulo: "", texto: "", topico: "outros" }, local)
     expect(local.length).toBe(0)
+  })
+
+  it("duas instâncias: a reaberta limpa o campo quando a confirmação apaga o rascunho", () => {
+    const local = armazenamento()
+    const enviado = { titulo: "Pergunta antiga", texto: "detalhe", topico: "servicos_locais" }
+    guardarRascunhoPerguntar("conta-a", enviado, local)
+
+    // Instância reaberta durante o envio: estado local veio do rascunho.
+    let tela = lerRascunhoPerguntar("conta-a", local)
+    const ultimo = { ...tela }
+    const parar = acompanharApagamentoDoRascunhoPerguntar("conta-a", () => {
+      tela = {
+        titulo: tela.titulo === ultimo.titulo ? "" : tela.titulo,
+        texto: tela.texto === ultimo.texto ? "" : tela.texto,
+        topico: tela.topico === ultimo.topico ? "outros" : tela.topico,
+      }
+    })
+
+    apagarRascunhoPerguntar("conta-a", local, enviado)
+
+    expect(lerRascunhoPerguntar("conta-a", local)).toEqual({
+      titulo: "",
+      texto: "",
+      topico: "",
+    })
+    expect(tela).toEqual({ titulo: "", texto: "", topico: "outros" })
+    parar()
+  })
+
+  it("campos vazios removem o rascunho sem avisar; só o apagamento explícito avisa", () => {
+    const local = armazenamento()
+    let avisos = 0
+    const parar = acompanharApagamentoDoRascunhoPerguntar("conta-a", () => {
+      avisos += 1
+    })
+    // Escolher assunto com título e detalhes vazios: o registro automático remove
+    // o rascunho direto, sem devolver o assunto para "outros".
+    guardarRascunhoPerguntar("conta-a", { titulo: "", texto: "", topico: "servicos_locais" }, local)
+    expect(avisos).toBe(0)
+    expect(local.length).toBe(0)
+    // Apagar o título para reescrever também remove direto, sem avisar.
+    guardarRascunhoPerguntar(
+      "conta-a",
+      { titulo: "Pergunta", texto: "", topico: "servicos_locais" },
+      local,
+    )
+    guardarRascunhoPerguntar("conta-a", { titulo: "", texto: "", topico: "servicos_locais" }, local)
+    expect(avisos).toBe(0)
+    expect(local.length).toBe(0)
+    // O apagamento explícito (publicar ou sair da conta) avisa a instância montada.
+    guardarRascunhoPerguntar(
+      "conta-a",
+      { titulo: "Pergunta", texto: "", topico: "servicos_locais" },
+      local,
+    )
+    apagarRascunhoPerguntar("conta-a", local)
+    expect(avisos).toBe(1)
+    parar()
+  })
+
+  it("duas instâncias: confirmação antiga não apaga texto novo digitado depois", () => {
+    const local = armazenamento()
+    const enviado = { titulo: "Pergunta antiga", texto: "detalhe", topico: "servicos_locais" }
+    guardarRascunhoPerguntar("conta-a", enviado, local)
+
+    let tela = lerRascunhoPerguntar("conta-a", local)
+    let ultimo = { ...tela }
+    const parar = acompanharApagamentoDoRascunhoPerguntar("conta-a", () => {
+      tela = {
+        titulo: tela.titulo === ultimo.titulo ? "" : tela.titulo,
+        texto: tela.texto === ultimo.texto ? "" : tela.texto,
+        topico: tela.topico === ultimo.topico ? "outros" : tela.topico,
+      }
+    })
+    tela = { titulo: "Pergunta nova", texto: "", topico: "outros" }
+    ultimo = { ...tela }
+    guardarRascunhoPerguntar("conta-a", tela, local)
+
+    apagarRascunhoPerguntar("conta-a", local, enviado)
+
+    expect(lerRascunhoPerguntar("conta-a", local)).toEqual(tela)
+    expect(tela).toEqual({ titulo: "Pergunta nova", texto: "", topico: "outros" })
+    parar()
   })
 })

@@ -17,32 +17,35 @@ Membros anunciam, encontram, filtram e gerenciam desapegos (`item`) na cidade da
 - **R2.** A listagem filtra no servidor por busca no título, bairro, categoria (`casa_moveis`, `eletronicos`, `esporte`, `infantil`, `veiculos`, `outros`), condição (`new`, `used`), somente doação (`price_cents = 0`), faixa de preço em centavos e ordem (`recent`, `price_asc`, `price_desc`). Categoria e condição repetidas somam com OU; os demais critérios se somam com E.
 - **R3.** O cursor da listagem (`depois`) é opaco e continua valendo com qualquer combinação de filtros. A ordenação por preço exclui anúncios sem preço.
 - **R4.** Valores inválidos na query (chave fechada fora da lista, `doacao` diferente de `1`, cursor malformado, filtro de desapego em `tipo=property` e vice-versa) são 400 sem consultar o banco. `preco_max=0` e `preco_min=0` são aceitos.
-- **R5.** Criar desapego exige nível 2; o corpo traz a chave idempotente `chave`, os campos obrigatórios do anúncio e, opcionalmente, `retirada` (até 120 caracteres, guardada em `pickup_note`) e `disponivelAte` (`AAAA-MM-DD`, guardada em `available_until`). O anúncio nasce `draft` e é publicado na mesma chamada; repetir a chave com o anúncio já ativo devolve o mesmo id.
-- **R6.** Editar o próprio desapego grava título, descrição, preço, categoria, condição, bairro, endereço/CEP e os mesmos `retirada` e `disponivelAte`. Campo ausente preserva o gravado; vazio ou nulo apaga. Retirada acima de 120 caracteres, tipo errado ou data inexistente é 400 com o campo. Anúncio de outra pessoa é 404 sem gravar.
-- **R7.** Editar foto continua exigindo nível 2; editar só o texto não consulta nível. Cada anúncio tem uma foto (capa na posição 0).
+- **R5.** Criar desapego exige nível 2; o corpo traz a chave idempotente `chave`, os campos obrigatórios do anúncio e, opcionalmente, `retirada` (até 120 caracteres, guardada em `pickup_note`) e `disponivelAte` (`AAAA-MM-DD`, guardada em `available_until`). O anúncio nasce `draft` e é publicado na mesma chamada; repetir a chave com o anúncio já ativo devolve o mesmo id marcado com `jaExistia: true`, sem regravar os dados novos. O cliente só trata a repetição como sucesso quando os campos são iguais aos do envio que se perdeu; se mudaram ou não dá para saber, mantém o texto, gera chave nova e avisa com caminho para o anúncio anterior.
+- **R6.** Editar o próprio desapego grava título, descrição, preço, categoria, condição, bairro, endereço/CEP e os mesmos `retirada` e `disponivelAte`. Campo ausente preserva o gravado; vazio ou nulo apaga. Retirada acima de 120 caracteres, tipo errado ou data inexistente é 400 com o campo. Anúncio de outra pessoa é 404 sem gravar. Na edição, o rascunho só fica quando os campos diferem do anúncio (iguais, apaga); se o anúncio mudou no servidor desde o rascunho, os campos que a pessoa não mudou vêm do anúncio atual e só as mudanças dela são enviadas.
+- **R7.** Editar foto continua exigindo nível 2; editar só o texto não consulta nível. Cada anúncio tem uma foto (capa na posição 0). Enquanto a foto é preparada, publicar e salvar ficam bloqueados com o rótulo claro.
 - **R8.** O detalhe mostra `retirada` e `disponivelAte`; "meus anúncios" devolve os mesmos campos para o dono. Ambos saem nulos quando não informados.
-- **R9.** O endereço segue a escolha do anunciante: o desapego só publica localização aproximada, e o endereço exato só sai para o dono e, na Mudança, para nível 2 autorizado. O CEP do anúncio só é devolvido ao dono.
-- **R10.** Contato usa o fluxo de interesse: abre ou reaproveita a conversa com quem anunciou e devolve só o id da conversa. Nenhuma rota devolve telefone, e-mail, Força ou OM de membro.
+- **R9.** O endereço segue a escolha do anunciante: o desapego só publica localização aproximada, e o endereço exato só sai para o dono e, na Mudança, para nível 2 autorizado. O CEP do anúncio só é devolvido ao dono. O detalhe mostra o endereço quando o servidor o devolve.
+- **R10.** Contato usa o fluxo de interesse: abre ou reaproveita a conversa com quem anunciou e devolve só o id da conversa. Nenhuma rota devolve telefone, e-mail, Força ou OM de membro. Enquanto não houver tela de conversas, o detalhe esconde o botão e não promete contato (`conversasDisponiveis = false` em `src/desapegos`).
 - **R11.** Anúncio de valor zero encerrado com a ação `sell` fica `sold` no banco; o cliente o marca como `doado` na leitura. Não existe estado `doado` no banco.
 
 ## Telas e estados
 
-O servidor, a leitura de dados e os filtros de URL já existem; as telas de Comunidade, publicar e gestão entram com os componentes de `apps/app/src/ds`.
+O servidor, a leitura de dados, os filtros de URL e as telas de Comunidade, publicar, editar e detalhe existem em `apps/app/src/desapegos` e `apps/app/src/telas/comunidade`, sobre os componentes de `apps/app/src/ds`.
 
-- **Listagem:** mostra cidade, busca, filtros (categoria, condição, só doação, faixa de preço, bairro) e resultados paginados; estados de carregando, vazio com próximo passo, erro recuperável, sem conexão e sem permissão.
-- **Publicar e editar:** mostra foto única, campos do anúncio, retirada (com "a combinar" quando vazia), prazo de disponibilidade e escolha de localização; valida no servidor e preserva o digitado no erro.
-- **Detalhe e meus:** detalhe mostra condição, retirada, prazo, localização permitida e ação de interesse; "meus" lista os anúncios do dono, inclusive encerrados, com o marcador de doado derivado do preço zero.
+- **Listagem:** a aba Desapegos mora em `/comunidade?aba=desapegos`; mostra cidade, busca, filtros (categoria, condição, só doação, bairro, faixa de preço e ordem) na URL, contagem de filtros ativos, limpar e carregar mais; cartões com foto, preço ou "Doação", bairro e condição; estados de carregando, vazio com próximo passo, erro recuperável, sem conexão e sem permissão. Não há contagem por bairro nem total antes de filtrar.
+- **Publicar e editar:** uma foto, título (3 a 120), categoria, condição, preço ou doação, descrição (até 2000), bairro opcional, retirada (até 120) e disponível até. A tela recusa data passada só no anúncio novo; na edição a data passada continua gravada. O rascunho fica neste aparelho por conta, some ao sair da conta (neste aparelho e no aviso remoto de saída) e não se perde na falha; apagar todos os campos apaga o rascunho. Na edição ele só existe enquanto os campos diferem do anúncio, e a tela não sobrescreve calado o que mudou no servidor desde o rascunho. O envio repetido não duplica (a chave é reaproveitada); se a chave já estava publicada com outros dados, o texto fica, a chave é trocada e a tela avisa com caminho para o anúncio anterior. Publicar e salvar ficam bloqueados enquanto a foto é preparada, com rótulo claro. O 403 `nivel-dois-necessario` explica a verificação de documento e mantém o rascunho.
+- **Detalhe e dono:** `/anuncio/$id` mostra foto, preço ou "Doação", condição, retirada, disponível até ("Prazo encerrado" quando a data passou, sem mudar o estado), localização pública permitida, endereço quando o servidor o devolve, salvar e, quando houver tela de conversas, interesse pelo fluxo de conversa existente, sem telefone nem e-mail. Vendido de valor zero aparece como "Doado"; vendido, doado, pausado, inexistente e imóvel têm estado próprio com saída para a lista. O dono edita, pausa, reativa e marca "Já vendi" ou "Já doei" (ação `sell`, preço zero), no detalhe. No computador (1024 px+) a lista de desapegos fica ao lado do detalhe.
 
 ## Critérios de aceite
 
-- Conferir sessão, cidade, paginação por cursor e cada filtro sozinho e combinado, inclusive valor inválido (400) e preço máximo zero.
-- Conferir criação e edição de retirada e prazo, com ausência, vazio, tamanho e data inválidos, outro dono e nível insuficiente com foto.
+- Conferir sessão, cidade, paginação por cursor e cada filtro sozinho e combinado, inclusive valor inválido (400) e preço máximo zero; na tela, filtros e busca sobrevivem à recarga e à volta do detalhe.
+- Conferir criação e edição de retirada e prazo, com ausência, vazio, tamanho e data inválidos, outro dono e nível insuficiente com foto; falha mantém o rascunho e o toque duplo não duplica.
 - Conferir que detalhe, "meus", lista e interesse não expõem telefone, e-mail nem Força/OM, e que o endereço respeita a escolha publicada.
-- Conferir no cliente que vendido de valor zero aparece como doado sem mudar o estado no banco.
+- Conferir no cliente que vendido de valor zero aparece como doado sem mudar o estado no banco, e que 401, 403 e 404 têm saída própria.
+- Conferir no navegador, em 375, 768, 1366 e 1920 px, com texto a 200%: alvo de 44 px, sem corte nem rolagem lateral, e a lista ao lado a partir de 1024 px.
 
 ## Fora do escopo
 
-- Várias fotos por anúncio, excluir desapego, pagamento e reserva.
+- Várias fotos por anúncio, excluir desapego, remover a foto atual na edição (só trocar), pagamento e reserva.
 - Estado `doado` no banco, renovação automática de prazo e "continua na lista".
+- Denunciar desapego: não há tipo de alvo de denúncia para anúncio no servidor.
+- Tela própria de "meus anúncios": o dono gerencia o anúncio pelo detalhe; anúncio pausado ou encerrado não volta pela lista pública.
 - Filtro de bairro com contagem por bairro e total antes de filtrar; visitante sem conta.
 - Aprovação de novo estado de transição para doação: usa-se `sell`.

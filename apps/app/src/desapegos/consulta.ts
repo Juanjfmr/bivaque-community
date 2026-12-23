@@ -1,0 +1,77 @@
+import { infiniteQueryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import {
+  type AnuncioDetalhado,
+  buscarAnuncio,
+  type ListaDoMercado,
+  lerMercado,
+} from "@/lib/dados/mercado"
+import { escopoDaConta } from "@/src/sessao/cache"
+import { type FiltrosDosDesapegos, filtrosParaConsulta, urlDosDesapegos } from "./filtros-url"
+
+/** A conta e os filtros entram na chave: dado de uma conta nunca é lido pela outra. */
+export function chaveDaLista(escopo: string, filtros: FiltrosDosDesapegos) {
+  return ["desapegos", escopo, "lista", urlDosDesapegos(filtros)] as const
+}
+
+export function chaveDoAnuncio(escopo: string, id: string) {
+  return ["desapegos", escopo, "anuncio", id] as const
+}
+
+/**
+ * Junta as páginas da lista sem repetir item (o cursor pode reapresentar um
+ * id). Página de outra cidade não é somada: só vale a primeira.
+ */
+export function juntarDesapegos(paginas: readonly ListaDoMercado[]): ListaDoMercado | null {
+  const primeira = paginas[0]
+  if (primeira === undefined) return null
+  const compativeis: ListaDoMercado[] = [primeira]
+  for (const pagina of paginas.slice(1)) {
+    if (pagina.cidade !== primeira.cidade) break
+    compativeis.push(pagina)
+  }
+  const vistos = new Set<string>()
+  const anuncios: ListaDoMercado["anuncios"][number][] = []
+  for (const pagina of compativeis) {
+    for (const anuncio of pagina.anuncios) {
+      if (vistos.has(anuncio.id)) continue
+      vistos.add(anuncio.id)
+      anuncios.push(anuncio)
+    }
+  }
+  const ultima = compativeis[compativeis.length - 1] ?? primeira
+  const todas = compativeis.length === paginas.length
+  return {
+    anuncios,
+    proximo: todas ? ultima.proximo : primeira.proximo,
+    cidade: primeira.cidade,
+  }
+}
+
+export function opcoesDaLista(escopo: string, filtros: FiltrosDosDesapegos) {
+  const consulta = filtrosParaConsulta(filtros)
+  return infiniteQueryOptions({
+    queryKey: chaveDaLista(escopo, filtros),
+    queryFn: ({ signal, pageParam }) =>
+      lerMercado({ ...consulta, ...(pageParam !== null ? { depois: pageParam } : {}) }, { signal }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (ultima) => ultima.proximo ?? undefined,
+    retry: false,
+    staleTime: 30_000,
+  })
+}
+
+export function useDesapegos(filtros: FiltrosDosDesapegos) {
+  const escopo = escopoDaConta()
+  return useInfiniteQuery(opcoesDaLista(escopo, filtros))
+}
+
+export function useAnuncio(id: string) {
+  const escopo = escopoDaConta()
+  return useQuery({
+    queryKey: chaveDoAnuncio(escopo, id),
+    queryFn: ({ signal }): Promise<AnuncioDetalhado> => buscarAnuncio(id, { signal }),
+    enabled: id !== "",
+    retry: false,
+    staleTime: 15_000,
+  })
+}

@@ -135,7 +135,9 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
       return responder(request, { erro: "nao-encontrado" }, 404)
     }
     if (existente.data?.status === "active") {
-      return responder(request, { anuncio: { id: existente.data.id } }, 200)
+      // A chave já foi publicada: o servidor não regrava os dados novos e
+      // marca a repetição para o cliente decidir se foi o mesmo envio perdido.
+      return responder(request, { anuncio: { id: existente.data.id }, jaExistia: true }, 200)
     }
     if (existente.data && existente.data.status !== "draft") {
       return responder(request, { erro: "estado-invalido" }, 409)

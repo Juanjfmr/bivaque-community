@@ -157,6 +157,12 @@ export function lerRascunhoDaSugestao(escopo: string): RascunhoDaSugestao {
   return rascunhos.get(escopo) ?? RASCUNHO_DA_SUGESTAO_VAZIO
 }
 
+function rascunhosIguais(a: RascunhoDaSugestao, b: RascunhoDaSugestao): boolean {
+  return (
+    a.nome === b.nome && a.categoria === b.categoria && a.bairro === b.bairro && a.foto === b.foto
+  )
+}
+
 export function guardarRascunhoDaSugestao(escopo: string, rascunho: RascunhoDaSugestao): void {
   if (rascunhoVazio(rascunho)) {
     rascunhos.delete(escopo)
@@ -168,6 +174,40 @@ export function guardarRascunhoDaSugestao(escopo: string, rascunho: RascunhoDaSu
     bairro: rascunho.bairro,
     foto: rascunho.foto,
   })
+}
+
+type OuvinteDoRascunho = () => void
+const ouvintesPorEscopo = new Map<string, Set<OuvinteDoRascunho>>()
+
+function avisarLimpeza(escopo: string): void {
+  for (const ouvinte of ouvintesPorEscopo.get(escopo) ?? []) ouvinte()
+}
+
+/** A instância montada é avisada quando a confirmação do envio limpa o rascunho. */
+export function acompanharLimpezaDoRascunhoDaSugestao(
+  escopo: string,
+  aoLimpar: OuvinteDoRascunho,
+): () => void {
+  const ouvintes = ouvintesPorEscopo.get(escopo) ?? new Set<OuvinteDoRascunho>()
+  ouvintes.add(aoLimpar)
+  ouvintesPorEscopo.set(escopo, ouvintes)
+  return () => {
+    ouvintes.delete(aoLimpar)
+    if (ouvintes.size === 0) ouvintesPorEscopo.delete(escopo)
+  }
+}
+
+/**
+ * Apaga o rascunho depois da confirmação só quando ele ainda é o enviado:
+ * texto novo digitado durante o envio fica. Quem escuta é avisado para limpar
+ * os campos que ainda batem com o envio.
+ */
+export function apagarRascunhoDaSugestao(escopo: string, enviado?: RascunhoDaSugestao): void {
+  if (enviado !== undefined && !rascunhosIguais(lerRascunhoDaSugestao(escopo), enviado)) {
+    return
+  }
+  rascunhos.delete(escopo)
+  avisarLimpeza(escopo)
 }
 
 export function limparRascunhoDaSugestao(escopo: string): void {

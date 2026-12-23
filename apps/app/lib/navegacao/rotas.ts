@@ -30,6 +30,8 @@ export type NomeDeRota =
   | "imoveis"
   | "negocios"
   | "anuncio"
+  | "anunciar"
+  | "editar-anuncio"
   | "negocio"
   | "sugerir-negocio"
   | "pergunta"
@@ -157,7 +159,17 @@ const LINHAS: readonly LinhaDoCatalogo[] = [
   ["imoveis", "/imoveis", "Imóveis", "mercado", { pai: "inicio" }],
   ["negocios", "/negocios", "Mercado da cidade", "mercado", { pai: "inicio" }],
   ["mercado", "/mercado", "Mercado", "mercado", { pai: "inicio" }],
-  ["anuncio", "/anuncio/$id", "Anúncio", "mercado", { parametro: "id", pai: "mercado" }],
+  ["anuncio", "/anuncio/$id", "Anúncio", "comunidade", { parametro: "id", pai: "comunidade" }],
+  // Publicar e editar desapego (F06): o anúncio de item tem detalhe próprio e
+  // o formulário nasce e edita a partir dele, na aba Comunidade.
+  ["anunciar", "/anunciar", "Anunciar desapego", "comunidade", { pai: "comunidade" }],
+  [
+    "editar-anuncio",
+    "/anuncio/$id/editar",
+    "Editar anúncio",
+    "comunidade",
+    { parametro: "id", pai: "anuncio" },
+  ],
   ["negocio", "/negocio/$id", "Negócio local", "mercado", { parametro: "id", pai: "negocios" }],
   ["sugerir-negocio", "/negocios/sugerir", "Sugerir um negócio", "mercado", { pai: "negocios" }],
   ["pergunta", "/pergunta/$id", "Indicação", "comunidade", { parametro: "id", pai: "comunidade" }],
@@ -259,7 +271,9 @@ export const NOMES_DAS_33: readonly NomeDeRota[] = ROTAS.filter(
     rota.nome !== "pedido-novo" &&
     rota.nome !== "meu-negocio" &&
     rota.nome !== "sugerir-negocio" &&
-    rota.nome !== "perguntar",
+    rota.nome !== "perguntar" &&
+    rota.nome !== "anunciar" &&
+    rota.nome !== "editar-anuncio",
 ).map((rota) => rota.nome)
 
 const POR_NOME: Readonly<Record<string, Rota | undefined>> = Object.fromEntries(
