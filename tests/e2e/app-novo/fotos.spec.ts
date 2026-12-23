@@ -1,7 +1,13 @@
 import { mkdir } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { expect, type Page, type TestInfo, test } from "@playwright/test"
-import { criarContaVerificada, enderecoSintetico } from "../entrada-real-ajuda"
+import {
+  CPF_SINTETICO,
+  criarContaConfirmada,
+  criarContaVerificada,
+  enderecoSintetico,
+  provisionarMembroDescartavel,
+} from "../entrada-real-ajuda"
 import { signInAsWithPassword } from "../helpers/session"
 import {
   abrirInteresse,
@@ -290,6 +296,15 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     await page.getByRole("button", { name: "Enviar sugestão" }).click()
     await expect(page.getByRole("heading", { name: "Recebemos sua sugestão" })).toBeVisible()
 
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "62-sugestao-recebida",
+      "Recebemos sua sugestão",
+      async () => undefined,
+    )
+
     await fotografar(page, testInfo, falhas, "01-explorar", "Manaus", async () => {
       await page.goto("/app")
     })
@@ -516,6 +531,56 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
         await page.goto("/app/meu-negocio?parte=ficha")
       },
     )
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "64-meu-negocio-servicos",
+      "Serviços e preços",
+      async () => {
+        await page.goto("/app/meu-negocio?parte=servicos")
+      },
+    )
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "65-meu-negocio-fotos",
+      "Fotos do trabalho",
+      async () => {
+        await page.goto("/app/meu-negocio?parte=fotos")
+      },
+    )
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "66-meu-negocio-horario",
+      "Horário de atendimento",
+      async () => {
+        await page.goto("/app/meu-negocio?parte=horario")
+      },
+    )
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "67-meu-negocio-bairros",
+      "Bairros atendidos",
+      async () => {
+        await page.goto("/app/meu-negocio?parte=bairros")
+      },
+    )
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "68-meu-negocio-telefone",
+      "Telefone de contato",
+      async () => {
+        await page.goto("/app/meu-negocio?parte=telefone")
+      },
+    )
     await fotografar(page, testInfo, falhas, "40-apagar-conta", "Apagar a conta", async () => {
       await page.goto("/app/apagar-conta")
     })
@@ -535,6 +600,10 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       ).toBeVisible()
       await page.goto("/app/bloqueados")
       await expect(page.getByText(b.nome).first()).toBeVisible()
+    })
+    await fotografar(page, testInfo, falhas, "63-conversa-bloqueada", null, async () => {
+      await page.goto(`/app/conversa/${conversaId}`)
+      await expect(page.getByRole("status", { name: "Conversa bloqueada" })).toBeVisible()
     })
   } finally {
     await outra.context.close()
@@ -708,6 +777,19 @@ test("entrada: passos de /entrar/$estado alcançáveis com conta nova", async ({
     await page.goto("/app/entrar/cidade")
   })
 
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "69-entrar-confirmado",
+    "Vínculo confirmado",
+    async () => {
+      await page.goto("/app/entrar/cidade")
+      await expect(page.getByRole("heading", { name: "Qual é sua cidade?" })).toBeVisible()
+      await page.getByRole("button", { name: "Voltar", exact: true }).click()
+    },
+  )
+
   const rascunhoCidade = await page.request.put(`${origem}/api/app/entry/progress`, {
     headers: cabecalhos,
     data: { versao: 3, etapa: "cidade", estado: { cidade: "Manaus", cidadeIbge: "1302603" } },
@@ -769,6 +851,467 @@ test("entrada: passos de /entrar/$estado alcançáveis com conta nova", async ({
     headers: cabecalhos,
   })
   expect(encerramento.status(), "encerramento da entrada").toBe(200)
+
+  afirmarFotos(falhas)
+})
+
+test("entrada: conta não verificada percorre vínculo, CPF e Chave Familiar", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(360_000)
+  const falhas: Falha[] = []
+  const origem = (baseURL ?? "http://127.0.0.1:3000").replace(/\/+$/, "")
+  const cabecalhos = { origin: origem, "x-bivaque-app": "bivaque-spa" }
+
+  // Sem criarContaVerificada: o vínculo ainda não foi confirmado.
+  const conta = await criarContaConfirmada(enderecoSintetico("fotos-entrada-vinculo"))
+  await signInAsWithPassword(page.context(), conta.email, conta.senha)
+  const aceite = await page.request.post(`${origem}/api/app/entry/consent`, {
+    headers: cabecalhos,
+  })
+  expect(aceite.status(), "aceite dos documentos da entrada").toBe(200)
+
+  try {
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "70-entrar-vinculo",
+      "Como você participa?",
+      async () => {
+        await page.goto("/app/entrar/vinculo")
+      },
+    )
+
+    await fotografar(page, testInfo, falhas, "71-entrar-cpf", "Qual é seu CPF?", async () => {
+      await page.getByRole("button", { name: "Sou militar", exact: true }).click()
+    })
+
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "72-entrar-cpf-invalido",
+      "Qual é seu CPF?",
+      async () => {
+        // CPF inválido usado no teste de jornada (apps/app/tests/entrada-jornada.test.ts).
+        await page.getByLabel("CPF").fill("000.000.000-00")
+        await page.getByRole("button", { name: "Confirmar CPF", exact: true }).click()
+        await expect(page.getByText("CPF inválido. Confira os dígitos.")).toBeVisible()
+      },
+    )
+
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "73-entrar-chave",
+      "Digite sua Chave Familiar",
+      async () => {
+        await page.getByRole("button", { name: "Voltar", exact: true }).click()
+        await expect(page.getByRole("heading", { name: "Como você participa?" })).toBeVisible()
+        await page.getByRole("button", { name: "Sou da família", exact: true }).click()
+      },
+    )
+
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "74-entrar-chave-formato",
+      "Digite sua Chave Familiar",
+      async () => {
+        await page.getByLabel("Chave Familiar").fill("ABCDEFG0")
+        await page.getByRole("button", { name: "Continuar", exact: true }).click()
+        await expect(page.getByText("Confira os oito caracteres da chave.")).toBeVisible()
+      },
+    )
+
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "75-entrar-chave-pedir",
+      "Peça a chave ao militar da família",
+      async () => {
+        await page.getByRole("button", { name: "Não tenho a chave", exact: true }).click()
+      },
+    )
+
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "76-entrar-chave-nome",
+      "Como podemos chamar você?",
+      async () => {
+        await page.getByRole("button", { name: "Já tenho a chave", exact: true }).click()
+        await expect(page.getByRole("heading", { name: "Digite sua Chave Familiar" })).toBeVisible()
+        await page.getByLabel("Chave Familiar").fill("ABCD2345")
+        await page.getByRole("button", { name: "Continuar", exact: true }).click()
+      },
+    )
+  } finally {
+    await page.request.delete(`${origem}/api/app/entry/notices`, { headers: cabecalhos })
+  }
+
+  afirmarFotos(falhas)
+})
+
+test("entrada: CPF recusado, Portal fora, documento e análise (simulados)", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(300_000)
+  const falhas: Falha[] = []
+  const origem = (baseURL ?? "http://127.0.0.1:3000").replace(/\/+$/, "")
+  const cabecalhos = { origin: origem, "x-bivaque-app": "bivaque-spa" }
+
+  const conta = await criarContaConfirmada(enderecoSintetico("fotos-entrada-sim"))
+  await signInAsWithPassword(page.context(), conta.email, conta.senha)
+  const aceite = await page.request.post(`${origem}/api/app/entry/consent`, {
+    headers: cabecalhos,
+  })
+  expect(aceite.status(), "aceite dos documentos da entrada").toBe(200)
+  const rascunho = await page.request.put(`${origem}/api/app/entry/progress`, {
+    headers: cabecalhos,
+    data: { versao: 3, etapa: "vinculo", estado: {} },
+  })
+  expect(rascunho.status(), "rascunho do vínculo").toBe(200)
+
+  // O Portal da Transparência é externo e não responde no CI; a resposta segue
+  // o contrato de POST /api/app/entry/cpf (200 com outcome sem motivo técnico).
+  let cpfSimulado: "rejected" | "temporary_error" = "rejected"
+  await page.route("**/api/app/entry/cpf", async (rota) => {
+    if (rota.request().method() !== "POST") {
+      await rota.continue()
+      return
+    }
+    await rota.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ outcome: { status: cpfSimulado } }),
+    })
+  })
+
+  // A situação do documento vem de GET /api/app/entry/verification.
+  let verificacaoSimulada: Readonly<Record<string, unknown>> = {
+    autenticado: true,
+    nivel: 0,
+    status: null,
+    membroDaCidade: false,
+    documento: "none",
+  }
+  await page.route("**/api/app/entry/verification", async (rota) => {
+    if (rota.request().method() !== "GET") {
+      await rota.continue()
+      return
+    }
+    await rota.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(verificacaoSimulada),
+    })
+  })
+
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "77-entrar-cpf-recusado-simulada",
+    "Qual é seu CPF?",
+    async () => {
+      cpfSimulado = "rejected"
+      await page.goto("/app/entrar/cpf")
+      await page.getByLabel("CPF").fill(CPF_SINTETICO)
+      await page.getByRole("button", { name: "Confirmar CPF", exact: true }).click()
+      await expect(
+        page.getByText(
+          "Não encontramos seu vínculo pelo CPF. Você pode enviar um documento para conferirmos.",
+        ),
+      ).toBeVisible()
+      await expect(
+        page.getByRole("button", { name: "Enviar documento", exact: true }),
+      ).toBeVisible()
+    },
+  )
+
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "78-entrar-documento-simulada",
+    "Envie seu documento",
+    async () => {
+      await page.getByRole("button", { name: "Enviar documento", exact: true }).click()
+    },
+  )
+
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "79-entrar-cpf-portal-fora-simulada",
+    "Qual é seu CPF?",
+    async () => {
+      cpfSimulado = "temporary_error"
+      await page.goto("/app/entrar/cpf")
+      await expect(page.getByRole("heading", { name: "Qual é seu CPF?" })).toBeVisible()
+      await page.getByLabel("CPF").fill(CPF_SINTETICO)
+      await page.getByRole("button", { name: "Confirmar CPF", exact: true }).click()
+      await expect(
+        page.getByText(
+          "Não conseguimos confirmar seu vínculo pelo Portal agora. Tente de novo ou envie um documento.",
+        ),
+      ).toBeVisible()
+    },
+  )
+
+  // Enviado para análise: documento em análise no servidor (in_review).
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "80-entrar-analise-simulada",
+    "Documento em análise",
+    async () => {
+      verificacaoSimulada = { ...verificacaoSimulada, documento: "in_review" }
+      await page.goto("/app/entrar/analise")
+    },
+  )
+
+  // Situação indisponível: a verificação não devolve a situação do documento.
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "81-entrar-analise-indisponivel-simulada",
+    "Situação do vínculo",
+    async () => {
+      verificacaoSimulada = { autenticado: true, nivel: 0, status: null, membroDaCidade: false }
+      await page.goto("/app/entrar/analise")
+    },
+  )
+
+  await page.request.delete(`${origem}/api/app/entry/notices`, { headers: cabecalhos })
+  afirmarFotos(falhas)
+})
+
+test("entrada: erro do Google, sessão com erro, permissão e sem conexão (simulados)", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(240_000)
+  const falhas: Falha[] = []
+
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "82-entrar-google-erro",
+    "Crie sua conta ou entre",
+    async () => {
+      await page.goto("/app/entrar?erro=provedor")
+      await expect(
+        page.getByText("Não foi possível entrar com o Google. Tente de novo."),
+      ).toBeVisible()
+    },
+  )
+
+  // Falha do servidor na leitura da sessão: 503, 403 e rede caída.
+  let modo: "erro" | "permissao" | "sem-conexao" = "erro"
+  await page.route("**/api/app/entry/progress", async (rota) => {
+    if (rota.request().method() !== "GET") {
+      await rota.continue()
+      return
+    }
+    if (modo === "erro") {
+      await rota.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ autenticado: true, erro: "leitura-indisponivel" }),
+      })
+      return
+    }
+    if (modo === "permissao") {
+      await rota.fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: JSON.stringify({ erro: "recusado" }),
+      })
+      return
+    }
+    await rota.abort("failed")
+  })
+
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "83-entrar-erro-simulada",
+    "Vamos tentar de novo?",
+    async () => {
+      modo = "erro"
+      await page.goto("/app/entrar")
+      await expect(page.getByText("Não carregou", { exact: true })).toBeVisible()
+    },
+  )
+
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "84-entrar-permissao-simulada",
+    "Acesso à entrada",
+    async () => {
+      modo = "permissao"
+      await page.goto("/app/entrar")
+      await expect(
+        page.getByText("Não foi possível acessar esta etapa", { exact: true }),
+      ).toBeVisible()
+    },
+  )
+
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "85-entrar-sem-conexao-simulada",
+    "Sem conexão",
+    async () => {
+      modo = "sem-conexao"
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false })
+      })
+      await page.goto("/app/entrar")
+    },
+  )
+
+  afirmarFotos(falhas)
+})
+
+test("membro: não encontrado, sem conexão, erro e sem permissão (simulados)", async ({
+  page,
+  context,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(300_000)
+  const falhas: Falha[] = []
+  await criarPersona(page, baseURL, { prefixo: "fotos-erro" })
+
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "86-nao-encontrado",
+    "Página não encontrada",
+    async () => {
+      await page.goto("/app/endereco-que-nao-existe")
+    },
+  )
+
+  try {
+    await fotografar(page, testInfo, falhas, "87-sem-conexao-aviso", null, async () => {
+      await page.goto("/app/inicio")
+      await expect(page.getByRole("heading", { name: "Manaus", level: 1 })).toBeVisible()
+      await context.setOffline(true)
+      await expect(
+        page.getByRole("status").filter({ hasText: "Sem conexão" }).first(),
+      ).toBeVisible()
+    })
+  } finally {
+    await context.setOffline(false)
+  }
+
+  let conversasModo: "sem-conexao" | "erro" | "sem-permissao" = "sem-conexao"
+  await page.route("**/api/app/conversas*", async (rota) => {
+    if (conversasModo === "sem-conexao") {
+      await rota.abort("failed")
+      return
+    }
+    if (conversasModo === "erro") {
+      await rota.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ erro: "indisponivel" }),
+      })
+      return
+    }
+    await rota.fulfill({
+      status: 403,
+      contentType: "application/json",
+      body: JSON.stringify({ erro: "recusado" }),
+    })
+  })
+
+  await fotografar(page, testInfo, falhas, "88-sem-conexao-simulada", "Sem conexão", async () => {
+    conversasModo = "sem-conexao"
+    await page.goto("/app/conversas")
+    await expect(
+      page.getByText("Confira a internet e tente de novo.", { exact: true }),
+    ).toBeVisible()
+  })
+
+  await fotografar(page, testInfo, falhas, "89-erro-simulada", "Não carregou", async () => {
+    conversasModo = "erro"
+    await page.goto("/app/conversas")
+    await expect(
+      page.getByText("O serviço está indisponível agora. Tente de novo em instantes.", {
+        exact: true,
+      }),
+    ).toBeVisible()
+  })
+
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "90-sem-permissao-simulada",
+    "Não foi possível abrir suas conversas",
+    async () => {
+      conversasModo = "sem-permissao"
+      await page.goto("/app/conversas")
+      await expect(
+        page.getByText("Não foi possível carregar suas conversas. Tente de novo.", {
+          exact: true,
+        }),
+      ).toBeVisible()
+    },
+  )
+
+  afirmarFotos(falhas)
+})
+
+test("membro nível 1: criar página de negócio recebe 403 de nível dois", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(240_000)
+  const falhas: Falha[] = []
+
+  const conta = await criarContaVerificada(enderecoSintetico("fotos-nivel-um"))
+  await signInAsWithPassword(page.context(), conta.email, conta.senha)
+  await provisionarMembroDescartavel(page, baseURL, { nome: "Pessoa Sintética" })
+
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "91-nivel-dois-necessario",
+    "Crie sua página de negócio",
+    async () => {
+      await page.goto("/app/meu-negocio")
+      await expect(page.getByRole("heading", { name: "Crie sua página de negócio" })).toBeVisible()
+      await page.getByLabel("Nome do negócio").fill("Oficina Sintética")
+      await page.getByLabel("Categoria").selectOption("assistencia_tecnica")
+      await page.getByRole("button", { name: "Criar minha página" }).click()
+      await expect(
+        page.getByText(
+          "Esta ação pede a verificação de documento. Confirme seu e-mail funcional ou envie um documento.",
+        ),
+      ).toBeVisible()
+    },
+  )
 
   afirmarFotos(falhas)
 })
