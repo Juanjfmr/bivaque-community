@@ -49,36 +49,35 @@ const removerDemoDoBuild: Plugin = {
   },
 }
 
-// O sprite de ícones é pedido pelo <use> quando o React desenha a barra; o
-// preload no HTML adianta o arquivo e evita o ícone piscar na abertura.
-const preloadDosIcones: Plugin = {
-  name: "bivaque-preload-icones",
+// Os sprites (ícones e ilustrações) são pedidos pelo <use> quando o React
+// desenha a tela; o preload no HTML adianta os arquivos e evita piscar na
+// abertura.
+const SPRITES = /^assets\/(?:icones|ilustracoes)-[^/]+\.svg$/
+const preloadDosSprites: Plugin = {
+  name: "bivaque-preload-sprites",
   apply: "build",
   transformIndexHtml: {
     order: "post",
-    handler(pagina, ctx) {
-      const sprite = Object.values(ctx.bundle ?? {}).find(
-        (item) => item.type === "asset" && /^assets\/icones-[^/]+\.svg$/.test(item.fileName),
+    handler(_pagina, ctx) {
+      const sprites = Object.values(ctx.bundle ?? {}).filter(
+        (item) => item.type === "asset" && SPRITES.test(item.fileName),
       )
-      if (sprite === undefined || sprite.type !== "asset") return pagina
-      return [
-        {
-          tag: "link",
-          attrs: {
-            rel: "preload",
-            as: "image",
-            type: "image/svg+xml",
-            href: `${baseDoBuild}${sprite.fileName}`,
-          },
-          injectTo: "head",
+      return sprites.map((sprite) => ({
+        tag: "link",
+        attrs: {
+          rel: "preload",
+          as: "image",
+          type: "image/svg+xml",
+          href: `${baseDoBuild}${sprite.fileName}`,
         },
-      ]
+        injectTo: "head",
+      }))
     },
   },
 }
 
 export default defineConfig({
   base: "/app/",
-  plugins: [react(), tailwindcss(), enderecoSemBarra, removerDemoDoBuild, preloadDosIcones],
+  plugins: [react(), tailwindcss(), enderecoSemBarra, removerDemoDoBuild, preloadDosSprites],
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
 })

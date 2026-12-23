@@ -1,5 +1,6 @@
 import { sairDaConta } from "@/lib/dados/voce"
 import { limparRecentes } from "@/src/busca/recentes"
+import { apagarRascunhoPerguntar } from "@/src/perguntas/rascunho"
 import { avisarSaidaDeConta, type ClienteDeCache, escopoDaConta, limparCache } from "./cache"
 
 /**
@@ -13,6 +14,7 @@ export async function sairDaContaNoApp(cliente: ClienteDeCache): Promise<void> {
   } finally {
     const escopo = escopoDaConta()
     limparRecentes(undefined, escopo)
+    apagarRascunhoPerguntar(escopo)
     limparCache(cliente)
     avisarSaidaDeConta(escopo)
   }

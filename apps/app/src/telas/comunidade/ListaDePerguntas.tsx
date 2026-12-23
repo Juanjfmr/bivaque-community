@@ -1,0 +1,401 @@
+import { useLocation, useNavigate } from "@tanstack/react-router"
+import { useEffect, useRef, useState } from "react"
+import type { FiltroDePerguntas } from "@/lib/dados/perguntas"
+import { useBusca } from "@/src/busca/consulta"
+import { termoAceito } from "@/src/busca/termo-url"
+import { Botao, CampoBusca, Chip, contar, Esqueleto, Estado, Lista, TEXTOS } from "@/src/ds"
+import { usePerguntas, usePerguntasSalvas } from "@/src/perguntas/consulta"
+import {
+  avisaComDados,
+  escondeDadosPorPermissao,
+  mensagemDaFalha,
+  pausadaSemDado,
+} from "@/src/perguntas/estado"
+import {
+  lerFiltrosDaComunidade,
+  lerFiltrosDaOrigem,
+  urlDaComunidade,
+} from "@/src/perguntas/filtros"
+import { juntarPerguntas, LIMITE_DA_BUSCA } from "@/src/perguntas/lista"
+import { abrirPergunta, irParaFiltrosDaLista, irParaPerguntar } from "@/src/perguntas/navegacao"
+import {
+  chaveDaMemoriaDaLista,
+  consumirLinhaDeOrigem,
+  guardarLinhaDeOrigem,
+  seletorDaLinha,
+} from "@/src/perguntas/origem"
+import { estadoDaSalva } from "@/src/perguntas/salvar"
+import { useAlternarSalvaPergunta } from "@/src/perguntas/useSalvar"
+import { escopoDaConta } from "@/src/sessao/cache"
+import { AvisoDeFalha, SemConexao } from "./Estados"
+import { FalhaDaLista, LinhaDaLista } from "./LinhasDaPergunta"
+
+const FILTROS: readonly { id: FiltroDePerguntas; rotulo: string }[] = [
+  { id: "ajuda", rotulo: "Precisam de ajuda" },
+  { id: "resolvidas", rotulo: "Resolvidas" },
+  { id: "minhas", rotulo: "Minhas" },
+]
+
+export function ListaDePerguntas({ aoLado = false }: { aoLado?: boolean }) {
+  const localizacao = useLocation()
+  const navegar = useNavigate()
+  const escopo = escopoDaConta()
+  const origemLateral = (localizacao.state as { origem?: unknown }).origem
+  const filtros = aoLado
+    ? lerFiltrosDaOrigem(origemLateral)
+    : lerFiltrosDaComunidade(localizacao.searchStr)
+  const [texto, setTexto] = useState(filtros.q)
+  const procurando = filtros.q !== ""
+  const raiz = useRef<HTMLElement>(null)
+  const [linhaParaFocar, setLinhaParaFocar] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (filtros.q !== texto.trim()) setTexto(filtros.q)
+  }, [filtros.q, texto])
+
+  const aceito = termoAceito(filtros.q) ?? ""
+  const [termo, setTermo] = useState(aceito)
+  useEffect(() => {
+    if (aceito === "") {
+      setTermo("")
+      return
+    }
+    const relogio = window.setTimeout(() => setTermo(aceito), 300)
+    return () => window.clearTimeout(relogio)
+  }, [aceito])
+
+  const busca = useBusca(termo)
+  const lista = usePerguntas(filtros.filtro, !procurando)
+  const alternarSalva = useAlternarSalvaPergunta()
+  const salvasConsulta = usePerguntasSalvas()
+  const salvas = salvasConsulta.data
+
+  const semPermissaoNaLista = escondeDadosPorPermissao(lista)
+  const juntada =
+    procurando || semPermissaoNaLista || lista.data === undefined
+      ? null
+      : juntarPerguntas(lista.data.pages)
+  const pausadaNaLista =
+    !procurando && juntada === null && !semPermissaoNaLista && pausadaSemDado(lista)
+  const erroGeral =
+    !procurando && juntada === null && !pausadaNaLista && !semPermissaoNaLista && lista.isError
+      ? lista.error
+      : null
+  const erroDeAcesso = semPermissaoNaLista ? lista.error : null
+  const erroDeReleitura =
+    !procurando && juntada !== null && !semPermissaoNaLista && avisaComDados(lista)
+      ? lista.error
+      : null
+  const erroDePagina = !procurando && !semPermissaoNaLista && lista.isFetchNextPageError
+  const carregando =
+    !procurando && !pausadaNaLista && !semPermissaoNaLista && juntada === null && lista.isPending
+
+  const buscaPronta = termo !== "" && termo === aceito
+  const pausadaNaBusca = pausadaSemDado(busca)
+  const buscaSemPermissao = escondeDadosPorPermissao(busca)
+  const resultados = busca.data?.perguntas ?? []
+  const buscaComDados = busca.data !== undefined && !buscaSemPermissao
+  const linhasProntas = aoLado
+    ? false
+    : procurando
+      ? aceito !== "" && buscaPronta && buscaComDados && resultados.length > 0
+      : juntada !== null && juntada.perguntas.length > 0
+
+  const origem = urlDaComunidade(filtros)
+  const chaveMemoria = chaveDaMemoriaDaLista(escopo, filtros)
+
+  useEffect(() => {
+    if (!linhasProntas || localizacao.pathname !== "/comunidade") return
+    const linha = consumirLinhaDeOrigem(chaveMemoria)
+    if (linha !== null) setLinhaParaFocar(linha)
+  }, [linhasProntas, chaveMemoria, localizacao.pathname])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: repete quando os itens visíveis chegam
+  useEffect(() => {
+    if (linhaParaFocar === null) return
+    const botao = raiz.current?.querySelector<HTMLButtonElement>(seletorDaLinha(linhaParaFocar))
+    if (botao === null || botao === undefined) return
+    botao.focus({ preventScroll: true })
+    setLinhaParaFocar(null)
+  }, [linhaParaFocar, linhasProntas])
+
+  const irPara = (novos: typeof filtros) => {
+    irParaFiltrosDaLista({
+      navegar,
+      aoLado,
+      caminho: localizacao.pathname,
+      novos,
+    })
+  }
+  const mudarTexto = (valor: string) => {
+    setTexto(valor)
+    irPara({ ...filtros, q: valor.trim() })
+  }
+  const limparBusca = () => {
+    setTexto("")
+    irPara({ ...filtros, q: "" })
+  }
+  const abrir = (id: string) => {
+    guardarLinhaDeOrigem(chaveMemoria, id)
+    void abrirPergunta({ navegar, id, origem, substituir: aoLado })
+  }
+  const perguntar = () => {
+    void irParaPerguntar({ navegar, origem })
+  }
+
+  const salvaDa = (id: string): boolean | undefined => {
+    const estado = estadoDaSalva(salvas, id)
+    if (estado === "desconhecida") return undefined
+    return estado === "salva"
+  }
+  const alternarSalvar = (id: string): (() => void) | undefined => {
+    const salva = salvaDa(id)
+    if (salva === undefined) return undefined
+    return () => alternarSalva.alternar(id, salva)
+  }
+
+  return (
+    <section ref={raiz} aria-label="Perguntas" className="min-w-0">
+      {aoLado && (
+        <div className="flex items-center justify-between gap-2 px-4 pb-2">
+          <h2 className="disp text-titulo-2">Perguntas</h2>
+          <Botao variante="tonal" tamanho="p" icone="add" onClick={perguntar}>
+            Perguntar
+          </Botao>
+        </div>
+      )}
+      <div className="px-4">
+        <CampoBusca
+          id="perguntas-busca"
+          valor={texto}
+          onChange={mudarTexto}
+          onLimpar={limparBusca}
+          rotulo="Buscar pergunta"
+          placeholder="Buscar pergunta"
+        />
+      </div>
+
+      {!procurando && (
+        <div
+          className="sem-barra flex flex-wrap gap-2 px-4 py-3"
+          role="toolbar"
+          aria-label="Filtros de perguntas"
+        >
+          {FILTROS.map((filtro) => (
+            <Chip
+              key={filtro.id}
+              on={filtros.filtro === filtro.id}
+              onClick={() => irPara({ ...filtros, filtro: filtro.id })}
+            >
+              {filtro.rotulo}
+            </Chip>
+          ))}
+        </div>
+      )}
+
+      {procurando && aceito === "" && (
+        <p className="px-4 pt-3 text-corpo-p text-muted-foreground">
+          Digite ao menos duas letras para buscar.
+        </p>
+      )}
+
+      {procurando && aceito !== "" && pausadaNaBusca && (
+        <SemConexao tentar={() => void busca.refetch()} className="mx-auto max-w-2xl" />
+      )}
+
+      {procurando && aceito !== "" && buscaSemPermissao && (
+        <FalhaDaLista erro={busca.error} tentar={() => void busca.refetch()} />
+      )}
+
+      {procurando &&
+        aceito !== "" &&
+        !pausadaNaBusca &&
+        !buscaSemPermissao &&
+        (!buscaPronta || busca.isPending) && (
+          <div className="px-4 pt-3">
+            <Esqueleto variante="linha" />
+            <Esqueleto variante="linha" />
+          </div>
+        )}
+
+      {procurando && aceito !== "" && buscaPronta && avisaComDados(busca) && !buscaSemPermissao && (
+        <AvisoDeFalha
+          texto={mensagemDaFalha(busca.error, "lista")}
+          tentar={() => void busca.refetch()}
+          className="px-4 pt-3"
+        />
+      )}
+
+      {procurando &&
+        aceito !== "" &&
+        buscaPronta &&
+        busca.isError &&
+        !buscaSemPermissao &&
+        !buscaComDados && <FalhaDaLista erro={busca.error} tentar={() => void busca.refetch()} />}
+
+      {procurando && aceito !== "" && buscaPronta && buscaComDados && resultados.length === 0 && (
+        <Estado
+          tipo="vazio"
+          ilustracao="busca"
+          titulo={TEXTOS.estados.semResultadoBusca(filtros.q)}
+          descricao="Tente outra palavra ou faça uma nova pergunta."
+          acao={TEXTOS.acoes.limparBusca}
+          onAcao={limparBusca}
+          acaoSecundaria={
+            <Botao variante="texto" onClick={perguntar}>
+              {TEXTOS.acoes.fazerUmaPergunta}
+            </Botao>
+          }
+          className="mx-auto max-w-2xl"
+        />
+      )}
+
+      {procurando && aceito !== "" && buscaPronta && buscaComDados && resultados.length > 0 && (
+        <>
+          {resultados.length >= LIMITE_DA_BUSCA && (
+            <p role="status" className="px-4 pt-3 text-corpo-p text-muted-foreground">
+              A busca mostra até {LIMITE_DA_BUSCA} perguntas. Refine o termo para encontrar outras.
+            </p>
+          )}
+          <Lista variante="linhas" className="mt-3">
+            {resultados.map((pergunta) => (
+              <LinhaDaLista
+                key={pergunta.id}
+                id={pergunta.id}
+                titulo={pergunta.title}
+                descricao={
+                  pergunta.respostas > 0
+                    ? `${contar(pergunta.respostas, "resposta", "respostas")}${pergunta.resolvida ? " · Resolvida" : ""}`
+                    : "Sem resposta ainda"
+                }
+                salva={salvaDa(pergunta.id)}
+                salvando={alternarSalva.salvando(pergunta.id)}
+                aoAbrir={() => abrir(pergunta.id)}
+                aoAlternarSalvar={alternarSalvar(pergunta.id)}
+              />
+            ))}
+          </Lista>
+        </>
+      )}
+
+      {carregando && (
+        <div className="px-4 pt-2">
+          <Esqueleto variante="linha" />
+          <Esqueleto variante="linha" />
+          <Esqueleto variante="linha" />
+        </div>
+      )}
+
+      {pausadaNaLista && (
+        <SemConexao tentar={() => void lista.refetch()} className="mx-auto max-w-2xl" />
+      )}
+
+      {erroDeAcesso !== null && (
+        <FalhaDaLista erro={erroDeAcesso} tentar={() => void lista.refetch()} />
+      )}
+
+      {erroGeral !== null && <FalhaDaLista erro={erroGeral} tentar={() => void lista.refetch()} />}
+
+      {erroDeReleitura !== null && (
+        <AvisoDeFalha
+          texto={mensagemDaFalha(erroDeReleitura, "lista")}
+          tentar={() => void lista.refetch()}
+          className="px-4 pt-3"
+        />
+      )}
+
+      {!procurando && juntada !== null && (
+        <>
+          {!aoLado && juntada.cidade !== "" && (
+            <p className="px-4 pt-1 text-corpo-p text-muted-foreground">
+              Perguntas de {juntada.cidade}
+            </p>
+          )}
+
+          {juntada.perguntas.length > 0 ? (
+            <Lista variante="linhas" className="mt-2">
+              {juntada.perguntas.map((pergunta) => {
+                const partes = [
+                  pergunta.assunto,
+                  pergunta.respostas > 0
+                    ? contar(pergunta.respostas, "resposta", "respostas")
+                    : "Sem resposta ainda",
+                  pergunta.grupo !== null ? `No grupo ${pergunta.grupo.nome}` : "",
+                  pergunta.propria ? "Sua pergunta" : "",
+                  pergunta.resolvida ? "Resolvida" : "",
+                ]
+                return (
+                  <LinhaDaLista
+                    key={pergunta.id}
+                    id={pergunta.id}
+                    titulo={pergunta.titulo}
+                    descricao={partes.filter((parte) => parte !== "").join(" · ")}
+                    salva={salvaDa(pergunta.id)}
+                    salvando={alternarSalva.salvando(pergunta.id)}
+                    aoAbrir={() => abrir(pergunta.id)}
+                    aoAlternarSalvar={alternarSalvar(pergunta.id)}
+                  />
+                )
+              })}
+            </Lista>
+          ) : (
+            <Estado
+              tipo="vazio"
+              ilustracao="busca"
+              titulo={
+                filtros.filtro === "minhas"
+                  ? "Você ainda não perguntou nada"
+                  : filtros.filtro === "resolvidas"
+                    ? "Nenhuma pergunta resolvida ainda"
+                    : "Nenhuma pergunta esperando resposta"
+              }
+              descricao={
+                filtros.filtro === "resolvidas"
+                  ? "Quando alguém marcar uma resposta que resolveu, ela aparece aqui."
+                  : "Faça uma pergunta para as famílias da cidade responderem."
+              }
+              acao={
+                filtros.filtro === "resolvidas"
+                  ? "Ver perguntas que precisam de ajuda"
+                  : TEXTOS.acoes.fazerUmaPergunta
+              }
+              onAcao={
+                filtros.filtro === "resolvidas"
+                  ? () => irPara({ ...filtros, filtro: "ajuda" })
+                  : perguntar
+              }
+              className="mx-auto max-w-2xl"
+            />
+          )}
+
+          {(lista.hasNextPage || erroDePagina) && (
+            <div className="min-w-0 px-4 pt-4">
+              {erroDePagina && (
+                <p role="alert" className="pb-2 text-center text-corpo-p text-fechado">
+                  Não foi possível carregar mais.
+                </p>
+              )}
+              {lista.hasNextPage ? (
+                <Botao
+                  variante="texto"
+                  cheio
+                  carregando={lista.isFetchingNextPage}
+                  textoCarregando="Carregando"
+                  onClick={() => void lista.fetchNextPage()}
+                >
+                  Ver mais
+                </Botao>
+              ) : (
+                erroDePagina && (
+                  <Botao variante="texto" cheio onClick={() => void lista.fetchNextPage()}>
+                    {TEXTOS.acoes.tentarDeNovo}
+                  </Botao>
+                )
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  )
+}

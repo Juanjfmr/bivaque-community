@@ -175,6 +175,85 @@ describe("lista do Mercado", () => {
   })
 })
 
+describe("filtros do desapego no servidor", () => {
+  const VAZIA = { anuncios: [], proximo: null, cidade: null }
+
+  it("leva categoria, condições e só doação na query do desapego", async () => {
+    const buscar = responder(VAZIA)
+    await lerMercado({
+      tipo: "item",
+      categoria: "casa_moveis",
+      condicoes: ["new", "used"],
+      somenteDoacao: true,
+    })
+    expect(chamada(buscar).caminho).toBe(
+      "/api/app/mercado?tipo=item&categoria=casa_moveis&condicao=new&condicao=used&doacao=1",
+    )
+  })
+
+  it("categoria vazia ou todos não vai, e filtro de desapego não vaza para imóvel", async () => {
+    const vazia = responder(VAZIA)
+    await lerMercado({ tipo: "item", categoria: "" })
+    expect(chamada(vazia).caminho).toBe("/api/app/mercado?tipo=item")
+
+    const todos = responder(VAZIA)
+    await lerMercado({ tipo: "item", categoria: "todos", condicoes: [] })
+    expect(chamada(todos).caminho).toBe("/api/app/mercado?tipo=item")
+
+    const imovel = responder(VAZIA)
+    await lerMercado({
+      tipo: "property",
+      categoria: "casa_moveis",
+      condicoes: ["used"],
+      somenteDoacao: true,
+    })
+    expect(chamada(imovel).caminho).toBe("/api/app/mercado?tipo=property")
+  })
+
+  it("precoMaxCents zero não se perde; precoMinCents zero também vai", async () => {
+    const buscar = responder(VAZIA)
+    await lerMercado({ tipo: "item", precoMaxCents: 0 })
+    expect(chamada(buscar).caminho).toBe("/api/app/mercado?tipo=item&preco_max=0")
+
+    const minimo = responder(VAZIA)
+    await lerMercado({ tipo: "item", precoMinCents: 0, precoMaxCents: 0 })
+    expect(chamada(minimo).caminho).toBe("/api/app/mercado?tipo=item&preco_min=0&preco_max=0")
+  })
+
+  it("lê retirada, prazo e marca doado só em vendido de valor zero", async () => {
+    responder({
+      anuncios: [
+        {
+          ...ANUNCIO,
+          tipo: "item",
+          status: "sold",
+          precoCents: 0,
+          retirada: "Na portaria",
+          disponivelAte: "2027-01-15",
+        },
+        { ...ANUNCIO, tipo: "item", status: "sold", precoCents: 5000 },
+        { ...ANUNCIO, tipo: "item", status: "active", precoCents: 0 },
+        { ...ANUNCIO, tipo: "item", status: "closed", precoCents: 0 },
+      ],
+      proximo: null,
+      cidade: "Manaus",
+    })
+    const lista = await lerMercado({ tipo: "item" })
+    expect(lista.anuncios[0]).toMatchObject({
+      retirada: "Na portaria",
+      disponivelAte: "2027-01-15",
+      doado: true,
+    })
+    expect(lista.anuncios[1]).toMatchObject({
+      retirada: null,
+      disponivelAte: null,
+      doado: false,
+    })
+    expect(lista.anuncios[2]?.doado).toBe(false)
+    expect(lista.anuncios[3]?.doado).toBe(false)
+  })
+})
+
 describe("coleção Mudança (V1-005)", () => {
   const VAZIA = { anuncios: [], proximo: null, cidade: null }
 
@@ -254,6 +333,25 @@ describe("detalhe do anúncio", () => {
   it("fotos quebrado é falha de contrato", async () => {
     responder({ anuncio: { ...ANUNCIO, fotos: [42] } })
     await expect(buscarAnuncio("a1")).rejects.toBeInstanceOf(FalhaDaApi)
+  })
+
+  it("lê retirada e prazo do detalhe; ausentes valem null", async () => {
+    responder({
+      anuncio: {
+        ...ANUNCIO,
+        fotos: [],
+        retirada: "Em casa",
+        disponivelAte: "2027-01-15",
+      },
+    })
+    const anuncio = await buscarAnuncio("a1")
+    expect(anuncio.retirada).toBe("Em casa")
+    expect(anuncio.disponivelAte).toBe("2027-01-15")
+
+    responder({ anuncio: { ...ANUNCIO, fotos: [] } })
+    const sem = await buscarAnuncio("a1")
+    expect(sem.retirada).toBeNull()
+    expect(sem.disponivelAte).toBeNull()
   })
 })
 
@@ -374,6 +472,33 @@ describe("gerenciar o próprio anúncio (editar e situação)", () => {
     const corpo = JSON.parse(String(chamada(buscar).init.body)) as Record<string, unknown>
     expect(corpo["preco"]).toBe("450,50")
     expect(corpo["foto"]).toEqual({ tipo: "image/png", conteudo: "aGVsbG8=" })
+  })
+
+  it("retirada e prazo vão no PATCH quando presentes, e ausentes preservam o gravado", async () => {
+    const buscar = responder({ anuncio: { id: "a1" } })
+    await editarDesapego("a1", {
+      ...DADOS,
+      retirada: "Na portaria",
+      disponivelAte: "2027-01-15",
+    })
+    expect(JSON.parse(String(chamada(buscar).init.body))).toMatchObject({
+      retirada: "Na portaria",
+      disponivelAte: "2027-01-15",
+    })
+
+    const sem = responder({ anuncio: { id: "a1" } })
+    await editarDesapego("a1", DADOS)
+    const corpo = JSON.parse(String(chamada(sem).init.body)) as Record<string, unknown>
+    expect(corpo).not.toHaveProperty("retirada")
+    expect(corpo).not.toHaveProperty("disponivelAte")
+
+    // Vazio vai de propósito: é como a pessoa apaga o gravado.
+    const limpar = responder({ anuncio: { id: "a1" } })
+    await editarDesapego("a1", { ...DADOS, retirada: "", disponivelAte: "" })
+    expect(JSON.parse(String(chamada(limpar).init.body))).toMatchObject({
+      retirada: "",
+      disponivelAte: "",
+    })
   })
 
   it("sem foto escolhida o corpo não fala de foto — as atuais continuam", async () => {

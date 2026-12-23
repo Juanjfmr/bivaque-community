@@ -1,7 +1,7 @@
 import { useIsFetching } from "@tanstack/react-query"
 import { Outlet, useLocation, useNavigate, useRouterState } from "@tanstack/react-router"
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react"
-import { BarraNav } from "@/src/ds"
+import { BarraNav, ProvedorDeAvisos } from "@/src/ds"
 import { ABAS_PRINCIPAIS, abaDoCaminho } from "@/src/navegacao/abas"
 import {
   aposMedirRolagem,
@@ -85,45 +85,47 @@ export function MolduraDasAbas() {
   }
 
   return (
-    <div className="h-full lg:pl-[var(--bv-largura-barra,7rem)]">
-      <main
-        ref={area}
-        onScroll={(evento) => {
-          if (restaurando.current) return
-          guardarRolagem(localizacao.pathname, evento.currentTarget.scrollTop)
-        }}
-        onWheel={interromperRolagem}
-        onTouchMove={interromperRolagem}
-        onPointerDown={(evento) => {
-          if (gestoInterrompeRolagem("ponteiro") && evento.target === evento.currentTarget) {
-            interromperRolagem()
-          }
-        }}
-        onKeyDown={(evento) => {
-          if (gestoInterrompeRolagem("tecla", evento.key)) interromperRolagem()
-        }}
-        className="h-full overflow-y-auto overscroll-contain"
-      >
-        <div
-          ref={conteudo}
-          className="mx-auto grid w-full max-w-5xl gap-8 px-4 pt-6 pb-[calc(var(--bv-altura-barra,5rem)+1rem)] lg:pb-10"
+    <ProvedorDeAvisos>
+      <div className="h-full lg:pl-[var(--bv-largura-barra,7rem)]">
+        <main
+          ref={area}
+          onScroll={(evento) => {
+            if (restaurando.current) return
+            guardarRolagem(localizacao.pathname, evento.currentTarget.scrollTop)
+          }}
+          onWheel={interromperRolagem}
+          onTouchMove={interromperRolagem}
+          onPointerDown={(evento) => {
+            if (gestoInterrompeRolagem("ponteiro") && evento.target === evento.currentTarget) {
+              interromperRolagem()
+            }
+          }}
+          onKeyDown={(evento) => {
+            if (gestoInterrompeRolagem("tecla", evento.key)) interromperRolagem()
+          }}
+          className="h-full overflow-y-auto overscroll-contain"
         >
-          <div className="min-w-0">
-            <GuardaDeAba rota={rotaDaGuarda(localizacao.pathname)}>
-              <Outlet />
-            </GuardaDeAba>
+          <div
+            ref={conteudo}
+            className="mx-auto grid w-full max-w-5xl gap-8 px-4 pt-6 pb-[calc(var(--bv-altura-barra,5rem)+1rem)] lg:pb-10"
+          >
+            <div className="min-w-0">
+              <GuardaDeAba rota={rotaDaGuarda(localizacao.pathname)}>
+                <Outlet />
+              </GuardaDeAba>
+            </div>
           </div>
-        </div>
-      </main>
-      <BarraNav
-        abas={ABAS_PRINCIPAIS.map((item) => ({
-          id: item.aba,
-          icone: item.icone,
-          rotulo: item.rotulo,
-        }))}
-        atual={abaAtual}
-        aoTrocar={aoTrocar}
-      />
-    </div>
+        </main>
+        <BarraNav
+          abas={ABAS_PRINCIPAIS.map((item) => ({
+            id: item.aba,
+            icone: item.icone,
+            rotulo: item.rotulo,
+          }))}
+          atual={abaAtual}
+          aoTrocar={aoTrocar}
+        />
+      </div>
+    </ProvedorDeAvisos>
   )
 }

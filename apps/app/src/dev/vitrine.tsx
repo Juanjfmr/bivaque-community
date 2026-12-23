@@ -600,7 +600,6 @@ function Desenhos() {
 export function Vitrine() {
   return (
     <ds.ProvedorDeAvisos>
-      <ds.DefsIlustracoes />
       <main className="mx-auto max-w-xl pb-[calc(var(--bv-altura-barra,0px)+4rem)] lg:max-w-3xl lg:pl-[var(--bv-largura-barra,7rem)]">
         <h1 className="disp px-4 pt-6 text-display">Design System</h1>
         <Acoes />

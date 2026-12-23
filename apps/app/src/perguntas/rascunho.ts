@@ -1,0 +1,72 @@
+import type { RascunhoDaPergunta } from "./formulario"
+
+/**
+ * O rascunho do perguntar fica neste aparelho, separado por conta: a chave leva
+ * o escopo da conta, então outra conta no mesmo aparelho não lê o que foi escrito.
+ */
+
+export const RASCUNHO_VAZIO: RascunhoDaPergunta = { titulo: "", texto: "", topico: "" }
+
+function chaveDe(escopo: string): string {
+  return `bivaque:perguntar:${escopo}`
+}
+
+function padrao(): Storage | null {
+  if (typeof window === "undefined") return null
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+export function lerRascunhoPerguntar(
+  escopo: string,
+  armazenamento: Storage | null = padrao(),
+): RascunhoDaPergunta {
+  if (armazenamento === null) return RASCUNHO_VAZIO
+  try {
+    const bruto: unknown = JSON.parse(armazenamento.getItem(chaveDe(escopo)) ?? "null")
+    if (bruto === null || typeof bruto !== "object" || Array.isArray(bruto)) return RASCUNHO_VAZIO
+    const salvo = bruto as Record<string, unknown>
+    return {
+      titulo: typeof salvo["titulo"] === "string" ? salvo["titulo"] : "",
+      texto: typeof salvo["texto"] === "string" ? salvo["texto"] : "",
+      topico: typeof salvo["topico"] === "string" ? salvo["topico"] : "",
+    }
+  } catch {
+    return RASCUNHO_VAZIO
+  }
+}
+
+export function guardarRascunhoPerguntar(
+  escopo: string,
+  rascunho: RascunhoDaPergunta,
+  armazenamento: Storage | null = padrao(),
+): void {
+  if (rascunho.titulo === "" && rascunho.texto === "") {
+    apagarRascunhoPerguntar(escopo, armazenamento)
+    return
+  }
+  if (armazenamento === null) return
+  try {
+    armazenamento.setItem(
+      chaveDe(escopo),
+      JSON.stringify({ titulo: rascunho.titulo, texto: rascunho.texto, topico: rascunho.topico }),
+    )
+  } catch {
+    /* Aparelho sem espaço: o texto em memória continua. */
+  }
+}
+
+export function apagarRascunhoPerguntar(
+  escopo: string,
+  armazenamento: Storage | null = padrao(),
+): void {
+  if (armazenamento === null) return
+  try {
+    armazenamento.removeItem(chaveDe(escopo))
+  } catch {
+    /* A pergunta já foi publicada. */
+  }
+}

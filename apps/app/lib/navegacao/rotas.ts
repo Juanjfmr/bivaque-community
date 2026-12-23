@@ -31,7 +31,9 @@ export type NomeDeRota =
   | "negocios"
   | "anuncio"
   | "negocio"
+  | "sugerir-negocio"
   | "pergunta"
+  | "perguntar"
   | "perfil"
   | "grupo"
   | "grupo-administrar"
@@ -118,46 +120,6 @@ export {
   estadoCanonicoDaEntrada,
 } from "@bivaque/contracts/entrada"
 
-export const SUBABAS_DO_MERCADO = ["desapegos", "imoveis", "negocios"] as const
-
-export type SubAbaDoMercado = (typeof SUBABAS_DO_MERCADO)[number]
-
-/**
- * Endereços antigos do Mercado (NAV-002): cada um levava a uma tela própria e
- * hoje é a mesma tela, na aba correspondente. O catálogo os mantém para o
- * roteador reconhecer o endereço e redirecionar; link interno usa o Mercado.
- */
-export const ENDERECOS_ANTIGOS_DO_MERCADO: Readonly<Record<string, SubAbaDoMercado>> = {
-  catalogo: "desapegos",
-  desapegos: "desapegos",
-  imoveis: "imoveis",
-}
-
-/** A aba pedida na busca do Mercado; sem aba (ou fora da lista) é Desapegos. */
-export function lerAbaDaUrl(busca: Readonly<Record<string, unknown>>): SubAbaDoMercado {
-  const valor = busca["aba"]
-  return typeof valor === "string" && (SUBABAS_DO_MERCADO as readonly string[]).includes(valor)
-    ? (valor as SubAbaDoMercado)
-    : "desapegos"
-}
-
-/** A rota canônica de um nome: endereço antigo do Mercado é o próprio Mercado. */
-export function rotaCanonica(nome: string): string {
-  return ENDERECOS_ANTIGOS_DO_MERCADO[nome] === undefined ? nome : "mercado"
-}
-
-/**
- * A busca do endereço canônico de um endereço antigo do Mercado: a aba que ele
- * representava mais os filtros que vieram na URL. `null` fora dos antigos.
- */
-export function buscaDoEnderecoAntigo(
-  nome: string,
-  busca: Readonly<Record<string, unknown>>,
-): Record<string, unknown> | null {
-  const aba = ENDERECOS_ANTIGOS_DO_MERCADO[nome]
-  return aba === undefined ? null : { ...busca, aba }
-}
-
 type LinhaDoCatalogo = readonly [
   nome: NomeDeRota,
   caminho: string,
@@ -197,7 +159,9 @@ const LINHAS: readonly LinhaDoCatalogo[] = [
   ["mercado", "/mercado", "Mercado", "mercado", { pai: "inicio" }],
   ["anuncio", "/anuncio/$id", "Anúncio", "mercado", { parametro: "id", pai: "mercado" }],
   ["negocio", "/negocio/$id", "Negócio local", "mercado", { parametro: "id", pai: "negocios" }],
+  ["sugerir-negocio", "/negocios/sugerir", "Sugerir um negócio", "mercado", { pai: "negocios" }],
   ["pergunta", "/pergunta/$id", "Indicação", "comunidade", { parametro: "id", pai: "comunidade" }],
+  ["perguntar", "/perguntar", "Perguntar", "comunidade", { pai: "comunidade" }],
   // O perfil de outra pessoa (F10): identidade e atividade que o LEITOR pode
   // ver. Não acende aba: chega-se por um nome, de qualquer jornada.
   ["perfil", "/perfil/$id", "Perfil", "origem", { parametro: "id", pai: "inicio" }],
@@ -293,7 +257,9 @@ export const NOMES_DAS_33: readonly NomeDeRota[] = ROTAS.filter(
     rota.nome !== "cidade" &&
     rota.nome !== "alertas-de-imovel" &&
     rota.nome !== "pedido-novo" &&
-    rota.nome !== "meu-negocio",
+    rota.nome !== "meu-negocio" &&
+    rota.nome !== "sugerir-negocio" &&
+    rota.nome !== "perguntar",
 ).map((rota) => rota.nome)
 
 const POR_NOME: Readonly<Record<string, Rota | undefined>> = Object.fromEntries(
@@ -311,7 +277,24 @@ export function rotaPorNome(nome: string): Rota | undefined {
 export function rotaPeloCaminho(caminho: string): Rota | undefined {
   // A raiz da base pública é o Início: `/app` leva ao início.
   if (caminho === "/" || caminho === "") return POR_NOME["inicio"]
-  return ROTAS.find((rota) => rota.caminho === caminho || rota.caminhoSemParametro === caminho)
+  const direta = ROTAS.find(
+    (rota) => rota.caminho === caminho || rota.caminhoSemParametro === caminho,
+  )
+  if (direta !== undefined) return direta
+  // Caminho resolvido de uma rota com parâmetro (`/negocio/<id>`): casa o molde
+  // com um valor num só segmento, para título e aba da ficha continuarem certos.
+  return ROTAS.find((rota) => coincideComMolde(caminho, rota))
+}
+
+function coincideComMolde(caminho: string, rota: Rota): boolean {
+  if (rota.parametro === null) return false
+  const partes = rota.caminho.split(`$${rota.parametro}`)
+  const antes = partes[0]
+  const depois = partes[1]
+  if (antes === undefined || depois === undefined) return false
+  if (!caminho.startsWith(antes) || !caminho.endsWith(depois)) return false
+  const valor = caminho.slice(antes.length, caminho.length - depois.length)
+  return valor !== "" && !valor.includes("/")
 }
 
 const LINHA_INDISPONIVEL: Rota = {
@@ -328,61 +311,16 @@ const LINHA_INDISPONIVEL: Rota = {
 
 export const ROTA_INDISPONIVEL: Rota = POR_NOME["indisponivel"] ?? LINHA_INDISPONIVEL
 
-export function tituloDaRota(nome: string, cidade?: string): string {
-  const rota = rotaPorNome(nome)
-  if (!rota) throw new Error(`Rota desconhecida: ${nome}`)
-  return rota.titulo.replace("{cidade}", cidade ?? "{cidade}")
-}
-
-/**
- * Monta o caminho do roteador (sem a base pública). Sem o parâmetro
- * obrigatório, devolve `null` quando a rota não tem forma sem parâmetro.
- */
-export function caminhoComParametros(
-  nome: string,
-  parametros?: Readonly<Record<string, string>> | undefined,
-): string | null {
-  const rota = rotaPorNome(nome)
-  if (!rota) return null
-  if (rota.parametro === null) return rota.caminho
-  const valor = parametros?.[rota.parametro]
-  if (valor === undefined || valor === "") {
-    return rota.caminhoSemParametro
-  }
-  return rota.caminho.replace(`$${rota.parametro}`, encodeURIComponent(valor))
-}
-
-export function urlPublica(
-  nome: string,
-  parametros?: Readonly<Record<string, string>> | undefined,
-): string | null {
-  const caminho = caminhoComParametros(nome, parametros)
-  return caminho === null ? null : `${BASE_PUBLICA}${caminho}`
-}
-
-export type ValidacaoDeParametros = { ok: true } | { ok: false; motivo: string }
-
-export function validarParametros(
-  nome: string,
-  parametros: Readonly<Record<string, string | undefined>>,
-): ValidacaoDeParametros {
-  const rota = rotaPorNome(nome)
-  if (!rota) return { ok: false, motivo: `Rota desconhecida: ${nome}` }
-  if (rota.parametro === null) return { ok: true }
-
-  const valor = parametros[rota.parametro]
-  if (valor === undefined) {
-    // As rotas que existem nas duas formas (`entrar`, `ajuda`) valem sem o
-    // parâmetro; as demais precisam dele para a tela existir.
-    return rota.caminhoSemParametro === null
-      ? { ok: false, motivo: `Falta o parâmetro ${rota.parametro}.` }
-      : { ok: true }
-  }
-  if (valor.trim() === "") {
-    return { ok: false, motivo: `Falta o parâmetro ${rota.parametro}.` }
-  }
-  if (rota.nome === "entrar" && !(ESTADOS_DA_ENTRADA as readonly string[]).includes(valor)) {
-    return { ok: false, motivo: `Passo de entrada desconhecido: ${valor}` }
-  }
-  return { ok: true }
-}
+export {
+  buscaDoEnderecoAntigo,
+  caminhoComParametros,
+  ENDERECOS_ANTIGOS_DO_MERCADO,
+  lerAbaDaUrl,
+  rotaCanonica,
+  SUBABAS_DO_MERCADO,
+  type SubAbaDoMercado,
+  tituloDaRota,
+  urlPublica,
+  type ValidacaoDeParametros,
+  validarParametros,
+} from "./rotas-de-jornada"

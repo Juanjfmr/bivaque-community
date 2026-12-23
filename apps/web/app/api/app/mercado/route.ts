@@ -1,5 +1,6 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
+import { isListingCategory } from "../../../../lib/listings/catalog"
 import { signPhotoPaths } from "../../../../lib/listings/queries"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
@@ -26,6 +27,7 @@ const LIMITE_MAXIMO = 50
 
 type Ordem = "recent" | "price_asc" | "price_desc"
 type Negocio = "rent" | "sale"
+type Condicao = "new" | "used"
 
 interface Filtros {
   tipo: "item" | "property"
@@ -37,6 +39,11 @@ interface Filtros {
   valorMaxCents: number | null
   precoMinCents: number | null
   precoMaxCents: number | null
+  /** Filtros do desapego: categorias e condições somam com OU dentro do próprio filtro. */
+  categorias: readonly string[]
+  condicoes: readonly Condicao[]
+  /** Só doação: `price_cents = 0` (a coluna é sempre não negativa). */
+  doacao: boolean
   tipoImovel: "apartment" | "house" | null
   /** Coleção Mudança (V1-005): só desapegos com mês previsto; `mes` restringe a um mês. */
   mudanca: boolean
@@ -109,6 +116,9 @@ function lerFiltros(url: URL): Filtros | null {
   const temNegocio = params.get("tipo_negocio")
   const temPrecoMin = params.get("preco_min")
   const temPrecoMax = params.get("preco_max")
+  const temCategoria = params.get("categoria")
+  const temCondicao = params.get("condicao")
+  const temDoacao = params.get("doacao")
   if (tipo === "item") {
     if (
       temQuartos !== null ||
@@ -118,9 +128,30 @@ function lerFiltros(url: URL): Filtros | null {
     ) {
       return null
     }
-  } else if (temPrecoMin !== null || temPrecoMax !== null) {
+  } else if (
+    temPrecoMin !== null ||
+    temPrecoMax !== null ||
+    temCategoria !== null ||
+    temCondicao !== null ||
+    temDoacao !== null
+  ) {
     return null
   }
+
+  // Categoria e condição do desapego: chaves fechadas (o mesmo catálogo da
+  // criação); valor fora da lista ou o filtro na aba de imóvel é 400.
+  const categorias: string[] = []
+  for (const bruta of params.getAll("categoria")) {
+    if (!isListingCategory(bruta)) return null
+    if (!categorias.includes(bruta)) categorias.push(bruta)
+  }
+  const condicoes: Condicao[] = []
+  for (const bruta of params.getAll("condicao")) {
+    if (bruta !== "new" && bruta !== "used") return null
+    if (!condicoes.includes(bruta)) condicoes.push(bruta)
+  }
+  if (temDoacao !== null && temDoacao !== "1") return null
+  const doacao = temDoacao === "1"
 
   const quartos = temQuartos === null ? null : inteiroNaFaixa(temQuartos, 0, 10)
   if (temQuartos !== null && quartos === null) return null
@@ -184,6 +215,9 @@ function lerFiltros(url: URL): Filtros | null {
     valorMaxCents,
     precoMinCents,
     precoMaxCents,
+    categorias,
+    condicoes,
+    doacao,
     tipoImovel,
     mudanca,
     mes,
@@ -245,6 +279,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     if (filtros.precoMinCents !== null) query = query.gte("price_cents", filtros.precoMinCents)
     if (filtros.precoMaxCents !== null) query = query.lte("price_cents", filtros.precoMaxCents)
+    // Filtros do desapego: aplicados no banco, antes da ordem e do cursor.
+    if (filtros.categorias.length > 0) query = query.in("category", [...filtros.categorias])
+    if (filtros.condicoes.length > 0) query = query.in("condition", [...filtros.condicoes])
+    if (filtros.doacao) query = query.eq("price_cents", 0)
 
     if (filtros.ordem === "recent") {
       query = query.order("created_at", { ascending: false }).order("id", { ascending: false })

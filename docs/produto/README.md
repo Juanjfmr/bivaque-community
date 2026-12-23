@@ -22,9 +22,9 @@ comportamento muda, a especificação muda no mesmo PR.
 | F01 Entrada e onboarding | [Entrada e cidade](F01-entrada.md) | rascunho |
 | F02 Início e busca | [Explorar e busca](F02-explorar.md) | rascunho |
 | F03 Criar | — | a escrever |
-| F04 Comunidade e grupos | — | a escrever |
+| F04 Comunidade e grupos | [Comunidade e perguntas](F04-comunidade.md) | rascunho |
 | F05 Eventos | — | a escrever |
-| F06 Mercado e moradia | — | a escrever |
+| F06 Mercado e moradia | [Desapegos](F06-desapegos.md) | rascunho |
 | F07 Negócios e serviços | [Diretório](F07-negocios.md) | rascunho |
 | F08 Guia | — | a escrever |
 | F09 Conversas e avisos | — | a escrever |

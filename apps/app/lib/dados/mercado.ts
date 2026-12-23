@@ -43,6 +43,15 @@ export type AnuncioDaLista = Readonly<{
   localizacaoPublica: "exata" | "aproximada" | null
   /** CEP do próprio anúncio — só o dono recebe (lista de gestão e detalhe). */
   cep: string | null
+  /** Observação de retirada; o servidor manda no detalhe e em "meus". Nulo é "a combinar". */
+  retirada: string | null
+  /** Último dia de disponibilidade, `AAAA-MM-DD`; nulo é "a combinar". */
+  disponivelAte: string | null
+  /**
+   * Anúncio de valor zero encerrado com `sell`: o banco grava `sold`, a tela
+   * mostra como doado. Estado novo no banco não existe.
+   */
+  doado: boolean
 }>
 
 export type AnuncioDetalhado = Readonly<
@@ -70,9 +79,15 @@ export type FiltrosDoMercado = Readonly<{
   tipoNegocio?: "rent" | "sale"
   quartos?: number
   valorMax?: number
-  /** Faixa do desapego, em centavos: é o preço de `price_cents`. */
+  /** Faixa do desapego, em centavos: é o preço de `price_cents`. Zero vale (doação). */
   precoMinCents?: number
   precoMaxCents?: number
+  /** Categoria do desapego (chave do catálogo, como `casa_moveis`); "todos" ou vazio não filtra. */
+  categoria?: string
+  /** Condições do desapego (`new`/`used`); mais de uma soma com OU no servidor. */
+  condicoes?: readonly ("new" | "used")[]
+  /** Somente doação: preço zero, filtrado no servidor. */
+  somenteDoacao?: boolean
   /** Coleção Mudança (V1-005): só desapegos com mês previsto, do mês corrente em diante. */
   colecao?: "mudanca"
   /** Mês da coleção, `MM/AAAA`; só vale com `colecao: "mudanca"`. */
@@ -134,16 +149,18 @@ function lerLocalizacaoPublica(valor: unknown): "exata" | "aproximada" | null {
 }
 
 function lerAnuncio(corpo: Corpo): AnuncioDaLista {
+  const status = exigirTexto(corpo, "status")
+  const precoCents = numeroOuNulo(corpo["precoCents"])
   return {
     id: exigirTexto(corpo, "id"),
     tipo: exigirTipo(corpo["tipo"]),
     titulo: exigirTexto(corpo, "titulo"),
     descricao: texto(corpo["descricao"]),
-    precoCents: numeroOuNulo(corpo["precoCents"]),
+    precoCents,
     deal: texto(corpo["deal"]),
     bairro: texto(corpo["bairro"]),
     cidade: texto(corpo["cidade"]),
-    status: exigirTexto(corpo, "status"),
+    status,
     mesDaMudanca: lerMesDaMudanca(corpo["mesDaMudanca"]),
     condicao: texto(corpo["condicao"]),
     categoria: texto(corpo["categoria"]),
@@ -159,6 +176,11 @@ function lerAnuncio(corpo: Corpo): AnuncioDaLista {
     localizacaoPublica: lerLocalizacaoPublica(corpo["localizacaoPublica"]),
     // Só a lista de gestão e o detalhe do dono mandam o CEP.
     cep: texto(corpo["cep"]),
+    // Campos aditivos do detalhe e de "meus"; ausentes na lista valem null.
+    retirada: texto(corpo["retirada"]),
+    disponivelAte: texto(corpo["disponivelAte"]),
+    // `sold` com preço zero é exibido como doado, sem estado novo no banco.
+    doado: status === "sold" && precoCents === 0,
   }
 }
 
@@ -215,13 +237,23 @@ async function lerPaginaMercado(
       if (filtros.mes !== undefined && filtros.mes !== "") busca.set("mes", filtros.mes)
     }
     // A faixa do desapego é `price_cents` em centavos; com imóvel a rota
-    // recusaria a chave, então ela só vai na aba certa.
-    if (filtros.precoMinCents !== undefined && filtros.precoMinCents > 0) {
+    // recusaria a chave, então ela só vai na aba certa. Zero não se perde:
+    // `preco_max=0` é o teto que a doação usa.
+    if (filtros.precoMinCents !== undefined && filtros.precoMinCents >= 0) {
       busca.set("preco_min", String(filtros.precoMinCents))
     }
-    if (filtros.precoMaxCents !== undefined && filtros.precoMaxCents > 0) {
+    if (filtros.precoMaxCents !== undefined && filtros.precoMaxCents >= 0) {
       busca.set("preco_max", String(filtros.precoMaxCents))
     }
+    if (
+      filtros.categoria !== undefined &&
+      filtros.categoria !== "" &&
+      filtros.categoria !== "todos"
+    ) {
+      busca.set("categoria", filtros.categoria)
+    }
+    for (const condicao of filtros.condicoes ?? []) busca.append("condicao", condicao)
+    if (filtros.somenteDoacao === true) busca.set("doacao", "1")
   }
   if (filtros.depois !== undefined) busca.set("depois", filtros.depois)
 
@@ -294,6 +326,10 @@ export type EdicaoDoDesapego = Readonly<{
   condicao: string
   /** RUN-175: opcional; com CEP a coordenada é sempre aproximada. */
   cep?: string
+  /** Observação de retirada; ausente preserva a gravada, vazio apaga. */
+  retirada?: string
+  /** Último dia de disponibilidade, `AAAA-MM-DD`; ausente preserva, vazio apaga. */
+  disponivelAte?: string
   /** Data URL local; ausente ou vazio = as fotos continuam como estão. */
   foto?: string
 }>
@@ -325,6 +361,8 @@ export async function editarDesapego(
       categoria: dados.categoria,
       condicao: dados.condicao,
       ...(dados.cep === undefined ? {} : { cep: dados.cep }),
+      ...(dados.retirada === undefined ? {} : { retirada: dados.retirada }),
+      ...(dados.disponivelAte === undefined ? {} : { disponivelAte: dados.disponivelAte }),
       ...(foto ? { foto: { tipo: foto[1], conteudo: foto[2] } } : {}),
     },
     opcoes,

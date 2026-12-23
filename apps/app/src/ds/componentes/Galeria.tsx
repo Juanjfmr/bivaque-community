@@ -4,6 +4,9 @@ import { duracaoCurta, emPe, type Midia } from "../midia"
 import { BotaoIcone } from "./BotaoIcone"
 import { Icon } from "./Icon"
 
+/** Foto ou vídeo com descrição opcional para leitor de tela (a legenda da API). */
+export type MidiaComDescricao = Midia & { descricao?: string | null }
+
 /** Galeria do topo: desliza com encaixe; foto em pé aparece inteira (a não ser com `cheia`). */
 export function Galeria({
   fotos,
@@ -11,7 +14,7 @@ export function Galeria({
   cheia = false,
   aoAbrir,
 }: {
-  fotos: Midia[]
+  fotos: MidiaComDescricao[]
   altura?: number
   /** preenche a área toda, mesmo com foto em pé */
   cheia?: boolean
@@ -106,7 +109,7 @@ function Quadro({
   cheia,
   preguicosa,
 }: {
-  midia: Midia
+  midia: MidiaComDescricao
   cheia: boolean
   preguicosa: boolean
 }) {
@@ -122,7 +125,7 @@ function Quadro({
   return (
     <img
       src={src}
-      alt=""
+      alt={midia.descricao?.trim() ?? ""}
       loading={preguicosa ? "lazy" : undefined}
       decoding="async"
       draggable={false}

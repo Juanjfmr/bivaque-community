@@ -27,6 +27,10 @@ export type DadosDoDesapego = Readonly<{
   localizacaoPublica?: "exata" | "aproximada"
   /** Só na Mudança e só na escolha exata; na aproximada o servidor o descarta. */
   endereco?: string
+  /** Observação de retirada, até 120 caracteres; vazio fica "a combinar". */
+  retirada?: string
+  /** Último dia de disponibilidade, `AAAA-MM-DD`; vazio fica "a combinar". */
+  disponivelAte?: string
   /** Data URL local; nunca é exibida como mídia de um anúncio já publicado. */
   foto: string
 }>

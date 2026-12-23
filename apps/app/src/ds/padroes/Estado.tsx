@@ -13,6 +13,27 @@ const ICONE: Record<Exclude<TipoEstado, "vazio">, NomeIcone> = {
   sucesso: "check_circle",
 }
 
+/** Textos que a moldura usa antes de qualquer tela de jornada carregar. */
+export const TEXTOS_DO_MOLDE = {
+  acoes: {
+    entrar: "Entrar",
+    tentarDeNovo: "Tentar de novo",
+  },
+  estados: {
+    erro: "Não carregou",
+    erroDetalhe: "Algo falhou. Confira a conexão e tente de novo.",
+    semConexao: "Sem conexão",
+    semConexaoDetalhe:
+      "O que já estava salvo continua aqui. O que você fizer sai sozinho quando a internet voltar.",
+  },
+  fila: {
+    offline: "Sem conexão",
+  },
+  ajuda: {
+    visitante: "Você está vendo sem conta. Crie a sua para perguntar, salvar e indicar.",
+  },
+} as const
+
 /** Os cinco estados de toda tela. A ilustração (objeto, sem rosto) fica parada. */
 export function Estado({
   tipo = "vazio",

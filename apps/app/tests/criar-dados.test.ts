@@ -49,6 +49,21 @@ describe("porta de criação", () => {
       foto: { tipo: "image/png", conteudo: "YWJj" },
     })
   })
+  it("desapego leva retirada e prazo quando informados", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ anuncio: { id: "gravado" } })))
+    vi.stubGlobal("fetch", fetch)
+    await publicarDesapego({
+      ...dados,
+      retirada: "Na portaria",
+      disponivelAte: "2027-01-15",
+    })
+    expect(JSON.parse(fetch.mock.calls[0]?.[1].body)).toMatchObject({
+      retirada: "Na portaria",
+      disponivelAte: "2027-01-15",
+    })
+  })
   it("falha não é repetida e resposta sem id não vira sucesso", async () => {
     const fetch = vi.fn().mockResolvedValue(new Response("{}", { status: 503 }))
     vi.stubGlobal("fetch", fetch)

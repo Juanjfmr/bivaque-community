@@ -1,4 +1,4 @@
-import { Estado, TEXTOS } from "@/src/ds"
+import { Estado, TEXTOS_DO_MOLDE } from "@/src/ds"
 
 function semConexao(erro: unknown): boolean {
   return (
@@ -12,9 +12,11 @@ export function ErroDeLeitura({ erro, tentar }: { erro: unknown; tentar: () => v
   return (
     <Estado
       tipo={rede ? "sem-conexao" : "erro"}
-      titulo={rede ? TEXTOS.estados.semConexao : TEXTOS.estados.erro}
-      descricao={rede ? TEXTOS.estados.semConexaoDetalhe : TEXTOS.estados.erroDetalhe}
-      acao={TEXTOS.acoes.tentarDeNovo}
+      titulo={rede ? TEXTOS_DO_MOLDE.estados.semConexao : TEXTOS_DO_MOLDE.estados.erro}
+      descricao={
+        rede ? TEXTOS_DO_MOLDE.estados.semConexaoDetalhe : TEXTOS_DO_MOLDE.estados.erroDetalhe
+      }
+      acao={TEXTOS_DO_MOLDE.acoes.tentarDeNovo}
       onAcao={tentar}
       className="mx-auto max-w-2xl"
     />
