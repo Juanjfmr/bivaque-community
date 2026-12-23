@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { InicioDaCidade } from "@/lib/dados/inicio"
 import { type Lente, opcoesDeLente } from "@/lib/lentes"
 import {
@@ -45,6 +45,11 @@ import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { BLOCOS_COM_TELA } from "./blocos-sem-tela"
 import { useAbrirBusca, useAbrirGrupoDeNegocios, useIrPara } from "./navegacao"
+
+/* a marca carrega em separado: não pesa na abertura do app */
+const Marca = lazy(() =>
+  import("@/src/ds/componentes/Selo").then((modulo) => ({ default: modulo.SeloB })),
+)
 
 function Perguntas({ dados, ir }: { dados: InicioDaCidade; ir: ReturnType<typeof useIrPara> }) {
   const { destaque, esperando, respondidas } = separarPerguntas(dados.perguntas)
@@ -296,6 +301,24 @@ export function Explorar() {
           )}
         >
           <div className="flex min-w-0 items-start justify-between gap-2">
+            {/* no computador a marca já está no menu lateral; na coluna estreita ela quebraria o nome */}
+            {umaColuna && disposicao.marcaNoTopo && (
+              <Suspense
+                fallback={
+                  <span
+                    className={cn("mt-1 size-10 flex-none sm:mt-2", compacto && "invisible")}
+                    aria-hidden="true"
+                  />
+                }
+              >
+                <Marca
+                  className={cn(
+                    "mt-1 size-10 flex-none rounded-full ring-2 ring-ceu sm:mt-2",
+                    compacto && "invisible",
+                  )}
+                />
+              </Suspense>
+            )}
             <h1
               className={cn(
                 "disp min-w-0 flex-1 pt-2 text-balance text-titulo-1 leading-9 font-extrabold wrap-break-word sm:text-display sm:leading-10",

@@ -9,6 +9,7 @@ export const LIMITES = {
   coluna: 62.5,
   lista: 75,
   menu: 100,
+  marca: 17.5,
 } as const
 
 export type Disposicao = Readonly<{
@@ -19,6 +20,8 @@ export type Disposicao = Readonly<{
   listaEmRem: 22.5 | 25.75
   menuEmRem: 6 | 15
   menuComNome: boolean
+  /** O símbolo do Bivaque ao lado do nome da cidade só cabe com 17,5rem ou mais. */
+  marcaNoTopo: boolean
 }>
 
 export function disposicaoPara(larguraEmRem: number): Disposicao {
@@ -30,6 +33,7 @@ export function disposicaoPara(larguraEmRem: number): Disposicao {
     listaEmRem: largura >= LIMITES.lista ? 25.75 : 22.5,
     menuEmRem: nivel === 2 ? 15 : 6,
     menuComNome: nivel === 2,
+    marcaNoTopo: largura >= LIMITES.marca,
   }
 }
 
