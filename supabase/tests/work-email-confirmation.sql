@@ -1,0 +1,47 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(32);
+\ir fixtures/foundation.inc
+\ir fixtures/communities.inc
+
+delete from private.member_confirmations;
+select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid = 'private.work_email_codes'::regclass), 'codes forced RLS');
+select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid = 'private.work_email_claims'::regclass), 'claims forced RLS');
+select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid = 'private.work_email_sends'::regclass), 'sends forced RLS');
+select ok(not has_function_privilege('authenticated', 'public.work_email_begin(uuid,text,text,text)', 'execute'), 'authenticated cannot begin');
+select ok(has_function_privilege('service_role', 'public.work_email_begin(uuid,text,text,text)', 'execute'), 'service role can begin');
+select ok(not has_function_privilege('anon', 'public.work_email_confirm(uuid,text)', 'execute'), 'anon cannot confirm');
+select throws_ok($$select public.work_email_begin('10000000-0000-4000-8000-000000000002',repeat('a',64),repeat('b',64))$$, '22023', 'not eligible', 'unverified rejected');
+update private.family_invitations set status = 'accepted', accepted_by_user_id = '10000000-0000-4000-8000-000000000002', accepted_at = now() where id = '20000000-0000-4000-8000-000000000001';
+insert into private.family_account_links (invitation_id, holder_user_id, family_user_id) values ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002');
+select throws_ok($$select public.work_email_begin('10000000-0000-4000-8000-000000000002',repeat('a',64),repeat('b',64))$$, '22023', 'family account', 'family rejected');
+select is((select wait_seconds from public.work_email_begin('10000000-0000-4000-8000-000000000001',repeat('a',64),repeat('b',64))), 0, 'eligible starts');
+select ok((select wait_seconds from public.work_email_begin('10000000-0000-4000-8000-000000000001',repeat('a',64),repeat('b',64))) > 0, 'resend limited');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000002',repeat('b',64)), 'invalid', 'code bound to account');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('c',64)), 'invalid', 'wrong code');
+select is((select attempts from private.work_email_codes where user_id = '10000000-0000-4000-8000-000000000001'), 1, 'wrong attempt counted');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('c',64)), 'invalid', 'wrong code twice');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('c',64)), 'invalid', 'wrong code three times');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('c',64)), 'invalid', 'wrong code four times');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('c',64)), 'invalid', 'wrong code five times');
+select is((select attempts from private.work_email_codes where user_id = '10000000-0000-4000-8000-000000000001'), 5, 'five attempts counted');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('b',64)), 'invalid', 'exhausted');
+update private.work_email_codes set attempts = 0, expires_at = now() - interval '1 second' where user_id = '10000000-0000-4000-8000-000000000001';
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('b',64)), 'invalid', 'expired');
+update private.work_email_codes set expires_at = now() + interval '1 minute' where user_id = '10000000-0000-4000-8000-000000000001';
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('b',64)), 'confirmed', 'valid code');
+select is(private.access_level('10000000-0000-4000-8000-000000000001'), 2, 'holder level two');
+select is(private.access_level('10000000-0000-4000-8000-000000000002'), 2, 'family inherits level');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000001',repeat('b',64)), 'invalid', 'single use');
+select throws_ok($$select public.work_email_begin('10000000-0000-4000-8000-000000000001',repeat('a',64),repeat('b',64))$$, '22023', 'already confirmed', 'already confirmed');
+insert into private.verification_outcomes (user_id, status, eligibility_class) values ('10000000-0000-4000-8000-000000000003', 'verified', 'veteran') on conflict (user_id) do update set status = 'verified';
+select is((select address_taken from public.work_email_begin('10000000-0000-4000-8000-000000000003',repeat('a',64),repeat('d',64))), true, 'claimed email is taken');
+select is(public.work_email_confirm('10000000-0000-4000-8000-000000000003',repeat('d',64)), 'invalid', 'taken email creates no usable code');
+select is((select count(*)::integer from private.work_email_codes where user_id = '10000000-0000-4000-8000-000000000003'), 0, 'no code for claimed email');
+select ok(not has_table_privilege('authenticated', 'private.work_email_codes', 'select'), 'codes are private');
+select ok(not has_function_privilege('authenticated', 'public.work_email_discard(uuid,text)', 'execute'), 'discard is service only');
+select public.settle_account_possessions('10000000-0000-4000-8000-000000000001');
+select is((select count(*)::integer from private.work_email_claims where user_id = '10000000-0000-4000-8000-000000000001'), 0, 'account settlement removes claim');
+select is((select count(*)::integer from private.work_email_sends where user_id = '10000000-0000-4000-8000-000000000001'), 0, 'account settlement removes sends');
+select * from finish();
+rollback;
