@@ -3708,7 +3708,9 @@ export type Database = {
       }
       list_provider_suggestion_photo_removals: {
         Args: never
-        Returns: { photo_path: string }[]
+        Returns: {
+          photo_path: string
+        }[]
       }
       list_question_replies: {
         Args: { p_request_id: string }
@@ -3995,6 +3997,17 @@ export type Database = {
       }
       read_access_level: { Args: { p_user_id: string }; Returns: number }
       read_listing_address: { Args: { p_listing_id: string }; Returns: string }
+      read_my_provider_suggestions: {
+        Args: { p_after?: string }
+        Returns: {
+          category: Database["public"]["Enums"]["provider_category"]
+          created_at: string
+          display_name: string
+          id: string
+          neighborhood: string
+          reviewed: boolean
+        }[]
+      }
       read_operator_verification_document: {
         Args: { p_document_id: string; p_operator_user_id: string }
         Returns: {
@@ -4007,17 +4020,6 @@ export type Database = {
           community_id: string
           community_name: string
           status: string
-        }[]
-      }
-      read_my_provider_suggestions: {
-        Args: { p_after?: string }
-        Returns: {
-          category: Database["public"]["Enums"]["provider_category"]
-          created_at: string
-          display_name: string
-          id: string
-          neighborhood: string
-          reviewed: boolean
         }[]
       }
       read_provider_referrals: {
@@ -4465,11 +4467,11 @@ export type Database = {
         | "service_request"
         | "recommendation_request"
         | "support_answered"
-        | "provider_suggestion_reviewed"
         | "group_post"
         | "verification_decision"
         | "moderation_decision"
         | "account_suspension"
+        | "provider_suggestion_reviewed"
       outbox_channel: "email" | "push"
       outbox_status: "pending" | "sent" | "failed" | "skipped"
       post_type: "text" | "photo" | "link" | "poll"
@@ -4717,11 +4719,11 @@ export const Constants = {
         "service_request",
         "recommendation_request",
         "support_answered",
-        "provider_suggestion_reviewed",
         "group_post",
         "verification_decision",
         "moderation_decision",
         "account_suspension",
+        "provider_suggestion_reviewed",
       ],
       outbox_channel: ["email", "push"],
       outbox_status: ["pending", "sent", "failed", "skipped"],
