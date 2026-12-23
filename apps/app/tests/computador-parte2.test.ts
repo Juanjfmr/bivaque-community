@@ -28,7 +28,8 @@ describe("menu do Você com o atalho de Conversas", () => {
     expect(menu[0]).toMatchObject({ titulo: "Conversas", href: "/conversas", icone: "chat" })
     expect(OPCOES_DO_MENU_DE_VOCE.map((opcao) => opcao.id)).toContain("ajuda")
     expect(OPCOES_DO_MENU_DE_VOCE.map((opcao) => opcao.id)).toContain("salvos")
-    expect(OPCOES_DO_MENU_DE_VOCE.length).toBe(10)
+    expect(OPCOES_DO_MENU_DE_VOCE.map((opcao) => opcao.id)).toContain("mudanca")
+    expect(OPCOES_DO_MENU_DE_VOCE.length).toBe(11)
   })
 
   it("Conversas é atalho externo, não uma seção interna do Você (negativo)", () => {

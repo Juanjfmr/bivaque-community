@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import type { InicioDaCidade } from "@/lib/dados/inicio"
-import { rotuloDeData } from "@/lib/formato"
 import { type Lente, opcoesDeLente } from "@/lib/lentes"
 import {
   AtalhoIcone,
@@ -29,7 +28,6 @@ import {
 import { cn } from "@/src/ds/cn"
 import {
   descricaoDoAnuncio,
-  diasAteAData,
   mostrarDesapegos,
   mostrarSeletorDeLente,
   mostrarVazioGeral,
@@ -37,7 +35,6 @@ import {
   podeVoltarParaCidade,
   rotuloDoEvento,
   separarPerguntas,
-  tituloDaChegada,
   tituloDosDesapegos,
   vazioDosDesapegos,
 } from "@/src/inicio/apresentacao"
@@ -46,6 +43,7 @@ import { bairroConfirmado, erroDoInicio, juntarInicio, useInicio } from "@/src/i
 import { inicioVazio, vazioDoInicio } from "@/src/inicio/vazio"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
+import { BLOCOS_COM_TELA } from "./blocos-sem-tela"
 import { useAbrirBusca, useAbrirGrupoDeNegocios, useIrPara } from "./navegacao"
 
 function Perguntas({ dados, ir }: { dados: InicioDaCidade; ir: ReturnType<typeof useIrPara> }) {
@@ -133,13 +131,19 @@ export function Explorar() {
   }, [])
 
   const cidade = dados?.cidade ?? ""
-  const dias = dados?.chegada ? diasAteAData(dados.chegada.data) : null
   const opcoes = opcoesDeLente(bairro)
+  const semConteudoVisivel =
+    dados !== null &&
+    dados.perguntas.length === 0 &&
+    dados.negocios.length === 0 &&
+    dados.anuncios.length === 0 &&
+    (!BLOCOS_COM_TELA.grupo || dados.grupos.length === 0) &&
+    (!BLOCOS_COM_TELA.evento || dados.eventos.length === 0)
   const vazio =
     dados !== null &&
     lente === "cidade" &&
     dados.lente === "cidade" &&
-    mostrarVazioGeral(lente, inicioVazio(dados))
+    mostrarVazioGeral(lente, inicioVazio(dados) || semConteudoVisivel)
   const temDesapegos = dados !== null && mostrarDesapegos(bairro, dados.anuncios.length > 0)
   const carregando = consulta.isPending && dados === null
   const erro = erroDoInicio(dados !== null, consulta)
@@ -204,7 +208,7 @@ export function Explorar() {
       </section>
     ) : null
   const blocoEventos =
-    dados !== null && !vazio && dados.eventos.length > 0 ? (
+    dados !== null && !vazio && BLOCOS_COM_TELA.evento && dados.eventos.length > 0 ? (
       <section aria-label="Eventos" className="min-w-0">
         <TituloSecao titulo="Eventos" />
         <Lista variante="linhas">
@@ -224,7 +228,7 @@ export function Explorar() {
       </section>
     ) : null
   const blocoGrupos =
-    dados !== null && !vazio && dados.grupos.length > 0 ? (
+    dados !== null && !vazio && BLOCOS_COM_TELA.grupo && dados.grupos.length > 0 ? (
       <section aria-label="Seus grupos" className="min-w-0">
         <TituloSecao titulo="Seus grupos" />
         <Lista variante="linhas">
@@ -378,15 +382,15 @@ export function Explorar() {
           </div>
         )}
 
-        {dados !== null && dados.chegada !== null && dias !== null && (
+        {dados !== null && dados.chegada !== null && (
           <CartaoDestaque
             variante="mudanca"
             className={cn("min-w-0 px-4 pt-4", !umaColuna && "col-span-2")}
             sobretitulo="Minha Mudança"
             icone="local_shipping"
-            titulo={tituloDaChegada(dias)}
-            descricao={`Chegada em ${rotuloDeData(dados.chegada.data)}`}
-            onClick={() => ir("guia")}
+            titulo="Veja a sua lista"
+            descricao="O que fazer antes e depois de chegar."
+            onClick={() => ir("mudanca")}
           />
         )}
 

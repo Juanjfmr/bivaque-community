@@ -11,6 +11,7 @@ describe("opções da área Você", () => {
       "Editar perfil e foto": "/voce?opcao=editar",
       "Minhas contribuições": "/voce?opcao=contribuicoes",
       Salvos: "/salvos",
+      "Minha mudança": "/mudanca",
       "Preferências de avisos": "/voce?opcao=avisos",
       Família: "/voce?opcao=familia",
       "Pessoas bloqueadas": "/bloqueados",

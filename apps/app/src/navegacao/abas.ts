@@ -35,6 +35,7 @@ const TELAS_DE_COLUNA = [
   /^\/bloqueados$/,
   /^\/conversas$/,
   /^\/conversa\/[^/]+$/,
+  /^\/mudanca$/,
 ]
 
 /**

@@ -1572,6 +1572,30 @@ export type Database = {
           },
         ]
       }
+      moving_plans: {
+        Row: {
+          dismissed: string[]
+          done: string[]
+          month: string | null
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          dismissed?: string[]
+          done?: string[]
+          month?: string | null
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          dismissed?: string[]
+          done?: string[]
+          month?: string | null
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       national_holidays: {
         Row: {
           date: string
@@ -3777,6 +3801,14 @@ export type Database = {
       }
       mark_recommendation_resolved: {
         Args: { p_request_id: string }
+        Returns: undefined
+      }
+      moving_plan_set_month: {
+        Args: { p_month: string }
+        Returns: undefined
+      }
+      moving_plan_set_step: {
+        Args: { p_state: string; p_step: string }
         Returns: undefined
       }
       my_access_level: { Args: never; Returns: number }
