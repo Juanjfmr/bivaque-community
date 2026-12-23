@@ -94,6 +94,21 @@ const sugerirNegocio = createRoute({
   errorComponent: ErroDaTela,
 })
 
+// F08: o Guia da cidade e o verbete entram sob demanda, como Negócios.
+const guia = createRoute({
+  getParentRoute: () => abas,
+  path: "/guia",
+  component: lazyRouteComponent(() => import("./telas/guia/Guia"), "Guia"),
+  errorComponent: ErroDaTela,
+})
+
+const verbete = createRoute({
+  getParentRoute: () => abas,
+  path: "/guia/$id",
+  component: lazyRouteComponent(() => import("./telas/guia/Verbete"), "Verbete"),
+  errorComponent: ErroDaTela,
+})
+
 const pergunta = createRoute({
   getParentRoute: () => abas,
   path: "/pergunta/$id",
@@ -243,6 +258,8 @@ export const roteador = createRouter({
       negocios,
       negocio,
       sugerirNegocio,
+      guia,
+      verbete,
       pergunta,
       perguntar,
       anuncio,

@@ -59,10 +59,11 @@ describe("avisos: destino só quando a tela existe no app", () => {
       caminho: "/comunidade",
     })
     expect(caminhoDoAviso("/app/negocios")).toEqual({ nome: "negocios", caminho: "/negocios" })
+    expect(caminhoDoAviso("/app/guia/a1")).toEqual({ nome: "verbete", caminho: "/guia/a1" })
     expect(caminhoDoAviso("/app/voce")).toEqual({ nome: "voce", caminho: "/voce" })
   })
 
-  it("evento, grupo, publicação, pedido, chamados, guia e lixo ficam sem link", () => {
+  it("evento, grupo, publicação, pedido, chamados, guia sem id e lixo ficam sem link", () => {
     for (const destino of [
       "/app/evento/e1",
       "/app/grupo/g1",
@@ -70,7 +71,6 @@ describe("avisos: destino só quando a tela existe no app", () => {
       "/app/pedido/r1",
       "/app/chamados",
       "/app/guia",
-      "/app/guia/x1",
       "http://exemplo.invalid/app/conversa/c1",
       "/app/conversa/",
       "/",

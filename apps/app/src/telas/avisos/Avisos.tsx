@@ -142,7 +142,7 @@ function LinhaDeAviso({
 /**
  * Avisos (`/avisos`): a lista do servidor, marcar um grupo ou todos como lidos
  * e abrir o destino que ele devolve — só quando a tela existe no app novo.
- * Destino sem tela (evento, grupo, publicação, pedido, chamados, guia) aparece
+ * Destino sem tela (evento, grupo, publicação, pedido, chamados) aparece
  * sem link, nunca como botão morto.
  */
 export function Avisos() {

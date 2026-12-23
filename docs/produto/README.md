@@ -26,7 +26,7 @@ comportamento muda, a especificação muda no mesmo PR.
 | F05 Eventos | — | a escrever |
 | F06 Mercado e moradia | [Desapegos](F06-desapegos.md) | rascunho |
 | F07 Negócios e serviços | [Diretório](F07-negocios.md) | rascunho |
-| F08 Guia | — | a escrever |
+| F08 Guia | [Guia da cidade](F08-guia.md) | rascunho |
 | F09 Conversas e avisos | [Conversas e avisos](F09-conversas-e-avisos.md) | rascunho |
 | F10 Você, família e conta | [Você, família e conta](F10-voce.md) | rascunho |
 | F11 Ajuda | [Ajuda](F11-ajuda.md) | rascunho |

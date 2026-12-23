@@ -3,6 +3,8 @@ import { useEffect } from "react"
 import { caminhoComParametros } from "@/lib/navegacao/rotas"
 import { rotuloDoPreco } from "@/src/desapegos/anuncio"
 import { Botao, Esqueleto, LinhaAjuste, Lista } from "@/src/ds"
+import { rotuloDaCategoriaDoGuia } from "@/src/guia/categorias"
+import { useGuiaSalvosDaConta } from "@/src/guia/consulta"
 import {
   desapegosSalvosDaConta,
   negociosSalvosDaConta,
@@ -282,7 +284,71 @@ function NegociosSalvos() {
   )
 }
 
-/** Salvos (`/salvos`): perguntas seguidas, desapegos e negócios guardados. */
+/** Referências do Guia que a pessoa guardou, na ordem em que salvou. */
+export function GuiaSalvos() {
+  const consulta = useGuiaSalvosDaConta()
+  const navegar = useNavigate()
+  const tela = telaDaLeitura(consulta)
+  const abrir = (id: string) => {
+    const caminho = caminhoComParametros("verbete", { id })
+    if (caminho !== null) void navegar({ href: caminho })
+  }
+  return (
+    <section aria-labelledby="titulo-salvos-guia" className="grid gap-2">
+      <h2 id="titulo-salvos-guia" className={TITULO}>
+        Guia
+      </h2>
+      {tela === "carregando" && <Esqueleto variante="cartao" />}
+      {tela === "sem-permissao" && (
+        <SemPermissaoDaSecao
+          titulo="Não foi possível carregar suas referências do Guia"
+          erro={consulta.error}
+          acao="salvos"
+        />
+      )}
+      {tela === "sem-conexao" && <SemConexaoDaSecao tentar={() => void consulta.refetch()} />}
+      {(tela === "erro" || tela === "indisponivel") && (
+        <FalhaDaSecao
+          titulo="Suas referências do Guia não carregaram"
+          erro={consulta.error}
+          acao="salvos"
+          tentar={() => void consulta.refetch()}
+        />
+      )}
+      {tela === "dados" && consulta.data !== undefined && (
+        <>
+          {consulta.isError && (
+            <AvisoDeReleitura
+              texto="Não foi possível reler suas referências do Guia."
+              tentar={() => void consulta.refetch()}
+            />
+          )}
+          {consulta.data.length === 0 ? (
+            <VazioComSaida
+              texto="Você ainda não salvou referências do Guia."
+              acao="Ver o Guia"
+              destino="/guia"
+            />
+          ) : (
+            <Lista variante="linhas" className="mx-0">
+              {consulta.data.map((entrada) => (
+                <LinhaAjuste
+                  key={entrada.id}
+                  icone="menu_book"
+                  titulo={entrada.nome}
+                  desc={rotuloDaCategoriaDoGuia(entrada.categoria)}
+                  onClick={() => abrir(entrada.id)}
+                />
+              ))}
+            </Lista>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+/** Salvos (`/salvos`): perguntas seguidas, desapegos, negócios e o Guia guardados. */
 export function Salvos() {
   return (
     <LayoutDeVoce comVoltar>
@@ -290,12 +356,13 @@ export function Salvos() {
         <header className="grid gap-1">
           <h1 className="disp text-titulo-2">Salvos</h1>
           <p className="text-corpo text-muted-foreground">
-            Perguntas, desapegos e negócios que você guardou.
+            Perguntas, desapegos, negócios e referências do Guia que você guardou.
           </p>
         </header>
         <PerguntasSalvas />
         <DesapegosSalvos />
         <NegociosSalvos />
+        <GuiaSalvos />
       </div>
     </LayoutDeVoce>
   )
