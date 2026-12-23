@@ -12,9 +12,14 @@ import {
   Estado,
   Etiqueta,
   Icon,
+  Lado,
   type MidiaComDescricao,
   TEXTOS,
+  useDisposicao,
+  useRolagemGuardada,
 } from "@/src/ds"
+import { cn } from "@/src/ds/cn"
+import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
 import { descricao, segmento } from "@/src/negocios/busca"
 import { useNegocio } from "@/src/negocios/consulta"
 import { contatoSelecionado, contatosDaFicha, type SelecaoDeContato } from "@/src/negocios/contato"
@@ -60,14 +65,15 @@ function FichaDoNegocio({ negocio, voltar }: { negocio: Negocio; voltar: () => v
   const horario = negocio.horario === null ? "" : negocio.horario.trim()
   const podeRelatar = !(negocio.reivindicado && !negocio.podePedir)
 
-  // O foco entra no título da ficha ao abrir (o componente é remontado por negocio.id).
+  // O foco entra no título da ficha ao abrir; trocando pela seta, fica na linha da lista.
   useEffect(() => {
     if (typeof document === "undefined") return
+    if (consumirLinhaPorSeta(negocio.id)) return
     const titulo = caixa.current?.querySelector<HTMLElement>("h1")
     if (titulo === null || titulo === undefined) return
     titulo.tabIndex = -1
     titulo.focus({ preventScroll: true })
-  }, [])
+  }, [negocio.id])
 
   // Se a ficha relida não trouxer mais o contato escolhido, a folha fecha.
   useEffect(() => {
@@ -285,7 +291,10 @@ export function Ficha() {
   const localizacao = useLocation()
   const navegar = useNavigate()
   const router = useRouter()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
   const filtros = lerFiltrosDaLocalizacao(localizacao)
+  const rolagem = useRolagemGuardada(`negocio:${id}`, localizacao.pathname)
   const valido = ehIdDeNegocio(id)
   const consulta = useNegocio(id)
   const voltarDireto = () => {
@@ -295,6 +304,11 @@ export function Ficha() {
     }
   }
   const voltar = () => {
+    // Com a lista ao lado, Fechar/Esc sempre vão à lista de Negócios com os filtros atuais.
+    if (emColuna) {
+      voltarDireto()
+      return
+    }
     voltarDaFicha({
       estado: localizacao.state,
       voltarNoHistorico: () => {
@@ -361,28 +375,36 @@ export function Ficha() {
   }
 
   return (
-    <div className="-mx-4 min-w-0 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-      <aside className="hidden min-w-0 lg:sticky lg:top-0 lg:block lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto lg:border-r lg:border-linha">
-        <ListaDeNegocios aoLado />
-      </aside>
-      <div className="min-w-0">
-        {tela.tipo === "ficha" && tela.aviso !== null && (
-          <div role="alert" className="mx-auto max-w-2xl px-4 pt-4">
-            <p className="text-corpo-p text-fechado">
-              Não foi possível atualizar o negócio. {descricaoDaFalha(tela.aviso)}
-            </p>
-            <Botao
-              variante="texto"
-              tamanho="p"
-              icone="refresh"
-              onClick={() => void consulta.refetch()}
-            >
-              {TEXTOS.acoes.tentarDeNovo}
-            </Botao>
-          </div>
-        )}
-        {conteudo}
-      </div>
+    <div className={cn(emColuna ? "flex h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "-mx-4 min-w-0")}>
+      {emColuna && (
+        <aside aria-label="Lista de negócios" className="flex min-h-0 min-w-0 flex-none flex-col">
+          <ListaDeNegocios aoLado aoFechar={voltar} />
+        </aside>
+      )}
+      <Lado aberto className={cn("min-w-0", emColuna && "flex min-h-0 flex-1 flex-col")}>
+        <div
+          ref={rolagem.ref}
+          onScroll={rolagem.onScroll}
+          className={cn("min-w-0", emColuna && "min-h-0 flex-1 overflow-y-auto")}
+        >
+          {tela.tipo === "ficha" && tela.aviso !== null && (
+            <div role="alert" className="mx-auto max-w-2xl px-4 pt-4">
+              <p className="text-corpo-p text-fechado">
+                Não foi possível atualizar o negócio. {descricaoDaFalha(tela.aviso)}
+              </p>
+              <Botao
+                variante="texto"
+                tamanho="p"
+                icone="refresh"
+                onClick={() => void consulta.refetch()}
+              >
+                {TEXTOS.acoes.tentarDeNovo}
+              </Botao>
+            </div>
+          )}
+          {conteudo}
+        </div>
+      </Lado>
     </div>
   )
 }

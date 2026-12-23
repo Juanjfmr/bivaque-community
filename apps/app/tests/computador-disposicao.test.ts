@@ -74,20 +74,36 @@ describe("folha no computador", () => {
 })
 
 describe("rotas com coluna própria e ações do Criar", () => {
-  it("só Comunidade, pergunta e anúncio têm colunas com rolagem própria no computador", () => {
-    for (const caminho of ["/comunidade", "/pergunta/p1", "/anuncio/a1"]) {
+  it("só as telas com lista e detalhe têm colunas com rolagem própria no computador", () => {
+    for (const caminho of [
+      "/comunidade",
+      "/pergunta/p1",
+      "/anuncio/a1",
+      "/negocios",
+      "/negocio/n1",
+      "/voce",
+      "/salvos",
+      "/bloqueados",
+      "/conversas",
+      "/conversa/c1",
+    ]) {
       expect(temColunasProprias(caminho), caminho).toBe(true)
     }
     for (const caminho of [
       "/",
       "/inicio",
-      "/negocios",
-      "/voce",
+      "/avisos",
+      "/negocios/x",
+      "/negocio/",
+      "/voce/qualquer",
+      "/salvos/x",
       "/anunciar",
       "/anuncio/a1/editar",
       "/comunidade/x",
       "/pergunta/",
       "/perguntar",
+      "/conversa/",
+      "/conversas/x",
     ]) {
       expect(temColunasProprias(caminho), caminho).toBe(false)
     }

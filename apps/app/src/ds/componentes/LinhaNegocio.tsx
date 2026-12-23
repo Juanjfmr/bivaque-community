@@ -14,6 +14,8 @@ export type PropsLinhaNegocio = {
   atributos?: Atributo[]
   indicacoes?: Indicacoes
   salvo: boolean
+  /** Item aberto ao lado, na lista em colunas. */
+  atual?: boolean
   /** termos buscados, para marcar no nome e no tipo */
   destaque?: string[]
   semFoto?: ReactNode
@@ -27,6 +29,7 @@ export function LinhaNegocio({
   atributos,
   indicacoes,
   salvo,
+  atual = false,
   destaque,
   semFoto,
   aoAbrir,
@@ -39,12 +42,13 @@ export function LinhaNegocio({
         <>
           <button
             type="button"
+            aria-current={atual ? "true" : undefined}
             onClick={() => {
               if (!arrastou.current) aoAbrir()
             }}
             onPointerEnter={aquecer}
             onPointerDown={aquecer}
-            className="toque flex min-w-0 flex-[1_1_12rem] flex-wrap items-start gap-3 rounded-grande py-4 text-left"
+            className={`toque flex min-w-0 flex-[1_1_12rem] flex-wrap items-start gap-3 rounded-grande py-4 text-left ${atual ? "bg-ceu" : ""}`}
           >
             <Miniatura negocio={negocio} semFoto={semFoto} />
             <span className="block min-w-0 flex-[1_1_7rem] pt-0.5 wrap-break-word">

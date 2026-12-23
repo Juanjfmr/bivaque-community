@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
+import { CAMINHO_DAS_CONVERSAS } from "@/src/conversas/navegacao"
 import { lerFiltrosDosDesapegos, urlDosDesapegos } from "@/src/desapegos/filtros-url"
 import { abrirAnunciar } from "@/src/desapegos/navegacao"
 import { Botao, Lado, ListaEDetalhe, Painel, Segmentado, useDisposicao, Vazio } from "@/src/ds"
@@ -63,6 +64,13 @@ export function Comunidade() {
           </p>
         </div>
         {emColuna && secoes !== null && <div className="w-72 flex-none">{secoes}</div>}
+        <Botao
+          variante="tonal"
+          icone="chat"
+          onClick={() => void navegar({ href: CAMINHO_DAS_CONVERSAS })}
+        >
+          Conversas
+        </Botao>
         {filtros.aba === "desapegos" ? (
           <Botao icone="add" onClick={anunciar}>
             Anunciar desapego

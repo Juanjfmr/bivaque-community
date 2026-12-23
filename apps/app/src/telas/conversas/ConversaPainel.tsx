@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
+import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { buscarConversa, type DetalheDaConversa, type Mensagem } from "@/lib/dados/conversas"
 import { enviarDenuncia } from "@/lib/dados/denuncias"
@@ -30,7 +30,11 @@ import {
   Menu,
   type NomeIcone,
   useAvisos,
+  useDisposicao,
+  useRolagemGuardada,
 } from "@/src/ds"
+import { cn } from "@/src/ds/cn"
+import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { FolhaDenunciar } from "@/src/telas/FolhaDeDenuncia"
@@ -115,6 +119,10 @@ export function ConversaPainel({
   const id = conversa.id
   const nome = conversa.nome
   const outroId = conversa.outroId
+  const localizacao = useLocation()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
+  const rolagem = useRolagemGuardada(`conversa:${id}`, localizacao.pathname)
   const escopo = escopoDaConta()
   const cliente = useQueryClient()
   const navegar = useNavigate()
@@ -146,8 +154,9 @@ export function ConversaPainel({
   }, [])
 
   useEffect(() => {
+    if (consumirLinhaPorSeta(id)) return
     titulo.current?.focus({ preventScroll: true })
-  }, [])
+  }, [id])
 
   // A janela nova do servidor entra sem apagar o que já foi carregado: quando a
   // janela de 50 desliza, nenhuma mensagem some e a leitura das antigas não salta.
@@ -291,10 +300,68 @@ export function ConversaPainel({
     })
   }
 
+  const assunto = (
+    <AssuntoDaConversa
+      tipo={conversa.tipo}
+      contextoId={conversa.contextoId}
+      aoAbrir={(href) => void navegar({ href })}
+    />
+  )
+
+  const mensagensBloco = (
+    <Mensagens
+      mensagens={mensagens}
+      temAnteriores={temAnteriores}
+      carregandoAnteriores={carregandoAnteriores}
+      erroAnteriores={erroAnteriores}
+      aoCarregarAnteriores={carregarAnteriores}
+      aoDenunciar={abrirDenuncia}
+      avisadas={avisadas}
+    />
+  )
+
+  const rodape = bloqueadoPorMim ? (
+    <section
+      aria-label="Conversa bloqueada"
+      role="status"
+      className="mx-4 grid gap-2 rounded-folha bg-card px-4 py-3"
+    >
+      <p className="text-corpo font-semibold">Você bloqueou {nome}</p>
+      <p className="text-corpo-p text-muted-foreground">
+        A conversa fica fechada nos dois sentidos e a pessoa não é avisada. O histórico continua
+        visível para leitura.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Botao
+          variante="tonal"
+          icone="lock"
+          carregando={agindoBloqueio}
+          onClick={desbloquearPessoa}
+        >
+          Desbloquear
+        </Botao>
+        <Botao variante="texto" onClick={voltar}>
+          Ver conversas
+        </Botao>
+      </div>
+    </section>
+  ) : (
+    <Compositor conversaId={id} mensagens={mensagens} aoSair={voltar} />
+  )
+
   return (
-    <div className="min-w-0 pb-6">
-      <header className="vidro sticky top-0 z-20 flex min-h-16 min-w-0 items-center gap-2 px-2 py-2">
-        <BotaoIcone icone="arrow_back" rotulo="Voltar para as conversas" onClick={voltar} />
+    <div className={cn("min-w-0", emColuna ? "flex h-full min-h-0 flex-col pb-4" : "pb-6")}>
+      <header
+        className={cn(
+          "vidro sticky top-0 z-20 flex min-h-16 min-w-0 items-center gap-2 px-2 py-2",
+          emColuna && "flex-none",
+        )}
+      >
+        <BotaoIcone
+          icone={emColuna ? "close" : "arrow_back"}
+          rotulo={emColuna ? "Fechar a conversa" : "Voltar para as conversas"}
+          onClick={voltar}
+        />
         <Avatar iniciais={iniciais(nome)} nome={nome} />
         <h1
           ref={titulo}
@@ -312,52 +379,28 @@ export function ConversaPainel({
         )}
       </header>
 
-      <div className="grid min-w-0 gap-3">
-        <AssuntoDaConversa
-          tipo={conversa.tipo}
-          contextoId={conversa.contextoId}
-          aoAbrir={(href) => void navegar({ href })}
-        />
-
-        <Mensagens
-          mensagens={mensagens}
-          temAnteriores={temAnteriores}
-          carregandoAnteriores={carregandoAnteriores}
-          erroAnteriores={erroAnteriores}
-          aoCarregarAnteriores={carregarAnteriores}
-          aoDenunciar={abrirDenuncia}
-          avisadas={avisadas}
-        />
-
-        {bloqueadoPorMim ? (
-          <section
-            aria-label="Conversa bloqueada"
-            role="status"
-            className="mx-4 grid gap-2 rounded-folha bg-card px-4 py-3"
+      {emColuna ? (
+        <>
+          <div
+            ref={rolagem.ref}
+            data-rolagem-conversa=""
+            onScroll={rolagem.onScroll}
+            className="min-h-0 flex-1 overflow-y-auto"
           >
-            <p className="text-corpo font-semibold">Você bloqueou {nome}</p>
-            <p className="text-corpo-p text-muted-foreground">
-              A conversa fica fechada nos dois sentidos e a pessoa não é avisada. O histórico
-              continua visível para leitura.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Botao
-                variante="tonal"
-                icone="lock"
-                carregando={agindoBloqueio}
-                onClick={desbloquearPessoa}
-              >
-                Desbloquear
-              </Botao>
-              <Botao variante="texto" onClick={voltar}>
-                Ver conversas
-              </Botao>
+            <div className="grid min-w-0 gap-3">
+              {assunto}
+              {mensagensBloco}
             </div>
-          </section>
-        ) : (
-          <Compositor conversaId={id} mensagens={mensagens} aoSair={voltar} />
-        )}
-      </div>
+          </div>
+          <div className="flex-none">{rodape}</div>
+        </>
+      ) : (
+        <div className="grid min-w-0 gap-3">
+          {assunto}
+          {mensagensBloco}
+          {rodape}
+        </div>
+      )}
 
       <FolhaDenunciar
         aberta={denuncia !== null}

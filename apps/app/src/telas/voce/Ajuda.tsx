@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import type { ChamadoDeAjuda } from "@/lib/dados/ajuda"
 import { chaveDosChamados, juntarChamados, useMeusChamados } from "@/src/ajuda/consulta"
 import { PERGUNTAS_DE_AJUDA, rotuloDoAssuntoDeAjuda } from "@/src/ajuda/conteudo"
@@ -173,8 +173,6 @@ export function Ajuda() {
   const navegar = useNavigate()
   const [folhaAberta, setFolhaAberta] = useState(false)
   const [, setRevisaoDoRascunho] = useState(0)
-  const folhaAbertaRef = useRef(false)
-  folhaAbertaRef.current = folhaAberta
   const comConta =
     sessao.data !== undefined &&
     (sessao.data.estado === "conta" || sessao.data.estado === "entrada")
@@ -190,15 +188,6 @@ export function Ajuda() {
       limparRascunhosDeAjudaOrfaos(null)
     }
   }, [sessao.data, comConta, escopo])
-
-  useEffect(() => {
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key !== "Escape" || evento.defaultPrevented || folhaAbertaRef.current) return
-      void navegar({ href: "/voce" })
-    }
-    window.addEventListener("keydown", aoTeclar)
-    return () => window.removeEventListener("keydown", aoTeclar)
-  }, [navegar])
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pt-2 pb-4">

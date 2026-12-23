@@ -104,7 +104,8 @@ export function Mensagens({
   } | null>(null)
 
   useEffect(() => {
-    const encontrada = raiz.current?.closest("main")
+    const encontrada =
+      raiz.current?.closest("[data-rolagem-conversa]") ?? raiz.current?.closest("main")
     if (!(encontrada instanceof HTMLElement)) return
     caixa.current = encontrada
     const aoRolar = () => {
@@ -137,10 +138,10 @@ export function Mensagens({
     const ultimo = mensagens.at(-1) ?? null
     const anteriorId = anterior.current?.ultimo ?? null
     if (anterior.current === null) {
-      area.scrollTop = area.scrollHeight
+      if (area.scrollTop === 0) area.scrollTop = area.scrollHeight
     } else if (primeiro !== null && anterior.current.primeiro === null) {
       // A primeira página chegou: a conversa abre no fim, na mensagem nova.
-      area.scrollTop = area.scrollHeight
+      if (area.scrollTop === 0) area.scrollTop = area.scrollHeight
     } else if (anterior.current.primeiro !== null && primeiro !== anterior.current.primeiro) {
       // Mensagens antigas entraram acima: preserva o que a pessoa estava lendo.
       area.scrollTop += area.scrollHeight - anterior.current.altura

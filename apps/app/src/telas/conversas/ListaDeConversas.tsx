@@ -1,4 +1,6 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
+import type { ReactNode } from "react"
+import { useEffect, useRef } from "react"
 import type { ConversaDaCaixa } from "@/lib/dados/conversas"
 import { horaDaCaixa } from "@/lib/texto"
 import { juntarCaixa, useCaixaDeConversas } from "@/src/conversas/consulta"
@@ -10,7 +12,19 @@ import {
   pausadaSemDado,
 } from "@/src/conversas/estado"
 import { abrirConversa, caminhoDosDesapegos } from "@/src/conversas/navegacao"
-import { Botao, Esqueleto, Estado, LinhaAjuste, Lista, TEXTOS } from "@/src/ds"
+import {
+  Botao,
+  Esqueleto,
+  Estado,
+  LinhaAjuste,
+  Lista,
+  TEXTOS,
+  useDisposicao,
+  useRolagemGuardada,
+  useTeclado,
+} from "@/src/ds"
+import { cn } from "@/src/ds/cn"
+import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
 import { SemConexao } from "./Estados"
 
@@ -39,6 +53,7 @@ export function LinhaDaConversa({
   return (
     <div
       data-conversa={conversa.id}
+      data-linha={conversa.id}
       data-lida={conversa.porLer ? "nao" : "sim"}
       className="min-w-0"
     >
@@ -46,8 +61,8 @@ export function LinhaDaConversa({
         icone="chat"
         titulo={conversa.nome}
         desc={descricaoDaConversa(conversa)}
+        atual={selecionada}
         onClick={() => aoAbrir(conversa.id)}
-        className={selecionada ? "bg-secondary" : ""}
         direita={
           <span className="ml-auto flex flex-none items-center gap-2">
             {conversa.porLer && (
@@ -93,30 +108,66 @@ export function ListaDeConversas({
  * Só a lista — o cabeçalho da caixa fica na tela `/conversas`, e abrir outra
  * conversa daqui usa `replace` para o Voltar continuar indo à lista.
  */
-export function LateralDeConversas({ selecionada }: { selecionada: string }) {
+export function LateralDeConversas({
+  selecionada,
+  aoFechar,
+}: {
+  selecionada: string
+  aoFechar?: (() => void) | undefined
+}) {
   const localizacao = useLocation()
   const navegar = useNavigate()
+  const disposicao = useDisposicao()
+  const emColuna = !disposicao.umaColuna
   const consulta = useCaixaDeConversas()
   const esconder = escondeDadosPorPermissao(consulta)
   const caixa = esconder || consulta.data === undefined ? null : juntarCaixa(consulta.data.pages)
   const erro = caixa === null && consulta.isError ? consulta.error : null
   const pausada = caixa === null && !consulta.isError && pausadaSemDado(consulta)
   const carregando = caixa === null && !consulta.isError && !pausada
+  const conversas = caixa?.conversas ?? []
+  const ids = conversas.map((conversa) => conversa.id)
+  const raiz = useRef<HTMLDivElement>(null)
+  const rolagem = useRolagemGuardada("conversas:lateral", localizacao.pathname)
 
+  const abrir = (id: string, pelaSeta = false) => {
+    if (!pelaSeta) limparLinhaPorSeta()
+    if (id !== selecionada) void abrirConversa({ navegar, id, substituir: true })
+  }
+  useTeclado(
+    ids,
+    selecionada,
+    abrir,
+    emColuna && selecionada !== "" ? aoFechar : undefined,
+    emColuna,
+  )
+
+  useEffect(() => {
+    if (selecionada === "" || ids.length === 0) return
+    const linha = raiz.current?.querySelector<HTMLButtonElement>(
+      `[data-linha="${CSS.escape(selecionada)}"] button`,
+    )
+    if (linha === null || linha === undefined) return
+    if (!consumirFocoNaLinhaPorSeta(selecionada)) return
+    linha.scrollIntoView({ block: "nearest" })
+    linha.focus({ preventScroll: true })
+  }, [selecionada, ids.length])
+
+  let conteudo: ReactNode = null
   if (carregando) {
-    return (
+    conteudo = (
       <div className="grid gap-2 px-4 py-3" role="status" aria-label="Carregando conversas">
         <Esqueleto variante="linha" />
         <Esqueleto variante="linha" />
         <Esqueleto variante="linha" />
       </div>
     )
-  }
-  if (pausada) return <SemConexao tentar={() => void consulta.refetch()} className="py-4" />
-  if (erro !== null) {
+  } else if (pausada) {
+    conteudo = <SemConexao tentar={() => void consulta.refetch()} className="py-4" />
+  } else if (erro !== null) {
     if (esconder || estadoDaFalha(erro) === "sem-permissao") {
       const acao = acaoDePermissao(erro)
-      return (
+      conteudo = (
         <Estado
           tipo="sem-permissao"
           titulo="Não foi possível abrir as conversas"
@@ -133,35 +184,58 @@ export function LateralDeConversas({ selecionada }: { selecionada: string }) {
           className="py-4"
         />
       )
+    } else {
+      conteudo = (
+        <Estado
+          tipo={estadoDaFalha(erro) === "sem-conexao" ? "sem-conexao" : "erro"}
+          titulo={
+            estadoDaFalha(erro) === "sem-conexao" ? TEXTOS.estados.semConexao : "Não carregou"
+          }
+          descricao={mensagemDaFalha(erro, "caixa")}
+          acao={TEXTOS.acoes.tentarDeNovo}
+          onAcao={() => void consulta.refetch()}
+          className="py-4"
+        />
+      )
     }
-    return (
-      <Estado
-        tipo={estadoDaFalha(erro) === "sem-conexao" ? "sem-conexao" : "erro"}
-        titulo={estadoDaFalha(erro) === "sem-conexao" ? TEXTOS.estados.semConexao : "Não carregou"}
-        descricao={mensagemDaFalha(erro, "caixa")}
-        acao={TEXTOS.acoes.tentarDeNovo}
-        onAcao={() => void consulta.refetch()}
-        className="py-4"
-      />
-    )
+  } else if (caixa !== null) {
+    conteudo =
+      conversas.length === 0 ? (
+        <p className="px-4 py-3 text-corpo-p text-muted-foreground">
+          Nenhuma conversa ainda. Quando alguém responder, ela aparece aqui.
+        </p>
+      ) : (
+        <ListaDeConversas
+          conversas={conversas}
+          selecionada={selecionada}
+          aoAbrir={abrir}
+          className="mt-2"
+        />
+      )
   }
-  if (caixa === null) return null
-  if (caixa.conversas.length === 0) {
-    return (
-      <p className="px-4 py-3 text-corpo-p text-muted-foreground">
-        Nenhuma conversa ainda. Quando alguém responder, ela aparece aqui.
-      </p>
-    )
-  }
+
   return (
-    <ListaDeConversas
-      conversas={caixa.conversas}
-      selecionada={selecionada}
-      aoAbrir={(id) => {
-        if (id !== selecionada) void abrirConversa({ navegar, id, substituir: true })
-      }}
-      className="mt-2"
-    />
+    <section
+      aria-label="Lista de conversas"
+      data-lista=""
+      className={cn("min-w-0", emColuna && "flex h-full min-h-0 flex-col")}
+    >
+      {emColuna && (
+        <div className="flex flex-none items-center justify-between gap-2 px-4 pb-2">
+          <h2 className="disp text-titulo-2">Conversas</h2>
+        </div>
+      )}
+      <div
+        ref={rolagem.ref}
+        data-rolagem-lista=""
+        onScroll={rolagem.onScroll}
+        className={cn("min-w-0", emColuna && "min-h-0 flex-1 overflow-y-auto")}
+      >
+        <div ref={raiz} className="min-w-0">
+          {conteudo}
+        </div>
+      </div>
+    </section>
   )
 }
 

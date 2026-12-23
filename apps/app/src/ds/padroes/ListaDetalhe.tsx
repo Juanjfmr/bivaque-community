@@ -180,7 +180,7 @@ export function useRolagemGuardada(chave: string, pagina?: string) {
     const caixa = ref.current
     if (caixa === null) return
     if (umaColuna) {
-      if (!antes.umaColuna && antes.chave === chave) {
+      if (!antes.umaColuna && antes.chave === chave && pagina !== undefined) {
         const main = caixa.closest("main")
         if (main !== null) main.scrollTop = transferirRolagemDaColunaParaPagina(chave)
       }
