@@ -29,6 +29,13 @@ begin
   set local role authenticated;
 end $$;
 
+-- O serviço não carrega sessão de membro.
+create function pg_temp.servico() returns void language plpgsql as $$
+begin
+  reset role;
+  perform set_config('request.jwt.claim.sub', '', true);
+end $$;
+
 create function pg_temp.operador() returns uuid language sql immutable as $$
   select '10000000-0000-4000-8000-000000000007'::uuid;
 $$;
@@ -64,7 +71,7 @@ select throws_ok(
 );
 select pg_temp.membro('01');
 select throws_ok($$ select pg_temp.sugerir(1) $$, '55P03', null, 'envio também aguarda a trava de telefone');
-reset role;
+select pg_temp.servico();
 reset lock_timeout;
 select extensions.dblink_disconnect('provider_suggestion_race');
 
@@ -76,7 +83,7 @@ set local role anon;
 select throws_ok($$ select pg_temp.sugerir(1) $$, '42501', null, 'anônimo não pode enviar pela RPC');
 select throws_ok($$ select * from public.read_my_provider_suggestions() $$, '42501', null, 'anônimo não lê andamento');
 select throws_ok($$ select * from public.operator_list_provider_suggestions(pg_temp.operador()) $$, '42501', null, 'anônimo não lê fila');
-reset role;
+select pg_temp.servico();
 
 select pg_temp.membro('03');
 select throws_ok($$ select pg_temp.sugerir(1) $$, '42501', 'suggestion write denied', 'membro de outra cidade não envia');
@@ -97,7 +104,7 @@ select throws_ok(
        'Teste', 'pets', 'Centro', '0800 000 0001', gen_random_uuid()) $$,
   '42501', 'level_two_required', 'nível um não pode enviar foto por RPC'
 );
-reset role;
+select pg_temp.servico();
 
 -- A lista histórica aceita a forma nacional da supressão e a duplicata pode
 -- estar em qualquer um dos telefones de uma ficha ativa.
@@ -137,7 +144,7 @@ select ok(pg_temp.sugerir(4) is not null, 'familiar consome a quinta vaga da fam
 select throws_ok($$ select pg_temp.sugerir(5) $$, '54000', 'suggestion limit', 'limite diário compartilhado conta também os barrados');
 select pg_temp.membro('01');
 select throws_ok($$ select pg_temp.sugerir(5) $$, '54000', 'suggestion limit', 'titular também não passa da quinta vaga');
-reset role;
+select pg_temp.servico();
 
 select is((select count(*)::int from private.provider_suggestions where phone is not null), 2, 'triagem guarda só telefones elegíveis');
 select is((select photo_path from private.provider_suggestions where id = '91000000-0000-4000-8000-000000000002'),
@@ -172,7 +179,7 @@ select ok(public.operator_decide_provider_suggestion(pg_temp.operador(),
   'alimentacao', 'Centro', '0800 000 0005'), 'operador publica com correções');
 select ok(public.operator_decide_provider_suggestion(pg_temp.operador(),
   '91000000-0000-4000-8000-000000000002', 'publish'), 'repetir publicação não cria ficha nem aviso duplicado');
-reset role;
+select pg_temp.servico();
 
 select ok((select owner_user_id is null and contact_is_public and neighborhoods_served = array['Centro']
   from public.provider_profiles where display_name = 'Padaria Modelo Revisada'
@@ -191,7 +198,7 @@ select is((select count(*)::int from public.notifications where type = 'provider
   and actor_user_id is null and target_type = 'provider_suggestion'), 4, 'aviso idêntico sem ator ou resultado');
 select pg_temp.membro('01');
 select is((select count(*)::int from public.read_my_provider_suggestions() where reviewed), 4, 'publicação e recusas têm o mesmo estado');
-reset role;
+select pg_temp.servico();
 
 -- Interleaving depois das travas: uma carga criou ficha entre envio e decisão.
 -- Remover essa ficha grava oposição, anula a pendente de mesmo telefone e impede
@@ -263,7 +270,7 @@ select throws_ok($$ select public.submit_provider_suggestion(pg_temp.cidade(), '
   'alimentacao', 'Flores', '0800 000 0012', '91000000-0000-4000-8000-0000000000a2') $$,
   '22023', 'invalid photo', 'reenviar o id da foto aceita repete invalid photo');
 
-reset role;
+select pg_temp.servico();
 insert into private.cold_start_suppressed_phones(phone_hash)
 values (extensions.digest('+558000000021', 'sha256'));
 insert into storage.objects (bucket_id, name, user_metadata)
@@ -275,7 +282,7 @@ select pg_temp.membro('09');
 select is(public.submit_provider_suggestion(pg_temp.cidade(), 'Padaria Foto Barrada', 'alimentacao',
   'Flores', '0800 000 0021', '91000000-0000-4000-8000-0000000000a3'),
   '91000000-0000-4000-8000-0000000000a3'::uuid, 'envio barrado com foto também recebe recibo');
-reset role;
+select pg_temp.servico();
 select ok((select phone is null and photo_path is null from private.provider_suggestions
   where id = '91000000-0000-4000-8000-0000000000a3'),
   'triagem descarta telefone e foto do envio barrado');
@@ -284,7 +291,7 @@ select throws_ok($$ select public.submit_provider_suggestion(pg_temp.cidade(), '
   'alimentacao', 'Flores', '0800 000 0021', '91000000-0000-4000-8000-0000000000a3') $$,
   '22023', 'invalid photo', 'reenviar o id do envio barrado repete o mesmo invalid photo');
 
-reset role;
+select pg_temp.servico();
 insert into storage.objects (bucket_id, name, user_metadata, created_at)
 values ('provider-suggestion-photos', '91000000-0000-4000-8000-0000000000a4',
   jsonb_build_object('suggestionBinding', encode(extensions.digest(
@@ -300,19 +307,19 @@ select throws_ok($$ insert into storage.objects (bucket_id, name, owner)
   '42501', null, 'authenticated não envia direto ao bucket privado de sugestões');
 
 -- 2. Exclusão de conta: publicação recusada sem aviso e purga apaga sugestões antes dos avisos.
-reset role;
+select pg_temp.servico();
 select pg_temp.membro('08');
 select ok(set_config('test.hard.del', public.submit_provider_suggestion(pg_temp.cidade(),
   'Exclusao', 'alimentacao', 'Centro', '0800 000 0031')::text, true) is not null,
   'autor em exclusão envia antes do pedido');
-reset role;
+select pg_temp.servico();
 insert into public.notifications(recipient_user_id, type, action, target_type, target_id)
 values ('10000000-0000-4000-8000-000000000008', 'provider_suggestion_reviewed', 'reviewed',
   'provider_suggestion', current_setting('test.hard.del')::uuid);
 select pg_temp.membro('08');
 select lives_ok($$ select public.request_account_deletion() $$,
   'titular pede exclusão com sugestão pendente');
-reset role;
+select pg_temp.servico();
 select is(public.operator_decide_provider_suggestion(pg_temp.operador(),
   current_setting('test.hard.del')::uuid, 'publish'), false,
   'publicação recusada com autor em exclusão');
@@ -325,7 +332,7 @@ select is((select count(*)::int from public.operator_actions
   where target_type = 'provider_suggestion'
     and target_id = current_setting('test.hard.del')::uuid), 0,
   'recusa não audita decisão inexistente');
-update public.account_deletion_requests set due_at = now() - interval '1 day'
+update public.account_deletion_requests set requested_at = now() - interval '16 days', due_at = now() - interval '1 day'
  where user_id = '10000000-0000-4000-8000-000000000008';
 select is(public.finalize_account_deletion('10000000-0000-4000-8000-000000000008'),
   'purged', 'purga finaliza conta com sugestão pendente');
@@ -368,7 +375,7 @@ select throws_ok($$ select public.check_provider_suggestion_submission(
   '00000000-0000-4000-8000-000000000001', false) $$,
   '54000', 'suggestion limit', 'conferência prévia barra pela cota com o mesmo limite');
 
-reset role;
+select pg_temp.servico();
 select ok(set_config('test.hard.import', public.import_cold_start_provider('0800 000 0041',
   null, 'Carga oposicao posterior', 'alimentacao', null, null, null, 0, array['Centro'],
   '00000000-0000-4000-8000-000000000001')::text, true) is not null,
@@ -388,7 +395,7 @@ select pg_temp.membro('10');
 select is((select count(*)::int from public.read_my_provider_suggestions()
   where id = current_setting('test.hard.s1')::uuid and not reviewed), 1,
   'oposição posterior não muda o andamento que o autor vê');
-reset role;
+select pg_temp.servico();
 select is(public.operator_decide_provider_suggestion(pg_temp.operador(),
   current_setting('test.hard.s1')::uuid, 'publish'), false,
   'publicação recusa pendente esvaziada pela oposição');
@@ -450,7 +457,7 @@ select throws_ok($$ select public.submit_provider_suggestion(
 
 select is(pg_temp.detalhe_da_recusa('A'), '', 'recusa por bairro sai sem detalhe da linha');
 select is(pg_temp.detalhe_da_recusa(null), '', 'recusa por nulo sai sem detalhe da linha');
-reset role;
+select pg_temp.servico();
 
 select * from finish();
 rollback;
