@@ -86,6 +86,7 @@ describe("rotas com coluna própria e ações do Criar", () => {
       "/bloqueados",
       "/conversas",
       "/conversa/c1",
+      "/meu-negocio",
     ]) {
       expect(temColunasProprias(caminho), caminho).toBe(true)
     }
@@ -114,12 +115,11 @@ describe("rotas com coluna própria e ações do Criar", () => {
       "Fazer uma pergunta",
       "Anunciar um desapego",
       "Sugerir um negócio",
+      "Cuidar do meu negócio",
     ])
     for (const acao of ACOES_DE_CRIAR) {
       expect(rotaPorNome(acao.nome)?.caminho, acao.nome).toBeTruthy()
     }
-    expect(ACOES_DE_CRIAR.some((acao) => /indicar|meu negócio|divulgar/i.test(acao.rotulo))).toBe(
-      false,
-    )
+    expect(ACOES_DE_CRIAR.some((acao) => /indicar|divulgar/i.test(acao.rotulo))).toBe(false)
   })
 })

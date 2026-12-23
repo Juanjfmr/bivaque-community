@@ -4378,6 +4378,14 @@ export type Database = {
         Args: { p_group_id: string; p_rules: string }
         Returns: undefined
       }
+      set_member_business_contact: {
+        Args: {
+          p_contact_phone: string
+          p_is_public: boolean
+          p_provider_id: string
+        }
+        Returns: undefined
+      }
       set_member_location: {
         Args: {
           p_cep: string

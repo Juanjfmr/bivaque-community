@@ -37,19 +37,78 @@ import { ListaDeNegocios } from "./Lista"
 
 type FolhaAberta = "relato" | TipoDePedido | null
 
-function FichaDoNegocio({ negocio, voltar }: { negocio: Negocio; voltar: () => void }) {
-  const alternarSalvo = useAlternarSalvo()
-  const sessao = useSessao()
-  const visitante = sessao.data?.estado === "visitante"
-  const [folha, setFolha] = useState<FolhaAberta>(null)
-  const [whatsapp, setWhatsapp] = useState<SelecaoDeContato | null>(null)
-  const [aviso, setAviso] = useState("")
-  const caixa = useRef<HTMLDivElement>(null)
-  // Visitante sem conta nunca vê nem disca o contato: a ficha fica só com os dados públicos.
-  const contatos = visitante ? [] : contatosDaFicha(negocio)
-  const contatoWhatsapp = contatoSelecionado(negocio, whatsapp)
-  const telefoneWhatsapp = contatoWhatsapp?.telefone ?? null
+/** As seções de leitura da ficha: iguais na página comum e na prévia do dono. */
+function BlocosDaFicha({ negocio }: { negocio: Negocio }) {
   const texto = descricao(negocio)
+  const horario = negocio.horario === null ? "" : negocio.horario.trim()
+  return (
+    <>
+      {texto !== null && texto.trim() !== "" && (
+        <p className="text-corpo-g break-words whitespace-pre-line">{texto}</p>
+      )}
+
+      {negocio.servicos.length > 0 && (
+        <section aria-label="O que faz">
+          <h2 className="disp text-titulo-2">O que faz</h2>
+          <ul className="mt-2 divide-y divide-linha rounded-folha bg-card">
+            {negocio.servicos.map((servico) => (
+              <li key={servico.id} className="px-4 py-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <b className="min-w-0 text-corpo font-semibold wrap-break-word">
+                    {servico.titulo}
+                  </b>
+                  <span className="num flex-none text-corpo-p text-muted-foreground">
+                    {precoDoServico(servico.precoCentavos)}
+                  </span>
+                </div>
+                {servico.descricao !== null && servico.descricao.trim() !== "" && (
+                  <p className="mt-1 text-corpo-p text-muted-foreground wrap-break-word">
+                    {servico.descricao}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {horario !== "" && (
+        <section aria-label="Horário de atendimento">
+          <h2 className="disp text-titulo-2">Horário de atendimento</h2>
+          <div className="mt-2 flex items-start gap-3 rounded-folha bg-card p-4">
+            <Icon name="schedule" className="mt-0.5 text-titulo-3 text-primary" />
+            <p className="min-w-0 text-corpo break-words whitespace-pre-line">{horario}</p>
+          </div>
+        </section>
+      )}
+
+      {negocio.bairros.length > 0 && (
+        <section aria-label="Bairros atendidos">
+          <h2 className="disp text-titulo-2">Bairros atendidos</h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {negocio.bairros.map((bairro) => (
+              <Etiqueta key={bairro} tom="primaria" icone="location_on">
+                {bairro}
+              </Etiqueta>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  )
+}
+
+export function PreviaDaFicha({
+  negocio,
+  estadoDoContato = "pronto",
+  aoFalharImagem,
+}: {
+  negocio: Negocio
+  /** A conta ainda não foi lida ou falhou: não vira "não informou telefone". */
+  estadoDoContato?: "pronto" | "carregando" | "indisponivel"
+  aoFalharImagem?: () => void
+}) {
+  const contatos = contatosDaFicha(negocio)
   const fotos: MidiaComDescricao[] =
     negocio.foto === null
       ? []
@@ -62,7 +121,84 @@ function FichaDoNegocio({ negocio, voltar }: { negocio: Negocio; voltar: () => v
             descricao: negocio.fotoDescricao,
           },
         ]
-  const horario = negocio.horario === null ? "" : negocio.horario.trim()
+  return (
+    <div className="min-w-0">
+      <div className="relative">
+        <CapaNegocio
+          nome={negocio.nome}
+          fotos={fotos}
+          altura={320}
+          semFoto={<ArteNegocio ilustracao={ilustracaoDaCategoria(negocio.categoria)} />}
+          {...(aoFalharImagem === undefined ? {} : { aoFalharImagem })}
+        >
+          <p className="mt-1 text-corpo opacity-90">
+            {segmento(negocio)}
+            {negocio.cidade === "" ? "" : ` · ${negocio.cidade}`}
+          </p>
+        </CapaNegocio>
+      </div>
+
+      <div className="mx-auto grid max-w-2xl gap-6 px-4 pt-6 pb-10">
+        <BlocosDaFicha negocio={negocio} />
+
+        <section aria-label="Falar com o negócio" className="grid gap-3">
+          <h2 className="disp text-titulo-2">Falar com o negócio</h2>
+          {contatos.length === 0 ? (
+            <p className="text-corpo text-muted-foreground">
+              {estadoDoContato === "carregando"
+                ? "Carregando o contato..."
+                : estadoDoContato === "indisponivel"
+                  ? "Não foi possível mostrar o contato agora."
+                  : "Este negócio ainda não informou telefone."}
+            </p>
+          ) : (
+            contatos.map((contato) => (
+              <div key={contato.telefone} className="grid gap-2 rounded-folha bg-card p-4">
+                <span className="flex min-w-0 items-center gap-2 text-corpo font-semibold">
+                  <Icon
+                    name={contato.tipo === "whatsapp" ? "chat" : "smartphone"}
+                    className="text-titulo-3 text-primary"
+                  />
+                  <span className="num min-w-0 wrap-break-word">{contato.visivel}</span>
+                </span>
+                <p className="text-corpo-p text-muted-foreground">
+                  {contato.tipo === "whatsapp"
+                    ? "As famílias podem chamar neste número pelo WhatsApp."
+                    : "As famílias podem ligar para este número."}
+                </p>
+              </div>
+            ))
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function FichaDoNegocio({ negocio, voltar }: { negocio: Negocio; voltar: () => void }) {
+  const alternarSalvo = useAlternarSalvo()
+  const sessao = useSessao()
+  const visitante = sessao.data?.estado === "visitante"
+  const [folha, setFolha] = useState<FolhaAberta>(null)
+  const [whatsapp, setWhatsapp] = useState<SelecaoDeContato | null>(null)
+  const [aviso, setAviso] = useState("")
+  const caixa = useRef<HTMLDivElement>(null)
+  // Visitante sem conta nunca vê nem disca o contato: a ficha fica só com os dados públicos.
+  const contatos = visitante ? [] : contatosDaFicha(negocio)
+  const contatoWhatsapp = contatoSelecionado(negocio, whatsapp)
+  const telefoneWhatsapp = contatoWhatsapp?.telefone ?? null
+  const fotos: MidiaComDescricao[] =
+    negocio.foto === null
+      ? []
+      : [
+          {
+            tipo: "foto",
+            src: negocio.foto,
+            largura: 4,
+            altura: 3,
+            descricao: negocio.fotoDescricao,
+          },
+        ]
   const podeRelatar = !(negocio.reivindicado && !negocio.podePedir)
 
   // O foco entra no título da ficha ao abrir; trocando pela seta, fica na linha da lista.
@@ -125,57 +261,7 @@ function FichaDoNegocio({ negocio, voltar }: { negocio: Negocio; voltar: () => v
           </p>
         )}
 
-        {texto !== null && texto.trim() !== "" && (
-          <p className="text-corpo-g break-words whitespace-pre-line">{texto}</p>
-        )}
-
-        {negocio.servicos.length > 0 && (
-          <section aria-label="O que faz">
-            <h2 className="disp text-titulo-2">O que faz</h2>
-            <ul className="mt-2 divide-y divide-linha rounded-folha bg-card">
-              {negocio.servicos.map((servico) => (
-                <li key={servico.id} className="px-4 py-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <b className="min-w-0 text-corpo font-semibold wrap-break-word">
-                      {servico.titulo}
-                    </b>
-                    <span className="num flex-none text-corpo-p text-muted-foreground">
-                      {precoDoServico(servico.precoCentavos)}
-                    </span>
-                  </div>
-                  {servico.descricao !== null && servico.descricao.trim() !== "" && (
-                    <p className="mt-1 text-corpo-p text-muted-foreground wrap-break-word">
-                      {servico.descricao}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {horario !== "" && (
-          <section aria-label="Horário de atendimento">
-            <h2 className="disp text-titulo-2">Horário de atendimento</h2>
-            <div className="mt-2 flex items-start gap-3 rounded-folha bg-card p-4">
-              <Icon name="schedule" className="mt-0.5 text-titulo-3 text-primary" />
-              <p className="min-w-0 text-corpo break-words whitespace-pre-line">{horario}</p>
-            </div>
-          </section>
-        )}
-
-        {negocio.bairros.length > 0 && (
-          <section aria-label="Bairros atendidos">
-            <h2 className="disp text-titulo-2">Bairros atendidos</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {negocio.bairros.map((bairro) => (
-                <Etiqueta key={bairro} tom="primaria" icone="location_on">
-                  {bairro}
-                </Etiqueta>
-              ))}
-            </div>
-          </section>
-        )}
+        <BlocosDaFicha negocio={negocio} />
 
         <SecaoDeIndicacao negocioId={negocio.id} negocioNome={negocio.nome} />
 

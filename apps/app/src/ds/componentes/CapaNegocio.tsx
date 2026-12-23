@@ -10,6 +10,7 @@ export function CapaNegocio({
   altura,
   semFoto,
   aoAbrirFoto,
+  aoFalharImagem,
   children,
 }: {
   nome: string
@@ -18,6 +19,8 @@ export function CapaNegocio({
   /** arte que entra quando não há foto */
   semFoto?: ReactNode
   aoAbrirFoto?: (indice: number) => void
+  /** a URL da foto pode ter vencido: a prévia relê a ficha uma vez */
+  aoFalharImagem?: () => void
   children?: ReactNode
 }) {
   const comFotos = fotos.length > 0
@@ -30,6 +33,7 @@ export function CapaNegocio({
             altura={altura}
             cheia
             {...(aoAbrirFoto ? { aoAbrir: aoAbrirFoto } : {})}
+            {...(aoFalharImagem ? { aoFalharImagem } : {})}
           />
         ) : (
           <div

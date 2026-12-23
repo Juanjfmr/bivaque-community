@@ -12,6 +12,7 @@ describe("opções da área Você", () => {
       "Minhas contribuições": "/voce?opcao=contribuicoes",
       Salvos: "/salvos",
       "Minha mudança": "/mudanca",
+      "Meu negócio": "/meu-negocio",
       "Preferências de avisos": "/voce?opcao=avisos",
       Família: "/voce?opcao=familia",
       "Pessoas bloqueadas": "/bloqueados",

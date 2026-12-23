@@ -37,6 +37,7 @@ export const OPCOES_DE_VOCE: readonly ItemDoMenu[] = [
   },
   { id: "salvos", href: "/salvos", titulo: "Salvos", icone: "bookmark" },
   { id: "mudanca", href: "/mudanca", titulo: "Minha mudança", icone: "local_shipping" },
+  { id: "meu-negocio", href: "/meu-negocio", titulo: "Meu negócio", icone: "storefront" },
   {
     id: "avisos",
     href: "/voce?opcao=avisos",

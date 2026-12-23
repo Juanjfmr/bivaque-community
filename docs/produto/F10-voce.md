@@ -34,7 +34,7 @@ pedir a exclusão com o prazo que o servidor informa. Só o próprio dono vê es
 
 ### Você (`/voce`)
 
-- **Mostra:** foto ou iniciais, nome, cidade e bairro, saída em transferência quando houver, bloco de verificação com título, texto e próximo passo, atalhos (Minhas contribuições, Salvos, Editar perfil e foto) e a lista de opções (no computador na barra lateral; no celular abaixo do resumo), com o atalho para Conversas e a opção "Minha mudança" (F12, `/mudanca`).
+- **Mostra:** foto ou iniciais, nome, cidade e bairro, saída em transferência quando houver, bloco de verificação com título, texto e próximo passo, atalhos (Minhas contribuições, Salvos, Editar perfil e foto) e a lista de opções (no computador na barra lateral; no celular abaixo do resumo), com o atalho para Conversas, a opção "Meu negócio" (`/meu-negocio`, F07) e a opção "Minha mudança" (F12, `/mudanca`).
 - **Ações:** abrir cada opção, editar perfil, enviar documento ou confirmar vínculo, abrir Minhas contribuições e Salvos.
 - **Estados:** carregando com esqueleto, erro com tentar de novo, sem conexão, sem permissão com saída real (Entrar no 401; Início no 403); falha no bloco de verificação não derruba o perfil.
 
@@ -125,7 +125,7 @@ pedir a exclusão com o prazo que o servidor informa. Só o próprio dono vê es
 ## Fora do escopo
 
 - Mudança de cidade e edição de CEP/bairro no perfil: o formulário de transferência e a localização continuam fora desta entrega.
-- Meu negócio: sem tela nesta entrega, não vira botão morto no Você. Minha Mudança tem tela própria em `/mudanca` (F12) e abre pela opção "Minha mudança".
+- Minha Mudança tem tela própria em `/mudanca` (F12) e abre pela opção "Minha mudança". Meu negócio também tem tela própria em `/meu-negocio` (F07).
 - Itens ocultados: há leitura e remoção no servidor, mas a tela própria não entrou nesta entrega.
 - Troca de e-mail, senha e recuperação de conta: fora do lançamento pelo ADR-20261117.
 - Confirmação de nível 2 por e-mail funcional: a tela oferece o envio de documento, que já tem rota; o caminho do e-mail funcional não tem tela no app.
