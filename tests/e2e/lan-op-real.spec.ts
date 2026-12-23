@@ -117,6 +117,7 @@ for (const theme of ["light", "dark"] as const) {
           p_document_id: setup.id,
           p_decision: "approved",
           p_reason: "",
+          p_eligibility_class: "active_federal_military",
           p_operator_user_id: operator.id,
         }),
         "verificação da fixture do operador",
@@ -170,6 +171,7 @@ for (const theme of ["light", "dark"] as const) {
       expect(opened.ok()).toBe(true)
       expect(await opened.body()).toEqual(doc.pdf)
       await capture("01-verificacao")
+      await page.getByRole("radio", { name: "Militar da ativa" }).check()
       await page.getByRole("button", { name: "Aprovar documento", exact: true }).click()
       await expect
         .poll(async () => {

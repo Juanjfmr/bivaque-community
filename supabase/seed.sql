@@ -1935,3 +1935,7 @@ values
     '2026-09-20'
   )
 on conflict (event_id, user_id, occurrence_date) do nothing;
+
+insert into private.member_confirmations (user_id, method)
+select user_id, 'document' from private.verification_outcomes where status = 'verified'
+on conflict do nothing;

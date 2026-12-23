@@ -1,6 +1,6 @@
 import type { OutboxMessage } from "@bivaque/domain"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { createChannelAdapters } from "../../../apps/web/lib/outbox/adapters"
+import { createChannelAdapters, renderEmail } from "../../../apps/web/lib/outbox/adapters"
 
 afterEach(() => {
   delete process.env["NEXT_PUBLIC_SITE_URL"]
@@ -122,4 +122,14 @@ describe("email channel adapter (D1 Task 4 — Resend)", () => {
       expect(result.error).toContain("RESEND_FROM_EMAIL")
     }
   })
+})
+
+it("distingue recusa de documento para pessoa que continua verificada", () => {
+  const atual = renderEmail(message({ payload: { status: "rejected", still_verified: true } }))
+  expect(atual.subject).toBe("Seu documento não foi aceito")
+  expect(atual.text).toContain("Seu acesso atual continua")
+  expect(atual.text).toContain("enviar outro documento")
+  expect(renderEmail(message({ payload: { status: "rejected" } })).subject).toBe(
+    "Sua verificação não foi aprovada",
+  )
 })

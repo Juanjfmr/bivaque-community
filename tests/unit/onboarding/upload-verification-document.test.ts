@@ -93,6 +93,7 @@ function foto(): File {
 function trocaCom(antigo: string | null) {
   lerStatus.mockResolvedValue({ situation: "in_review", uploadedAt: null })
   rpc.mockImplementation(async (name: string) => {
+    if (name === "read_access_level") return { data: 1, error: null }
     if (name === "has_accepted_consent") return { data: true, error: null }
     if (name === "replace_verification_document") {
       return {
@@ -119,6 +120,7 @@ beforeEach(() => {
   eq.mockReturnValue(undefined)
   maybeSingle.mockResolvedValue({ data: null, error: null })
   rpc.mockImplementation(async (name: string) => {
+    if (name === "read_access_level") return { data: 1, error: null }
     if (name === "has_accepted_consent") return { data: true, error: null }
     return { data: null, error: null }
   })
@@ -194,13 +196,16 @@ describe("recusas de validação do documento", () => {
   })
 
   it("recusa quem já tem vínculo com cidade", async () => {
-    maybeSingle.mockResolvedValue({ data: { locality_id: "fixture-locality" }, error: null })
+    rpc.mockImplementation(async (name: string) => ({
+      data: name === "read_access_level" ? 2 : true,
+      error: null,
+    }))
 
     await expect(uploadVerificationDocument({ userId: PESSOA, file: pdf() })).resolves.toEqual({
       ok: false,
       error: MENSAGENS.vinculo,
     })
-    expect(eq).toHaveBeenCalledWith("user_id", PESSOA)
+    expect(rpc).toHaveBeenCalledWith("read_access_level", { p_user_id: PESSOA })
     expect(upload).not.toHaveBeenCalled()
   })
 
@@ -266,6 +271,7 @@ describe("caminho feliz do documento", () => {
     const antigo = `${PESSOA}/documento-antigo.pdf`
     lerStatus.mockResolvedValue({ situation: "in_review", uploadedAt: null })
     rpc.mockImplementation(async (name: string) => {
+      if (name === "read_access_level") return { data: 1, error: null }
       if (name === "has_accepted_consent") return { data: true, error: null }
       if (name === "replace_verification_document") {
         return {
@@ -325,6 +331,7 @@ describe("caminho feliz do documento", () => {
     const antigo = `${PESSOA}/documento-antigo.pdf`
     trocaCom(antigo)
     rpc.mockImplementation(async (name: string) => {
+      if (name === "read_access_level") return { data: 1, error: null }
       if (name === "has_accepted_consent") return { data: true, error: null }
       if (name === "replace_verification_document") {
         return {
@@ -369,6 +376,7 @@ describe("falhas de infraestrutura do documento", () => {
 
   it("devolve a mensagem de documento em análise no 23505 e remove o objeto novo", async () => {
     rpc.mockImplementation(async (name: string) => {
+      if (name === "read_access_level") return { data: 1, error: null }
       if (name === "has_accepted_consent") return { data: true, error: null }
       if (name === "submit_verification_document") {
         return { data: null, error: { code: "23505", message: "duplicate key" } }
@@ -399,5 +407,28 @@ describe("falhas de infraestrutura do documento", () => {
     for (const mensagem of [MENSAGENS.upload, MENSAGENS.duplicado]) {
       expect(ehRecusaDeValidacao(mensagem)).toBe(false)
     }
+  })
+})
+
+describe("documento de familiar", () => {
+  it.each([false, true])("recusa e remove arquivo (substituicao: %s)", async (troca) => {
+    if (troca) lerStatus.mockResolvedValue({ situation: "in_review", uploadedAt: null })
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "read_access_level") return { data: 1, error: null }
+      if (name === "has_accepted_consent") return { data: true, error: null }
+      if (name === (troca ? "replace_verification_document" : "submit_verification_document"))
+        return { data: null, error: { code: "22023", message: "family account" } }
+      return { data: null, error: null }
+    })
+    await expect(uploadVerificationDocument({ userId: PESSOA, file: pdf() })).resolves.toEqual({
+      ok: false,
+      error: "Seu acesso vem do convite da família. Quem convidou é que confirma o segundo nível.",
+    })
+    expect(
+      ehRecusaDeValidacao(
+        "Seu acesso vem do convite da família. Quem convidou é que confirma o segundo nível.",
+      ),
+    ).toBe(true)
+    expect(remove).toHaveBeenCalledWith([expect.stringContaining(PESSOA)])
   })
 })

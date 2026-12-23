@@ -79,7 +79,11 @@ export type UploadVerificationDocumentResult = { ok: true } | { ok: false; error
  * isso a classificação mora aqui, junto das mensagens. Falha de infraestrutura
  * (upload/RPC) fica de fora do conjunto e vira 503 com resposta genérica.
  */
+const RECUSA_FAMILIA =
+  "Seu acesso vem do convite da família. Quem convidou é que confirma o segundo nível."
+
 const RECUSAS_DE_VALIDACAO = new Set<string>([
+  RECUSA_FAMILIA,
   "O aceite da entrada ainda não foi registrado.",
   "Sua entrada já está concluída.",
   "O arquivo deve ter até 10 MB.",
@@ -155,16 +159,14 @@ export async function uploadVerificationDocument({
     return { ok: false, error: "O aceite da entrada ainda não foi registrado." }
   }
 
-  const { data: membership } = await supabase
-    .from("locality_memberships")
-    .select("locality_id")
-    .eq("user_id", userId)
-    .limit(1)
-    .maybeSingle()
-
-  if (membership) {
-    return { ok: false, error: "Sua entrada já está concluída." }
+  const nivel = await supabase.rpc("read_access_level", { p_user_id: userId })
+  if (nivel.error || ![0, 1, 2].includes(nivel.data)) {
+    return {
+      ok: false,
+      error: "Não foi possível verificar sua confirmação agora. Tente novamente.",
+    }
   }
+  if (nivel.data === 2) return { ok: false, error: "Sua entrada já está concluída." }
 
   if (file.size === 0 || file.size > MAX_BYTES) {
     return { ok: false, error: "O arquivo deve ter até 10 MB." }
@@ -220,6 +222,7 @@ export async function uploadVerificationDocument({
 
   let failed = false
   let errorCode: string | undefined
+  let errorMessage: string | undefined
   let supersededPath: string | null = null
 
   if (isReplacement) {
@@ -230,6 +233,7 @@ export async function uploadVerificationDocument({
     })
     failed = error !== null
     errorCode = error?.code
+    errorMessage = error?.message
     supersededPath = data?.[0]?.replaced_storage_object_path ?? null
   } else {
     const { error } = await supabase.rpc("submit_verification_document", {
@@ -239,6 +243,7 @@ export async function uploadVerificationDocument({
     })
     failed = error !== null
     errorCode = error?.code
+    errorMessage = error?.message
   }
 
   if (failed) {
@@ -248,6 +253,12 @@ export async function uploadVerificationDocument({
       code: errorCode,
     })
 
+    if (errorCode === "22023" && errorMessage === "family account") {
+      return {
+        ok: false,
+        error: RECUSA_FAMILIA,
+      }
+    }
     if (errorCode === "23505") {
       return { ok: false, error: "Já existe um documento em análise. Aguarde a decisão." }
     }

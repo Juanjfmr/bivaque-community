@@ -65,7 +65,8 @@ const ANUNCIO: AnuncioBruto = {
   status: "active",
   created_at: DATE,
   owner_user_id: OWNER,
-  address: null,
+  localizacao_publica: null,
+  moving_month: null,
   localities: { city_name: "Manaus" },
   property_details: null,
   listing_photos: [{ id: "photo-1", path: "fotos/1.jpg", position: 0 }],
@@ -138,7 +139,7 @@ const EDICAO_FOTO = JSON.stringify({
 })
 
 /** Desapego do próprio titular — o único que a edição aceita ler. */
-const MEU_ITEM: AnuncioBruto = { ...ANUNCIO, owner_user_id: USER, address: "Rua A, 100" }
+const MEU_ITEM: AnuncioBruto = { ...ANUNCIO, owner_user_id: USER }
 
 type Options = {
   cidade?: { id: string; nome: string } | null
@@ -158,6 +159,8 @@ type Options = {
   writeError?: { code: string; message: string } | null
   rpcData?: unknown
   rpcThrows?: boolean
+  nivel?: number
+  erroEndereco?: boolean
 }
 
 function mockClient(options: Options = {}) {
@@ -173,6 +176,7 @@ function mockClient(options: Options = {}) {
   const selectCalls: Array<{ table: string; colunas: string }> = []
   const orderCalls: Array<{ column: string; ascending: boolean }> = []
   const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = []
+  const leiturasEndereco: string[] = []
   const updateCalls: Record<string, unknown>[] = []
 
   /**
@@ -198,6 +202,16 @@ function mockClient(options: Options = {}) {
     })
 
   const rpc = (name: string, args: Record<string, unknown>) => {
+    if (name === "my_access_level")
+      return Promise.resolve({ data: options.nivel ?? 2, error: null })
+    if (name === "read_listing_address") {
+      leiturasEndereco.push(name)
+      return Promise.resolve({
+        data: "Rua A, 100",
+        error: options.erroEndereco ? { message: "erro" } : null,
+      })
+    }
+    if (name === "get_listing_location") return Promise.resolve({ data: [], error: null })
     rpcCalls.push({ name, args })
     if (options.rpcThrows) return Promise.reject(new Error("sem resposta do banco"))
     return Promise.resolve(
@@ -345,6 +359,7 @@ function mockClient(options: Options = {}) {
     selectCalls,
     orderCalls,
     rpcCalls,
+    leiturasEndereco,
     updateCalls,
   }
 }
@@ -734,6 +749,60 @@ describe("rotas de mercado do app", () => {
   })
 
   describe("detalhe", () => {
+    it.each([
+      { nivel: 1, dono: false, escolha: "exata", endereco: null, restrito: true, leituras: 1 },
+      {
+        nivel: 2,
+        dono: false,
+        escolha: "exata",
+        endereco: "Rua A, 100",
+        restrito: false,
+        leituras: 1,
+      },
+      {
+        nivel: 1,
+        dono: true,
+        escolha: "exata",
+        endereco: "Rua A, 100",
+        restrito: false,
+        leituras: 1,
+      },
+      { nivel: 2, dono: true, escolha: "aproximada", endereco: null, restrito: false, leituras: 0 },
+      {
+        nivel: 1,
+        dono: false,
+        escolha: "aproximada",
+        endereco: null,
+        restrito: false,
+        leituras: 0,
+      },
+    ])("protege endereço: $escolha, nível $nivel, dono $dono", async (cenario) => {
+      const mock = mockClient({
+        nivel: cenario.nivel,
+        listing: {
+          ...ANUNCIO,
+          owner_user_id: cenario.dono ? USER : OWNER,
+          localizacao_publica: cenario.escolha,
+        },
+      })
+      authenticate(mock)
+      const resposta = await detalhe(req("GET"), context)
+      expect(resposta.status).toBe(200)
+      expect((await json(resposta))["anuncio"]).toMatchObject({
+        endereco: cenario.endereco,
+        enderecoRestrito: cenario.restrito,
+      })
+      expect(mock.leiturasEndereco).toHaveLength(cenario.leituras)
+    })
+
+    it("falha da leitura de endereço devolve 503", async () => {
+      const mock = mockClient({
+        listing: { ...ANUNCIO, localizacao_publica: "exata" },
+        erroEndereco: true,
+      })
+      authenticate(mock)
+      expect((await detalhe(req("GET"), context)).status).toBe(503)
+    })
     it("devolve dono, autoria, salvo e as fotos assinadas", async () => {
       const mock = mockClient({ saved: true, profileName: "Dona da Vila" })
       authenticate(mock)
@@ -797,6 +866,20 @@ describe("rotas de mercado do app", () => {
   })
 
   describe("interesse", () => {
+    it("traduz a exigência de nível", async () => {
+      const mock = mockClient({ rpcError: { code: "42501", message: "level_two_required" } })
+      authenticate(mock)
+      const resposta = await interesse(
+        req("POST", `${BASE}/${ID}/interesse`, undefined, headersSemCorpo),
+        context,
+      )
+      expect(resposta.status).toBe(403)
+      expect(await json(resposta)).toEqual({
+        erro: "nivel-dois-necessario",
+        motivo: "Confirme com um documento para usar esta parte.",
+        caminhos: ["documento"],
+      })
+    })
     it("abre ou reaproveita a conversa com quem anunciou", async () => {
       const mock = mockClient()
       authenticate(mock)
@@ -968,6 +1051,14 @@ describe("rotas de mercado do app", () => {
   })
 
   describe("editar (PATCH)", () => {
+    it("não lê endereço de anúncio de outra pessoa", async () => {
+      const mock = mockClient({ listing: ANUNCIO })
+      authenticate(mock)
+      const resposta = await editar(req("PATCH", `${BASE}/${ID}`, EDICAO), context)
+      expect(resposta.status).toBe(404)
+      expect(mock.leiturasEndereco).toEqual([])
+      expect(mock.updateCalls).toEqual([])
+    })
     it("o dono grava os campos validados e a situação não sai daqui", async () => {
       const mock = mockClient({ listing: MEU_ITEM })
       authenticate(mock)
@@ -1015,7 +1106,7 @@ describe("rotas de mercado do app", () => {
     })
 
     it("campos obrigatórios ausentes são 400 sem gravar", async () => {
-      const mock = mockClient()
+      const mock = mockClient({ listing: MEU_ITEM })
       authenticate(mock)
       const resposta = await editar(req("PATCH", `${BASE}/${ID}`, '{"titulo":"Mesa"}'), context)
       expect(resposta.status).toBe(400)
@@ -1201,6 +1292,20 @@ describe("rotas de mercado do app", () => {
   })
 
   describe("situação (POST)", () => {
+    it("traduz a exigência de nível", async () => {
+      const mock = mockClient({ rpcError: { code: "42501", message: "level_two_required" } })
+      authenticate(mock)
+      const resposta = await situacao(
+        req("POST", `${BASE}/${ID}/situacao`, '{"acao":"pause"}'),
+        context,
+      )
+      expect(resposta.status).toBe(403)
+      expect(await json(resposta)).toEqual({
+        erro: "nivel-dois-necessario",
+        motivo: "Confirme com um documento para usar esta parte.",
+        caminhos: ["documento"],
+      })
+    })
     it.each(["pause", "reactivate", "close", "sell"])(
       "%s transiciona pela RPC e devolve a situação nova",
       async (acao) => {

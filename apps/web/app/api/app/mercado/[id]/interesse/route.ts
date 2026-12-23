@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -69,6 +70,7 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
       p_context_id: id,
     })
     if (aberta.error) {
+      if (ehNivelDoisNecessario(aberta.error)) return respostaNivelDois(request)
       const falha = interpretarErroDoBanco(aberta.error.code, {
         recusado: "Não é possível abrir conversa com esta pessoa.",
         dados: "Revise os dados do anúncio: algo não é aceito.",

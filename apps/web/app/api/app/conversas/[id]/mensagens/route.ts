@@ -1,4 +1,5 @@
 ﻿import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -83,6 +84,7 @@ export async function POST(request: NextRequest, { params }: Contexto): Promise<
       ...(chave.chave === null ? {} : { p_client_key: chave.chave }),
     })
     if (error) {
+      if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
       if (error.code === "22023" || error.code === "23514")
         return responder(request, { erro: "corpo-invalido" }, 400)
       if (error.code === "42501") return responder(request, { erro: "recusado" }, 403)

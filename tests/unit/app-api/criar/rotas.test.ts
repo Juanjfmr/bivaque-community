@@ -68,6 +68,8 @@ type Opcoes = {
   erroRpc?: boolean
   erroPublicacao?: boolean
   semResultado?: boolean
+  nivel?: number | null
+  erroNivel?: boolean
 }
 
 function cliente(opcoes: Opcoes = {}) {
@@ -122,8 +124,9 @@ function cliente(opcoes: Opcoes = {}) {
     return query
   })
   const rpc = vi.fn(async (funcao: string) => ({
-    data: [],
+    data: funcao === "my_access_level" ? (opcoes.nivel === undefined ? 2 : opcoes.nivel) : [],
     error:
+      (funcao === "my_access_level" && opcoes.erroNivel) ||
       (funcao === "replace_listing_photo" && opcoes.erroRpc) ||
       (funcao === "transition_listing" && opcoes.erroPublicacao)
         ? { message: "segredo do Postgres" }
@@ -289,6 +292,22 @@ describe("F03 — fronteira de criação", () => {
     expect((await anuncio(post("mercado", item))).status).toBe(200)
     expect(mock.escritas).toEqual([])
   })
+  it("anúncio: nível 1 não faz upload e falha de nível é indisponível", async () => {
+    const foto = { tipo: "image/jpeg", conteudo: "YWJj" }
+    const mock = cliente({ nivel: 1 })
+    const resposta = await anuncio(post("mercado", { ...item, foto }))
+    expect(resposta.status).toBe(403)
+    expect(await resposta.json()).toEqual({
+      erro: "nivel-dois-necessario",
+      motivo: "Confirme com um documento para usar esta parte.",
+      caminhos: ["documento"],
+    })
+    expect(enviarFotoDoAnuncio).not.toHaveBeenCalled()
+    expect(mock.escritas).toEqual([])
+    cliente({ erroNivel: true })
+    expect((await anuncio(post("mercado", { ...item, foto }))).status).toBe(503)
+    expect(enviarFotoDoAnuncio).not.toHaveBeenCalled()
+  })
   it("anúncio: retoma rascunho sem outro insert", async () => {
     const mock = cliente({
       existente: { id: ID, status: "draft", locality_id: CIDADE, kind: "item" },
@@ -329,7 +348,7 @@ describe("F03 — fronteira de criação", () => {
           )
         ).status,
       ).toBe(status)
-      expect(mock.rpc).not.toHaveBeenCalled()
+      expect(mock.rpc.mock.calls.map(([nome]) => nome)).toEqual(["my_access_level"])
     }
   })
   it("anúncio: falha no registro da foto e na publicação dão 503", async () => {

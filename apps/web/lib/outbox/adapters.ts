@@ -70,12 +70,18 @@ export function renderEmail(message: OutboxMessage): RenderedEmail {
               "Sua verificação foi aprovada e você já faz parte da comunidade. " +
               "Acesse o Bivaque para começar.",
           }
-        : {
-            subject: "Sua verificação não foi aprovada",
-            text:
-              "Infelizmente sua verificação não foi aprovada. " +
-              "Você pode entrar em contato pelo e-mail de suporte para mais informações.",
-          }
+        : payload["status"] === "rejected" && payload["still_verified"] === true
+          ? {
+              subject: "Seu documento não foi aceito",
+              text: "Seu documento não foi aceito. Seu acesso atual continua e você pode enviar outro documento.",
+            }
+          : {
+              subject: "Sua verificação não foi aprovada",
+              text:
+                "Infelizmente sua verificação não foi aprovada. " +
+                "Quem é dependente entra pelo convite enviado pelo militar da família. " +
+                "Você pode entrar em contato pelo e-mail de suporte para mais informações.",
+            }
     case "verification_resolved":
       return {
         subject: "Atualização sobre sua verificação",

@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../lib/app-api/nivel-dois"
 import {
   clienteDeServicoOuNulo,
   conferirEscrita,
@@ -40,6 +41,17 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
   const lido = await lerCorpoJson(request, Math.ceil((MAX_PHOTO_BYTES * 4) / 3) + 32768)
   if (!lido.ok) return responder(request, { erro: "corpo-invalido" }, 400)
   const corpo = lido.corpo
+  let nivel: number | null
+  try {
+    const resultado = await auth.sessao.cliente.rpc("my_access_level")
+    if (resultado.error) return responder(request, { erro: "escrita-indisponivel" }, 503)
+    nivel = resultado.data
+  } catch {
+    return responder(request, { erro: "escrita-indisponivel" }, 503)
+  }
+  if (nivel !== 0 && nivel !== 1 && nivel !== 2)
+    return responder(request, { erro: "escrita-indisponivel" }, 503)
+  if (nivel < 2) return respostaNivelDois(request)
   // `kind` ausente é desapego: o app do desapego já chamava esta rota sem ele.
   const tipo = corpo["kind"] ?? "item"
   if (tipo === "property") return criarImovel(request, auth.sessao, corpo)
@@ -162,6 +174,7 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
           .select("id")
           .single()
     if (escrita.error) {
+      if (ehNivelDoisNecessario(escrita.error)) return respostaNivelDois(request)
       // Uma chave que já pertence a outra pessoa não pode ser usada para gravar.
       if (escrita.error.code === "23505") return responder(request, { erro: "nao-encontrado" }, 404)
       const falha = interpretarErroDoBanco(escrita.error.code, {
@@ -192,6 +205,7 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
     if (publicado.error) throw publicado.error
     return responder(request, { anuncio: { id } }, 201)
   } catch (erro) {
+    if (ehNivelDoisNecessario(erro)) return respostaNivelDois(request)
     if (erro instanceof FalhaDaFoto) {
       return responder(request, { erro: "falha-na-foto", mensagem: erro.message }, erro.status)
     }
@@ -300,6 +314,7 @@ async function criarImovel(
       p_details: detalhesDoRascunho(rascunho),
     })
     if (criado.error) {
+      if (ehNivelDoisNecessario(criado.error)) return respostaNivelDois(request)
       const falha = interpretarErroDoBanco(criado.error.code, {
         recusado: "Sua conta não pode anunciar nesta cidade.",
         dados: "Revise os dados do anúncio.",
