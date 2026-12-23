@@ -3910,7 +3910,7 @@ export type Database = {
         }
         Returns: {
           body_start: string
-          contact: string | null
+          contact: string
           created_at: string
           has_account: boolean
           id: string
@@ -3942,13 +3942,13 @@ export type Database = {
       operator_read_support_ticket: {
         Args: { p_operator_id: string; p_ticket_id: string }
         Returns: {
-          answered_at: string | null
-          body: string | null
-          contact: string | null
+          answered_at: string
+          body: string
+          contact: string
           created_at: string
           has_account: boolean
           id: string
-          reply: string | null
+          reply: string
           status: Database["public"]["Enums"]["support_ticket_status"]
           topic: Database["public"]["Enums"]["support_ticket_topic"]
         }[]
