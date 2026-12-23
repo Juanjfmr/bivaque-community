@@ -21,15 +21,15 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - **R5.** Limites do servidor: título da pergunta de 8 a 300 caracteres; texto de detalhes (o `assunto` da API) até 60; resposta de 5 a 2000. O app recusa antes de enviar com a frase do campo e o servidor continua sendo quem decide.
 - **R6.** O rascunho do perguntar fica neste aparelho, separado pelo escopo da conta: outra conta no mesmo aparelho não lê o rascunho anterior. O rascunho só sai depois de a pergunta ser publicada ou ao sair da conta (neste aparelho e no aviso remoto de saída).
 - **R7.** Salvar e seguir são a mesma ação (`recommendation_saves`): a lista e a conversa mostram o estado gravado pelo servidor, com Desfazer quando a pessoa tira dos salvos. Uma trava por conta e pergunta guarda os dois toques; a releitura em voo é cancelada antes da mudança otimista, a lista de salvas não é inventada quando ainda não chegou, o cache é invalidado ao terminar e salvas não carregadas não aparecem como "não salvo".
-- **R8.** Envio repetido não duplica: o botão bloqueia e uma segunda chamada em curso é ignorada; a trava de envio fica fora do componente, por conta e pergunta, para sair e voltar não permitir duplicar. Uma resposta de envio que chega depois de sair da tela não navega (publicar e excluir). Falha mantém o texto no campo; só a confirmação do servidor limpa. O rascunho da resposta fica em memória por conta e pergunta, não expira pelo `gcTime` padrão de 5 min e some ao sair da conta; ao alternar de pergunta, o texto de uma não vai para outra.
+- **R8.** Envio repetido não duplica: o botão bloqueia e uma segunda chamada em curso é ignorada; a trava de envio fica fora do componente, por conta e pergunta, para sair e voltar não permitir duplicar. Uma resposta de envio que chega depois de sair da tela não navega (publicar e excluir). Falha mantém o texto no campo; só a confirmação do servidor limpa. Sair e reabrir durante um envio mantém a instância ligada ao rascunho e limpa o campo quando a confirmação o apaga, sem apagar texto novo digitado depois. O rascunho da resposta fica em memória por conta e pergunta, não expira pelo `gcTime` padrão de 5 min e some ao sair da conta; ao alternar de pergunta, o texto de uma não vai para outra.
 - **R9.** A pergunta de origem em grupo informa o nome do grupo, sem link enquanto a tela de grupo não existir. O verbete gerado por uma resposta não é linkado enquanto a rota do Guia não existir. Sem conexão, a consulta pausada sem dado mostra o estado de sem conexão com "Tentar de novo", inclusive na busca e em Perguntar.
-- **R10.** Desapegos é de outra entrega: enquanto a tela não existir, a Comunidade mostra só Perguntas, sem aba vazia; `?aba=desapegos` cai em Perguntas.
+- **R10.** A Comunidade tem as abas Perguntas e Desapegos, com a aba na URL (`?aba=desapegos`); trocar de aba volta ao recorte inicial. Desapegos segue a especificação própria em [F06 — Desapegos](F06-desapegos.md).
 
 ## Telas e estados
 
 ### Comunidade — Perguntas
 
-- **Mostra:** filtros (Precisam de ajuda, Resolvidas, Minhas), busca, cidade, perguntas paginadas e o marcador de salvar (o de cada linha diz de qual pergunta é; o carregamento aparece só no botão tocado). A busca avisa quando chega ao limite de 20 perguntas.
+- **Mostra:** abas Perguntas e Desapegos (a aba na URL), filtros (Precisam de ajuda, Resolvidas, Minhas), busca, cidade, perguntas paginadas e o marcador de salvar (o de cada linha diz de qual pergunta é; o carregamento aparece só no botão tocado). A busca avisa quando chega ao limite de 20 perguntas.
 - **Ações:** trocar filtro, buscar, limpar busca, salvar ou tirar dos salvos, abrir pergunta e fazer uma pergunta.
 - **Estados:** carregando com esqueleto, vazio com próximo passo por filtro, erro recuperável, sem conexão, sem permissão com saída pela entrada e erro de releitura avisando sem apagar a lista.
 
@@ -57,10 +57,11 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - Salvar mantém uma trava por conta e pergunta, cancela leituras em voo antes da alteração otimista, não inventa salvas não carregadas e invalida ao terminar; o botão de cada linha identifica a pergunta e só o botão tocado mostra carregamento.
 - A cadeia lista filtrada, Perguntar, pergunta parecida, Voltar, Voltar preserva os filtros; excluir sai com `replace` e remove o cache.
 - Publicar uma pergunta acima ou abaixo dos limites é recusado no campo antes do envio.
+- Abrir a Comunidade em `?aba=desapegos` mostra a aba Desapegos com os filtros na URL; a aba Perguntas volta a `/comunidade`.
 
 ## Fora do escopo
 
 - Citar negócio na resposta, voto útil e fila sem conexão: o servidor não oferece essas capacidades para perguntas.
-- Desapegos da Comunidade: outra entrega, com o componente isolado em `src/telas/comunidade/Desapegos.tsx`.
+- Desapegos: especificação própria em [F06 — Desapegos](F06-desapegos.md).
 - Link do verbete no Guia e link do perfil de quem respondeu: rotas de outro lote; ficam como texto até existirem.
 - Perguntas fixas, mural de espera e "Apareceu para você": sem leitura no servidor de perguntas.

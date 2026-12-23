@@ -7,6 +7,27 @@ import type { RascunhoDaPergunta } from "./formulario"
 
 export const RASCUNHO_VAZIO: RascunhoDaPergunta = { titulo: "", texto: "", topico: "" }
 
+type OuvinteDoRascunho = () => void
+const ouvintesPorEscopo = new Map<string, Set<OuvinteDoRascunho>>()
+
+function avisarApagamento(escopo: string): void {
+  for (const ouvinte of ouvintesPorEscopo.get(escopo) ?? []) ouvinte()
+}
+
+/** A instância montada acompanha o rascunho do aparelho e é avisada quando ele é apagado. */
+export function acompanharApagamentoDoRascunhoPerguntar(
+  escopo: string,
+  aoApagar: OuvinteDoRascunho,
+): () => void {
+  const ouvintes = ouvintesPorEscopo.get(escopo) ?? new Set<OuvinteDoRascunho>()
+  ouvintes.add(aoApagar)
+  ouvintesPorEscopo.set(escopo, ouvintes)
+  return () => {
+    ouvintes.delete(aoApagar)
+    if (ouvintes.size === 0) ouvintesPorEscopo.delete(escopo)
+  }
+}
+
 function chaveDe(escopo: string): string {
   return `bivaque:perguntar:${escopo}`
 }
@@ -62,11 +83,24 @@ export function guardarRascunhoPerguntar(
 export function apagarRascunhoPerguntar(
   escopo: string,
   armazenamento: Storage | null = padrao(),
+  enviado?: RascunhoDaPergunta,
 ): void {
-  if (armazenamento === null) return
-  try {
-    armazenamento.removeItem(chaveDe(escopo))
-  } catch {
-    /* A pergunta já foi publicada. */
+  if (enviado !== undefined) {
+    const atual = lerRascunhoPerguntar(escopo, armazenamento)
+    if (
+      atual.titulo !== enviado.titulo ||
+      atual.texto !== enviado.texto ||
+      atual.topico !== enviado.topico
+    ) {
+      return
+    }
   }
+  if (armazenamento !== null) {
+    try {
+      armazenamento.removeItem(chaveDe(escopo))
+    } catch {
+      /* A pergunta já foi publicada. */
+    }
+  }
+  avisarApagamento(escopo)
 }

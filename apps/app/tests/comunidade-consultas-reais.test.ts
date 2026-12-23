@@ -14,6 +14,7 @@ import {
 } from "@/src/perguntas/estado"
 import { LIMITE_DA_BUSCA } from "@/src/perguntas/lista"
 import {
+  acompanharRascunhoDeResposta,
   apagarRascunhoDeResposta,
   guardarRascunhoDeResposta,
   lerRascunhoDeResposta,
@@ -98,6 +99,42 @@ describe("rascunho de resposta por conta e pergunta", () => {
     expect(renderizar("p1")).toContain("texto digitado em A")
     expect(renderizar("p2")).not.toContain("texto digitado em A")
     expect(renderizar("p1")).toContain("texto digitado em A")
+  })
+
+  it("sair e reabrir durante o envio limpa o campo quando o rascunho é apagado", () => {
+    const cliente = new QueryClient()
+    guardarRascunhoDeResposta(cliente, CONTA_A, "p1", "texto antigo")
+    // Instância A iniciou o envio e saiu da tela com o texto antigo.
+    const enviado = lerRascunhoDeResposta(cliente, CONTA_A, "p1")
+    // Instância B reabriu a pergunta antes da confirmação e acompanha o cache.
+    let textoNaTela = lerRascunhoDeResposta(cliente, CONTA_A, "p1")
+    const parar = acompanharRascunhoDeResposta(cliente, CONTA_A, "p1", () => {
+      textoNaTela = ""
+    })
+    expect(textoNaTela).toBe("texto antigo")
+
+    apagarRascunhoDeResposta(cliente, CONTA_A, "p1", enviado)
+
+    expect(lerRascunhoDeResposta(cliente, CONTA_A, "p1")).toBe("")
+    expect(textoNaTela).toBe("")
+    parar()
+  })
+
+  it("a confirmação do envio antigo não apaga texto novo digitado na tela reaberta", () => {
+    const cliente = new QueryClient()
+    guardarRascunhoDeResposta(cliente, CONTA_A, "p1", "texto antigo")
+    let textoNaTela = lerRascunhoDeResposta(cliente, CONTA_A, "p1")
+    const parar = acompanharRascunhoDeResposta(cliente, CONTA_A, "p1", () => {
+      textoNaTela = ""
+    })
+    textoNaTela = "texto novo"
+    guardarRascunhoDeResposta(cliente, CONTA_A, "p1", textoNaTela)
+
+    apagarRascunhoDeResposta(cliente, CONTA_A, "p1", "texto antigo")
+
+    expect(lerRascunhoDeResposta(cliente, CONTA_A, "p1")).toBe("texto novo")
+    expect(textoNaTela).toBe("texto novo")
+    parar()
   })
 })
 

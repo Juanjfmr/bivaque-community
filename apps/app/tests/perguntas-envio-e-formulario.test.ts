@@ -16,6 +16,7 @@ import {
   problemaDaResposta,
 } from "@/src/perguntas/formulario"
 import {
+  acompanharApagamentoDoRascunhoPerguntar,
   apagarRascunhoPerguntar,
   guardarRascunhoPerguntar,
   lerRascunhoPerguntar,
@@ -121,6 +122,10 @@ describe("o texto do campo depois do envio", () => {
     )
     expect(textoDepoisDoEnvio("meu texto", { tipo: "ignorado" })).toBe("meu texto")
     expect(textoDepoisDoEnvio("meu texto", { tipo: "enviado", valor: "id" })).toBe("")
+    expect(textoDepoisDoEnvio("texto novo", { tipo: "enviado", valor: "id" }, "meu texto")).toBe(
+      "texto novo",
+    )
+    expect(textoDepoisDoEnvio("meu texto", { tipo: "enviado", valor: "id" }, "meu texto")).toBe("")
   })
 })
 
@@ -262,5 +267,57 @@ describe("rascunho do perguntar por conta", () => {
     guardarRascunhoPerguntar("conta-a", { titulo: "A", texto: "", topico: "" }, local)
     guardarRascunhoPerguntar("conta-a", { titulo: "", texto: "", topico: "outros" }, local)
     expect(local.length).toBe(0)
+  })
+
+  it("duas instâncias: a reaberta limpa o campo quando a confirmação apaga o rascunho", () => {
+    const local = armazenamento()
+    const enviado = { titulo: "Pergunta antiga", texto: "detalhe", topico: "servicos_locais" }
+    guardarRascunhoPerguntar("conta-a", enviado, local)
+
+    // Instância reaberta durante o envio: estado local veio do rascunho.
+    let tela = lerRascunhoPerguntar("conta-a", local)
+    const ultimo = { ...tela }
+    const parar = acompanharApagamentoDoRascunhoPerguntar("conta-a", () => {
+      tela = {
+        titulo: tela.titulo === ultimo.titulo ? "" : tela.titulo,
+        texto: tela.texto === ultimo.texto ? "" : tela.texto,
+        topico: tela.topico === ultimo.topico ? "outros" : tela.topico,
+      }
+    })
+
+    apagarRascunhoPerguntar("conta-a", local, enviado)
+
+    expect(lerRascunhoPerguntar("conta-a", local)).toEqual({
+      titulo: "",
+      texto: "",
+      topico: "",
+    })
+    expect(tela).toEqual({ titulo: "", texto: "", topico: "outros" })
+    parar()
+  })
+
+  it("duas instâncias: confirmação antiga não apaga texto novo digitado depois", () => {
+    const local = armazenamento()
+    const enviado = { titulo: "Pergunta antiga", texto: "detalhe", topico: "servicos_locais" }
+    guardarRascunhoPerguntar("conta-a", enviado, local)
+
+    let tela = lerRascunhoPerguntar("conta-a", local)
+    let ultimo = { ...tela }
+    const parar = acompanharApagamentoDoRascunhoPerguntar("conta-a", () => {
+      tela = {
+        titulo: tela.titulo === ultimo.titulo ? "" : tela.titulo,
+        texto: tela.texto === ultimo.texto ? "" : tela.texto,
+        topico: tela.topico === ultimo.topico ? "outros" : tela.topico,
+      }
+    })
+    tela = { titulo: "Pergunta nova", texto: "", topico: "outros" }
+    ultimo = { ...tela }
+    guardarRascunhoPerguntar("conta-a", tela, local)
+
+    apagarRascunhoPerguntar("conta-a", local, enviado)
+
+    expect(lerRascunhoPerguntar("conta-a", local)).toEqual(tela)
+    expect(tela).toEqual({ titulo: "Pergunta nova", texto: "", topico: "outros" })
+    parar()
   })
 })

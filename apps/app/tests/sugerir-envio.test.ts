@@ -8,7 +8,7 @@ import {
   juntarSugestoes,
   opcoesDasSugestoes,
 } from "@/src/negocios/sugestoes"
-import { criarGuardaDeEnvio } from "@/src/perguntas/envio"
+import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 
 const CONTA = "a".repeat(32)
 const OUTRA = "b".repeat(32)
@@ -83,6 +83,30 @@ describe("trava de envio em dobro e falha que preserva o digitado", () => {
       tipo: "falha",
       mensagem: "Não foi possível concluir a sugestão. Seus dados continuam aqui; tente de novo.",
     })
+  })
+
+  it("duas instâncias da mesma conta compartilham a trava da sugestão; outra conta não", async () => {
+    const primeira = criarGuardaDeEnvio(chaveDeEnvio(CONTA, "sugestao"))
+    const segunda = criarGuardaDeEnvio(chaveDeEnvio(CONTA, "sugestao"))
+    const outraConta = criarGuardaDeEnvio(chaveDeEnvio(OUTRA, "sugestao"))
+    let liberar: (() => void) | undefined
+    const enviar = vi.fn(
+      () =>
+        new Promise<typeof RECIBO>((resolve) => {
+          liberar = () => resolve(RECIBO)
+        }),
+    )
+
+    const primeiraTentativa = tentarSugerir({ guarda: primeira, dados: DADOS, enviar })
+    expect(segunda.ocupado()).toBe(true)
+    expect(outraConta.ocupado()).toBe(false)
+    expect(await tentarSugerir({ guarda: segunda, dados: DADOS, enviar })).toEqual({
+      tipo: "ignorada",
+    })
+    expect(enviar).toHaveBeenCalledTimes(1)
+    liberar?.()
+    await expect(primeiraTentativa).resolves.toEqual({ tipo: "recebida", recibo: RECIBO })
+    expect(segunda.ocupado()).toBe(false)
   })
 })
 

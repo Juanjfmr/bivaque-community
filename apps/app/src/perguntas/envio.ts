@@ -46,7 +46,15 @@ export function criarGuardaDeEnvio(chave?: string): GuardaDeEnvio {
   }
 }
 
-/** O texto do campo só sai quando o servidor confirmou; falha ou toque ignorado mantêm tudo. */
-export function textoDepoisDoEnvio(texto: string, resultado: ResultadoDoEnvio<unknown>): string {
-  return resultado.tipo === "enviado" ? "" : texto
+/**
+ * O texto do campo só sai quando o servidor confirmou; falha ou toque ignorado
+ * mantêm tudo. Com o texto enviado, texto novo digitado depois fica.
+ */
+export function textoDepoisDoEnvio(
+  texto: string,
+  resultado: ResultadoDoEnvio<unknown>,
+  enviado?: string,
+): string {
+  if (resultado.tipo !== "enviado") return texto
+  return enviado === undefined || texto === enviado ? "" : texto
 }

@@ -19,6 +19,7 @@ Membros encontram uma ficha no diretório da cidade e podem salvar ou consultar 
 - **R4.** Assumir ou remover gera solicitação para análise, conforme ADR-20261130. A interface não muda o proprietário.
 
 - **R5.** O diretório solicita até 100 resumos por página com favoritos do próprio usuário. Os clientes sem lote continuam recebendo até 20.
+- **R6.** Enquanto não houver leitura pública de Negócios, a guarda do app manda o visitante para o convite em `/negocios` e `/negocio/$id`, como nas demais abas; a API responde 401 a quem não tem sessão.
 
 ## Telas e estados
 

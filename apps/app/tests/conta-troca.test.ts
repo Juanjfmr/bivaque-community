@@ -199,6 +199,9 @@ describe("troca de conta pelo servidor", () => {
     registrarRecente("berço", local, CONTA_A)
     guardarRascunhoPerguntar(CONTA_A, { titulo: "Da conta A", texto: "x", topico: "" }, local)
     guardarRascunhoPerguntar(CONTA_B, { titulo: "Da conta B", texto: "", topico: "" }, local)
+    local.setItem(`bivaque:desapego:${CONTA_A}:novo`, "rascunho A")
+    local.setItem(`bivaque:desapego:${CONTA_A}:a1`, "rascunho A editado")
+    local.setItem(`bivaque:desapego:${CONTA_B}:novo`, "rascunho B")
     expect(lerRecentes(local, CONTA_A)).toEqual(["berço"])
 
     fetchFalso.mockResolvedValue({ status: 200, ok: true, json: async () => ({ ok: true }) })
@@ -208,6 +211,9 @@ describe("troca de conta pelo servidor", () => {
     expect(lerRecentes(local, CONTA_A)).toEqual([])
     expect(lerRascunhoPerguntar(CONTA_A, local).titulo).toBe("")
     expect(lerRascunhoPerguntar(CONTA_B, local).titulo).toBe("Da conta B")
+    expect(local.getItem(`bivaque:desapego:${CONTA_A}:novo`)).toBeNull()
+    expect(local.getItem(`bivaque:desapego:${CONTA_A}:a1`)).toBeNull()
+    expect(local.getItem(`bivaque:desapego:${CONTA_B}:novo`)).toBe("rascunho B")
     expect(escopoDaConta()).not.toBe(CONTA_A)
   })
 
@@ -284,6 +290,8 @@ describe("aviso entre abas e foco", () => {
     registrarRecente("berço", local, CONTA_A)
     guardarRascunhoPerguntar(CONTA_A, { titulo: "Da conta A", texto: "", topico: "" }, local)
     guardarRascunhoPerguntar(CONTA_B, { titulo: "Da conta B", texto: "", topico: "" }, local)
+    local.setItem(`bivaque:desapego:${CONTA_A}:novo`, "rascunho A")
+    local.setItem(`bivaque:desapego:${CONTA_B}:novo`, "rascunho B")
     const clienteB = new QueryClient()
     const cancelarAviso = limparCacheAoMudarConta(clienteB as never, janelaB as never)
 
@@ -293,6 +301,8 @@ describe("aviso entre abas e foco", () => {
     expect(lerRecentes(local, CONTA_A)).toEqual([])
     expect(lerRascunhoPerguntar(CONTA_A, local).titulo).toBe("")
     expect(lerRascunhoPerguntar(CONTA_B, local).titulo).toBe("Da conta B")
+    expect(local.getItem(`bivaque:desapego:${CONTA_A}:novo`)).toBeNull()
+    expect(local.getItem(`bivaque:desapego:${CONTA_B}:novo`)).toBe("rascunho B")
     cancelarAviso()
   })
 

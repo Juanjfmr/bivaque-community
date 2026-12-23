@@ -26,6 +26,7 @@ import { mensagemDaFalha, pausadaSemDado } from "@/src/perguntas/estado"
 import { dadosDaPergunta, errosDoFormularioDaPergunta } from "@/src/perguntas/formulario"
 import { abrirPergunta, aposPublicarPergunta, voltarDaTela } from "@/src/perguntas/navegacao"
 import {
+  acompanharApagamentoDoRascunhoPerguntar,
   apagarRascunhoPerguntar,
   guardarRascunhoPerguntar,
   lerRascunhoPerguntar,
@@ -60,10 +61,36 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
   )
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState("")
+  const ultimoRascunho = useRef(inicial)
+  const jaSalvou = useRef(false)
 
   useEffect(() => {
-    guardarRascunhoPerguntar(escopo, { titulo, texto, topico })
+    const rascunho = { titulo, texto, topico }
+    if (!jaSalvou.current) {
+      jaSalvou.current = true
+      const atual = lerRascunhoPerguntar(escopo)
+      if (atual.titulo === "" && atual.texto === "" && (titulo !== "" || texto !== "")) {
+        ultimoRascunho.current = { titulo: "", texto: "", topico: "" }
+        setTitulo("")
+        setTexto("")
+        setTopico("outros")
+        return
+      }
+    }
+    ultimoRascunho.current = rascunho
+    guardarRascunhoPerguntar(escopo, rascunho)
   }, [escopo, titulo, texto, topico])
+
+  useEffect(
+    () =>
+      acompanharApagamentoDoRascunhoPerguntar(escopo, () => {
+        const salvo = ultimoRascunho.current
+        setTitulo((atual) => (atual === salvo.titulo ? "" : atual))
+        setTexto((atual) => (atual === salvo.texto ? "" : atual))
+        setTopico((atual) => (atual === salvo.topico ? "outros" : atual))
+      }),
+    [escopo],
+  )
 
   const aceito = termoAceito(titulo) ?? ""
   const [termo, setTermo] = useState(aceito)
@@ -100,6 +127,7 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
 
   const enviar = () => {
     if (bloqueado || guarda.ocupado()) return
+    const rascunhoEnviado = { titulo, texto, topico }
     setErro("")
     setEnviando(true)
     void guarda
@@ -107,7 +135,7 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
       .then((resultado) => {
         setEnviando(false)
         if (resultado.tipo === "enviado") {
-          apagarRascunhoPerguntar(escopo)
+          apagarRascunhoPerguntar(escopo, undefined, rascunhoEnviado)
           void cliente.invalidateQueries({ queryKey: ["perguntas", escopo] })
           avisar({ texto: "Pergunta publicada." })
           void aposPublicarPergunta({

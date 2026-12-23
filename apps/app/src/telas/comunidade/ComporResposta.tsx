@@ -1,11 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { responderPergunta } from "@/lib/dados/perguntas"
 import { AreaDeTexto, Botao, Campo, useAvisos } from "@/src/ds"
 import { chaveDeEnvio, criarGuardaDeEnvio, textoDepoisDoEnvio } from "@/src/perguntas/envio"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
 import { LIMITES_DA_RESPOSTA, problemaDaResposta } from "@/src/perguntas/formulario"
 import {
+  acompanharRascunhoDeResposta,
   apagarRascunhoDeResposta,
   guardarRascunhoDeResposta,
   lerRascunhoDeResposta,
@@ -22,6 +23,12 @@ export function ComporResposta({ perguntaId }: { perguntaId: string }) {
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState("")
 
+  useEffect(() => {
+    const parar = acompanharRascunhoDeResposta(cliente, escopo, perguntaId, () => setTexto(""))
+    if (lerRascunhoDeResposta(cliente, escopo, perguntaId) === "") setTexto("")
+    return parar
+  }, [cliente, escopo, perguntaId])
+
   const mudarTexto = (valor: string) => {
     setTexto(valor)
     guardarRascunhoDeResposta(cliente, escopo, perguntaId, valor)
@@ -32,15 +39,16 @@ export function ComporResposta({ perguntaId }: { perguntaId: string }) {
 
   const enviar = () => {
     if (bloqueado || guarda.ocupado()) return
+    const enviado = texto
     setErro("")
     setEnviando(true)
     void guarda
-      .executar(() => responderPergunta(perguntaId, texto.trim()))
+      .executar(() => responderPergunta(perguntaId, enviado.trim()))
       .then((resultado) => {
         setEnviando(false)
-        setTexto((atual) => textoDepoisDoEnvio(atual, resultado))
+        setTexto((atual) => textoDepoisDoEnvio(atual, resultado, enviado))
         if (resultado.tipo === "enviado") {
-          apagarRascunhoDeResposta(cliente, escopo, perguntaId)
+          apagarRascunhoDeResposta(cliente, escopo, perguntaId, enviado)
           avisar({ texto: "Resposta enviada." })
           void cliente.invalidateQueries({ queryKey: ["perguntas", escopo] })
         } else if (resultado.tipo === "falha") {

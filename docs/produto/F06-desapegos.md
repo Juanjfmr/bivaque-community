@@ -27,22 +27,25 @@ Membros anunciam, encontram, filtram e gerenciam desapegos (`item`) na cidade da
 
 ## Telas e estados
 
-O servidor, a leitura de dados e os filtros de URL já existem; as telas de Comunidade, publicar e gestão entram com os componentes de `apps/app/src/ds`.
+O servidor, a leitura de dados, os filtros de URL e as telas de Comunidade, publicar, editar e detalhe existem em `apps/app/src/desapegos` e `apps/app/src/telas/comunidade`, sobre os componentes de `apps/app/src/ds`.
 
-- **Listagem:** mostra cidade, busca, filtros (categoria, condição, só doação, faixa de preço, bairro) e resultados paginados; estados de carregando, vazio com próximo passo, erro recuperável, sem conexão e sem permissão.
-- **Publicar e editar:** mostra foto única, campos do anúncio, retirada (com "a combinar" quando vazia), prazo de disponibilidade e escolha de localização; valida no servidor e preserva o digitado no erro.
-- **Detalhe e meus:** detalhe mostra condição, retirada, prazo, localização permitida e ação de interesse; "meus" lista os anúncios do dono, inclusive encerrados, com o marcador de doado derivado do preço zero.
+- **Listagem:** a aba Desapegos mora em `/comunidade?aba=desapegos`; mostra cidade, busca, filtros (categoria, condição, só doação, bairro, faixa de preço e ordem) na URL, contagem de filtros ativos, limpar e carregar mais; cartões com foto, preço ou "Doação", bairro e condição; estados de carregando, vazio com próximo passo, erro recuperável, sem conexão e sem permissão. Não há contagem por bairro nem total antes de filtrar.
+- **Publicar e editar:** uma foto, título (3 a 120), categoria, condição, preço ou doação, descrição (até 2000), bairro opcional, retirada (até 120) e disponível até. A tela recusa data passada só no anúncio novo; na edição a data passada continua gravada. O rascunho fica neste aparelho por conta, some ao sair da conta (neste aparelho e no aviso remoto de saída) e não se perde na falha; o envio repetido não duplica (a chave é reaproveitada). O 403 `nivel-dois-necessario` explica a verificação de documento e mantém o rascunho.
+- **Detalhe e dono:** `/anuncio/$id` mostra foto, preço ou "Doação", condição, retirada, disponível até ("Prazo encerrado" quando a data passou, sem mudar o estado), localização pública permitida, salvar e interesse pelo fluxo de conversa existente, sem telefone nem e-mail. Vendido de valor zero aparece como "Doado"; vendido, doado, pausado, inexistente e imóvel têm estado próprio com saída para a lista. O dono edita, pausa, reativa e marca "Já vendi" ou "Já doei" (ação `sell`, preço zero), no detalhe. No computador (1024 px+) a lista de desapegos fica ao lado do detalhe.
 
 ## Critérios de aceite
 
-- Conferir sessão, cidade, paginação por cursor e cada filtro sozinho e combinado, inclusive valor inválido (400) e preço máximo zero.
-- Conferir criação e edição de retirada e prazo, com ausência, vazio, tamanho e data inválidos, outro dono e nível insuficiente com foto.
+- Conferir sessão, cidade, paginação por cursor e cada filtro sozinho e combinado, inclusive valor inválido (400) e preço máximo zero; na tela, filtros e busca sobrevivem à recarga e à volta do detalhe.
+- Conferir criação e edição de retirada e prazo, com ausência, vazio, tamanho e data inválidos, outro dono e nível insuficiente com foto; falha mantém o rascunho e o toque duplo não duplica.
 - Conferir que detalhe, "meus", lista e interesse não expõem telefone, e-mail nem Força/OM, e que o endereço respeita a escolha publicada.
-- Conferir no cliente que vendido de valor zero aparece como doado sem mudar o estado no banco.
+- Conferir no cliente que vendido de valor zero aparece como doado sem mudar o estado no banco, e que 401, 403 e 404 têm saída própria.
+- Conferir no navegador, em 375, 768, 1366 e 1920 px, com texto a 200%: alvo de 44 px, sem corte nem rolagem lateral, e a lista ao lado a partir de 1024 px.
 
 ## Fora do escopo
 
-- Várias fotos por anúncio, excluir desapego, pagamento e reserva.
+- Várias fotos por anúncio, excluir desapego, remover a foto atual na edição (só trocar), pagamento e reserva.
 - Estado `doado` no banco, renovação automática de prazo e "continua na lista".
+- Denunciar desapego: não há tipo de alvo de denúncia para anúncio no servidor.
+- Tela própria de "meus anúncios": o dono gerencia o anúncio pelo detalhe; anúncio pausado ou encerrado não volta pela lista pública.
 - Filtro de bairro com contagem por bairro e total antes de filtrar; visitante sem conta.
 - Aprovação de novo estado de transição para doação: usa-se `sell`.

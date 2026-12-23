@@ -12,14 +12,12 @@ describe("guarda das rotas de Negócios", () => {
     expect(rotaDaGuarda(`/negocio/${ID}`)).toBe("negocios")
   })
 
-  it("visitante sem conta abre a lista e a ficha, mas a sugestão pede entrada", () => {
-    expect(decidirAcesso(rotaDaGuarda("/negocios"), visitante)).toEqual({ tipo: "mostrar" })
-    expect(decidirAcesso(rotaDaGuarda(`/negocio/${ID}`), visitante)).toEqual({
-      tipo: "mostrar",
-    })
-    expect(decidirAcesso(rotaDaGuarda("/negocios/sugerir"), visitante)).toEqual({
-      tipo: "convite",
-    })
+  it("visitante sem conta vê o convite na lista, na ficha e na sugestão", () => {
+    for (const caminho of ["/negocios", `/negocio/${ID}`, "/negocios/sugerir"]) {
+      expect(decidirAcesso(rotaDaGuarda(caminho), visitante), caminho).toEqual({
+        tipo: "convite",
+      })
+    }
     expect(decidirAcesso("comunidade", visitante)).toEqual({ tipo: "convite" })
   })
 

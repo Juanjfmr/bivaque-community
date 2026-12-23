@@ -36,7 +36,7 @@ import {
   tentarSugerir,
 } from "@/src/negocios/sugestao"
 import { invalidarSugestoes } from "@/src/negocios/sugestoes"
-import { criarGuardaDeEnvio } from "@/src/perguntas/envio"
+import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { useSessao } from "@/src/sessao/useSessao"
 import { SemConexao } from "./FalhaDeLeitura"
@@ -50,7 +50,7 @@ export function Sugerir() {
   const cliente = useQueryClient()
   const sessao = useSessao()
   const escopo = escopoDaConta()
-  const guarda = useRef(criarGuardaDeEnvio()).current
+  const guarda = useRef(criarGuardaDeEnvio(chaveDeEnvio(escopo, "sugestao"))).current
   const nivel = sessao.data?.estado === "conta" ? sessao.data.nivel : 0
 
   const [inicial] = useState(() => lerRascunhoDaSugestao(escopo))
