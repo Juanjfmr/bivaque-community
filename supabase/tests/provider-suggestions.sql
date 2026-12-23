@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 create extension if not exists dblink with schema extensions;
-select plan(57);
+select plan(93);
 
 \ir fixtures/foundation.inc
 
@@ -191,16 +191,26 @@ select is((select count(*)::int from public.read_my_provider_suggestions() where
 reset role;
 
 -- Interleaving depois das travas: uma carga criou ficha entre envio e decisão.
--- Remover essa ficha grava oposição e impede publicação, inclusive com correção.
+-- Remover essa ficha grava oposição, anula a pendente de mesmo telefone e impede
+-- publicação, inclusive com correção.
 select public.import_cold_start_provider('0800 000 0004', null, 'Carga de teste', 'alimentacao',
   null, null, null, 0, array['Flores'], pg_temp.cidade());
+select ok(set_config('test.sugestao.oposicao_posterior', (
+  select id::text from private.provider_suggestions where phone = '+558000000004'
+), true) is not null, 'sugestão pendente do telefone importado identificada');
 insert into public.provider_claim_or_removal_requests(id, provider_id, action, requester_contact)
 select '92000000-0000-4000-8000-000000000001', id, 'remove', 'contato@example.invalid'
 from public.provider_profiles where display_name = 'Carga de teste';
 select ok(public.decide_provider_business_request(pg_temp.operador(),
   '92000000-0000-4000-8000-000000000001', 'remove'), 'remoção vence a corrida e grava oposição');
+select ok((select phone is null from private.provider_suggestions
+  where id = current_setting('test.sugestao.oposicao_posterior')::uuid),
+  'oposição posterior anula o telefone da sugestão pendente');
+select ok((select decided_at is null from private.provider_suggestions
+  where id = current_setting('test.sugestao.oposicao_posterior')::uuid),
+  'oposição posterior mantém a sugestão pendente');
 select is(public.operator_decide_provider_suggestion(pg_temp.operador(),
-  (select id from private.provider_suggestions where phone = '+558000000004'), 'publish',
+  current_setting('test.sugestao.oposicao_posterior')::uuid, 'publish',
   p_phone => '0800 000 0009'), false, 'publicação revalida oposição depois da remoção e não recria ficha');
 
 insert into public.provider_claim_or_removal_requests(id, provider_id, action, requester_contact)
@@ -217,6 +227,201 @@ select is((select count(*)::int from private.provider_suggestions where decided_
 select is((select count(*)::int from private.provider_suggestions where decided_at is not null), 4, 'conserva andamento analisado sem telefone nem foto');
 select ok(pg_get_functiondef('public.remove_cold_start_provider(uuid)'::regprocedure) like '%delete from public.provider_referrals%',
   'remoção continua limpando as indicações da 3A');
+
+-- ── Revisão 3C: reenvio de id, cota prévia, oposição, exclusão e decisões ──
+
+insert into auth.users(id, email) values
+  ('10000000-0000-4000-8000-000000000008', 'deletion-suggestion@example.invalid'),
+  ('10000000-0000-4000-8000-000000000009', 'photo-reuse@example.invalid'),
+  ('10000000-0000-4000-8000-000000000010', 'queue-hardening@example.invalid');
+insert into public.locality_memberships(user_id, locality_id) values
+  ('10000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000001');
+insert into private.verification_outcomes(user_id, status, eligibility_class, checked_at) values
+  ('10000000-0000-4000-8000-000000000009', 'verified', 'active_federal_military', '2026-08-02 12:00:00+00'),
+  ('10000000-0000-4000-8000-000000000010', 'verified', 'active_federal_military', '2026-08-02 12:00:00+00');
+insert into private.member_confirmations(user_id, method) values
+  ('10000000-0000-4000-8000-000000000009', 'document'),
+  ('10000000-0000-4000-8000-000000000010', 'document');
+
+-- 1. p_photo_id já usado: mesmo 22023 para o aceito e para o barrado.
+insert into storage.objects (bucket_id, name, user_metadata)
+values ('provider-suggestion-photos', '91000000-0000-4000-8000-0000000000a2',
+  jsonb_build_object('suggestionBinding', encode(extensions.digest(
+    '10000000-0000-4000-8000-000000000009' || '91000000-0000-4000-8000-0000000000a2', 'sha256'
+  ), 'hex')));
+
+select pg_temp.membro('09');
+select is(public.submit_provider_suggestion(pg_temp.cidade(), 'Padaria Foto Aceita', 'alimentacao',
+  'Flores', '0800 000 0012', '91000000-0000-4000-8000-0000000000a2'),
+  '91000000-0000-4000-8000-0000000000a2'::uuid, 'envio com foto aceita recebe recibo');
+select throws_ok($$ select public.submit_provider_suggestion(pg_temp.cidade(), 'Padaria Foto Aceita',
+  'alimentacao', 'Flores', '0800 000 0012', '91000000-0000-4000-8000-0000000000a2') $$,
+  '22023', 'invalid photo', 'reenviar o id da foto aceita repete invalid photo');
+
+reset role;
+insert into private.cold_start_suppressed_phones(phone_hash)
+values (extensions.digest('+558000000021', 'sha256'));
+insert into storage.objects (bucket_id, name, user_metadata)
+values ('provider-suggestion-photos', '91000000-0000-4000-8000-0000000000a3',
+  jsonb_build_object('suggestionBinding', encode(extensions.digest(
+    '10000000-0000-4000-8000-000000000009' || '91000000-0000-4000-8000-0000000000a3', 'sha256'
+  ), 'hex')));
+select pg_temp.membro('09');
+select is(public.submit_provider_suggestion(pg_temp.cidade(), 'Padaria Foto Barrada', 'alimentacao',
+  'Flores', '0800 000 0021', '91000000-0000-4000-8000-0000000000a3'),
+  '91000000-0000-4000-8000-0000000000a3'::uuid, 'envio barrado com foto também recebe recibo');
+reset role;
+select ok((select phone is null and photo_path is null from private.provider_suggestions
+  where id = '91000000-0000-4000-8000-0000000000a3'),
+  'triagem descarta telefone e foto do envio barrado');
+select pg_temp.membro('09');
+select throws_ok($$ select public.submit_provider_suggestion(pg_temp.cidade(), 'Padaria Foto Barrada',
+  'alimentacao', 'Flores', '0800 000 0021', '91000000-0000-4000-8000-0000000000a3') $$,
+  '22023', 'invalid photo', 'reenviar o id do envio barrado repete o mesmo invalid photo');
+
+reset role;
+insert into storage.objects (bucket_id, name, user_metadata, created_at)
+values ('provider-suggestion-photos', '91000000-0000-4000-8000-0000000000a4',
+  jsonb_build_object('suggestionBinding', encode(extensions.digest(
+    '10000000-0000-4000-8000-000000000009' || '91000000-0000-4000-8000-0000000000a4', 'sha256'
+  ), 'hex')), now() - interval '11 minutes');
+select pg_temp.membro('09');
+select throws_ok($$ select public.submit_provider_suggestion(pg_temp.cidade(), 'Padaria Foto Velha',
+  'alimentacao', 'Flores', '0800 000 0013', '91000000-0000-4000-8000-0000000000a4') $$,
+  '22023', 'invalid photo', 'foto com mais de 10 minutos é recusada');
+select throws_ok($$ insert into storage.objects (bucket_id, name, owner)
+  values ('provider-suggestion-photos', 'upload-direto.jpg',
+          '10000000-0000-4000-8000-000000000009') $$,
+  '42501', null, 'authenticated não envia direto ao bucket privado de sugestões');
+
+-- 2. Exclusão de conta: publicação recusada sem aviso e purga apaga sugestões antes dos avisos.
+reset role;
+select pg_temp.membro('08');
+select ok(set_config('test.hard.del', public.submit_provider_suggestion(pg_temp.cidade(),
+  'Exclusao', 'alimentacao', 'Centro', '0800 000 0031')::text, true) is not null,
+  'autor em exclusão envia antes do pedido');
+reset role;
+insert into public.notifications(recipient_user_id, type, action, target_type, target_id)
+values ('10000000-0000-4000-8000-000000000008', 'provider_suggestion_reviewed', 'reviewed',
+  'provider_suggestion', current_setting('test.hard.del')::uuid);
+select pg_temp.membro('08');
+select lives_ok($$ select public.request_account_deletion() $$,
+  'titular pede exclusão com sugestão pendente');
+reset role;
+select is(public.operator_decide_provider_suggestion(pg_temp.operador(),
+  current_setting('test.hard.del')::uuid, 'publish'), false,
+  'publicação recusada com autor em exclusão');
+select is((select count(*)::int from public.provider_profiles
+  where contact_phone = '+558000000031'), 0, 'recusa não cria ficha pública');
+select is((select count(*)::int from public.notifications
+  where recipient_user_id = '10000000-0000-4000-8000-000000000008'), 1,
+  'recusa não cria aviso para o autor em exclusão');
+select is((select count(*)::int from public.operator_actions
+  where target_type = 'provider_suggestion'
+    and target_id = current_setting('test.hard.del')::uuid), 0,
+  'recusa não audita decisão inexistente');
+update public.account_deletion_requests set due_at = now() - interval '1 day'
+ where user_id = '10000000-0000-4000-8000-000000000008';
+select is(public.finalize_account_deletion('10000000-0000-4000-8000-000000000008'),
+  'purged', 'purga finaliza conta com sugestão pendente');
+select is((select count(*)::int from private.provider_suggestions
+  where author_user_id = '10000000-0000-4000-8000-000000000008'), 0,
+  'purga apaga as sugestões do autor');
+select is((select count(*)::int from public.notifications
+  where recipient_user_id = '10000000-0000-4000-8000-000000000008'), 0,
+  'purga apaga os avisos do autor');
+
+-- 3. Cota na conferência prévia, oposição posterior com foto e decisões opostas.
+insert into storage.objects (bucket_id, name, user_metadata)
+values ('provider-suggestion-photos', '91000000-0000-4000-8000-0000000000a1',
+  jsonb_build_object('suggestionBinding', encode(extensions.digest(
+    '10000000-0000-4000-8000-000000000010' || '91000000-0000-4000-8000-0000000000a1', 'sha256'
+  ), 'hex')));
+select pg_temp.membro('10');
+do $$
+declare v_id uuid;
+begin
+  v_id := public.submit_provider_suggestion('00000000-0000-4000-8000-000000000001',
+    'Negocio Um', 'alimentacao', 'Centro', '0800 000 0041',
+    '91000000-0000-4000-8000-0000000000a1');
+  perform set_config('test.hard.s1', v_id::text, true);
+end $$;
+select lives_ok($$ select public.check_provider_suggestion_submission(
+  '00000000-0000-4000-8000-000000000001', false) $$,
+  'conferência prévia passa com menos de cinco envios');
+do $$
+declare v_id uuid;
+  i integer;
+begin
+  for i in 2..5 loop
+    v_id := public.submit_provider_suggestion('00000000-0000-4000-8000-000000000001',
+      'Negocio ' || i::text, 'alimentacao', 'Centro', '0800 000 004' || i::text);
+    perform set_config('test.hard.s' || i::text, v_id::text, true);
+  end loop;
+end $$;
+select throws_ok($$ select public.check_provider_suggestion_submission(
+  '00000000-0000-4000-8000-000000000001', false) $$,
+  '54000', 'suggestion limit', 'conferência prévia barra pela cota com o mesmo limite');
+
+reset role;
+select ok(set_config('test.hard.import', public.import_cold_start_provider('0800 000 0041',
+  null, 'Carga oposicao posterior', 'alimentacao', null, null, null, 0, array['Centro'],
+  '00000000-0000-4000-8000-000000000001')::text, true) is not null,
+  'carga cria ficha para a oposição posterior');
+insert into public.provider_claim_or_removal_requests(id, provider_id, action, requester_contact)
+values ('92000000-0000-4000-8000-0000000000a1', current_setting('test.hard.import')::uuid,
+  'remove', 'contato@example.invalid');
+select ok(public.decide_provider_business_request(pg_temp.operador(),
+  '92000000-0000-4000-8000-0000000000a1', 'remove'), 'remoção posterior grava a oposição');
+select ok((select phone is null and photo_path is null from private.provider_suggestions
+  where id = current_setting('test.hard.s1')::uuid),
+  'oposição posterior anula telefone e foto da pendente');
+select ok((select decided_at is null from private.provider_suggestions
+  where id = current_setting('test.hard.s1')::uuid),
+  'oposição posterior mantém a pendente');
+select pg_temp.membro('10');
+select is((select count(*)::int from public.read_my_provider_suggestions()
+  where id = current_setting('test.hard.s1')::uuid and not reviewed), 1,
+  'oposição posterior não muda o andamento que o autor vê');
+reset role;
+select is(public.operator_decide_provider_suggestion(pg_temp.operador(),
+  current_setting('test.hard.s1')::uuid, 'publish'), false,
+  'publicação recusa pendente esvaziada pela oposição');
+select is((select count(*)::int from public.list_provider_suggestion_photo_removals()
+  where photo_path = '91000000-0000-4000-8000-0000000000a1'), 1,
+  'foto anulada pela oposição entra na limpeza');
+
+select ok(public.operator_decide_provider_suggestion(pg_temp.operador(),
+  current_setting('test.hard.s2')::uuid, 'publish'), 'publica a primeira decisão');
+select is(public.operator_decide_provider_suggestion(pg_temp.operador(),
+  current_setting('test.hard.s2')::uuid, 'reject'), false,
+  'decisão oposta após publicar é recusada');
+select ok(public.operator_decide_provider_suggestion(pg_temp.operador(),
+  current_setting('test.hard.s3')::uuid, 'reject'), 'recusa a primeira decisão');
+select is(public.operator_decide_provider_suggestion(pg_temp.operador(),
+  current_setting('test.hard.s3')::uuid, 'publish'), false,
+  'decisão oposta após recusar é recusada');
+select is((select count(*)::int from public.notifications
+  where recipient_user_id = '10000000-0000-4000-8000-000000000010'
+    and type = 'provider_suggestion_reviewed'), 2,
+  'decisões opostas não geram aviso extra');
+select throws_ok($$ select public.operator_decide_provider_suggestion(pg_temp.operador(),
+  current_setting('test.hard.s4')::uuid, 'publish', p_neighborhood => 'A') $$,
+  '22023', 'O bairro precisa ter entre 2 e 60 caracteres.',
+  'publicação recusa bairro fora de 2 a 60 dizendo o campo');
+
+select pg_temp.membro('09');
+select throws_ok($$ select public.submit_provider_suggestion(
+  '00000000-0000-4000-8000-000000000001', 'Bairro curto', 'alimentacao', 'A',
+  '0800 000 0051') $$,
+  '23514', null, 'fila recusa bairro de um caractere');
+select throws_ok($$ select public.submit_provider_suggestion(
+  '00000000-0000-4000-8000-000000000001', 'Bairro longo', 'alimentacao',
+  repeat('B', 61), '0800 000 0052') $$,
+  '23514', null, 'fila recusa bairro com mais de 60 caracteres');
+reset role;
 
 select * from finish();
 rollback;

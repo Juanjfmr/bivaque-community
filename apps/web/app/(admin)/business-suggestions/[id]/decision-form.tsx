@@ -49,7 +49,8 @@ export function DecisaoDaSugestao({
               name="bairro"
               defaultValue={sugestao.bairro}
               required
-              maxLength={100}
+              minLength={2}
+              maxLength={60}
               className={CAMPO}
             />
           </label>

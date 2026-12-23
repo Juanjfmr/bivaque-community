@@ -12,7 +12,10 @@ import {
   MAX_FOTO_DA_SUGESTAO,
   TAMANHO_PAGINA_SUGESTOES,
 } from "../../../../../lib/providers/sugestoes-negocio"
-import { guardarFotoDaSugestao } from "../../../../../lib/storage/foto-da-sugestao"
+import {
+  apagarFotoDaSugestao,
+  guardarFotoDaSugestao,
+} from "../../../../../lib/storage/foto-da-sugestao"
 import { ehUuid } from "../../eventos/_comum"
 
 export const runtime = "nodejs"
@@ -102,15 +105,21 @@ export async function POST(request: Request) {
   if (!lido.ok) return responder(request, { erro: "dados-invalidos" }, lido.status)
   const form = lido.formulario
   const cidadeId = form.get("cidadeId")
-  const campos = camposDaSugestao(form)
   const foto = form.get("foto")
   if (
     typeof cidadeId !== "string" ||
     !ehUuid(cidadeId) ||
-    !campos ||
     (foto !== null && !(foto instanceof File))
   ) {
     return responder(request, { erro: "dados-invalidos" }, 400)
+  }
+  const validacao = camposDaSugestao(form)
+  if (!validacao.ok) {
+    return responder(
+      request,
+      { erro: "dados-invalidos", campo: validacao.campo, mensagem: validacao.mensagem },
+      400,
+    )
   }
 
   const { cliente, usuario } = auth.sessao
@@ -136,10 +145,18 @@ export async function POST(request: Request) {
 
     const { data, error } = await cliente.rpc("submit_provider_suggestion", {
       p_locality_id: cidadeId,
-      ...campos,
+      ...validacao.campos,
       ...(fotoId === undefined ? {} : { p_photo_id: fotoId }),
     })
-    if (error) return falhaDeEnvio(request, error)
+    if (error) {
+      if (
+        fotoId !== undefined &&
+        (error.code === "54000" || error.code === "42501" || error.code === "22023")
+      ) {
+        await apagarFotoDaSugestao(fotoId)
+      }
+      return falhaDeEnvio(request, error)
+    }
     if (!data) return respostaIndisponivel(request)
     return responder(request, { id: data, situacao: "recebida" }, 202)
   } catch {

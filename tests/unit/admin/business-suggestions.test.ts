@@ -72,3 +72,12 @@ it("mantém a ficha aberta quando a publicação é barrada no banco", async () 
   expect(await decidirSugestao(id, "", formulario("publish"))).toContain("não está disponível")
   expect(mock.redirect).not.toHaveBeenCalled()
 })
+
+it("recusa bairro fora de 2 a 60 no painel dizendo o campo antes da RPC", async () => {
+  for (const bairro of ["A", "B".repeat(61)]) {
+    const form = formulario("publish")
+    form.set("bairro", bairro)
+    expect(await decidirSugestao(id, "", form)).toBe("Informe o bairro, com 2 a 60 caracteres.")
+  }
+  expect(mock.rpc).not.toHaveBeenCalled()
+})

@@ -24,13 +24,13 @@ export async function decidirSugestao(
     ) {
       return "Confira a decisão e tente novamente."
     }
-    const campos = decisao === "publish" ? camposDaSugestao(form) : null
-    if (decisao === "publish" && !campos) return "Confira os campos da ficha antes de publicar."
+    const validacao = decisao === "publish" ? camposDaSugestao(form) : null
+    if (validacao && !validacao.ok) return validacao.mensagem
     const { data, error } = await client.rpc("operator_decide_provider_suggestion", {
       p_operator_id: operador,
       p_suggestion_id: id,
       p_decision: decisao,
-      ...campos,
+      ...(validacao?.ok ? validacao.campos : {}),
     })
     if (error) return "Não foi possível registrar a decisão agora. Tente novamente."
     if (data !== true)

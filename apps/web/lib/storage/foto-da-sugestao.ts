@@ -33,3 +33,14 @@ export async function guardarFotoDaSugestao(
   if (upload.error) return { ok: false, motivo: "indisponivel" }
   return { ok: true, id }
 }
+
+/** Apaga só o objeto que a rota enviou e o envio recusou; falha fica para o worker de limpeza. */
+export async function apagarFotoDaSugestao(id: string): Promise<void> {
+  const servico = clienteDeServicoOuNulo()
+  if (!servico) return
+  try {
+    await servico.storage.from(BUCKET_FOTOS_DAS_SUGESTOES).remove([id])
+  } catch {
+    // O objeto órfão continua coberto por list_provider_suggestion_photo_removals.
+  }
+}

@@ -6,6 +6,7 @@ const mock = vi.hoisted(() => ({
   rpc: vi.fn(),
   storage: vi.fn(),
   upload: vi.fn(),
+  remove: vi.fn(),
   sanitize: vi.fn(),
   esperar: vi.fn(),
 }))
@@ -23,12 +24,12 @@ const telefone = "0800 000 0001"
 const canonico = "+558000000001"
 const porta = { origin: "http://localhost:3200", "x-bivaque-app": "bivaque-spa" }
 
-function post({ comFoto = false, headers = porta, numero = telefone } = {}) {
+function post({ comFoto = false, headers = porta, numero = telefone, bairro = "Centro" } = {}) {
   const body = new FormData()
   body.set("cidadeId", cidade)
   body.set("nome", "  Padaria de teste ")
   body.set("categoria", "alimentacao")
-  body.set("bairro", "Centro")
+  body.set("bairro", bairro)
   body.set("telefone", numero)
   if (comFoto) body.set("foto", new File(["imagem sintética"], "teste.png", { type: "image/png" }))
   return new Request(caminho, { method: "POST", headers, body })
@@ -42,8 +43,9 @@ beforeEach(() => {
     usuario: { id, email: null, appMetadata: {} },
     cliente: { rpc: mock.rpc },
   } as never)
-  mock.storage.mockReturnValue({ upload: mock.upload })
+  mock.storage.mockReturnValue({ upload: mock.upload, remove: mock.remove })
   mock.upload.mockResolvedValue({ error: null })
+  mock.remove.mockResolvedValue({ error: null })
   mock.sanitize.mockResolvedValue(Buffer.from("sanitizada"))
 })
 
@@ -67,14 +69,13 @@ describe("sugestões de negócios no app", () => {
     expect(mock.rpc).not.toHaveBeenCalled()
   })
 
-  it("usa o mesmo recibo e piso de resposta para os três resultados da triagem", async () => {
-    for (const _resultado of ["elegível", "duplicado", "suprimido"]) {
-      mock.rpc.mockResolvedValueOnce({ data: id, error: null })
-      const resposta = await POST(post())
-      expect(resposta.status).toBe(202)
-      expect(resposta.headers.get("cache-control")).toBe("no-store")
-      expect(await resposta.json()).toEqual({ id, situacao: "recebida" })
-    }
+  it("devolve o recibo da RPC com piso de resposta e sem campos privados", async () => {
+    mock.rpc.mockResolvedValueOnce({ data: id, error: null })
+    const resposta = await POST(post())
+    expect(resposta.status).toBe(202)
+    expect(resposta.headers.get("cache-control")).toBe("no-store")
+    expect(await resposta.json()).toEqual({ id, situacao: "recebida" })
+    expect(mock.rpc).toHaveBeenCalledTimes(1)
     expect(mock.rpc).toHaveBeenCalledWith("submit_provider_suggestion", {
       p_locality_id: cidade,
       p_display_name: "Padaria de teste",
@@ -82,8 +83,21 @@ describe("sugestões de negócios no app", () => {
       p_neighborhood: "Centro",
       p_phone: canonico,
     })
-    expect(mock.esperar).toHaveBeenCalledTimes(3)
+    expect(mock.esperar).toHaveBeenCalledTimes(1)
     expect(mock.storage).not.toHaveBeenCalled()
+  })
+
+  it("recusa bairro fora de 2 a 60 dizendo o campo antes da RPC", async () => {
+    for (const bairro of ["A", "B".repeat(61)]) {
+      const resposta = await POST(post({ bairro }))
+      expect(resposta.status).toBe(400)
+      expect(await resposta.json()).toEqual({
+        erro: "dados-invalidos",
+        campo: "bairro",
+        mensagem: "Informe o bairro, com 2 a 60 caracteres.",
+      })
+    }
+    expect(mock.rpc).not.toHaveBeenCalled()
   })
 
   it.each(["outra cidade", "só leitura", "suspensa"])(
@@ -109,7 +123,7 @@ describe("sugestões de negócios no app", () => {
 
   it("valida telefone e rejeita cursor malformado antes de chamar RPC", async () => {
     expect((await POST(post({ numero: "inválido" }))).status).toBe(400)
-    expect((await GET(new Request(caminho + "?depois=inválido"))).status).toBe(400)
+    expect((await GET(new Request(`${caminho}?depois=inválido`))).status).toBe(400)
     expect(mock.rpc).not.toHaveBeenCalled()
   })
 
@@ -120,6 +134,53 @@ describe("sugestões de negócios no app", () => {
     expect(await resposta.json()).toMatchObject({ erro: "nivel-dois-necessario" })
     expect(mock.sanitize).not.toHaveBeenCalled()
     expect(mock.storage).not.toHaveBeenCalled()
+  })
+
+  it("confere a cota antes do upload e devolve 429 sem guardar a foto", async () => {
+    mock.rpc.mockResolvedValueOnce({ error: { code: "54000", message: "suggestion limit" } })
+    const resposta = await POST(post({ comFoto: true }))
+    expect(resposta.status).toBe(429)
+    expect(await resposta.json()).toEqual({ erro: "limite" })
+    expect(mock.rpc).toHaveBeenCalledTimes(1)
+    expect(mock.rpc).toHaveBeenCalledWith("check_provider_suggestion_submission", {
+      p_locality_id: cidade,
+      p_has_photo: true,
+    })
+    expect(mock.storage).not.toHaveBeenCalled()
+    expect(mock.upload).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["54000", "suggestion limit", 429, "limite"],
+    ["42501", "suggestion write denied", 403, "recusado"],
+    ["22023", "invalid photo", 400, "dados-invalidos"],
+  ])("apaga a foto enviada quando o envio falha com %s", async (code, message, status, erro) => {
+    mock.rpc
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ error: { code, message } })
+    const resposta = await POST(post({ comFoto: true }))
+    expect(resposta.status).toBe(status)
+    expect(await resposta.json()).toEqual({ erro })
+    const chave = mock.upload.mock.calls[0]?.[0]
+    expect(mock.remove).toHaveBeenCalledWith([chave])
+  })
+
+  it("não apaga a foto quando o envio falha de forma ambígua", async () => {
+    mock.rpc
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ error: { code: "08006", message: "conexão perdida" } })
+    const resposta = await POST(post({ comFoto: true }))
+    expect(resposta.status).toBe(503)
+    expect(await resposta.json()).toEqual({ erro: "indisponivel" })
+    expect(mock.remove).not.toHaveBeenCalled()
+  })
+
+  it("não apaga a foto quando o envio lança erro", async () => {
+    mock.rpc.mockResolvedValueOnce({ error: null }).mockRejectedValueOnce(new Error(telefone))
+    const resposta = await POST(post({ comFoto: true }))
+    expect(resposta.status).toBe(503)
+    expect(await resposta.json()).toEqual({ erro: "indisponivel" })
+    expect(mock.remove).not.toHaveBeenCalled()
   })
 
   it("envia só a imagem sanitizada ao bucket privado", async () => {
@@ -164,7 +225,7 @@ describe("sugestões de negócios no app", () => {
       blocked: true,
     }
     mock.rpc.mockResolvedValue({ error: null, data: Array.from({ length: 26 }, () => linha) })
-    const resposta = await GET(new Request(caminho + "?depois=" + id))
+    const resposta = await GET(new Request(`${caminho}?depois=${id}`))
     expect(resposta.status).toBe(200)
     const corpo = await resposta.json()
     expect(corpo.sugestoes).toHaveLength(25)
