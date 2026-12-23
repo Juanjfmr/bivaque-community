@@ -24,6 +24,8 @@ Membros anunciam, encontram, filtram e gerenciam desapegos (`item`) na cidade da
 - **R9.** O endereço segue a escolha do anunciante: o desapego só publica localização aproximada, e o endereço exato só sai para o dono e, na Mudança, para nível 2 autorizado. O CEP do anúncio só é devolvido ao dono. O detalhe mostra o endereço quando o servidor o devolve.
 - **R10.** Contato usa o fluxo de interesse: abre ou reaproveita a conversa com quem anunciou e devolve só o id da conversa. Nenhuma rota devolve telefone, e-mail, Força ou OM de membro. Enquanto não houver tela de conversas, o detalhe esconde o botão e não promete contato (`conversasDisponiveis = false` em `src/desapegos`).
 - **R11.** Anúncio de valor zero encerrado com a ação `sell` fica `sold` no banco; o cliente o marca como `doado` na leitura. Não existe estado `doado` no banco.
+- **R12.** Quem não é o dono pode denunciar o anúncio ativo pelo motivo fechado da denúncia (Spam, Conteúdo inadequado, Informação enganosa, Outro) e explicação opcional de até 300 caracteres. A denúncia guarda o alvo `listing` sem expor quem denunciou; repetir no mesmo anúncio responde 409, o próprio anúncio não pode ser denunciado (403) e anúncio fora do ar ou ocultado responde 404. O envio confirma "Recebemos sua denúncia. Vamos analisar.", sem prometer prazo, e a falha mantém o texto digitado.
+- **R13.** O anúncio ocultado pela moderação some para terceiros: detalhe e denúncia respondem 404, com saída para a lista. O dono continua vendo o próprio anúncio, mas não consegue reexibi-lo nem apagá-lo; pausar e reativar não tira a marca, que é separada do status do anunciante.
 
 ## Telas e estados
 
@@ -31,7 +33,7 @@ O servidor, a leitura de dados, os filtros de URL e as telas de Comunidade, publ
 
 - **Listagem:** a aba Desapegos mora em `/comunidade?aba=desapegos`; mostra cidade, busca, filtros (categoria, condição, só doação, bairro, faixa de preço e ordem) na URL, contagem de filtros ativos, limpar e carregar mais; cartões com foto, preço ou "Doação", bairro e condição; estados de carregando, vazio com próximo passo, erro recuperável, sem conexão e sem permissão. Não há contagem por bairro nem total antes de filtrar.
 - **Publicar e editar:** uma foto, título (3 a 120), categoria, condição, preço ou doação, descrição (até 2000), bairro opcional, retirada (até 120) e disponível até. A tela recusa data passada só no anúncio novo; na edição a data passada continua gravada. O rascunho fica neste aparelho por conta, some ao sair da conta (neste aparelho e no aviso remoto de saída) e não se perde na falha; apagar todos os campos apaga o rascunho. Na edição ele só existe enquanto os campos diferem do anúncio, e a tela não sobrescreve calado o que mudou no servidor desde o rascunho. O envio repetido não duplica (a chave é reaproveitada); se a chave já estava publicada com outros dados, o texto fica, a chave é trocada e a tela avisa com caminho para o anúncio anterior. Publicar e salvar ficam bloqueados enquanto a foto é preparada, com rótulo claro. O 403 `nivel-dois-necessario` explica a verificação de documento e mantém o rascunho.
-- **Detalhe e dono:** `/anuncio/$id` mostra foto, preço ou "Doação", condição, retirada, disponível até ("Prazo encerrado" quando a data passou, sem mudar o estado), localização pública permitida, endereço quando o servidor o devolve, salvar e, quando houver tela de conversas, interesse pelo fluxo de conversa existente, sem telefone nem e-mail. Vendido de valor zero aparece como "Doado"; vendido, doado, pausado, inexistente e imóvel têm estado próprio com saída para a lista. O dono edita, pausa, reativa e marca "Já vendi" ou "Já doei" (ação `sell`, preço zero), no detalhe. No computador (1024 px+) a lista de desapegos fica ao lado do detalhe.
+- **Detalhe e dono:** `/anuncio/$id` mostra foto, preço ou "Doação", condição, retirada, disponível até ("Prazo encerrado" quando a data passou, sem mudar o estado), localização pública permitida, endereço quando o servidor o devolve, salvar e, quando houver tela de conversas, interesse pelo fluxo de conversa existente, sem telefone nem e-mail. Vendido de valor zero aparece como "Doado"; vendido, doado, pausado, inexistente e imóvel têm estado próprio com saída para a lista. O dono edita, pausa, reativa e marca "Já vendi" ou "Já doei" (ação `sell`, preço zero), no detalhe. No computador (1024 px+) a lista de desapegos fica ao lado do detalhe. Quem não é o dono vê "Denunciar anúncio" como ação discreta no fim do detalhe, que abre a mesma folha de denúncia usada em pergunta e resposta, com os estados de enviando, enviado, já denunciado, anúncio fora do ar (404 com saída para a lista), sem conexão, sessão vencida e conta sem permissão; o dono não vê a ação e anúncio ocultado não abre para terceiros.
 
 ## Critérios de aceite
 
@@ -39,13 +41,13 @@ O servidor, a leitura de dados, os filtros de URL e as telas de Comunidade, publ
 - Conferir criação e edição de retirada e prazo, com ausência, vazio, tamanho e data inválidos, outro dono e nível insuficiente com foto; falha mantém o rascunho e o toque duplo não duplica.
 - Conferir que detalhe, "meus", lista e interesse não expõem telefone, e-mail nem Força/OM, e que o endereço respeita a escolha publicada.
 - Conferir no cliente que vendido de valor zero aparece como doado sem mudar o estado no banco, e que 401, 403 e 404 têm saída própria.
+- Conferir a denúncia de anúncio: motivo e explicação, enviado, já denunciado, 404 de anúncio ocultado com saída para a lista, falha mantendo o texto, dono sem a ação e aviso de denúncia resolvida só abrindo o anúncio quando ele ainda é legível.
 - Conferir no navegador, em 375, 768, 1366 e 1920 px, com texto a 200%: alvo de 44 px, sem corte nem rolagem lateral, e a lista ao lado a partir de 1024 px.
 
 ## Fora do escopo
 
 - Várias fotos por anúncio, excluir desapego, remover a foto atual na edição (só trocar), pagamento e reserva.
 - Estado `doado` no banco, renovação automática de prazo e "continua na lista".
-- Denunciar desapego: não há tipo de alvo de denúncia para anúncio no servidor.
 - Tela própria de "meus anúncios": o dono gerencia o anúncio pelo detalhe; anúncio pausado ou encerrado não volta pela lista pública.
 - Filtro de bairro com contagem por bairro e total antes de filtrar; visitante sem conta.
 - Aprovação de novo estado de transição para doação: usa-se `sell`.

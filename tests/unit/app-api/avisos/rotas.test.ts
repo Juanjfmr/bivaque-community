@@ -66,18 +66,24 @@ type Options = {
   matriz?: { notification_type: string; channel: string; enabled: boolean }[]
   denuncias?: { id: string; target_type: string; target_id: string }[]
   // Conteúdo que a tela do app lê: a consulta de visibilidade aplica `id in` e
-  // `is_deleted = false` sobre estas linhas, como o banco faria.
-  conteudos?: Partial<Record<TabelaDeConteudo, { id: string; is_deleted: boolean }[]>>
+  // `is_deleted = false` sobre estas linhas, como o banco faria. Listing não
+  // tem coluna própria na consulta: a RLS decide e o stub só devolve o que está aqui.
+  conteudos?: Partial<Record<TabelaDeConteudo, { id: string; is_deleted?: boolean }[]>>
   errorTable?: string
   erroNaEscrita?: { code?: string; message: string }
 }
 
-type TabelaDeConteudo = "posts" | "groups" | "recommendation_requests"
-const TABELAS_DE_CONTEUDO: readonly string[] = ["posts", "groups", "recommendation_requests"]
+type TabelaDeConteudo = "posts" | "groups" | "recommendation_requests" | "listings"
+const TABELAS_DE_CONTEUDO: readonly string[] = [
+  "posts",
+  "groups",
+  "recommendation_requests",
+  "listings",
+]
 
 type Filtro = { coluna: string; valor: unknown }
 
-function confere(linha: { id: string; is_deleted: boolean }, { coluna, valor }: Filtro): boolean {
+function confere(linha: { id: string; is_deleted?: boolean }, { coluna, valor }: Filtro): boolean {
   if (coluna === "id") return Array.isArray(valor) && valor.includes(linha.id)
   if (coluna === "is_deleted") return linha.is_deleted === valor
   return true
@@ -486,6 +492,47 @@ describe("rotas de avisos do app", () => {
       autenticar(mock)
       const corpo = await json(await listar(req("GET")))
       expect((corpo["avisos"] as { destino: string }[])[0]?.destino).toBe("/app/voce")
+    })
+
+    it("denúncia de anúncio ainda visível abre o anúncio", async () => {
+      const mock = mockClient({
+        avisos: [avisoDeDenuncia],
+        denuncias: [{ id: DENUNCIA, target_type: "listing", target_id: CONTEUDO }],
+        conteudos: { listings: [{ id: CONTEUDO }] },
+      })
+      autenticar(mock)
+      const corpo = await json(await listar(req("GET")))
+      expect((corpo["avisos"] as { destino: string }[])[0]?.destino).toBe(
+        `/app/anuncio/${CONTEUDO}`,
+      )
+      // Listing é conferido pela leitura que a própria tela usa (RLS), sem coluna local.
+      expect(mock.chamadas).toContainEqual(
+        expect.objectContaining({ table: "listings", coluna: "id", valor: [CONTEUDO] }),
+      )
+    })
+
+    it("denúncia de anúncio ocultado ou sem leitura cai na tela segura", async () => {
+      const ocultado = mockClient({
+        avisos: [avisoDeDenuncia],
+        denuncias: [{ id: DENUNCIA, target_type: "listing", target_id: CONTEUDO }],
+        conteudos: { listings: [] },
+      })
+      autenticar(ocultado)
+      const corpoOculto = await json(await listar(req("GET")))
+      expect((corpoOculto["avisos"] as { destino: string }[])[0]?.destino).toBe("/app/voce")
+
+      const comFalha = mockClient({
+        avisos: [avisoDeDenuncia],
+        denuncias: [{ id: DENUNCIA, target_type: "listing", target_id: CONTEUDO }],
+        conteudos: { listings: [{ id: CONTEUDO }] },
+        errorTable: "listings",
+      })
+      autenticar(comFalha)
+      const resposta = await listar(req("GET"))
+      expect(resposta.status).toBe(200)
+      const corpoFalha = await json(resposta)
+      expect((corpoFalha["avisos"] as { destino: string }[])[0]?.destino).toBe("/app/voce")
+      expect(JSON.stringify(corpoFalha)).not.toContain("boom")
     })
 
     it("denúncia de comentário ou mensagem cai na tela segura sem consultar o alvo", async () => {

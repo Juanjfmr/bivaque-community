@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 import {
+  ALVOS_DE_DENUNCIA_ABERTOS,
   type AvisoDoBanco,
   DESTINO_SEGURO,
   destinoDoAviso,
@@ -131,16 +132,18 @@ describe("os três destinos da RUN-027", () => {
     expect(destinoDoAviso(denuncia, { alvoTipo: "recommendation_request", alvoId: ALVO })).toBe(
       `/app/pergunta/${ALVO}`,
     )
+    expect(destinoDoAviso(denuncia, { alvoTipo: "listing", alvoId: ALVO })).toBe(
+      `/app/anuncio/${ALVO}`,
+    )
     // Alvo sem tela correspondente no app (mensagem, comentário, prestador):
     // tela segura, nunca endereço inventado. Tipos com tela que a rota não
-    // confere (evento, anúncio, conversa) também: sem conferência, sem endereço.
+    // confere (evento, conversa) também: sem conferência, sem endereço.
     for (const alvoTipo of [
       "message",
       "comment",
       "provider_profile",
       "recommendation_reply",
       "event",
-      "listing",
       "conversation",
     ]) {
       expect(destinoDoAviso(denuncia, { alvoTipo, alvoId: ALVO }), alvoTipo).toBe(DESTINO_SEGURO)
@@ -150,6 +153,17 @@ describe("os três destinos da RUN-027", () => {
   it("denúncia sem alvo conferido (apagado, oculto ou falha na leitura) cai na tela segura", () => {
     // A rota passa `null` quando a visibilidade não confirma o alvo.
     expect(destinoDoAviso(aviso("report_resolved"), null)).toBe(DESTINO_SEGURO)
+  })
+
+  it("anúncio denunciado só abre quando a conferência o confirma (positivo e negativo)", () => {
+    const denuncia = aviso("report_resolved")
+    expect(ALVOS_DE_DENUNCIA_ABERTOS.has("listing")).toBe(true)
+    expect(destinoDoAviso(denuncia, { alvoTipo: "listing", alvoId: "" })).toBe(DESTINO_SEGURO)
+    expect(destinoDoAviso(denuncia, { alvoTipo: "listing", alvoId: "   " })).toBe(DESTINO_SEGURO)
+    expect(destinoDoAviso(denuncia, { alvoTipo: "listing", alvoId: ALVO })).toBe(
+      `/app/anuncio/${ALVO}`,
+    )
+    expect(destinoEmRota(`/app/anuncio/${ALVO}`)).not.toBeNull()
   })
 
   it("a frase da denúncia não nomeia ninguém", () => {

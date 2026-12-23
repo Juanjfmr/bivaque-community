@@ -31,6 +31,7 @@ export const TARGET_LABELS: Record<string, string> = {
   recommendation_reply: "Resposta de indicação",
   provider_neighbor_note: "Nota da vizinhança",
   provider_referral_note: "Nota de indicação",
+  listing: "Anúncio",
 }
 
 /** As categorias do relato sobre um negócio (V1-005). Só `seguranca` oculta o negócio. */
@@ -320,6 +321,7 @@ export async function resolveTargets(
   const replyIds = idsByType.get("recommendation_reply") ?? []
   const noteIds = idsByType.get("provider_neighbor_note") ?? []
   const referralNoteIds = idsByType.get("provider_referral_note") ?? []
+  const listingIds = idsByType.get("listing") ?? []
   const referralNotes = referralNoteIds.length
     ? await clienteDeIndicacoes(client).rpc("operator_provider_referral_notes", {
         p_ids: referralNoteIds,
@@ -454,6 +456,24 @@ export async function resolveTargets(
       : await client.from("provider_profiles").select("id, display_name").in("id", noteBusinessIds)
   noteFailure("negocios-das-notas", noteBusinesses.error)
 
+  // Anúncio denunciado: só título, dono e escopo. Sem endereço, CEP ou coordenada.
+  const listings: QueryResult<
+    {
+      id: string
+      title: string
+      owner_user_id: string
+      community_id: string | null
+      created_at: string
+    }[]
+  > =
+    listingIds.length === 0
+      ? { data: null, error: null }
+      : await client
+          .from("listings")
+          .select("id, title, owner_user_id, community_id, created_at")
+          .in("id", listingIds)
+  noteFailure("anuncios", listings.error)
+
   // Segunda perna: escopo transitivo (comentário → post; resposta → pedido).
   const commentPostIds = distinct(comments.data?.map((c) => c.post_id) ?? [])
   const replyRequestIds = distinct(replies.data?.map((r) => r.request_id) ?? [])
@@ -511,6 +531,7 @@ export async function resolveTargets(
   const communityIds = distinct([
     ...(posts.data?.map((p) => p.community_id) ?? []),
     ...(groupScopes.map((g) => g.community_id) ?? []),
+    ...(listings.data?.map((l) => l.community_id) ?? []),
   ])
   let communityNames = new Map<string, string>()
   if (communityIds.length > 0) {
@@ -543,6 +564,7 @@ export async function resolveTargets(
     ...(requests.data?.map((r) => r.author_id) ?? []),
     ...(replies.data?.map((r) => r.author_id) ?? []),
     ...(notes.data?.map((n) => n.author_user_id) ?? []),
+    ...(listings.data?.map((l) => l.owner_user_id) ?? []),
   ])
   let authorNames = new Map<string, string>()
   if (authorIds.length > 0) {
@@ -680,6 +702,18 @@ export async function resolveTargets(
           communityName: null,
           contentCreatedAt: row.created_at,
           detalhes,
+        })
+        break
+      }
+      case "listing": {
+        const row = listings.data?.find((l) => l.id === ref.target_id)
+        if (!row) break
+        out.set(ref.target_id, {
+          content: row.title,
+          authorId: row.owner_user_id,
+          authorName: authorNames.get(row.owner_user_id) ?? null,
+          communityName: communityNameFor(row.community_id),
+          contentCreatedAt: row.created_at,
         })
         break
       }

@@ -1378,6 +1378,9 @@ export type Database = {
           locality_id: string | null
           localizacao_publica: string | null
           longitude: number | null
+          moderation_hidden: boolean
+          moderation_hidden_at: string | null
+          moderation_hidden_by: string | null
           moving_month: string | null
           neighborhood: string | null
           owner_user_id: string
@@ -1404,6 +1407,9 @@ export type Database = {
           locality_id?: string | null
           localizacao_publica?: string | null
           longitude?: number | null
+          moderation_hidden?: boolean
+          moderation_hidden_at?: string | null
+          moderation_hidden_by?: string | null
           moving_month?: string | null
           neighborhood?: string | null
           owner_user_id: string
@@ -1430,6 +1436,9 @@ export type Database = {
           locality_id?: string | null
           localizacao_publica?: string | null
           longitude?: number | null
+          moderation_hidden?: boolean
+          moderation_hidden_at?: string | null
+          moderation_hidden_by?: string | null
           moving_month?: string | null
           neighborhood?: string | null
           owner_user_id?: string
@@ -4525,6 +4534,7 @@ export type Database = {
         | "provider_profile"
         | "provider_neighbor_note"
         | "provider_referral_note"
+        | "listing"
       service_request_status:
         | "open"
         | "in_conversation"
@@ -4781,6 +4791,7 @@ export const Constants = {
         "provider_profile",
         "provider_neighbor_note",
         "provider_referral_note",
+        "listing",
       ],
       service_request_status: [
         "open",

@@ -31,6 +31,7 @@ export const REPORT_TARGET_TYPES = [
   "recommendation_request",
   "recommendation_reply",
   "provider_neighbor_note",
+  "listing",
 ] as const satisfies readonly Database["public"]["Enums"]["report_target_type"][]
 
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number]
@@ -54,6 +55,7 @@ export const TARGET_PRESENTATION: Record<ReportTargetType, { title: string; ques
   recommendation_request: { title: "Denunciar pedido", question: "este pedido" },
   recommendation_reply: { title: "Denunciar resposta", question: "esta resposta" },
   provider_neighbor_note: { title: "Denunciar nota", question: "esta nota" },
+  listing: { title: "Denunciar anúncio", question: "este anúncio" },
 }
 
 const TARGET_LABELS: Record<OwnReportTargetType, string> = {
@@ -65,6 +67,7 @@ const TARGET_LABELS: Record<OwnReportTargetType, string> = {
   recommendation_reply: "Resposta",
   provider_neighbor_note: "Nota da vizinhança",
   provider_profile: "Negócio",
+  listing: "Anúncio",
 }
 
 // Leitura em LOTE dos alvos, por tipo: uma consulta por tipo presente na página,
@@ -158,6 +161,16 @@ async function readTargets(
       if (error) throw error
       for (const linha of (data ?? []) as Array<{ id: string; body: string }>) {
         previas.set(linha.id, linha.body)
+      }
+      return previas
+    }
+    case "listing": {
+      // Só id e título: dono e endereço não viajam para a validação. A RLS do
+      // anúncio (active, não ocultado, dentro da audiência) decide a visibilidade.
+      const { data, error } = await supabase.from("listings").select("id, title").in("id", ids)
+      if (error) throw error
+      for (const linha of (data ?? []) as Array<{ id: string; title: string }>) {
+        previas.set(linha.id, linha.title)
       }
       return previas
     }
@@ -319,6 +332,7 @@ const TARGET_HREF: Record<OwnReportTargetType, (id: string) => string | null> = 
   recommendation_reply: () => null,
   provider_neighbor_note: () => null,
   provider_profile: (id) => `/app/negocio/${id}`,
+  listing: (id) => `/app/anuncio/${id}`,
 }
 
 type ReportRow = {
