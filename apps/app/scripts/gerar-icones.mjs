@@ -1,5 +1,7 @@
-// Gera src/ds/icones.gerados.ts a partir de @material-symbols/svg-400 (rounded),
-// pesos regular e fill, só com os nomes da lista fechada abaixo.
+// Gera src/ds/icones.svg (sprite de <symbol>, um por ícone) e
+// src/ds/icones.gerados.ts (só nomes e quais têm versão cheia) a partir de
+// @material-symbols/svg-400 (rounded), pesos regular e fill, só com os nomes
+// da lista fechada abaixo.
 // Rode: node scripts/gerar-icones.mjs   (o resultado é versionado)
 import { readFileSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
@@ -26,6 +28,8 @@ export const NOMES = [
   "block",
   "bookmark",
   "brush",
+  "build",
+  "cake",
   "cancel",
   "car_rental",
   "car_repair",
@@ -79,6 +83,7 @@ export const NOMES = [
   "handyman",
   "help",
   "history",
+  "history_edu",
   "holiday_village",
   "home",
   "info",
@@ -193,25 +198,45 @@ const caminho = (nome) => {
 }
 
 // desenho preenchido igual ao de linha é gravado uma vez só
-const linhas = NOMES.map((nome) => {
+const desenhos = NOMES.map((nome) => {
   const arquivo = ARQUIVO[nome] ?? nome
   const linha = caminho(arquivo)
   const cheio = caminho(`${arquivo}-fill`)
-  const valores = linha === cheio ? [linha] : [linha, cheio]
-  const curto = `  ${nome}: [${valores.map((d) => `"${d}"`).join(", ")}],`
-  // quebra como o biome, para o arquivo gerado passar no lint
-  if (curto.length <= 100) return curto
-  return `  ${nome}: [\n${valores.map((d) => `    "${d}",`).join("\n")}\n  ],`
+  return { nome, linha, cheio: linha === cheio ? undefined : cheio }
 })
+
+const simbolo = (id, d) =>
+  `<symbol id="${id}" viewBox="0 -960 960 960"><path fill="currentColor" d="${d}"/></symbol>`
+
+const sprite = [
+  '<svg xmlns="http://www.w3.org/2000/svg">',
+  "<title>Ícones do Bivaque</title>",
+  ...desenhos.flatMap(({ nome, linha, cheio }) => [
+    simbolo(nome, linha),
+    ...(cheio === undefined ? [] : [simbolo(`${nome}-cheio`, cheio)]),
+  ]),
+  "</svg>",
+  "",
+].join("\n")
+
+const cheios = desenhos.filter(({ cheio }) => cheio !== undefined).map(({ nome }) => nome)
 
 const saida = `// GERADO por scripts/gerar-icones.mjs — não edite à mão.
 // Fonte: @material-symbols/svg-400 (rounded, Apache-2.0), viewBox 0 -960 960 960.
-// Cada nome: [linha] ou [linha, preenchido].
-export const ICONES = {
-${linhas.join("\n")}
-} as const satisfies Record<string, readonly [string, string?]>
+// O desenho mora em icones.svg: um <symbol> por nome e "<nome>-cheio" no preenchido.
+export const NOMES_ICONES = [
+${NOMES.map((nome) => `  "${nome}",`).join("\n")}
+] as const
 
-export type NomeIcone = keyof typeof ICONES
+export type NomeIcone = (typeof NOMES_ICONES)[number]
+
+/** nomes com desenho preenchido próprio; os demais usam o de linha */
+export const ICONES_CHEIOS: ReadonlySet<NomeIcone> = new Set([
+${cheios.map((nome) => `  "${nome}",`).join("\n")}
+])
 `
-writeFileSync(join(import.meta.dirname, "..", "src", "ds", "icones.gerados.ts"), saida)
-console.log(`gerados ${linhas.length} ícones`)
+
+const pastaDs = join(import.meta.dirname, "..", "src", "ds")
+writeFileSync(join(pastaDs, "icones.svg"), sprite)
+writeFileSync(join(pastaDs, "icones.gerados.ts"), saida)
+console.log(`gerados ${NOMES.length} ícones (${cheios.length} com versão cheia)`)
