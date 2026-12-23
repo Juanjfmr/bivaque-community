@@ -1,5 +1,7 @@
 # Prévia local V3.2
 
+> Retrato de 12/2026. A API ordena por ID e o app está em reconstrução. Confira `apps/web/app/api/app/negocios/route.ts` e `apps/app/src/roteador.tsx`.
+
 Use o ambiente de V31.md. O diretório de saída precisa ser privado, exclusivo e externo ao repositório. A ferramenta confere a origem com o manifesto, cruza os IDs da V3.1 com a população da V3 e usa apenas o modo de prévia do importador. Não forneça credenciais de banco.
 
 ```powershell

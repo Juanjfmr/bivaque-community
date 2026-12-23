@@ -1,5 +1,7 @@
 # Contrato de concorrência: conversas, grupos e família
 
+> Registro histórico do lote até 11/12/2026. As telas antigas saíram e `/app` está em reconstrução. Consulte `apps/app/src/roteador.tsx` e `apps/app/lib/dados/` para o estado atual.
+
 Escopo: estado transitório do cliente em `apps/app` (módulos de domínio em `apps/app/src` e `apps/app/lib/dados`; a interface é a do Design System Bivaque). **Não** altera o
 estado canônico no banco, políticas RLS, payloads nem rotas da API.
 

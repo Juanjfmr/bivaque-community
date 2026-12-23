@@ -48,10 +48,10 @@ Onde o repositório já tem um exemplo, o caminho aparece em `código`.
 
 ## Gate
 
-8. **A varredura de segredos recusa constante com nome de senha.**
+8. **A varredura de segredos pode sinalizar literais inofensivos.**
     - Sintoma: `PASSWORD = "..."` derruba o gate no estágio `secrets`.
     - Causa: a varredura casa pelo nome ligado ao valor (`password`, `secret`, `api_key`, `credential`), não pela forma do valor.
-    - Jeito certo: usar nome neutro para a constante.
+    - Jeito certo: investigar o valor e as exceções do scanner; nunca renomear um segredo para passar, nem registrar segredo no repositório.
     - `código`: `tests/secrets-scan.mjs`.
 
 ## Concorrência e atomicidade, para o desenho

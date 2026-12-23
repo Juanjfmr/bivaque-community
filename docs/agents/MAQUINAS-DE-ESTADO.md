@@ -1,5 +1,7 @@
 # Inventário de estados — Bivaque Community
 
+> Retrato histórico de 09/11/2026. A interface `/app` está em reconstrução e as hipóteses abaixo não comprovam defeitos atuais. Consulte `apps/app/src/roteador.tsx`, `docs/produto/` e `docs/decisoes/`.
+
 **Data da inspeção:** 09/11/2026. **Referência:** `main`, revisão `9e21be5674`.
 **Status:** auditoria estática inicial das jornadas F01–F10 e dos contratos de navegação, API e domínio.
 Este inventário não substitui o rastreamento de todas as chamadas nem comprova os caminhos de
