@@ -27,7 +27,7 @@ import { descricaoDaFalha } from "@/src/negocios/falha"
 import { ilustracaoDaCategoria, precoDoServico, telaDaFicha } from "@/src/negocios/ficha"
 import { buscaDoRoteador, lerFiltrosDaLocalizacao } from "@/src/negocios/filtros"
 import { ehIdDeNegocio } from "@/src/negocios/id"
-import { voltarDaFicha } from "@/src/negocios/origem"
+import { veioDaLista } from "@/src/negocios/origem"
 import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { useSessao } from "@/src/sessao/useSessao"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
@@ -303,19 +303,17 @@ export function Ficha() {
       void navegar({ to: caminho, search: buscaDoRoteador(filtros), replace: true })
     }
   }
+  const origemAtualizada =
+    (localizacao.state as { origemAtualizada?: unknown } | undefined)?.origemAtualizada === true
   const voltar = () => {
-    // Com a lista ao lado, Fechar/Esc sempre vão à lista de Negócios com os filtros atuais.
-    if (emColuna) {
-      voltarDireto()
+    // Fechar/Esc voltam pelo histórico quando a ficha veio da lista e o filtro
+    // não mudou (sem repetir a entrada); com filtro mudado ao lado, de Explorar,
+    // da Busca ou link direto vão à lista de Negócios com os filtros atuais.
+    if (!origemAtualizada && veioDaLista(localizacao.state)) {
+      router.history.back()
       return
     }
-    voltarDaFicha({
-      estado: localizacao.state,
-      voltarNoHistorico: () => {
-        router.history.back()
-      },
-      irParaNegocios: voltarDireto,
-    })
+    voltarDireto()
   }
 
   const tela = telaDaFicha({

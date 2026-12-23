@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef } from "react"
 import { Botao, classeDaLista, Lado, useDisposicao, useRolagemGuardada, useTeclado } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import { consumirFocoNaLinhaPorSeta } from "@/src/navegacao/teclado"
+import { useSessao } from "@/src/sessao/useSessao"
 import { OPCOES_DO_MENU_DE_VOCE, opcaoDaUrl } from "@/src/voce/opcoes"
 import { MenuDeVoce } from "./MenuDeVoce"
 
@@ -21,7 +22,9 @@ export function LayoutDeVoce({
   const navegar = useNavigate()
   const localizacao = useLocation()
   const disposicao = useDisposicao()
+  const sessao = useSessao()
   const emColuna = !disposicao.umaColuna
+  const contaCompleta = sessao.data?.estado === "conta"
   const atual = opcaoDaUrl(localizacao.pathname, localizacao.searchStr) ?? ""
   const raiz = useRef<HTMLDivElement>(null)
   const rolagemDoMenu = useRolagemGuardada("voce:menu")
@@ -39,12 +42,12 @@ export function LayoutDeVoce({
     idsDoMenu,
     atual,
     escolher,
-    emColuna && atual !== "" ? () => void navegar({ href: "/voce" }) : undefined,
-    emColuna,
+    emColuna && contaCompleta && atual !== "" ? () => void navegar({ href: "/voce" }) : undefined,
+    emColuna && contaCompleta,
   )
 
   useEffect(() => {
-    if (!emColuna || atual === "") return
+    if (!emColuna || !contaCompleta || atual === "") return
     const linha = raiz.current?.querySelector<HTMLButtonElement>(
       `[data-linha="${CSS.escape(atual)}"] button`,
     )
@@ -52,32 +55,33 @@ export function LayoutDeVoce({
     if (!consumirFocoNaLinhaPorSeta(atual)) return
     linha.scrollIntoView({ block: "nearest" })
     linha.focus({ preventScroll: true })
-  }, [emColuna, atual])
+  }, [emColuna, atual, contaCompleta])
 
   return (
     <div
       ref={raiz}
       className={cn(emColuna ? "flex h-full min-h-0 gap-6 px-6 pt-2 pb-6" : "-mx-4 min-w-0")}
     >
-      <aside
-        aria-label="Seções do Você"
-        className={cn(
-          "min-w-0",
-          emColuna
-            ? cn("flex h-full min-h-0 flex-none flex-col", classeDaLista(disposicao))
-            : "hidden",
-        )}
-      >
-        <div
-          ref={rolagemDoMenu.ref}
-          data-lista=""
-          data-rolagem-lista=""
-          onScroll={rolagemDoMenu.onScroll}
-          className={cn(emColuna && "min-h-0 flex-1 overflow-y-auto")}
+      {emColuna && contaCompleta && (
+        <aside
+          aria-label="Seções do Você"
+          className={cn(
+            "flex h-full min-h-0 flex-none flex-col",
+            "min-w-0",
+            classeDaLista(disposicao),
+          )}
         >
-          <MenuDeVoce />
-        </div>
-      </aside>
+          <div
+            ref={rolagemDoMenu.ref}
+            data-lista=""
+            data-rolagem-lista=""
+            onScroll={rolagemDoMenu.onScroll}
+            className="min-h-0 flex-1 overflow-y-auto"
+          >
+            <MenuDeVoce />
+          </div>
+        </aside>
+      )}
       <Lado aberto className={cn("min-w-0", emColuna && "flex min-h-0 flex-1 flex-col")}>
         {!emColuna && comVoltar && (
           <div className="px-2 pt-2">

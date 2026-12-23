@@ -8,6 +8,7 @@ import {
 import {
   guardarRolagemDaColuna,
   lerRolagemDaColuna,
+  lerTopoDaLista,
   limparRolagensDaColuna,
   transferirRolagemDaColunaParaPagina,
   transferirRolagemDaPaginaParaColuna,
@@ -39,6 +40,14 @@ describe("rolagem de cada coluna", () => {
     guardarRolagemDaColuna("pergunta:p1", 90)
     guardarRolagemDaColuna("pergunta:p1", -10)
     expect(lerRolagemDaColuna("pergunta:p1")).toBe(0)
+  })
+
+  it("a fonte da rolagem da lista é escolhida pela disposição (coluna no computador, página no celular)", () => {
+    expect(lerTopoDaLista(true, { scrollTop: 140 }, { scrollTop: 300 })).toBe(140)
+    expect(lerTopoDaLista(true, null, { scrollTop: 300 })).toBe(0)
+    // No celular a coluna existe no DOM com rolagem 0 e não pode esconder a página (negativo).
+    expect(lerTopoDaLista(false, { scrollTop: 0 }, { scrollTop: 220 })).toBe(220)
+    expect(lerTopoDaLista(false, null, null)).toBe(0)
   })
 
   it("não confunde a rolagem da página com a da coluna", () => {

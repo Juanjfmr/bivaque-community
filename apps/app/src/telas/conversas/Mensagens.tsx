@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react"
 import type { Mensagem } from "@/lib/dados/conversas"
 import { deveAcompanhar, pertoDoFim } from "@/src/conversas/rolagem"
-import { Botao, Icon, Menu } from "@/src/ds"
+import { Botao, Icon, Menu, useDisposicao } from "@/src/ds"
 
 function horaDaMensagem(iso: string): string {
   const data = new Date(iso)
@@ -97,6 +97,8 @@ export function Mensagens({
   const raiz = useRef<HTMLDivElement>(null)
   const caixa = useRef<HTMLElement | null>(null)
   const perto = useRef(true)
+  const { umaColuna } = useDisposicao()
+  const emColuna = !umaColuna
   const anterior = useRef<{
     altura: number
     primeiro: string | null
@@ -105,7 +107,8 @@ export function Mensagens({
 
   useEffect(() => {
     const encontrada =
-      raiz.current?.closest("[data-rolagem-conversa]") ?? raiz.current?.closest("main")
+      (emColuna ? raiz.current?.closest("[data-rolagem-conversa]") : null) ??
+      raiz.current?.closest("main")
     if (!(encontrada instanceof HTMLElement)) return
     caixa.current = encontrada
     const aoRolar = () => {
@@ -114,11 +117,12 @@ export function Mensagens({
     aoRolar()
     encontrada.addEventListener("scroll", aoRolar, { passive: true })
     return () => encontrada.removeEventListener("scroll", aoRolar)
-  }, [])
+  }, [emColuna])
 
   // Quando o assunto ou o histórico crescem acima (carregamento tardio), quem
   // estava acompanhando o fim continua no fim; quem subiu para ler as antigas
   // não é puxado de volta.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reobserva quando a área de rolagem muda de coluna para a página
   useEffect(() => {
     const area = caixa.current
     const conteudo = area?.firstElementChild
@@ -129,7 +133,7 @@ export function Mensagens({
     })
     observador.observe(conteudo)
     return () => observador.disconnect()
-  }, [])
+  }, [emColuna])
 
   useEffect(() => {
     const area = caixa.current
@@ -138,10 +142,12 @@ export function Mensagens({
     const ultimo = mensagens.at(-1) ?? null
     const anteriorId = anterior.current?.ultimo ?? null
     if (anterior.current === null) {
-      if (area.scrollTop === 0) area.scrollTop = area.scrollHeight
+      // Abrir a conversa sempre começa na mensagem mais nova, sem restaurar
+      // posição antiga do histórico.
+      area.scrollTop = area.scrollHeight
     } else if (primeiro !== null && anterior.current.primeiro === null) {
       // A primeira página chegou: a conversa abre no fim, na mensagem nova.
-      if (area.scrollTop === 0) area.scrollTop = area.scrollHeight
+      area.scrollTop = area.scrollHeight
     } else if (anterior.current.primeiro !== null && primeiro !== anterior.current.primeiro) {
       // Mensagens antigas entraram acima: preserva o que a pessoa estava lendo.
       area.scrollTop += area.scrollHeight - anterior.current.altura

@@ -9,7 +9,7 @@ import {
   mensagemDaFalha,
   pausadaSemDado,
 } from "@/src/conversas/estado"
-import { abrirConversa, caminhoDosDesapegos } from "@/src/conversas/navegacao"
+import { caminhoDaConversa, caminhoDosDesapegos } from "@/src/conversas/navegacao"
 import {
   classeDaLista,
   Esqueleto,
@@ -28,6 +28,7 @@ import { limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 import { ListaDeConversas, VerMaisConversas } from "./ListaDeConversas"
+import { estadoComOrigemDaCaixa } from "./origem"
 
 /**
  * A caixa de conversas (`/conversas`): nome público, última mensagem, hora e
@@ -54,7 +55,12 @@ export function Conversas() {
   }
   const abrir = (id: string, pelaSeta = false) => {
     if (!pelaSeta) limparLinhaPorSeta()
-    void abrirConversa({ navegar, id })
+    const caminho = caminhoDaConversa(id)
+    if (caminho === null) return
+    void navegar({
+      href: caminho,
+      state: (anterior: unknown) => estadoComOrigemDaCaixa(anterior),
+    })
   }
   useTeclado(caixa?.conversas.map((conversa) => conversa.id) ?? [], "", abrir, undefined, emColuna)
 

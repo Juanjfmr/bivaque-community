@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { LinhaNegocio } from "@/src/ds/componentes/LinhaNegocio"
 import { LinhaDaConversa } from "@/src/telas/conversas/ListaDeConversas"
+import { estadoComOrigemDaCaixa, veioDaCaixa } from "@/src/telas/conversas/origem"
 import { ehSecaoDoVoce, OPCOES_DO_MENU_DE_VOCE } from "@/src/voce/opcoes"
 
 const router = vi.hoisted(() => ({
@@ -49,6 +50,18 @@ describe("menu do Você com o atalho de Conversas", () => {
     expect(html.match(/aria-current="true"/g) ?? []).toHaveLength(1)
     expect(html).toMatch(/data-linha="ajuda"[\s\S]*aria-current="true"/)
     expect(html).not.toMatch(/data-linha="conversas"[^>]*aria-current/)
+  })
+})
+
+describe("origem da conversa aberta pela lista", () => {
+  it("marca e reconhece a entrada aberta pela caixa (positivo e negativo)", () => {
+    const estado = estadoComOrigemDaCaixa({ outra: 1 })
+    expect(veioDaCaixa(estado)).toBe(true)
+    expect(estado).toMatchObject({ outra: 1, origem: "caixa" })
+    expect(veioDaCaixa(undefined)).toBe(false)
+    expect(veioDaCaixa(null)).toBe(false)
+    expect(veioDaCaixa({ origem: "outra" })).toBe(false)
+    expect(veioDaCaixa("caixa")).toBe(false)
   })
 })
 

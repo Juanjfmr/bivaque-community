@@ -56,8 +56,9 @@ tela certa de cada aviso sem caçar link morto.
   em 401, 403 e 404, e a tela de "não encontrada" ou "sem permissão" não pisca para o esqueleto.
   429 e 5xx com dados em cache mantêm a conversa e a lista na tela com aviso. Ao chegar mensagem
   nova, a rolagem só desce se a pessoa já estava no fim ou foi ela quem enviou; quem está lendo
-  as antigas continua na mesma posição. Mensagens anteriores entram acima preservando a posição
-  de leitura.
+  as antigas continua na mesma posição. Ao abrir ou reabrir a conversa, o histórico vai sempre
+  ao fim, sem restaurar posição antiga, inclusive no celular. Mensagens anteriores entram
+  acima preservando a posição de leitura.
 - **R7.** Bloqueio usa o mesmo fluxo de `/api/app/voce/bloqueados` (a pessoa bloqueada não é
   avisada; o histórico continua legível e os dois sentidos ficam sem escrita). O aviso de
   sucesso ou falha e a invalidação da lista de bloqueios valem mesmo que a pessoa já tenha
@@ -119,14 +120,20 @@ tela certa de cada aviso sem caçar link morto.
   recusado, envio em curso ou com erro guardado ao voltar, verificação de documento pedida
   (`nivel-dois-necessario`) e denúncia (enviando, enviada, já denunciada, falha). A partir de
   62,5 rem (com a fonte raiz em conta), a lista fica ao lado da conversa (22,5 rem; 25,75 rem a
-  partir de 75 rem), cada coluna rola sozinha e guarda a própria rolagem; a caixa `/conversas`
-  usa a mesma coluna com painel vazio até escolher uma conversa, e a conversa aberta marca o
-  item com `aria-current`. Setas trocam de conversa com o foco no body ou na lista (usando
-  `replace`), Esc fecha, e nenhum dos dois descarta rascunho de mensagem. O campo de escrever
-  fica no rodapé da coluna da conversa, visível inclusive em janela baixa, e a chegada de
-  mensagem nova não desce a rolagem de quem está lendo acima. A marcação de lida acontece só
-  com a conversa aberta; a lista ao lado não marca nada. No celular é tela cheia com Voltar,
-  que usa o histórico quando há origem.
+  partir de 75 rem), cada coluna rola sozinha e guarda a própria rolagem entre trocas e ao
+  cruzar o corte; ao abrir a conversa, o histórico vai sempre ao fim (mensagem mais nova), sem
+  restaurar posição antiga. A caixa `/conversas` usa a mesma coluna com painel vazio até
+  escolher uma conversa, e a conversa aberta marca o item com `aria-current`. Setas trocam de
+  conversa com o foco na lista (ou logo após abrir pela lista, usando `replace`); no detalhe,
+  as teclas de rolagem rolam a conversa e não trocam de item. Esc fecha, e nenhum dos dois
+  descarta rascunho de mensagem. Cruzar o corte troca só classes (mesma árvore, sem remontar
+  mensagens, campo e assunto, preservando foco, estado de envio recusado e posição); a lateral
+  só existe em colunas. O campo de escrever fica no rodapé da coluna da conversa e é alcançável
+  em janela baixa, sem as mensagens sumirem; a chegada de mensagem nova não desce a rolagem de
+  quem está lendo acima. A marcação de lida acontece só com a conversa aberta; a lista ao lado
+  não marca nada. Fechar/Esc voltam à caixa pelo histórico quando a conversa veio da lista (sem
+  repetir a entrada) ou direto com `replace` em link direto; no celular é tela cheia com
+  Voltar, que usa o histórico quando há origem.
 
 ### Avisos (`/avisos`)
 

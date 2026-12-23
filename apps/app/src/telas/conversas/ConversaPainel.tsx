@@ -122,7 +122,7 @@ export function ConversaPainel({
   const localizacao = useLocation()
   const disposicao = useDisposicao()
   const emColuna = !disposicao.umaColuna
-  const rolagem = useRolagemGuardada(`conversa:${id}`, localizacao.pathname)
+  const rolagem = useRolagemGuardada(`conversa:${id}`, localizacao.pathname, false)
   const escopo = escopoDaConta()
   const cliente = useQueryClient()
   const navegar = useNavigate()
@@ -350,7 +350,12 @@ export function ConversaPainel({
   )
 
   return (
-    <div className={cn("min-w-0", emColuna ? "flex h-full min-h-0 flex-col pb-4" : "pb-6")}>
+    <div
+      className={cn(
+        "min-w-0",
+        emColuna ? "flex h-full min-h-0 flex-col overflow-y-auto pb-4" : "pb-6",
+      )}
+    >
       <header
         className={cn(
           "vidro sticky top-0 z-20 flex min-h-16 min-w-0 items-center gap-2 px-2 py-2",
@@ -379,28 +384,18 @@ export function ConversaPainel({
         )}
       </header>
 
-      {emColuna ? (
-        <>
-          <div
-            ref={rolagem.ref}
-            data-rolagem-conversa=""
-            onScroll={rolagem.onScroll}
-            className="min-h-0 flex-1 overflow-y-auto"
-          >
-            <div className="grid min-w-0 gap-3">
-              {assunto}
-              {mensagensBloco}
-            </div>
-          </div>
-          <div className="flex-none">{rodape}</div>
-        </>
-      ) : (
-        <div className="grid min-w-0 gap-3">
+      <div className={cn("min-w-0", emColuna ? "flex min-h-0 flex-1 flex-col" : "grid gap-3")}>
+        <div
+          ref={rolagem.ref}
+          {...(emColuna ? { "data-rolagem-conversa": "" } : {})}
+          onScroll={rolagem.onScroll}
+          className={cn("grid min-w-0 gap-3", emColuna && "min-h-24 flex-1 overflow-y-auto")}
+        >
           {assunto}
           {mensagensBloco}
-          {rodape}
         </div>
-      )}
+        <div className={cn(emColuna && "flex-none")}>{rodape}</div>
+      </div>
 
       <FolhaDenunciar
         aberta={denuncia !== null}

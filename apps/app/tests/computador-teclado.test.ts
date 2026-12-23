@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { campoDeBuscaFocavel, estaOcupado, teclaDeBusca } from "@/src/navegacao/atalhos"
-import { temMudancaNoDetalhe } from "@/src/navegacao/detalhe"
+import { registrarValorInicial, temMudancaNoDetalhe } from "@/src/navegacao/detalhe"
 import {
   acaoDaTeclaDaLista,
   consumirFocoNaLinhaPorSeta,
@@ -8,6 +8,9 @@ import {
   limparLinhaPorSeta,
   marcarLinhaPorSeta,
   proximoItemDaLista,
+  regiaoDoElemento,
+  rolagemDaTeclaDoDetalhe,
+  zonaDaTecla,
 } from "@/src/navegacao/teclado"
 
 describe("atalho / da busca", () => {
@@ -149,6 +152,43 @@ describe("marca de foco na linha trocada pela seta", () => {
   })
 })
 
+describe("zona da seta no detalhe e rolagem pelo teclado", () => {
+  function alvoDentro(seletor: string): Element {
+    return {
+      closest: (procurado: string) => (procurado === seletor ? ({} as Element) : null),
+    } as unknown as Element
+  }
+
+  it("reconhece lista, detalhe e fora", () => {
+    expect(regiaoDoElemento(alvoDentro("[data-lista]"))).toBe("lista")
+    expect(regiaoDoElemento(alvoDentro("[data-detalhe]"))).toBe("detalhe")
+    expect(regiaoDoElemento(null)).toBe("fora")
+    expect(regiaoDoElemento({ closest: () => null } as unknown as Element)).toBe("fora")
+  })
+
+  it("com o foco na lista troca item; no detalhe ou no corpo após clique no detalhe, é do detalhe", () => {
+    expect(zonaDaTecla(alvoDentro("[data-lista]"), false, "detalhe")).toBe("lista")
+    expect(zonaDaTecla(alvoDentro("[data-detalhe]"), false, "lista")).toBe("detalhe")
+    expect(zonaDaTecla(null, true, "detalhe")).toBe("detalhe")
+    expect(zonaDaTecla(null, true, "lista")).toBe("lista")
+    expect(zonaDaTecla(null, true, null)).toBe("fora")
+  })
+
+  it("a tecla rola o detalhe e respeita os limites (positivo e negativo)", () => {
+    const caixa = { scrollTop: 100, clientHeight: 200, scrollHeight: 700 }
+    expect(rolagemDaTeclaDoDetalhe("ArrowDown", caixa)).toBe(148)
+    expect(rolagemDaTeclaDoDetalhe("ArrowUp", caixa)).toBe(52)
+    expect(rolagemDaTeclaDoDetalhe("ArrowDown", { ...caixa, scrollTop: 490 })).toBe(500)
+    expect(rolagemDaTeclaDoDetalhe("ArrowUp", { ...caixa, scrollTop: 10 })).toBe(0)
+    expect(rolagemDaTeclaDoDetalhe("PageDown", caixa)).toBe(280)
+    expect(rolagemDaTeclaDoDetalhe("PageUp", caixa)).toBe(0)
+    expect(rolagemDaTeclaDoDetalhe("Home", caixa)).toBe(0)
+    expect(rolagemDaTeclaDoDetalhe("End", caixa)).toBe(500)
+    expect(rolagemDaTeclaDoDetalhe("a", caixa)).toBeNull()
+    expect(rolagemDaTeclaDoDetalhe("Escape", caixa)).toBeNull()
+  })
+})
+
 describe("atalhos com diálogo, menu ou folha aberto", () => {
   it("menu, folha, diálogo e alerta contam como ocupado", () => {
     for (const seletor of ["[data-folha]", "[role=menu]", "[role=dialog]", "[role=alertdialog]"]) {
@@ -190,6 +230,62 @@ describe("mudança em formulário no detalhe", () => {
         ]),
       ),
     ).toBe(true)
+  })
+
+  it("campo preenchido igual ao valor inicial não conta como mudança (negativo)", () => {
+    expect(
+      temMudancaNoDetalhe(
+        documentoComCampos([
+          { tagName: "INPUT", type: "text", value: "Maria Silva", defaultValue: "Maria Silva" },
+          { tagName: "TEXTAREA", value: "Costuro em casa.", defaultValue: "Costuro em casa." },
+        ]),
+      ),
+    ).toBe(false)
+    expect(
+      temMudancaNoDetalhe(
+        documentoComCampos([
+          { tagName: "INPUT", type: "text", value: "Maria Silva", defaultValue: "" },
+        ]),
+      ),
+    ).toBe(true)
+  })
+
+  it("mudar o valor inicial de campo ou área de texto protege Esc e setas", () => {
+    expect(
+      temMudancaNoDetalhe(
+        documentoComCampos([
+          { tagName: "INPUT", type: "text", value: "Maria Silva 2", defaultValue: "Maria Silva" },
+        ]),
+      ),
+    ).toBe(true)
+    expect(
+      temMudancaNoDetalhe(
+        documentoComCampos([
+          { tagName: "TEXTAREA", value: "Outra bio", defaultValue: "Costuro em casa." },
+        ]),
+      ),
+    ).toBe(true)
+  })
+
+  it("com React atualizando defaultValue a cada digitação, o valor inicial registrado ainda acusa mudança real", () => {
+    const campo = {
+      tagName: "INPUT",
+      type: "text",
+      value: "Maria Silva",
+      defaultValue: "Maria Silva",
+    } as unknown as Element & { value: string; defaultValue: string }
+    registrarValorInicial(campo)
+    const doc = (campos: readonly unknown[]) =>
+      ({ querySelectorAll: () => campos }) as unknown as Document
+    campo.value = "Maria Silva 2"
+    campo.defaultValue = "Maria Silva 2"
+    expect(temMudancaNoDetalhe(doc([campo]))).toBe(true)
+
+    const igual = { tagName: "TEXTAREA", value: "Bio", defaultValue: "Bio" }
+    registrarValorInicial(igual as unknown as Element)
+    igual.value = "Bio"
+    igual.defaultValue = "Bio"
+    expect(temMudancaNoDetalhe(doc([igual]))).toBe(false)
   })
 
   it("formulário vazio ou sem alteração não segura Esc e seta (negativo)", () => {

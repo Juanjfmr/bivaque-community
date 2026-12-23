@@ -42,6 +42,7 @@ export function EditarPerfil() {
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState("")
   const [salvo, setSalvo] = useState(false)
+  const [versaoDoFormulario, setVersaoDoFormulario] = useState(0)
 
   useEffect(() => {
     montado.current = true
@@ -154,6 +155,7 @@ export function EditarPerfil() {
     setRemoverFoto(false)
     setTentou(false)
     setSalvo(true)
+    setVersaoDoFormulario((atual) => atual + 1)
     void cliente.invalidateQueries({ queryKey: chaveDoPerfil(escopo) })
     void cliente.invalidateQueries({ queryKey: chaveDoAvatar(escopo) })
   }
@@ -162,6 +164,7 @@ export function EditarPerfil() {
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
       <h1 className="disp text-titulo-2">Editar perfil e foto</h1>
       <form
+        key={versaoDoFormulario}
         className="grid gap-4"
         noValidate
         onSubmit={(evento) => {

@@ -11,7 +11,7 @@ import {
   mensagemDaFalha,
   pausadaSemDado,
 } from "@/src/conversas/estado"
-import { abrirConversa, caminhoDosDesapegos } from "@/src/conversas/navegacao"
+import { caminhoDaConversa, caminhoDosDesapegos } from "@/src/conversas/navegacao"
 import {
   Botao,
   Esqueleto,
@@ -132,7 +132,10 @@ export function LateralDeConversas({
 
   const abrir = (id: string, pelaSeta = false) => {
     if (!pelaSeta) limparLinhaPorSeta()
-    if (id !== selecionada) void abrirConversa({ navegar, id, substituir: true })
+    if (id === selecionada) return
+    const caminho = caminhoDaConversa(id)
+    if (caminho === null) return
+    void navegar({ href: caminho, replace: true, state: true })
   }
   useTeclado(
     ids,

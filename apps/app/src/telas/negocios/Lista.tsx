@@ -20,6 +20,7 @@ import {
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import { iconeDaCategoria } from "@/src/inicio/categorias"
+import { lerTopoDaLista } from "@/src/navegacao/rolagem-coluna"
 import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { segmento } from "@/src/negocios/busca"
 import { juntarNegocios, useNegocios } from "@/src/negocios/consulta"
@@ -194,9 +195,25 @@ export function ListaDeNegocios({
   ])
 
   const irPara = (novos: FiltrosDeNegocios) => {
-    void navegar(
-      destinoDosFiltrosDaLista({ pathname: localizacao.pathname, filtros: novos, aoLado }),
-    )
+    const destino = destinoDosFiltrosDaLista({
+      pathname: localizacao.pathname,
+      filtros: novos,
+      aoLado,
+    })
+    if (!aoLado) {
+      void navegar(destino)
+      return
+    }
+    void navegar({
+      ...destino,
+      state: (anterior: unknown) =>
+        ({
+          ...(typeof anterior === "object" && anterior !== null
+            ? (anterior as Record<string, unknown>)
+            : {}),
+          origemAtualizada: true,
+        }) as Record<string, unknown>,
+    })
   }
   const limpar = () => {
     setTexto("")
@@ -211,7 +228,7 @@ export function ListaDeNegocios({
     const destino = rotaPorNome("negocio")?.caminho
     if (destino === undefined) return
     if (!pelaSeta) limparLinhaPorSeta()
-    const topo = rolagem.ref.current?.scrollTop ?? elementoRolavel(raiz.current)?.scrollTop ?? 0
+    const topo = lerTopoDaLista(emColuna, rolagem.ref.current, elementoRolavel(raiz.current))
     guardarOrigemDaLista(escopo, filtros, id, topo)
     void navegar({
       to: destino,
