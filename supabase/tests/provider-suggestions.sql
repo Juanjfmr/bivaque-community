@@ -44,7 +44,10 @@ $$;
 
 -- Dois backends disputam a chave da operação real sobre fichas. Enquanto o
 -- primeiro a detém, remoção e publicação no segundo aguardam em vez de avançar.
-select extensions.dblink_connect('provider_suggestion_race', 'dbname=' || current_database());
+-- O dblink exige senha para quem não é superusuário: é a padrão do stack local.
+select extensions.dblink_connect('provider_suggestion_race', format(
+  'host=%s port=%s dbname=%s user=postgres password=postgres',
+  host(inet_server_addr()), inet_server_port(), current_database()));
 select extensions.dblink_exec('provider_suggestion_race', $remote$
   do $lock$ begin
     perform pg_advisory_lock(hashtextextended('cold-start-provider-import', 0));
