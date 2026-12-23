@@ -136,3 +136,22 @@ it("valida corpos e traduz erros sem divulgar detalhes", async () => {
     expect(JSON.stringify(await resposta.json())).not.toContain("segredo-do-banco")
   }
 })
+
+it.each([
+  [regras, "PUT", { regras: "Respeito" }],
+  [decidir, "POST", { decisao: "aprovar" }],
+] as const)("traduz recusa de nível dois na administração", async (fn, metodo, corpo) => {
+  const mock = mockClient()
+  mock.rpc.mockResolvedValue({
+    data: null,
+    error: { code: "42501", message: "level_two_required" },
+  })
+  autenticar(mock)
+  const resposta = await fn(req(metodo, undefined, corpo), alvo)
+  expect(resposta.status).toBe(403)
+  expect(await resposta.json()).toEqual({
+    erro: "nivel-dois-necessario",
+    motivo: "Confirme com um documento para usar esta parte.",
+    caminhos: ["documento"],
+  })
+})

@@ -88,6 +88,15 @@ values
   ('10000000-0000-4000-8000-000000000024', 'cold-reporter@example.invalid'),
   ('10000000-0000-4000-8000-0000000000d1', 'operator@example.invalid');
 
+insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at)
+select id, 'verified', 'veteran', now() from auth.users where id in
+  ('10000000-0000-4000-8000-000000000009', '10000000-0000-4000-8000-000000000011',
+   '10000000-0000-4000-8000-000000000017', '10000000-0000-4000-8000-000000000018');
+insert into private.member_confirmations (user_id, method)
+select id, 'document' from auth.users where id in
+  ('10000000-0000-4000-8000-000000000009', '10000000-0000-4000-8000-000000000011',
+   '10000000-0000-4000-8000-000000000017', '10000000-0000-4000-8000-000000000018');
+
 insert into public.locality_memberships (user_id, locality_id)
 values
   ('10000000-0000-4000-8000-000000000024', '00000000-0000-4000-8000-000000000001'),

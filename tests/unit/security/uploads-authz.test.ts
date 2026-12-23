@@ -108,7 +108,10 @@ beforeEach(() => {
   mock.moradiaUser.mockResolvedValue({ data: { user: { id: ID } }, error: null })
   mock.ssrRpc.mockResolvedValue({ data: true, error: null })
   mock.moradiaRpc.mockResolvedValue({ data: true, error: null })
-  mock.appRpc.mockResolvedValue({ data: true, error: null })
+  mock.appRpc.mockImplementation(async (nome: string) => ({
+    data: nome === "my_access_level" ? 2 : true,
+    error: null,
+  }))
 
   mock.servicoFrom.mockImplementation(() => consulta({ id: LISTING }))
   mock.ssrFrom.mockImplementation((tabela: string) => {
@@ -208,6 +211,35 @@ describe("foto de portfólio pela porta do app (POST /api/app/negocio/fotos)", (
         return dados
       },
     }) as never
+
+  it.each([
+    [1, null, 403],
+    [null, { code: "PGRST" }, 503],
+  ] as const)("recusa upload quando nivel ou leitura nao permitem", async (nivel, erro, status) => {
+    mock.appRpc.mockImplementation(async (nome: string) => {
+      if (nome === "my_access_level") return { data: nivel, error: erro }
+      if (nome === "is_provider_account") return { data: false, error: null }
+      return { data: true, error: null }
+    })
+    const resposta = await POST(pedido())
+    expect(resposta.status).toBe(status)
+    if (status === 403)
+      expect(resposta.corpo).toEqual({
+        erro: "nivel-dois-necessario",
+        motivo: "Confirme com um documento para usar esta parte.",
+        caminhos: ["documento"],
+      })
+    expect(mock.upload).not.toHaveBeenCalled()
+  })
+
+  it("permite foto para prestador de nivel um", async () => {
+    mock.appRpc.mockImplementation(async (nome: string) => ({
+      data: nome === "my_access_level" ? 1 : true,
+      error: null,
+    }))
+    expect((await POST(pedido())).status).toBe(201)
+    expect(mock.upload).toHaveBeenCalledOnce()
+  })
 
   it("conta ativa passa e sobe a foto", async () => {
     const resposta = await POST(pedido())

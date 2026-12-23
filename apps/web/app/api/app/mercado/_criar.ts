@@ -20,6 +20,8 @@ import { MAX_PHOTO_BYTES } from "../../../../lib/listings/types"
 import { validatePropertyDraft } from "../../../../lib/listings/validation"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { enviarFotoDoAnuncio, FalhaDaFoto } from "../../../../lib/storage/listing-photo"
+import { isDefiniteSqlRejection } from "../../../../lib/storage/rpc-outcome"
+import { createServerClient as criarClienteServico } from "../../../../lib/supabase/server"
 import {
   cepDoCorpo,
   ehUuid,
@@ -191,7 +193,20 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
         p_path: path,
         p_position: 0,
       })
-      if (registro.error) throw registro.error
+      if (registro.error) {
+        if (isDefiniteSqlRejection(registro.error)) {
+          try {
+            const limpeza = await criarClienteServico()
+              .storage.from("listing-photos")
+              .remove([path])
+            if (limpeza.error)
+              console.error("[mercado] falha ao remover objeto sem linha:", limpeza.error.message)
+          } catch {
+            console.error("[mercado] falha ao remover objeto sem linha")
+          }
+        }
+        throw registro.error
+      }
     } else if (existente.data) {
       const removidas = await client.from("listing_photos").delete().eq("listing_id", id)
       if (removidas.error) throw removidas.error

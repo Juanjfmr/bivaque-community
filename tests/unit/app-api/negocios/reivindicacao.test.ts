@@ -137,6 +137,32 @@ describe("pedido de reivindicação ou remoção", () => {
     expect(mock.servidor.from).not.toHaveBeenCalled()
   })
 
+  it("retorna confirmacao necessaria somente para a recusa de nivel dois", async () => {
+    const mock = clientes(true)
+    mock.servidor.rpc.mockResolvedValueOnce({ data: true, error: null })
+    mock.servidor.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { code: "42501", message: "level_two_required" },
+    })
+    const resposta = await POST(pedido(), context)
+    expect(resposta.status).toBe(403)
+    expect(await resposta.json()).toEqual({
+      erro: "nivel-dois-necessario",
+      motivo: "Confirme com um documento para usar esta parte.",
+      caminhos: ["documento"],
+    })
+  })
+
+  it("nao confunde outra recusa de permissao com nivel dois", async () => {
+    const mock = clientes(true)
+    mock.servidor.rpc.mockResolvedValueOnce({ data: true, error: null })
+    mock.servidor.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { code: "42501", message: "outra recusa" },
+    })
+    expect((await POST(pedido(), context)).status).toBe(503)
+  })
+
   it("fecha se o limitador falhar ou recusar", async () => {
     const mock = clientes(true)
     mock.servidor.rpc.mockResolvedValueOnce({ data: null, error: { message: "indisponível" } })

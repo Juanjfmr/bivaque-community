@@ -60,6 +60,7 @@ type Opcoes = {
   rpcErro?: string
   aviso?: string | null
   codigo?: string
+  mensagemErro?: string
   storageErro?: "upload" | "sign"
   semUrl?: string
   salvas?: boolean
@@ -94,7 +95,10 @@ export function mockClient(opcoes: Opcoes = {}) {
       if (opcoes.erro === tabela || (operacao !== "select" && opcoes.erroEscrita === tabela))
         return {
           data: null,
-          error: { code: opcoes.codigo ?? "XX000", message: "segredo-do-banco" },
+          error: {
+            code: opcoes.codigo ?? "XX000",
+            message: opcoes.mensagemErro ?? "segredo-do-banco",
+          },
         }
       const g = opcoes.grupo === undefined ? grupo : opcoes.grupo
       const m = opcoes.membro === undefined ? membro : opcoes.membro
@@ -213,8 +217,12 @@ export function mockClient(opcoes: Opcoes = {}) {
     if (opcoes.rpcErro === nome)
       return Promise.resolve({
         data: null,
-        error: { code: opcoes.codigo ?? "XX000", message: "segredo-do-banco" },
+        error: {
+          code: opcoes.codigo ?? "XX000",
+          message: opcoes.mensagemErro ?? "segredo-do-banco",
+        },
       })
+    if (nome === "my_access_level") return Promise.resolve({ data: 2, error: null })
     // `create_group` devolve o id do grupo criado; a leitura que a rota faz
     // depois segue por `from("groups")`, como no caminho de detalhe.
     if (nome === "create_group") return Promise.resolve({ data: opcoes.criado ?? ID, error: null })

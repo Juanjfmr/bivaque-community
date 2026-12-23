@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -69,7 +70,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     })
     if (error) throw error
     return responder(request, { servicos: await servicosComPreco(client, ficha.id) }, 201)
-  } catch {
+  } catch (error) {
+    if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
     return responder(request, { erro: "escrita-indisponivel" }, 503)
   }
 }

@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
   exigirSessao,
@@ -64,6 +65,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       p_neighborhoods: dados.bairros,
     })
     if (error) {
+      if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
       if (error.code === "22023")
         return responder(request, { erro: "dados-invalidos", mensagem: MENSAGEM_INVALIDA }, 400)
       const falha = falhaDoNegocio(error.code)
