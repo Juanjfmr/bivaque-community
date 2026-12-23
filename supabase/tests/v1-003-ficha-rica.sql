@@ -692,6 +692,7 @@ select is((
 -- Limite diario: 10 por dia no total. As notas de outros negocios sao fabricadas com o gatilho
 -- desligado (a ficha da casa so aceita 3 por negocio); o gatilho volta antes de qualquer teste.
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
 insert into auth.users (id, email)
 select ('10000000-0000-4000-8000-0000000000e' || g)::uuid, 'dummy' || g || '@example.invalid'
 from generate_series(1, 3) g;

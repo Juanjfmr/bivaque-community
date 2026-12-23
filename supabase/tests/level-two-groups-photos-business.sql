@@ -1,11 +1,20 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(48);
 \ir fixtures/foundation.inc
 \ir fixtures/groups.inc
 \ir fixtures/communities.inc
 
+create function pg_temp.atualizar_pagina() returns integer language plpgsql as $$
+declare linhas integer;
+begin
+  update public.provider_profiles set display_name='Outro' where id='30000000-0000-4000-8000-000000000001';
+  get diagnostics linhas = row_count;
+  return linhas;
+end $$;
+
 delete from private.member_confirmations where user_id = '10000000-0000-4000-8000-000000000001';
+insert into public.operators (auth_user_id) values ('10000000-0000-4000-8000-000000000001');
 insert into public.listings (id, owner_user_id, kind, status, title, description, locality_id, neighborhood, category, price_cents, condition)
 values ('a1000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','item','draft','Anuncio','Descricao','00000000-0000-4000-8000-000000000001','Centro','outros',100,'used');
 insert into public.listing_photos (listing_id,path,position) values ('a1000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001/a.jpg',0);
@@ -20,6 +29,8 @@ update public.groups set pinned_post_id = '71000000-0000-4000-8000-000000000001'
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select lives_ok($$select public.set_group_default('40000000-0000-4000-8000-000000000001',true)$$,'operador nivel 1 marca grupo padrao');
+select ok((select is_default from public.groups where id='40000000-0000-4000-8000-000000000001'),'grupo foi marcado como padrao');
 select throws_ok($$select public.create_group('Novo','public','00000000-0000-4000-8000-000000000001')$$,'42501','level_two_required','nivel 1 nao cria grupo por RPC');
 select throws_ok($$insert into public.groups (name,visibility,locality_id,created_by,owner_user_id) values ('Novo','public','00000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001')$$,'42501','level_two_required','nivel 1 nao cria grupo diretamente');
 select throws_ok($$update public.groups set name='Outro' where id='40000000-0000-4000-8000-000000000001'$$,'42501','level_two_required','nivel 1 nao altera nome');
@@ -36,7 +47,8 @@ select throws_ok($$insert into public.listing_photos (listing_id,path,position) 
 select throws_ok($$select public.replace_listing_photo('a1000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001/b.jpg',0)$$,'42501','level_two_required','nivel 1 nao substitui por RPC');
 select throws_ok($$update public.listing_photos set path='a1000000-0000-4000-8000-000000000001/b.jpg' where listing_id='a1000000-0000-4000-8000-000000000001'$$,'42501','level_two_required','nivel 1 nao muda caminho');
 select lives_ok($$update public.listing_photos set position=1 where listing_id='a1000000-0000-4000-8000-000000000001'$$,'nivel 1 renumera');
-select throws_ok($$update public.provider_profiles set display_name='Outro' where id='30000000-0000-4000-8000-000000000001'$$,'42501','level_two_required','nivel 1 nao edita pagina');
+select is(pg_temp.atualizar_pagina(),0,'RLS impede update direto da pagina de membro');
+select is((select display_name from public.provider_profiles where id='30000000-0000-4000-8000-000000000001'),'Negocio','update direto nao alterou a pagina');
 select throws_ok($$select public.update_member_business_page('30000000-0000-4000-8000-000000000001','Outro','alimentacao',null)$$,'42501','level_two_required','nivel 1 nao edita pagina por RPC');
 select throws_ok($$insert into public.provider_catalog_items (provider_id,title) values ('30000000-0000-4000-8000-000000000001','Novo')$$,'42501','level_two_required','nivel 1 nao cria item');
 select throws_ok($$update public.provider_catalog_items set title='Outro' where provider_id='30000000-0000-4000-8000-000000000001'$$,'42501','level_two_required','nivel 1 nao edita item');

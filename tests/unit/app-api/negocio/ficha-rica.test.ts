@@ -37,6 +37,7 @@ const headers = {
 type Opcoes = {
   semFicha?: boolean
   erroRpc?: string
+  mensagemErro?: string
   erroTabela?: string
   linhaAusente?: boolean
 }
@@ -45,7 +46,10 @@ function cliente(opcoes: Opcoes = {}) {
   const gravacoes: { tabela: string; metodo: string; valores?: unknown }[] = []
   const rpc = vi.fn(async (_nome: string, _args: unknown) =>
     opcoes.erroRpc
-      ? { data: null, error: { code: opcoes.erroRpc, message: "segredo do Postgres" } }
+      ? {
+          data: null,
+          error: { code: opcoes.erroRpc, message: opcoes.mensagemErro ?? "segredo do Postgres" },
+        }
       : { data: null, error: null },
   )
   const from = vi.fn((tabela: string) => {
@@ -373,3 +377,19 @@ describe("V1-003 — preço de referência no catálogo", () => {
     expect(opcoesDoItem(req("negocio/catalogo/x", "OPTIONS")).status).toBe(204)
   })
 })
+
+it.each(["level_two_required", "outra recusa"])(
+  "detalhes distingue 42501: %s",
+  async (mensagemErro) => {
+    autenticar(cliente({ erroRpc: "42501", mensagemErro }))
+    const resposta = await gravar(req("negocio/detalhes", "PATCH", detalhes))
+    expect(resposta.status).toBe(403)
+    if (mensagemErro === "level_two_required")
+      expect(await resposta.json()).toEqual({
+        erro: "nivel-dois-necessario",
+        motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+        caminhos: ["email-funcional", "documento"],
+      })
+    else expect((await resposta.json()).erro).not.toBe("nivel-dois-necessario")
+  },
+)

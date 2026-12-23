@@ -47,6 +47,9 @@ type Opcoes = {
   semFicha?: boolean
   erroTabela?: string
   erroRpc?: string
+  mensagemErro?: string
+  erroEscrita?: { tabela: string; message: string }
+  nivel?: number
   erroDaFoto?: boolean
   erroDoUpload?: boolean
   linhaAusente?: boolean
@@ -94,8 +97,14 @@ function cliente(opcoes: Opcoes = {}) {
   // ficha depois de criar, e o mock precisa acompanhar isso.
   let existe = opcoes.semFicha !== true
   const rpc = vi.fn(async (nome: string) => {
-    if (opcoes.erroRpc) return { data: null, error: { code: opcoes.erroRpc, message: "segredo" } }
-    if (nome === "my_access_level") return { data: 2, error: null }
+    if (opcoes.erroRpc)
+      return {
+        data: null,
+        error: { code: opcoes.erroRpc, message: opcoes.mensagemErro ?? "segredo" },
+      }
+    if (nome === "my_access_level") return { data: opcoes.nivel ?? 2, error: null }
+    if (nome === "is_provider_account")
+      return { data: opcoes.contaDePrestador === true, error: null }
     if (nome === "can_account_write_content") return { data: true, error: null }
     if (nome === "can_manage_provider_profile") return { data: true, error: null }
     if (nome === "create_member_business_page") {
@@ -157,6 +166,11 @@ function cliente(opcoes: Opcoes = {}) {
       throw new Error(`Tabela inesperada: ${tabela}`)
     }
 
+    let escrevendo = false
+    const resposta = (unico: boolean) =>
+      escrevendo && opcoes.erroEscrita?.tabela === tabela
+        ? { data: null, error: { code: "42501", message: opcoes.erroEscrita.message } }
+        : devolver(unico)
     const consulta: Record<string, unknown> = {}
     consulta["select"] = () => consulta
     consulta["order"] = () => consulta
@@ -167,10 +181,12 @@ function cliente(opcoes: Opcoes = {}) {
       return consulta
     }
     consulta["insert"] = (valores: unknown) => {
+      escrevendo = true
       gravacoes.push({ tabela, metodo: "insert", valores })
       return consulta
     }
     consulta["update"] = (valores: unknown) => {
+      escrevendo = true
       gravacoes.push({ tabela, metodo: "update", valores })
       return consulta
     }
@@ -178,10 +194,10 @@ function cliente(opcoes: Opcoes = {}) {
       gravacoes.push({ tabela, metodo: "delete" })
       return consulta
     }
-    consulta["maybeSingle"] = async () => devolver(true)
+    consulta["maybeSingle"] = async () => resposta(true)
     // biome-ignore lint/suspicious/noThenProperty: o builder PostgREST é awaitable
     Object.defineProperty(consulta, "then", {
-      value: (resolver: (valor: unknown) => unknown) => Promise.resolve(resolver(devolver(false))),
+      value: (resolver: (valor: unknown) => unknown) => Promise.resolve(resolver(resposta(false))),
     })
     return consulta
   })
@@ -639,4 +655,64 @@ describe("F07 — catálogo e fotos da ficha", () => {
     expect(resposta.status).toBe(503)
     expect(await resposta.text()).not.toContain("segredo")
   })
+})
+
+const corpoNivel = {
+  erro: "nivel-dois-necessario",
+  motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+  caminhos: ["email-funcional", "documento"],
+}
+it.each([
+  ["POST negócio", () => criar(req("negocio", "POST", corpo)), "rpc", true],
+  ["PATCH negócio", () => editar(req("negocio", "PATCH", corpo)), "rpc", false],
+  [
+    "POST catálogo",
+    () => publicar(req("negocio/catalogo", "POST", item)),
+    "provider_catalog_items",
+    false,
+  ],
+  [
+    "PATCH catálogo",
+    () => mover(req("negocio/catalogo/x", "PATCH", item), contexto(ITEM)),
+    "provider_catalog_items",
+    false,
+  ],
+  [
+    "PATCH foto",
+    () => editarFoto(req("negocio/fotos/x", "PATCH", '{"legenda":"Nova"}'), contexto(FOTO)),
+    "provider_portfolio_photos",
+    false,
+  ],
+] as const)("%s distingue nível dois de outra recusa", async (_nome, chamar, alvo, semFicha) => {
+  for (const message of ["level_two_required", "outra recusa"]) {
+    const mock = cliente(
+      alvo === "rpc"
+        ? { semFicha, erroRpc: "42501", mensagemErro: message }
+        : { erroEscrita: { tabela: alvo, message } },
+    )
+    autenticar(mock)
+    const resposta = await chamar()
+    expect(resposta.status).toBe(
+      message === "level_two_required" ? 403 : alvo === "rpc" ? 403 : 503,
+    )
+    if (message === "level_two_required") expect(await resposta.json()).toEqual(corpoNivel)
+    else expect((await resposta.json()).erro).not.toBe("nivel-dois-necessario")
+  }
+})
+
+it("prestador ativo de nível 1 envia foto", async () => {
+  sanitizar.mockResolvedValue(Buffer.from([1, 2, 3]))
+  const mock = cliente({ nivel: 1, contaDePrestador: true })
+  autenticar(mock)
+  const formulario = new FormData()
+  formulario.set("file", new File([new Uint8Array([1])], "foto.png", { type: "image/png" }))
+  const resposta = await enviarFoto(
+    req("negocio/fotos", "POST", formulario, {
+      origin: headers.origin,
+      "x-bivaque-app": headers["x-bivaque-app"],
+    }),
+  )
+  expect(resposta.status).toBe(201)
+  expect(mock.rpc).toHaveBeenCalledWith("is_provider_account", { p_user_id: USER })
+  expect(servicoAtual.upload).toHaveBeenCalledOnce()
 })

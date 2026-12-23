@@ -151,7 +151,18 @@ it.each([
   expect(resposta.status).toBe(403)
   expect(await resposta.json()).toEqual({
     erro: "nivel-dois-necessario",
-    motivo: "Confirme com um documento para usar esta parte.",
-    caminhos: ["documento"],
+    motivo: "Confirme com seu e-mail funcional ou um documento para usar esta parte.",
+    caminhos: ["email-funcional", "documento"],
   })
+})
+
+it.each([
+  [regras, "PUT", { regras: "Respeito" }, "set_group_rules"],
+  [decidir, "POST", { decisao: "aprovar" }, "approve_group_member"],
+] as const)("%s preserva outra recusa 42501", async (fn, metodo, corpo, rpc) => {
+  const mock = mockClient({ rpcErro: rpc, codigo: "42501", mensagemErro: "outra recusa" })
+  autenticar(mock)
+  const resposta = await fn(req(metodo, undefined, corpo), alvo)
+  expect(resposta.status).toBe(403)
+  expect(await resposta.json()).toEqual({ erro: "recusado", mensagem: "Operação recusada." })
 })
