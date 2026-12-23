@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test"
 // O servidor encaminha o endereço antigo da web ao app (apps/web/next.config.ts,
 // `redirects()`), antes do proxy. A tela nova do app decide o que mostrar a quem
 // não tem sessão: aba de membro mostra o convite "Entre para participar" sem
-// conteúdo de membro, /app/entrar mostra "Entrar no Bivaque" e caminho sem tela
+// conteúdo de membro, /app/entrar mostra a abertura da entrada e caminho sem tela
 // mostra "Página não encontrada". A prova de servidor é o 307 com a Location do
 // config e a URL final no app; a recusa de dados é a API (401 sem sessão) ou a
 // ausência do conteúdo protegido, conforme o caso.
@@ -14,7 +14,7 @@ const TELAS: Readonly<Record<string, Readonly<{ titulo: string; conteudoDeMembro
   "/app/comunidade": { titulo: "Entre para participar", conteudoDeMembro: "Comunidade" },
   "/app/voce": { titulo: "Entre para participar", conteudoDeMembro: "Você" },
   "/app/negocios": { titulo: "Negócios" },
-  "/app/entrar": { titulo: "Entrar no Bivaque" },
+  "/app/entrar": { titulo: "Gente de confiança, perto de casa." },
 }
 
 /** 307 de configuração: status e caminho da Location, sem seguir o salto. */

@@ -135,12 +135,12 @@ describe("respostas recuperáveis", () => {
     const fetch = rede(200, { outcome: { status: "verified" } })
     await expect(confirmarCpf("000.000.000-00")).rejects.toMatchObject({ codigo: "cpf-invalido" })
     expect(fetch).not.toHaveBeenCalled()
-    expect(await confirmarCpf("000.000.001-91")).toEqual({ status: "verified" })
+    expect(await confirmarCpf("529.982.247-25")).toEqual({ status: "verified" })
     expect(fetch).toHaveBeenCalledWith(
       "/api/app/entry/cpf",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ cpf: "00000000191" }),
+        body: JSON.stringify({ cpf: "52998224725" }),
       }),
     )
     expect(cache.getQueryCache().getAll()).toEqual([])
