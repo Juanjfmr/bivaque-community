@@ -114,7 +114,7 @@ export function EditorDeTelefone({
             className="block text-corpo-p text-muted-foreground"
           >
             {atualPublico
-              ? "Público: aparece na página para quem tem conta no Bivaque e abre o seu negócio. Visitante sem conta não vê o telefone."
+              ? "Público: aparece para quem tem conta no Bivaque e consegue abrir a sua página. Visitante sem conta não vê o telefone."
               : "Privado: só você vê o telefone. As famílias não conseguem chamar por ele."}
           </span>
         </div>

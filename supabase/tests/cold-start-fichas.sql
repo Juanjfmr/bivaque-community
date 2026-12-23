@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(67);
+select plan(68);
 \ir fixtures/foundation.inc
 insert into private.verification_outcomes (user_id, status, eligibility_class, checked_at) values
   ('10000000-0000-4000-8000-000000000002', 'verified', 'veteran', now()),
@@ -104,11 +104,13 @@ select ok(public.import_cold_start_provider('08001234567', null, 'Servico de tes
 
 select ok(to_regclass('public.provider_profiles_active_contact_phone_idx') is null
   and to_regclass('public.provider_profiles_contact_phone_active_uq') is not null
-  and (select indexdef ~ 'WHERE .*is_deleted = false' from pg_indexes
+  and (select indexdef ~ 'WHERE .*contact_is_public = true' and indexdef ~ 'is_deleted = false'
+        from pg_indexes
         where schemaname = 'public' and indexname = 'provider_profiles_contact_phone_active_uq'),
-  'nao existe indice global; o unico de telefone e o parcial em fichas ativas');
-select throws_ok($$insert into public.provider_profiles (owner_user_id, display_name, category, contact_phone) values ('10000000-0000-4000-8000-000000000004', 'Negocio de teste', 'alimentacao', '+5592999999999')$$, '23505', null, 'telefone ativo de outro titular e recusado sem revelar o numero');
-select throws_ok($$insert into public.provider_profiles (owner_user_id, display_name, category, contact_phone) values ('10000000-0000-4000-8000-000000000005', 'Outro negocio', 'alimentacao', '+5592999999999')$$, '23505', null, 'segundo titular com o mesmo contato tambem recusado');
+  'nao existe indice global; o unico de telefone e o parcial em telefone publico de fichas ativas');
+select throws_ok($$insert into public.provider_profiles (owner_user_id, display_name, category, contact_phone, contact_is_public) values ('10000000-0000-4000-8000-000000000004', 'Negocio de teste', 'alimentacao', '+5592999999999', true)$$, '23505', null, 'telefone publico ativo de outro titular e recusado sem revelar o numero');
+select throws_ok($$insert into public.provider_profiles (owner_user_id, display_name, category, contact_phone, contact_is_public) values ('10000000-0000-4000-8000-000000000005', 'Outro negocio', 'alimentacao', '+5592999999999', true)$$, '23505', null, 'segundo titular com o mesmo contato publico tambem recusado');
+select lives_ok($$insert into public.provider_profiles (id, owner_user_id, display_name, category, contact_phone, contact_is_public) values ('90000000-0000-4000-8000-000000000003', null, 'Negocio privado', 'alimentacao', '+5592999999999', false)$$, 'telefone privado repetido nao e bloqueado pelo indice');
 select ok(public.import_cold_start_provider('92988888888', null, 'Duplicado secundario', 'alimentacao', null, null, null, 0, '{}', '00000000-0000-4000-8000-000000000001') is null, 'seed detecta contato secundario em formato canonico');
 select ok((select position('cold-start-provider-import' in prosrc) > 0 from pg_proc where oid='private.lock_cold_start_phone_write()'::regprocedure), 'escritas de telefone compartilham lock do seed');
 

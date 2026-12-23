@@ -67,13 +67,22 @@ export async function contaDoPrestador(
 }
 
 function falhaMapeada(code: string | undefined): Extract<ResultadoSimples, { ok: false }> | null {
-  // O índice único é interno: quem já usa o número não recebe a informação de
-  // que outra ficha o tem (SEC-002). A recusa é genérica.
+  // O índice único vale só para telefone público em ficha ativa: 23505 não
+  // revela ficha com número privado, e a recusa é genérica (SEC-002).
   if (code === "23505") {
     return {
       ok: false,
       motivo: "dados-invalidos",
       mensagem: "Não foi possível salvar este contato agora. Revise o número e tente de novo.",
+    }
+  }
+  // Cota de trocas de telefone por conta em 24 h; a frase não expõe o limite
+  // interno nem o número.
+  if (code === "54000") {
+    return {
+      ok: false,
+      motivo: "dados-invalidos",
+      mensagem: "Muitas trocas de telefone hoje. Tente de novo mais tarde.",
     }
   }
   if (code === "42501") {

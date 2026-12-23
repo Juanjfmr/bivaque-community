@@ -369,6 +369,7 @@ describe("TROCA-005 — conta do prestador", () => {
 
   it.each([
     ["23505", 400, "dados-invalidos"],
+    ["54000", 400, "dados-invalidos"],
     ["42501", 403, "sem-permissao"],
     ["22023", 400, "dados-invalidos"],
     ["23514", 400, "dados-invalidos"],
@@ -387,6 +388,27 @@ describe("TROCA-005 — conta do prestador", () => {
     expect(texto).not.toContain("92988887777")
     expect(texto).not.toContain("+5592988887777")
     expect(JSON.parse(texto).erro).toBe(erro)
+  })
+
+  it("limite de trocas de telefone (54000) vira 400 com frase clara, sem eco", async () => {
+    const mock = cliente({
+      semContaDePrestador: true,
+      erroRpc: { nome: "set_member_business_contact", code: "54000" },
+    })
+    autenticar(mock)
+    const resposta = await salvarConta(
+      req("prestador/conta", "PATCH", '{"telefone":"92988887777","telefonePublico":true}'),
+    )
+    expect(resposta.status).toBe(400)
+    const texto = await resposta.text()
+    expect(texto).not.toContain("54000")
+    expect(texto).not.toContain("segredo")
+    expect(texto).not.toContain("92988887777")
+    expect(texto).not.toContain("+5592988887777")
+    expect(JSON.parse(texto)).toEqual({
+      erro: "dados-invalidos",
+      mensagem: "Muitas trocas de telefone hoje. Tente de novo mais tarde.",
+    })
   })
 
   it("telefone já usado (23505) vira 400 genérico, sem eco do número", async () => {
