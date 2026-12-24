@@ -81,6 +81,11 @@ export const PUBLIC_SURFACE: readonly EntradaDaSuperficie[] = [
     motivo: "Ajuda e páginas legais abrem para quem está fora",
   },
   {
+    caminho: "/remover-negocio",
+    modo: "exata",
+    motivo: "quem não tem conta pede para tirar o próprio negócio",
+  },
+  {
     caminho: "/favicon.ico",
     modo: "exata",
     motivo: "ícone pedido pelo navegador em qualquer página",

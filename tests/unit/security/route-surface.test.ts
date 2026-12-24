@@ -16,6 +16,7 @@ const PUBLICOS = [
   "/termos-de-uso",
   "/conta-apagada",
   "/ajuda",
+  "/remover-negocio",
   "/favicon.ico",
   "/icon.svg",
   "/api",
