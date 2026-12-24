@@ -52,7 +52,9 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
     await page.goto("/app/avisos")
     await expect(page.getByRole("heading", { name: "Avisos", level: 1 })).toBeVisible()
     await expect(
-      page.getByText("respondeu ao seu pedido de indicação", { exact: true }),
+      page.getByText(`${outra.persona.nome} respondeu ao seu pedido de indicação`, {
+        exact: true,
+      }),
     ).toBeVisible()
 
     await page.goto("/app/conversas")
@@ -78,9 +80,7 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
 
     await page.goto("/app/avisos")
     await expect(page.getByRole("heading", { name: "Avisos", level: 1 })).toBeVisible()
-    await expect(
-      page.getByText("respondeu ao seu pedido de indicação", { exact: true }),
-    ).toHaveCount(0)
+    await expect(page.getByText(/respondeu ao seu pedido de indicação/)).toHaveCount(0)
     await expect(page.getByText("Nenhum aviso ainda")).toBeVisible()
   } finally {
     await outra.context.close()
