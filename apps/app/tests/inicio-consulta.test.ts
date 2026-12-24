@@ -6,6 +6,7 @@ import {
   chaveDoInicio,
   dadosAnterioresDaConta,
   erroDoInicio,
+  inicioConfirmado,
   juntarInicio,
   recorteMudou,
 } from "@/src/inicio/consulta"
@@ -157,5 +158,7 @@ describe("último bairro confirmado da conta", () => {
     })
     expect(bairroConfirmado(cliente, "conta-a")).toBe("Centro")
     expect(bairroConfirmado(cliente, "conta-b")).toBeNull()
+    expect(inicioConfirmado(cliente, "conta-a")?.cidade).toBe("Manaus")
+    expect(inicioConfirmado(cliente, "conta-b")).toBeNull()
   })
 })

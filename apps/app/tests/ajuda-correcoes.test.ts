@@ -61,7 +61,7 @@ describe("folha de ajuda não dispara leitura de sessão", () => {
     })
     const cancelarComBusca = comBusca.subscribe(() => {})
     await new Promise((resolver) => setTimeout(resolver, 20))
-    expect(buscar).toHaveBeenCalledTimes(1)
+    expect(buscar).toHaveBeenCalledTimes(2)
     cancelarComBusca()
   })
 })

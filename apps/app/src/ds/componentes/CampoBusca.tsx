@@ -20,7 +20,8 @@ export function CampoBuscaBotao({
     <button
       type="button"
       data-busca=""
-      aria-label={rotulo}
+      // O texto visível faz parte do nome acessível (WCAG 2.5.3).
+      aria-label={`${texto} — ${rotulo}`}
       onClick={onClick}
       className={cn(
         "toque flex min-h-14 w-full min-w-0 items-center gap-3 rounded-pilula bg-card px-4 text-left text-corpo text-muted-foreground shadow-[inset_0_0_0_1px_var(--bv-contorno)]",

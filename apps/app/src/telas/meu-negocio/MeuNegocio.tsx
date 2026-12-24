@@ -772,10 +772,13 @@ export function MeuNegocio() {
             </div>
           )}
           <div className="mx-3 mb-3 min-h-0 flex-1 overflow-hidden rounded-folha bg-background">
-            <div
+            <section
               ref={rolagemPrevia.ref}
               data-rolagem-previa=""
               onScroll={rolagemPrevia.onScroll}
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: região rolável precisa ser alcançável pelo teclado (axe scrollable-region-focusable)
+              tabIndex={0}
+              aria-label="Prévia da página do negócio"
               className="h-full overflow-y-auto overscroll-contain"
             >
               <PreviaDaFicha
@@ -783,7 +786,7 @@ export function MeuNegocio() {
                 estadoDoContato={previa.estadoDoContato}
                 aoFalharImagem={aoFalharImagem}
               />
-            </div>
+            </section>
           </div>
         </Painel>
       </ListaEDetalhe>

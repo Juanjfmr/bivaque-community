@@ -1,5 +1,6 @@
 ﻿import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
+import { assuntoDaConversa } from "../_assunto"
 import {
   conversaDaSessao,
   cursorDe,
@@ -33,9 +34,10 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
       query = query.or(
         `created_at.lt."${cursor.data}",and(created_at.eq."${cursor.data}",id.lt.${cursor.id})`,
       )
-    const [nome, resultado] = await Promise.all([
+    const [nome, resultado, assunto] = await Promise.all([
       nomeDaConversa(client, id),
       query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(51),
+      assuntoDaConversa(client, conversa, auth.sessao.usuario.id),
     ])
     if (resultado.error) throw resultado.error
     const pagina = (resultado.data ?? []).slice(0, 50)
@@ -53,6 +55,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
         mensagens: pagina.reverse().map((linha) => mensagemDaLinha(linha, auth.sessao.usuario.id)),
         anterior:
           (resultado.data?.length ?? 0) > 50 && ultima ? `${ultima.created_at}|${ultima.id}` : null,
+        assunto,
       },
       200,
     )

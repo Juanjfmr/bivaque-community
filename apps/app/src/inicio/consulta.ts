@@ -62,12 +62,8 @@ export function juntarInicio(paginas: readonly InicioDaCidade[]): InicioDaCidade
   }
 }
 
-/**
- * Último bairro confirmado da conta no cache do Início; mantém o seletor de
- * lente à mão quando a troca de lente falha.
- */
-export function bairroConfirmado(cliente: QueryClient, escopo: string): string | null {
-  const comDados = cliente
+function iniciosConfirmados(cliente: QueryClient, escopo: string) {
+  return cliente
     .getQueryCache()
     .findAll({ queryKey: ["inicio", escopo] })
     .flatMap((consulta) => {
@@ -78,7 +74,19 @@ export function bairroConfirmado(cliente: QueryClient, escopo: string): string |
       return pagina === undefined ? [] : [{ pagina, atualizadoEm: consulta.state.dataUpdatedAt }]
     })
     .sort((a, b) => b.atualizadoEm - a.atualizadoEm)
-  return comDados[0]?.pagina.bairro ?? null
+}
+
+/**
+ * Último bairro confirmado da conta no cache do Início; mantém o seletor de
+ * lente à mão quando a troca de lente falha.
+ */
+export function bairroConfirmado(cliente: QueryClient, escopo: string): string | null {
+  return iniciosConfirmados(cliente, escopo)[0]?.pagina.bairro ?? null
+}
+
+/** Último Início lido no cache da conta, para reusar o bairro sem nova chamada. */
+export function inicioConfirmado(cliente: QueryClient, escopo: string): InicioDaCidade | null {
+  return iniciosConfirmados(cliente, escopo)[0]?.pagina ?? null
 }
 
 /**

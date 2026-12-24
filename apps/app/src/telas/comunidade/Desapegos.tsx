@@ -136,7 +136,7 @@ function EscolhaDeDesapego({
     <MenuSuspenso>
       <MenuSuspensoGatilho
         aria-label={`${rotulo}: ${atual}`}
-        className="toque flex min-h-12 min-w-0 items-center gap-1 rounded-pilula px-2 text-corpo-p font-semibold text-primary outline-none focus-visible:outline-3 focus-visible:outline-ring"
+        className="toque flex min-h-12 min-w-0 items-center gap-1 rounded-pilula px-2 text-corpo-p font-semibold text-primary focus-visible:outline-3 focus-visible:outline-ring"
       >
         <Icon name={icone} className="text-titulo-3" />
         <span className="truncate">{atual}</span>
@@ -435,7 +435,7 @@ export function Desapegos({
                     <div
                       key={pertoDeCasa.id}
                       data-anuncio={pertoDeCasa.id}
-                      className="col-span-2 row-span-2 min-w-0"
+                      className="col-span-2 min-w-0"
                     >
                       <CartaoDesapego
                         variante="destaque"

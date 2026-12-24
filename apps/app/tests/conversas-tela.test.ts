@@ -73,6 +73,7 @@ function mensagem(id: string, partes: Partial<Mensagem> = {}): Mensagem {
 function detalhe(partes: Partial<DetalheDaConversa> = {}): DetalheDaConversa {
   return {
     conversa: conversa(),
+    assunto: { titulo: "Estante de madeira", foto: null, precoCents: 18000 },
     mensagens: [
       mensagem("m1", { conteudo: "Ainda tenho sim.", minha: true }),
       mensagem("m2", { conteudo: "Combinamos a retirada?" }),
@@ -260,11 +261,6 @@ describe("conversas: conversa", () => {
 
   it("mostra nome, mensagens, assunto e compositor, sem dados de outra pessoa", () => {
     const cliente = clienteDaConversa(detalhe())
-    cliente.setQueryData(["item-da-conversa", CONTA, "listing", conversa().contextoId], {
-      titulo: "Estante de madeira",
-      foto: null,
-      preco: "R$ 180",
-    })
     const html = renderizar(cliente, createElement(Conversa))
     expect(html).toContain("Ana Souza")
     expect(html).toContain("Ainda tenho sim.")
@@ -282,12 +278,15 @@ describe("conversas: conversa", () => {
   })
 
   it("o anúncio da conversa mostra a foto com a ilustração de reserva por baixo", () => {
-    const cliente = clienteDaConversa(detalhe())
-    cliente.setQueryData(["item-da-conversa", CONTA, "listing", conversa().contextoId], {
-      titulo: "Sofá de três lugares",
-      foto: "https://exemplo.invalid/sofa.jpg",
-      preco: "R$ 450",
-    })
+    const cliente = clienteDaConversa(
+      detalhe({
+        assunto: {
+          titulo: "Sofá de três lugares",
+          foto: "https://exemplo.invalid/sofa.jpg",
+          precoCents: 45000,
+        },
+      }),
+    )
     const html = renderizar(cliente, createElement(Conversa))
     expect(html).toContain('alt="Sofá de três lugares"')
     expect(html).toContain("https://exemplo.invalid/sofa.jpg")
@@ -297,15 +296,26 @@ describe("conversas: conversa", () => {
 
   it("assunto sem foto (pergunta da comunidade) não ganha miniatura", () => {
     const cliente = clienteDaConversa(
-      detalhe({ conversa: conversa({ tipo: "recommendation_thread" }) }),
-    )
-    cliente.setQueryData(
-      ["item-da-conversa", CONTA, "recommendation_thread", conversa().contextoId],
-      { titulo: "Aceita troca?", foto: null, preco: null },
+      detalhe({
+        conversa: conversa({ tipo: "recommendation_thread" }),
+        assunto: { titulo: "Aceita troca?", foto: null, precoCents: null },
+      }),
     )
     const html = renderizar(cliente, createElement(Conversa))
     expect(html).toContain("Aceita troca?")
     expect(html).not.toContain("#il-casa")
+  })
+
+  it("assunto fora do alcance (null) cai no rótulo do tipo, sem link", () => {
+    const cliente = clienteDaConversa(
+      detalhe({
+        conversa: conversa({ tipo: "listing" }),
+        assunto: null,
+      }),
+    )
+    const html = renderizar(cliente, createElement(Conversa))
+    expect(html).toContain("Anúncio")
+    expect(html).not.toContain("Estante de madeira")
   })
 
   it("conversa bloqueada mostra o estado próprio com saída e sem compositor", () => {

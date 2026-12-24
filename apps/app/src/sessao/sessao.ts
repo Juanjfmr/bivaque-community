@@ -22,7 +22,13 @@ export type Sessao =
  * servidor, nunca uma falha de rede ou indisponibilidade.
  */
 export async function lerSessao(): Promise<Sessao> {
-  const progresso = await lerProgresso()
+  // As duas leituras não dependem uma da outra; sobem juntas para poupar uma
+  // ida e volta antes do primeiro conteúdo. Sem sessão, a verificação não se
+  // aplica: a recusa dela é ignorada (e tratada abaixo para não ficar solta).
+  const progressoPedido = lerProgresso()
+  const verificacaoPedida = lerVerificacao()
+  verificacaoPedida.catch(() => undefined)
+  const progresso = await progressoPedido
   if (!progresso.autenticado) {
     fixarEscopoDaConta(undefined)
     return { estado: "visitante" }
@@ -34,7 +40,7 @@ export async function lerSessao(): Promise<Sessao> {
 
   let verificacao: Awaited<ReturnType<typeof lerVerificacao>>
   try {
-    verificacao = await lerVerificacao()
+    verificacao = await verificacaoPedida
   } catch (erro) {
     if (erro instanceof FalhaDaEntrada && erro.status === 401) {
       fixarEscopoDaConta(undefined)

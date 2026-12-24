@@ -42,7 +42,14 @@ export function LinhaAjuste({
       <span className="min-w-0 flex-[1_1_5rem] wrap-break-word">
         <b className="block text-corpo font-semibold">{titulo}</b>
         {desc && (
-          <span className="block text-corpo-p text-muted-foreground wrap-break-word">{desc}</span>
+          <span
+            className={cn(
+              "block text-corpo-p wrap-break-word",
+              atual ? "text-ceu-foreground" : "text-muted-foreground",
+            )}
+          >
+            {desc}
+          </span>
         )}
       </span>
       {direita ??

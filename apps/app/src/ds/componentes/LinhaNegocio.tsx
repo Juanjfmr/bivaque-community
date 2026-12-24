@@ -55,7 +55,9 @@ export function LinhaNegocio({
               <b className="block text-corpo font-semibold text-foreground">
                 {marcar(negocio.nome, destaque)}
               </b>
-              <span className="block text-corpo-p text-muted-foreground">
+              <span
+                className={`block text-corpo-p ${atual ? "text-ceu-foreground" : "text-muted-foreground"}`}
+              >
                 {marcar(negocio.tipo, destaque)}
                 {negocio.bairro ? `, ${negocio.bairro}` : ""}
               </span>

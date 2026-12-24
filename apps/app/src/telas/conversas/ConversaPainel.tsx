@@ -19,7 +19,7 @@ import {
 } from "@/src/conversas/denuncia"
 import { historicoInicial, receberAnteriores, receberJanela } from "@/src/conversas/envio"
 import { mensagemDaFalha } from "@/src/conversas/estado"
-import { caminhoDoItem, useItemDaConversa } from "@/src/conversas/item"
+import { caminhoDoItem, itemDoAssunto } from "@/src/conversas/item"
 import {
   Avatar,
   Botao,
@@ -65,13 +65,15 @@ type DenunciaAberta = Readonly<{
 function AssuntoDaConversa({
   tipo,
   contextoId,
+  assunto,
   aoAbrir,
 }: {
   tipo: string
   contextoId: string
+  assunto: DetalheDaConversa["assunto"]
   aoAbrir: (href: string) => void
 }) {
-  const item = useItemDaConversa(tipo, contextoId)
+  const item = itemDoAssunto(assunto)
   const origem = contexto(tipo)
   const href = caminhoDoItem(tipo, contextoId)
   const icone = ICONE_DO_ASSUNTO[tipo] ?? "chat"
@@ -313,6 +315,7 @@ export function ConversaPainel({
     <AssuntoDaConversa
       tipo={conversa.tipo}
       contextoId={conversa.contextoId}
+      assunto={dados.assunto}
       aoAbrir={(href) => void navegar({ href })}
     />
   )

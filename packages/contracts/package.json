@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./ajuda": "./src/ajuda.ts",
+    "./conversas": "./src/conversas.ts",
     "./entrada": "./src/entrada.ts",
     "./guia": "./src/guia.ts",
     "./mudanca": "./src/mudanca.ts",

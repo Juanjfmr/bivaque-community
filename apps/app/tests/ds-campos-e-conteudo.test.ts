@@ -7,9 +7,11 @@ import { cn } from "@/src/ds/cn"
 import { Avatar } from "@/src/ds/componentes/Avatar"
 import { BarraNav } from "@/src/ds/componentes/BarraNav"
 import { Campo } from "@/src/ds/componentes/Campo"
+import { CampoBuscaBotao } from "@/src/ds/componentes/CampoBusca"
 import { CartaoDesapego } from "@/src/ds/componentes/CartaoDesapego"
 import { CodigoOTP, limparCodigo } from "@/src/ds/componentes/CodigoOTP"
 import { Entrada } from "@/src/ds/componentes/Entrada"
+import { LinhaAjuste } from "@/src/ds/componentes/LinhaAjuste"
 import { LinhaNegocio } from "@/src/ds/componentes/LinhaNegocio"
 import { Estado } from "@/src/ds/padroes/Estado"
 import { FolhaCabecalho } from "@/src/ds/padroes/Folha"
@@ -87,6 +89,44 @@ describe("conteúdo", () => {
     )
     expect(saida).toContain("Frio Norte")
     expect(saida).toContain("<button")
+  })
+
+  it("o atalho de busca inclui o texto visível no nome acessível", () => {
+    const saida = renderToStaticMarkup(
+      createElement(CampoBuscaBotao, {
+        texto: "Escreva, como “chaveiro”",
+        rotulo: "Buscar em Manaus",
+        onClick: nada,
+      }),
+    )
+    expect(saida).toContain('aria-label="Escreva, como “chaveiro” — Buscar em Manaus"')
+  })
+
+  it("linha selecionada usa texto de contraste do céu na descrição", () => {
+    const atual = renderToStaticMarkup(
+      createElement(LinhaAjuste, {
+        titulo: "Bicicleta",
+        desc: "Centro · usado",
+        atual: true,
+        onClick: nada,
+      }),
+    )
+    expect(atual).toContain('aria-current="true"')
+    expect(atual).toContain("text-ceu-foreground")
+    const normal = renderToStaticMarkup(
+      createElement(LinhaAjuste, { titulo: "Bicicleta", desc: "Centro · usado", onClick: nada }),
+    )
+    expect(normal).toContain("text-muted-foreground")
+    const negocioAtual = renderToStaticMarkup(
+      createElement(LinhaNegocio, {
+        negocio: { nome: "Frio Norte", tipo: "Ar-condicionado" },
+        atual: true,
+        salvo: false,
+        aoAbrir: nada,
+        aoAlternarSalvo: nada,
+      }),
+    )
+    expect(negocioAtual).toContain("text-ceu-foreground")
   })
 
   it("a navegação marca a aba atual", () => {

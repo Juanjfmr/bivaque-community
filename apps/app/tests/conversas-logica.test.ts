@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import type { DetalheDaConversa, Mensagem } from "@/lib/dados/conversas"
+import { moeda } from "@/lib/formato"
 import { concluirBloqueio } from "@/src/conversas/bloqueio"
 import { chaveDaConversa, chaveDosBloqueios } from "@/src/conversas/consulta"
 import { contexto } from "@/src/conversas/contexto"
@@ -42,7 +43,7 @@ import {
   reconsultaEmFoco,
   telaDaLeitura,
 } from "@/src/conversas/estado"
-import { caminhoDoItem, lerItemDaConversa, temItem } from "@/src/conversas/item"
+import { caminhoDoItem, itemDoAssunto } from "@/src/conversas/item"
 import {
   abrirConversa,
   CAMINHO_DAS_CONVERSAS,
@@ -314,57 +315,23 @@ describe("conversas: navegação", () => {
 })
 
 describe("conversas: assunto, contexto e denúncia", () => {
-  it("lê o encontro da pergunta pelo item e cai no rótulo quando o tipo não tem leitura", async () => {
-    expect(temItem("listing", "a1")).toBe(true)
-    expect(temItem("recommendation_thread", "q1")).toBe(true)
-    expect(temItem("event_question", "e1")).toBe(true)
-    expect(temItem("listing", "")).toBe(false)
-    expect(temItem("accepted_family", "x")).toBe(false)
-    expect(await lerItemDaConversa("accepted_family", "x")).toBeNull()
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({
-              evento: {
-                id: "e1",
-                titulo: "Feira do bairro",
-                comecaEm: "2026-12-30T12:00:00.000Z",
-              },
-              visitante: true,
-            }),
-            { status: 200 },
-          ),
-      ),
-    )
-    expect(await lerItemDaConversa("event_question", "e1")).toEqual({
+  it("formata o assunto que veio na conversa e o vazio cai no rótulo do tipo", () => {
+    expect(itemDoAssunto(null)).toBeNull()
+    expect(itemDoAssunto({ titulo: "Feira do bairro", foto: null, precoCents: null })).toEqual({
       titulo: "Feira do bairro",
       foto: null,
       preco: null,
     })
-    // A pergunta da comunidade também vira assunto lido; o link só existe quando a leitura funciona.
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({
-              pergunta: {
-                id: "q1",
-                titulo: "Onde doar roupas de inverno?",
-                criadaEm: "2026-12-23T12:00:00.000Z",
-              },
-              respostas: [],
-            }),
-            { status: 200 },
-          ),
-      ),
-    )
-    expect(await lerItemDaConversa("recommendation_thread", "q1")).toEqual({
-      titulo: "Onde doar roupas de inverno?",
-      foto: null,
-      preco: null,
+    expect(
+      itemDoAssunto({
+        titulo: "Bicicleta aro 29",
+        foto: "https://exemplo.invalid/b.jpg",
+        precoCents: 45000,
+      }),
+    ).toEqual({
+      titulo: "Bicicleta aro 29",
+      foto: "https://exemplo.invalid/b.jpg",
+      preco: moeda(450),
     })
     expect(contexto("listing")?.titulo).toBe("Anúncio")
     expect(contexto("recommendation_thread")?.titulo).toBe("Pergunta da comunidade")
@@ -629,6 +596,7 @@ describe("conversas: correções do lote 6B", () => {
       },
       mensagens: lista,
       anterior: null,
+      assunto: null,
     })
     cliente.setQueryData(chave, base([mensagem("m1")]))
     let sinalDaLeitura: AbortSignal | undefined
