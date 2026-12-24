@@ -6,6 +6,7 @@ import {
   chaveDeLimite,
   ipConfiavel,
   limitadorConfigurado,
+  normalizarIp,
 } from "../../../lib/app-api/entrada-limite"
 import { createServerClient } from "../../../lib/supabase/server"
 import type { EstadoDoPedido } from "./form"
@@ -48,11 +49,11 @@ export async function pedirRemocao(
     const ip = ipConfiavel(await headers()) ?? "sem-ip"
     // Reaproveita o limitador do chamado sem conta, com chaves próprias.
     const { data: liberado, error } = await servico.rpc("support_guest_attempt", {
-      p_ip_hash: chaveDeLimite("ip", `remocao:${ip}`),
+      p_ip_hash: chaveDeLimite("ip", `remocao:${normalizarIp(ip)}`),
       p_contact_hash: chaveDeLimite("email", `remocao:${telefone}`),
-      p_ip_max: 5,
+      p_ip_max: 3,
       p_contact_max: 3,
-      p_window_seconds: 600,
+      p_window_seconds: 3600,
       p_global_hash: chaveDeLimite("global", "remocao-de-negocio"),
       p_global_max: 60,
       p_global_window_seconds: 3600,

@@ -47,9 +47,9 @@ export default async function BusinessRequestsPage({
   const listed = phones.length
     ? await client
         .from("provider_profiles")
-        .select("display_name, contact_phone, owner_user_id")
+        .select("display_name, contact_phone, secondary_phone, owner_user_id")
         .eq("is_deleted", false)
-        .in("contact_phone", phones)
+        .or(`contact_phone.in.(${phones.join(",")}),secondary_phone.in.(${phones.join(",")})`)
     : null
 
   return (
@@ -120,12 +120,16 @@ export default async function BusinessRequestsPage({
                         {listed?.error
                           ? "Não foi possível conferir as fichas deste telefone."
                           : listed?.data
-                              ?.filter((row) => row.contact_phone === request.business_phone)
+                              ?.filter((row) =>
+                                [row.contact_phone, row.secondary_phone].includes(
+                                  request.business_phone,
+                                ),
+                              )
                               .map(
                                 (row) =>
                                   `${row.display_name}${row.owner_user_id ? " (tem conta: não sai por aqui)" : ""}`,
                               )
-                              .join(", ") || "Nenhuma ficha com este telefone principal."}
+                              .join(", ") || "Nenhuma ficha com este telefone."}
                       </p>
                     </div>
                   )}
