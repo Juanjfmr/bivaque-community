@@ -2272,28 +2272,34 @@ export type Database = {
       provider_claim_or_removal_requests: {
         Row: {
           action: string
+          business_name: string | null
+          business_phone: string | null
           created_at: string
           id: string
           note: string | null
-          provider_id: string
+          provider_id: string | null
           requester_contact: string | null
           status: string
         }
         Insert: {
           action: string
+          business_name?: string | null
+          business_phone?: string | null
           created_at?: string
           id?: string
           note?: string | null
-          provider_id: string
+          provider_id?: string | null
           requester_contact?: string | null
           status?: string
         }
         Update: {
           action?: string
+          business_name?: string | null
+          business_phone?: string | null
           created_at?: string
           id?: string
           note?: string | null
-          provider_id?: string
+          provider_id?: string | null
           requester_contact?: string | null
           status?: string
         }
@@ -4398,6 +4404,10 @@ export type Database = {
       set_profile_bio: { Args: { p_bio: string }; Returns: undefined }
       settle_account_possessions: {
         Args: { p_user_id: string }
+        Returns: undefined
+      }
+      submit_guest_business_removal: {
+        Args: { p_business_name: string; p_note: string; p_phone: string }
         Returns: undefined
       }
       submit_provider_claim_or_removal: {

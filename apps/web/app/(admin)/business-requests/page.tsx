@@ -35,12 +35,22 @@ export default async function BusinessRequestsPage({
   const { data, error } = await client
     .from("provider_claim_or_removal_requests")
     .select(
-      "id, action, requester_contact, note, created_at, provider_profiles(display_name, listing_source, owner_user_id, is_deleted)",
+      "id, action, provider_id, business_name, business_phone, requester_contact, note, created_at, provider_profiles(display_name, listing_source, owner_user_id, is_deleted)",
     )
     .eq("status", status)
     .order("created_at")
     .order("id")
     .range(start, start + PAGE_SIZE)
+
+  // Pedido sem conta não tem ficha: mostra o que a remoção vai alcançar.
+  const phones = (data ?? []).flatMap((row) => (row.business_phone ? [row.business_phone] : []))
+  const listed = phones.length
+    ? await client
+        .from("provider_profiles")
+        .select("display_name, contact_phone, secondary_phone, owner_user_id")
+        .eq("is_deleted", false)
+        .or(`contact_phone.in.(${phones.join(",")}),secondary_phone.in.(${phones.join(",")})`)
+    : null
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
@@ -91,7 +101,7 @@ export default async function BusinessRequestsPage({
                 >
                   <div>
                     <h2 className="break-words font-semibold">
-                      {profile?.display_name ?? "Negócio indisponível"}
+                      {profile?.display_name ?? request.business_name ?? "Negócio indisponível"}
                     </h2>
                     <p className="text-sm text-muted">
                       {request.action === "claim" ? "Reivindicação" : "Remoção"} ·{" "}
@@ -102,7 +112,28 @@ export default async function BusinessRequestsPage({
                       </time>
                     </p>
                   </div>
-                  {status !== "resolved" && (
+                  {request.provider_id === null && status !== "resolved" && (
+                    <div className="grid gap-1 text-sm">
+                      <p>Pedido feito sem conta. Confirme pelo telefone antes de remover.</p>
+                      <p className="break-words">Telefone: {request.business_phone}</p>
+                      <p className="break-words text-muted">
+                        {listed?.error
+                          ? "Não foi possível conferir as fichas deste telefone."
+                          : listed?.data
+                              ?.filter((row) =>
+                                [row.contact_phone, row.secondary_phone].includes(
+                                  request.business_phone,
+                                ),
+                              )
+                              .map(
+                                (row) =>
+                                  `${row.display_name}${row.owner_user_id ? " (tem conta: não sai por aqui)" : ""}`,
+                              )
+                              .join(", ") || "Nenhuma ficha com este telefone."}
+                      </p>
+                    </div>
+                  )}
+                  {status !== "resolved" && request.provider_id !== null && (
                     <dl className="grid gap-2 text-sm">
                       <div>
                         <dt className="text-muted">Referência do pedido</dt>
@@ -122,7 +153,7 @@ export default async function BusinessRequestsPage({
                       )}
                     </dl>
                   )}
-                  {status === "open" && !canRemove && (
+                  {status === "open" && !canRemove && request.provider_id !== null && (
                     <p className="text-sm text-muted">
                       Confira a titularidade pelo canal de atendimento antes de decidir.
                     </p>
@@ -132,7 +163,19 @@ export default async function BusinessRequestsPage({
                       Registre a conclusão apenas depois do atendimento pelo canal responsável.
                     </p>
                   )}
-                  {status !== "resolved" && (
+                  {status !== "resolved" && request.provider_id === null && (
+                    <>
+                      <BusinessRequestDecision
+                        decision="remove"
+                        action={decideBusinessRequest.bind(null, request.id)}
+                      />
+                      <BusinessRequestDecision
+                        decision="close"
+                        action={decideBusinessRequest.bind(null, request.id)}
+                      />
+                    </>
+                  )}
+                  {status !== "resolved" && request.provider_id !== null && (
                     <BusinessRequestDecision
                       decision={status === "verifying" ? "close" : canRemove ? "remove" : "verify"}
                       action={decideBusinessRequest.bind(null, request.id)}
