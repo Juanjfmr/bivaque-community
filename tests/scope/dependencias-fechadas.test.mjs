@@ -70,6 +70,7 @@ const LISTA_FECHADA = {
     ...DESIGN_SYSTEM,
     "@bivaque/contracts",
     "@bivaque/domain",
+    "@bivaque/tokens", // página inicial pública usa os tokens do Design System
     "@heroui/react", // legado congelado do painel do operador
     "@heroui/styles", // legado congelado do painel do operador
     "@sentry/nextjs",

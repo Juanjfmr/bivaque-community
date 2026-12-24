@@ -63,6 +63,63 @@
   --bv-il-tinta: #15201a;
   --bv-il-ceu: #8fc3e0;
 
+  /* página inicial: céu e rua das cenas em miniatura (amostrados das imagens) */
+  --bv-pagina-01: #071a2b;
+  --bv-pagina-02: #09273c;
+  --bv-pagina-03: #0a263c;
+  --bv-pagina-04: #072338;
+  --bv-pagina-05: #071f35;
+  --bv-pagina-06: #061b31;
+  --bv-pagina-07: #05182a;
+  --bv-pagina-08: #041525;
+  --bv-pagina-09: #031424;
+  --bv-pagina-10: #031322;
+  --bv-pagina-11: #4c5a53;
+  --bv-pagina-12: #3d3310;
+  --bv-pagina-13: #edf5fa;
+  --bv-pagina-14: #56645d;
+  --bv-pagina-15: #031426;
+  --bv-pagina-16: #05172b;
+  --bv-pagina-17: #041931;
+  --bv-pagina-18: #051c34;
+  --bv-pagina-19: #062138;
+  --bv-pagina-20: #07263f;
+  --bv-pagina-21: #072a45;
+  --bv-pagina-22: #0a2b46;
+  --bv-pagina-23: #10324e;
+  --bv-pagina-24: #061c35;
+  --bv-pagina-25: #06130e;
+  --bv-pagina-26: #e9f3fa;
+  --bv-pagina-27: #2d3c34;
+  --bv-pagina-28: #a9cbe4;
+  --bv-pagina-29: #a3c5e0;
+  --bv-pagina-30: #c4dcec;
+  --bv-pagina-31: #9fc2de;
+  --bv-pagina-32: #bcd6e9;
+  --bv-pagina-33: #2b4150;
+  --bv-pagina-34: #a1c4e0;
+  --bv-pagina-35: #a3c6e2;
+  --bv-pagina-36: #a5c8e2;
+  --bv-pagina-37: #abcbe3;
+  --bv-pagina-38: #b4d0e6;
+  --bv-pagina-39: #bbd5e8;
+  --bv-pagina-40: #c6daea;
+  --bv-pagina-41: #cfe1f0;
+  --bv-pagina-42: #d7e6f2;
+  --bv-pagina-43: #c7ddec;
+  --bv-pagina-44: #c1d9ec;
+  --bv-pagina-45: #b6d4ea;
+  --bv-pagina-46: #abcee6;
+  --bv-pagina-47: #9ec5e2;
+  --bv-pagina-48: #96c2e1;
+  --bv-pagina-49: #92bfe0;
+  --bv-pagina-50: #90bcde;
+  --bv-pagina-51: #8fbadc;
+  --bv-pagina-52: #a3c9e6;
+  --bv-pagina-53: #d9e3e5;
+  --bv-pagina-54: #c4dbe9;
+  --bv-pagina-55: #acd0e6;
+
   /* fonte */
   --bv-fonte: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
