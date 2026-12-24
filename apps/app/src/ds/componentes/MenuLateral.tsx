@@ -125,7 +125,7 @@ export function MenuLateral({
               aoTrocar(aba.id)
             }}
             className={cn(
-              "group flex min-h-14 w-full flex-none rounded-grande outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "group flex min-h-14 w-full flex-none rounded-grande focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
               largo
                 ? "flex-row items-center gap-3 rounded-pilula px-4 text-corpo"
                 : "flex-col items-center justify-center gap-1 py-2 text-legenda",

@@ -1,4 +1,5 @@
-﻿import { enviar, FalhaDaApi, ler } from "../api/cliente"
+﻿import type { AssuntoDaConversa } from "@bivaque/contracts/conversas"
+import { enviar, FalhaDaApi, ler } from "../api/cliente"
 
 type Corpo = Record<string, unknown>
 export type ConversaDaCaixa = Readonly<{
@@ -23,6 +24,8 @@ export type DetalheDaConversa = Readonly<{
   conversa: ConversaDaCaixa
   mensagens: readonly Mensagem[]
   anterior: string | null
+  /** Assunto lido junto da conversa; `null` é item fora do alcance, como antes. */
+  assunto: AssuntoDaConversa | null
 }>
 
 function invalido(): never {
@@ -64,6 +67,22 @@ function mensagemDe(valor: unknown): Mensagem {
     criadaEm: texto(item["criadaEm"]),
   }
 }
+function assuntoDe(valor: unknown): AssuntoDaConversa | null {
+  if (valor === null || valor === undefined) return null
+  const item = registro(valor)
+  const titulo = typeof item["titulo"] === "string" ? item["titulo"].trim() : ""
+  const foto = item["foto"]
+  const precoCents = item["precoCents"]
+  if (titulo === "") return invalido()
+  if (foto !== null && (typeof foto !== "string" || foto === "")) return invalido()
+  if (
+    precoCents !== null &&
+    (typeof precoCents !== "number" || !Number.isInteger(precoCents) || precoCents < 0)
+  ) {
+    return invalido()
+  }
+  return { titulo, foto, precoCents }
+}
 export async function lerConversas(
   opcoes: { signal?: AbortSignal; depois?: string } = {},
 ): Promise<Caixa> {
@@ -88,6 +107,7 @@ export async function buscarConversa(
     conversa: conversaDe(corpo["conversa"]),
     mensagens: corpo["mensagens"].map(mensagemDe),
     anterior: cursor(corpo["anterior"]),
+    assunto: assuntoDe(corpo["assunto"]),
   }
 }
 /**

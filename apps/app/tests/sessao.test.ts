@@ -48,11 +48,54 @@ afterEach(() => {
 })
 
 describe("sessão", () => {
-  it("sem sessão é visitante e nem consulta a verificação", async () => {
-    responderPorRota({ progress: { status: 401, corpo: { autenticado: false } } })
+  it("sem sessão é visitante e a verificação que corre junto não vira erro", async () => {
+    responderPorRota({
+      progress: { status: 401, corpo: { autenticado: false } },
+      verification: { status: 401, corpo: { erro: "sem-sessao" } },
+    })
     await expect(lerSessao()).resolves.toEqual({ estado: "visitante" })
-    expect(fetchFalso).toHaveBeenCalledTimes(1)
-    expect(String((fetchFalso.mock.calls[0] as [string])[0])).toBe("/api/app/entry/progress")
+    const chamadas = fetchFalso.mock.calls.map((chamada) => String((chamada as [string])[0]))
+    expect([...chamadas].sort()).toEqual(["/api/app/entry/progress", "/api/app/entry/verification"])
+  })
+
+  it("sem sessão, falha da verificação em paralelo não vira erro", async () => {
+    responderPorRota({
+      progress: { status: 401, corpo: { autenticado: false } },
+      verification: { status: 503, corpo: { erro: "leitura-indisponivel" } },
+    })
+    await expect(lerSessao()).resolves.toEqual({ estado: "visitante" })
+  })
+
+  it("falha do progresso sobe como erro mesmo com a verificação falhando junto", async () => {
+    fetchFalso.mockImplementation(async (url: string) => {
+      if (String(url).includes("/verification")) {
+        return { status: 503, ok: false, json: async () => ({ erro: "leitura-indisponivel" }) }
+      }
+      throw new Error("offline")
+    })
+    await expect(lerSessao()).rejects.toMatchObject({ codigo: "rede", status: 0 })
+  })
+
+  it("pede progresso e verificação juntos, sem esperar um pelo outro", async () => {
+    let soltarProgresso: (() => void) | undefined
+    const progressoPendente = new Promise<void>((resolver) => {
+      soltarProgresso = resolver
+    })
+    fetchFalso.mockImplementation(async (url: string) => {
+      if (String(url).includes("/verification")) {
+        return {
+          status: 200,
+          ok: true,
+          json: async () => ({ nivel: 2, status: "verified", membroDaCidade: true }),
+        }
+      }
+      await progressoPendente
+      return { status: 200, ok: true, json: async () => progresso("inicio") }
+    })
+    const sessao = lerSessao()
+    expect(fetchFalso).toHaveBeenCalledTimes(2)
+    soltarProgresso?.()
+    await expect(sessao).resolves.toMatchObject({ estado: "conta", nivel: 2 })
   })
 
   it("autenticado no meio da entrada devolve o passo real, o progresso e o nível", async () => {

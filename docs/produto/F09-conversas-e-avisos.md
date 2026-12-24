@@ -32,10 +32,11 @@ tela certa de cada aviso sem caçar link morto.
   quando chega mensagem nova numa releitura visível e ao voltar a ficar visível; falha na
   marcação não tira a conversa da tela. Mensagens anteriores carregam por `antes` com o cursor
   opaco do servidor, sem repetir id; `anterior` nulo esconde o botão. O assunto (`listing`, `provider`,
-  `recommendation_thread`, `shared_group`, `event_question`) é lido pela leitura que já existe
-  no app: anúncio, negócio e pergunta viram link para `/anuncio/$id`, `/negocio/$id` e
-  `/pergunta/$id`; grupo e encontro ainda não têm tela e ficam só no texto; sem leitura (item
-  apagado, sem permissão, sem conexão) fica o rótulo do tipo, sem link.
+  `recommendation_thread`, `shared_group`, `event_question`) vem na própria resposta do detalhe da
+  conversa, lido pela sessão sob RLS: anúncio, negócio e pergunta viram link para `/anuncio/$id`,
+  `/negocio/$id` e `/pergunta/$id`; grupo e encontro ainda não têm tela e ficam só no texto; sem o
+  assunto (item apagado, oculto, sem permissão, fora do alcance ou falha de leitura) fica o rótulo
+  do tipo, sem link.
 - **R4.** Envio de mensagem usa o teto do servidor (1 a 2000 caracteres depois de aparado; a
   tela recusa vazio e acima do teto antes de chamar a API). A chave de idempotência nasce por
   conta e conversa, fora do componente, e só é reaproveitada no reenvio da mesma tentativa:

@@ -59,6 +59,10 @@ type OpcoesDoCliente = {
   erroDaContagem?: boolean
   mensagens?: Linha[]
   leituras?: Linha[]
+  /** Linhas por tabela para o assunto da conversa (objeto em maybeSingle, lista ou null). */
+  registros?: Record<string, Linha | Linha[] | null>
+  erroNoAssunto?: string
+  conversa?: Partial<Linha>
 }
 
 function cliente(opcoes: OpcoesDoCliente = {}) {
@@ -72,8 +76,24 @@ function cliente(opcoes: OpcoesDoCliente = {}) {
     const resultado = (single = false) => {
       if (opcoes.erro === tabela)
         return { data: null, error: { code: "XX000", message: "segredo do banco" } }
+      if (opcoes.erroNoAssunto === tabela)
+        return { data: null, error: { code: "XX000", message: "segredo do banco" } }
+      if (opcoes.registros !== undefined && tabela in opcoes.registros) {
+        const registro = opcoes.registros[tabela]
+        if (registro === null || registro === undefined) return { data: null, error: null }
+        if (Array.isArray(registro))
+          return { data: single ? (registro[0] ?? null) : registro, error: null }
+        return { data: single ? registro : [registro], error: null }
+      }
       if (tabela === "dm_conversations")
-        return { data: single ? (opcoes.ausente ? null : conversa) : [conversa], error: null }
+        return {
+          data: single
+            ? opcoes.ausente
+              ? null
+              : { ...conversa, ...opcoes.conversa }
+            : [{ ...conversa, ...opcoes.conversa }],
+          error: null,
+        }
       if (tabela === "profiles")
         return {
           data: single ? { display_name: "Maria" } : [{ user_id: OUTRO, display_name: "Maria" }],
@@ -90,7 +110,7 @@ function cliente(opcoes: OpcoesDoCliente = {}) {
       return { data: null, error: null }
     }
     const q: Record<string, unknown> = {}
-    for (const metodo of ["select", "lt", "or", "order"]) q[metodo] = () => q
+    for (const metodo of ["select", "lt", "or", "order", "range"]) q[metodo] = () => q
     for (const op of ["eq", "neq", "gt", "in"] as const)
       q[op] = (coluna: string, valor: unknown) => {
         filtros.push({ op, coluna, valor })
@@ -127,7 +147,15 @@ function cliente(opcoes: OpcoesDoCliente = {}) {
     }
     return { data: "Maria", error: null }
   })
-  return { client: { from, rpc } as never, insercoes, chamadas }
+  const storage = {
+    from: vi.fn((bucket: string) => ({
+      createSignedUrl: vi.fn(async (path: string) => ({
+        data: { signedUrl: `https://assinada.invalid/${bucket}/${path}` },
+        error: null,
+      })),
+    })),
+  }
+  return { client: { from, rpc, storage } as never, insercoes, chamadas }
 }
 function autenticar(c = cliente()) {
   vi.mocked(resolverSessaoDaRequisicao).mockResolvedValue({
@@ -239,7 +267,117 @@ describe("conversas do app", () => {
     expect(await resposta.json()).toMatchObject({
       conversa: { id: ID, nome: "Maria", outroId: OUTRO },
       mensagens: [{ conteudo: "Olá", minha: true }],
+      assunto: null,
     })
+  })
+  it("devolve o assunto do anúncio junto do detalhe, só com título, foto e preço", async () => {
+    autenticar(
+      cliente({
+        conversa: { context_type: "listing", context_id: OUTRO },
+        registros: {
+          listings: {
+            id: OUTRO,
+            title: "Bicicleta aro 29",
+            price_cents: 45000,
+            neighborhood: "Centro",
+            description: "telefone 92 99999-0000",
+            address: "Rua Secreta, 10",
+            listing_photos: [{ id: "f1", path: "pasta/foto.jpg", position: 0 }],
+          },
+        },
+      }),
+    )
+    const resposta = await detalhe(req("GET", `/${ID}`), context)
+    expect(resposta.status).toBe(200)
+    const corpo = await resposta.json()
+    expect(corpo.assunto).toEqual({
+      titulo: "Bicicleta aro 29",
+      foto: "https://assinada.invalid/listing-photos/pasta/foto.jpg",
+      precoCents: 45000,
+    })
+    const texto = JSON.stringify(corpo)
+    expect(texto).not.toContain("Rua Secreta")
+    expect(texto).not.toContain("telefone")
+    expect(texto).not.toContain("description")
+  })
+  it("anúncio apagado, oculto ou fora do alcance não vira assunto", async () => {
+    autenticar(
+      cliente({
+        conversa: { context_type: "listing", context_id: OUTRO },
+        registros: { listings: null },
+      }),
+    )
+    const resposta = await detalhe(req("GET", `/${ID}`), context)
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).assunto).toBeNull()
+  })
+  it("falha ao ler o assunto não derruba a conversa nem ecoa o banco", async () => {
+    autenticar(cliente({ conversa: { context_type: "listing" }, erroNoAssunto: "listings" }))
+    const resposta = await detalhe(req("GET", `/${ID}`), context)
+    expect(resposta.status).toBe(200)
+    const corpo = await resposta.text()
+    expect(JSON.parse(corpo).assunto).toBeNull()
+    expect(corpo).not.toContain("segredo do banco")
+  })
+  it("assunto do serviço vem do perfil visível com a foto assinada", async () => {
+    autenticar(
+      cliente({
+        conversa: { context_type: "provider", context_id: OUTRO },
+        registros: {
+          locality_memberships: {
+            locality_id: "c1",
+            localities: { city_name: "Manaus" },
+          },
+          provider_profiles: {
+            id: OUTRO,
+            display_name: "Oficina Exemplo",
+            category: "automotivo",
+            bio: "Bio",
+            owner_user_id: null,
+          },
+          provider_portfolio_photos: { photo_path: "pasta/capa.jpg" },
+        },
+      }),
+    )
+    const resposta = await detalhe(req("GET", `/${ID}`), context)
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).assunto).toEqual({
+      titulo: "Oficina Exemplo",
+      foto: "https://assinada.invalid/provider-photos/pasta/capa.jpg",
+      precoCents: null,
+    })
+  })
+  it("serviço sem cidade ou fora do alcance não vira assunto", async () => {
+    autenticar(cliente({ conversa: { context_type: "provider", context_id: OUTRO } }))
+    const resposta = await detalhe(req("GET", `/${ID}`), context)
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).assunto).toBeNull()
+  })
+  it("evento, pergunta da comunidade e grupo viram assunto pelos próprios tipos", async () => {
+    const casos: [string, Record<string, Linha | null>, Linha | null][] = [
+      [
+        "event_question",
+        { events: { id: OUTRO, title: "Feira do bairro" } },
+        { titulo: "Feira do bairro", foto: null, precoCents: null },
+      ],
+      [
+        "recommendation_thread",
+        { recommendation_requests: { id: OUTRO, title: "Onde doar roupas?" } },
+        { titulo: "Onde doar roupas?", foto: null, precoCents: null },
+      ],
+      [
+        "shared_group",
+        { groups: { id: OUTRO, name: "Grupo do bairro" } },
+        { titulo: "Grupo do bairro", foto: null, precoCents: null },
+      ],
+      ["accepted_family", {}, null],
+    ]
+    for (const [tipo, registros, esperado] of casos) {
+      autenticar(cliente({ conversa: { context_type: tipo, context_id: OUTRO }, registros }))
+      const resposta = await detalhe(req("GET", `/${ID}`), context)
+      expect(resposta.status).toBe(200)
+      expect((await resposta.json()).assunto).toEqual(esperado)
+    }
   })
   it("envia pela RPC com autoria da sessão e devolve o resultado", async () => {
     const mock = autenticar()

@@ -14,4 +14,8 @@ test("rotas de conversas usam sessão e não usam privilégio de serviço", () =
     assert.doesNotMatch(fonte, /clienteDeServicoOuNulo|service_role/)
   }
   assert.match(ler("apps/web/app/api/app/conversas/[id]/mensagens/route.ts"), /conferirEscrita/)
+  assert.doesNotMatch(
+    ler("apps/web/app/api/app/conversas/_assunto.ts"),
+    /clienteDeServicoOuNulo|service_role/,
+  )
 })

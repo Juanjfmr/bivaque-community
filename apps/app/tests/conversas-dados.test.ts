@@ -48,6 +48,28 @@ describe("porta de conversas", () => {
       anterior: null,
     })
   })
+  it("o assunto vem na resposta da conversa; null quando fora do alcance", async () => {
+    const assunto = {
+      titulo: "Bicicleta aro 29",
+      foto: "https://exemplo.invalid/b.jpg",
+      precoCents: 45000,
+    }
+    responder({ conversa, mensagens: [mensagem], anterior: null, assunto })
+    expect((await buscarConversa("c1")).assunto).toEqual(assunto)
+    responder({ conversa, mensagens: [mensagem], anterior: null, assunto: null })
+    expect((await buscarConversa("c1")).assunto).toBeNull()
+  })
+  it("assunto fora do contrato é falha, não assunto inventado", async () => {
+    responder({ conversa, mensagens: [mensagem], anterior: null, assunto: { titulo: 3 } })
+    await expect(buscarConversa("c1")).rejects.toBeInstanceOf(FalhaDaApi)
+    responder({
+      conversa,
+      mensagens: [mensagem],
+      anterior: null,
+      assunto: { titulo: "X", foto: null, precoCents: 1.5 },
+    })
+    await expect(buscarConversa("c1")).rejects.toBeInstanceOf(FalhaDaApi)
+  })
   it("envia e mostra a mensagem gravada", async () => {
     const fetch = responder({ mensagem }, 201)
     expect(await enviarMensagem("c1", "Olá")).toEqual(mensagem)

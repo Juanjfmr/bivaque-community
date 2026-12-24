@@ -3,6 +3,7 @@ import {
   type QueryClient,
   useInfiniteQuery,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query"
 import { lerEstadoDasPreferencias } from "@/lib/dados/avisos"
 import { type InicioDaCidade, lerInicio } from "@/lib/dados/inicio"
@@ -28,6 +29,7 @@ import {
 } from "@/lib/dados/sugestoes-negocio"
 import { lerAfilicao, lerAvatar, lerBloqueados, lerFamilia, lerPerfil } from "@/lib/dados/voce"
 import { lerVerificacao } from "@/src/entrada/servidor"
+import { inicioConfirmado } from "@/src/inicio/consulta"
 import { escopoDaConta } from "@/src/sessao/cache"
 
 /**
@@ -139,11 +141,26 @@ export function useAvatarDaConta() {
   })
 }
 
+/**
+ * O bairro da conta: usa o Início já lido no cache (outra tela) quando existe;
+ * senão lê o Início. Evita a segunda chamada ao entrar em Desapegos pelo Início.
+ */
+export async function lerBairroDaConta(
+  cliente: QueryClient,
+  escopo: string,
+  signal?: AbortSignal,
+): Promise<BairroDaConta> {
+  return resumirBairro(
+    inicioConfirmado(cliente, escopo) ?? (await lerInicio(signal === undefined ? {} : { signal })),
+  )
+}
+
 export function useBairroDaConta() {
   const escopo = escopoDaConta()
+  const cliente = useQueryClient()
   return useQuery({
     queryKey: chaveDoBairro(escopo),
-    queryFn: async ({ signal }) => resumirBairro(await lerInicio({ signal })),
+    queryFn: ({ signal }) => lerBairroDaConta(cliente, escopo, signal),
     retry: false,
     staleTime: 60_000,
   })
