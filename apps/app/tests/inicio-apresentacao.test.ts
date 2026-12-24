@@ -20,7 +20,7 @@ function pergunta(id: string, respostas: number): PerguntaDoInicio {
 }
 
 function anuncio(precoCentavos: number | null, bairro: string | null): AnuncioDoInicio {
-  return { id: "a", title: "Berço", tipo: "item", precoCentavos, bairro }
+  return { id: "a", title: "Berço", tipo: "item", precoCentavos, bairro, foto: null }
 }
 
 describe("Minha Mudança", () => {

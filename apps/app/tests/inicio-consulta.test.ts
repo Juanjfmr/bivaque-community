@@ -76,7 +76,9 @@ describe("páginas do Início", () => {
     return pagina({
       perguntas: [{ id: "p1", title: "Escola", respostas: 0, resolvida: false, grupo: null }],
       eventos: [{ id: "e1", title: "Café", local: null, comecaEm: null }],
-      anuncios: [{ id: "a1", title: "Berço", tipo: "item", precoCentavos: 100, bairro: null }],
+      anuncios: [
+        { id: "a1", title: "Berço", tipo: "item", precoCentavos: 100, bairro: null, foto: null },
+      ],
       negocios: [{ id: "n1", nome: "Loja", categoria: "pets" }],
       grupos: [{ id: "g1", nome: "Vizinhos", membros: 2 }],
       proximo: 2,
@@ -97,8 +99,8 @@ describe("páginas do Início", () => {
         { id: "e2", title: "Feira", local: null, comecaEm: null },
       ],
       anuncios: [
-        { id: "a1", title: "Berço", tipo: "item", precoCentavos: 100, bairro: null },
-        { id: "a2", title: "Sofá", tipo: "item", precoCentavos: null, bairro: null },
+        { id: "a1", title: "Berço", tipo: "item", precoCentavos: 100, bairro: null, foto: null },
+        { id: "a2", title: "Sofá", tipo: "item", precoCentavos: null, bairro: null, foto: null },
       ],
       proximo: null,
       lente: "bairro",

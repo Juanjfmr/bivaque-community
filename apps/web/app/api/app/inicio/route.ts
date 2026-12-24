@@ -6,6 +6,7 @@ import { lerLocaisDosEventos } from "../../../../lib/events/locais-dos-eventos"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
+import { fotosDeCapa } from "../mercado/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -100,7 +101,7 @@ async function consultaDeAnuncios(
 ) {
   let consulta = client
     .from("listings")
-    .select("id,title,kind,price_cents,neighborhood")
+    .select("id,title,kind,price_cents,neighborhood,listing_photos(path,position)")
     .eq("locality_id", cidadeId)
     .eq("status", "active")
   if (bairro !== null) consulta = consulta.ilike("neighborhood", literalParaIlike(bairro))
@@ -216,10 +217,20 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     const listas = [perguntas.data ?? [], eventos.data ?? [], anuncios.data ?? []] as const
     const eventosDaPagina = listas[1].slice(0, TAMANHO)
-    const { locais, nivel } = await lerLocaisDosEventos(
-      client,
-      eventosDaPagina.map((linha) => linha.id),
-    )
+    const anunciosDaPagina = listas[2].slice(0, TAMANHO)
+    const [{ locais, nivel }, fotos] = await Promise.all([
+      lerLocaisDosEventos(
+        client,
+        eventosDaPagina.map((linha) => linha.id),
+      ),
+      // Foto que não assina vira `null` no anúncio; nunca derruba o Início.
+      fotosDeCapa(client, anunciosDaPagina).catch((falha: unknown) => {
+        log.error("app inicio: foto indisponivel", {
+          error: falha instanceof Error ? falha.message : "unknown",
+        })
+        return new Map<string, string | null>()
+      }),
+    ])
     return responder(
       request,
       {
@@ -243,7 +254,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             venue: local,
           }
         }),
-        anuncios: listas[2].slice(0, TAMANHO),
+        anuncios: anunciosDaPagina.map((linha) => ({
+          id: linha.id,
+          title: linha.title,
+          kind: linha.kind,
+          price_cents: linha.price_cents,
+          neighborhood: linha.neighborhood,
+          foto: fotos.get(linha.id) ?? null,
+        })),
         negocios: (negocios.data ?? []).slice(0, TAMANHO).map((linha) => ({
           id: linha.id,
           display_name: linha.display_name,

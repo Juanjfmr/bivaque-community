@@ -103,6 +103,7 @@ tela certa de cada aviso sem caçar link morto.
   resposta, sem duplicar; pedido antigo em conversa de outro contexto também não duplica a
   primeira resposta (avisada como pedido), e as mensagens seguintes avisam como mensagem
   direta.
+- **R13.** Nos tipos de aviso em que o ator pode aparecer (`rendersWithActor`: comentário, entrada e publicação em grupo, convite de família aceito, presença e mudança de evento, mensagem direta e resposta a indicação), o texto começa pelo nome público do ator (`profiles.display_name`, lido pela sessão em lote como nas conversas); sem nome, perfil ilegível, ator nulo ou erro de leitura, começa por "Alguém" e a caixa continua respondendo. Denúncia analisada, entrada recusada, lembrete de evento e pedido de serviço nunca nomeiam ninguém. Num grupo de avisos, vale o nome do aviso mais recente.
 
 ## Telas e estados
 

@@ -209,6 +209,7 @@ export function Explorar() {
                 preco={anuncio.precoCentavos === null ? 0 : anuncio.precoCentavos / 100}
                 precoTexto={rotuloDoPreco(anuncio.precoCentavos)}
                 {...(anuncio.bairro !== null ? { bairro: anuncio.bairro } : {})}
+                fotos={anuncio.foto === null ? [] : [anuncio.foto]}
                 onAbrir={() => ir("anuncio", { id: anuncio.id })}
               />
             ))}
