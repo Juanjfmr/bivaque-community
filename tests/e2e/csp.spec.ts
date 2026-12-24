@@ -27,7 +27,14 @@ const test = base.extend<{ vigiarCsp: undefined }>({
 test("a raiz e a entrada do app carregam sob CSP", async ({ page }) => {
   const raiz = await page.goto("/")
   expect(raiz?.headers()["content-security-policy"]).toContain("'strict-dynamic'")
-  await expect(page.getByRole("heading", { level: 1, name: "Bivaque" })).toBeVisible()
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Mudar de cidade não precisa ser começar do zero.",
+    }),
+  ).toBeVisible()
+  // o script da página só roda se levar o nonce: ele é quem monta as escolhas
+  await expect(page.getByRole("radio", { name: "Faxina" })).toBeAttached()
   const nonce = await page
     .locator("script[nonce]")
     .evaluateAll((scripts) => scripts.map((script) => (script as HTMLScriptElement).nonce)[0])

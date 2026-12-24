@@ -12,10 +12,9 @@
  * - `ativos`: só a subárvore (`/_next/chunk.js`, nunca `/_next`); é o
  *   espaço de assets, não de páginas.
  *
- * `/landing` saiu: a landing foi removida na limpeza, nem a página nem os assets
- * existem mais, e `/` é uma página mínima. O caminho exato `/landing` segue
- * redirecionado para `/` em `apps/web/next.config.ts` e nada sob `/landing/` é
- * público.
+ * `/` é a página inicial. Os arquivos dela moram em `/pagina-inicial/` e a prévia
+ * de link em `/previa.jpg`. O endereço antigo `/landing` segue redirecionado para
+ * `/` em `apps/web/next.config.ts`, e nada sob `/landing/` é público.
  *
  * Decisão: `docs/decisions/ADR-20261110-superficie-publica-do-proxy.md`.
  */
@@ -90,6 +89,16 @@ export const PUBLIC_SURFACE: readonly EntradaDaSuperficie[] = [
     caminho: "/icon.svg",
     modo: "exata",
     motivo: "ícone pedido pelo navegador em qualquer página",
+  },
+  {
+    caminho: "/pagina-inicial",
+    modo: "ativos",
+    motivo: "imagens, vídeos e script da página inicial, que abre sem conta",
+  },
+  {
+    caminho: "/previa.jpg",
+    modo: "exata",
+    motivo: "imagem da prévia quando o endereço é compartilhado",
   },
   {
     caminho: "/app",

@@ -88,7 +88,7 @@ Todos os itens, sem exceção:
 | 3 | F04 ligado, com o redesenho da Comunidade (RED-003) provado | F04 pronto |
 | 4 | F02, F03, F09 e F10; operação (OP) | cada uma pronta |
 | 5 | F06, F07, F05 e F08 | cada uma pronta |
-| 6 | Varredura: rotas sem dono | nenhuma rota de membro no `apps/web` servindo tela; só a página mínima da raiz, servidor e painel do operador |
+| 6 | Varredura: rotas sem dono | nenhuma rota de membro no `apps/web` servindo tela; só a página inicial pública, servidor e painel do operador |
 | 7 | App de loja e prova final: e2e completo, segurança, desempenho, acessibilidade, ensaio de deploy | relatório final e lista de ratificação |
 
 ## Marcos com o dono

@@ -6,9 +6,10 @@ test("serves the home page", async ({ page }) => {
   // When a browser opens the root route
   await page.goto("/")
 
-  // Then the minimal root is observable: a landing saiu, a raiz traz só o nome
-  // e o link para entrar.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bivaque")
+  // Then the public home page is served
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Mudar de cidade não precisa ser começar do zero.",
+  )
 })
 
 test("serves the health endpoint", async ({ request }) => {

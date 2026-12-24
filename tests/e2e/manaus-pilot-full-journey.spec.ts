@@ -12,15 +12,20 @@ import { BOTTOM_NAV, seedSession } from "./helpers/session"
 // ---------------------------------------------------------------------------
 
 test.describe("holder onboarding journey", () => {
-  test("unauthenticated user sees the minimal public page at root", async ({ page }) => {
+  test("unauthenticated user sees the public home page at root", async ({ page }) => {
     // Given the production Next server at the mobile-375 viewport
     // When a browser opens the root route
     await page.goto("/")
 
     // Then the public root is served — anonymous visitors are not redirected to
-    // /login. A landing saiu: a raiz traz só o nome e o link para entrar.
+    // /login. The root is the public home page.
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByRole("heading", { level: 1, name: "Bivaque" })).toBeVisible()
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Mudar de cidade não precisa ser começar do zero.",
+      }),
+    ).toBeVisible()
   })
 
   test("consent page shows terms and accept button", async ({ page }) => {
@@ -157,14 +162,19 @@ test.describe("notifications journey", () => {
 // and /app/entrar and /consent stay chrome-free. Positive BottomNav coverage is
 // `apps/app/tests/e2e` now.
 test.describe("preauth routes render no app shell", () => {
-  test("root serves the minimal public page without the app shell", async ({ page }) => {
+  test("root serves the public home page without the app shell", async ({ page }) => {
     // Given the production Next server
     // When a user opens the root route while unauthenticated
     await page.goto("/")
 
-    // Then the minimal public root renders (a landing saiu) and the authenticated
+    // Then the public home page renders and the authenticated
     // app shell (BottomNav) is absent.
-    await expect(page.getByRole("heading", { level: 1, name: "Bivaque" })).toBeVisible()
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Mudar de cidade não precisa ser começar do zero.",
+      }),
+    ).toBeVisible()
     await expect(page.locator(BOTTOM_NAV)).toHaveCount(0)
   })
 

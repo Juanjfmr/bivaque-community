@@ -86,10 +86,18 @@ test.describe("entrada pública — sem sessão", () => {
     }
   })
 
-  test("a raiz é mínima: o nome e o link para entrar", async ({ page }) => {
+  test("a raiz é a página inicial, com o link para entrar", async ({ page }) => {
     await page.goto("/")
-    await expect(page.getByRole("heading", { level: 1, name: "Bivaque" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login")
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Mudar de cidade não precisa ser começar do zero.",
+      }),
+    ).toBeVisible()
+    await expect(page.getByRole("link", { name: "Entrar", exact: true }).first()).toHaveAttribute(
+      "href",
+      "/login",
+    )
   })
 })
 

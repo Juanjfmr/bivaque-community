@@ -36,12 +36,17 @@ test.describe("onboarding: verified holder and invited family", () => {
     await page.waitForURL(/\/app\/entrar/)
   })
 
-  test("root serves the minimal public page when not authenticated", async ({ page }) => {
+  test("root serves the public home page when not authenticated", async ({ page }) => {
     await page.goto("/")
 
-    // The root is public; it does not redirect to /login. A landing saiu: a raiz
-    // traz só o nome e o link para entrar.
+    // The root is public; it does not redirect to /login. The root is the
+    // public home page.
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByRole("heading", { level: 1, name: "Bivaque" })).toBeVisible()
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Mudar de cidade não precisa ser começar do zero.",
+      }),
+    ).toBeVisible()
   })
 })
