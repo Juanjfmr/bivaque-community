@@ -7,9 +7,11 @@ import {
 } from "../../../../lib/notifications/alvos-visiveis"
 import {
   type AvisoDoBanco,
+  avisoMostraAtor,
   destinoDoAviso,
-  rotuloDoAviso,
+  rotuloDoAvisoComAtor,
 } from "../../../../lib/notifications/destino-do-app"
+import { nomesDeAutores } from "../perguntas/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -130,25 +132,50 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     const alvosDaDenuncia = await alvosVisiveisDasDenuncias(client, denuncias)
 
-    const grupos = new Map<string, LinhaDeAviso>()
-    for (const linha of linhas) {
-      const aviso: AvisoDoBanco = {
-        id: linha.id,
-        tipo: linha.type,
-        acao: linha.action,
-        alvoTipo: linha.target_type,
-        alvoId: linha.target_id,
-        atorId: linha.actor_user_id,
-        lida: linha.read_at !== null,
-        criadaEm: linha.created_at,
+    const avisosDoBanco: AvisoDoBanco[] = linhas.map((linha) => ({
+      id: linha.id,
+      tipo: linha.type,
+      acao: linha.action,
+      alvoTipo: linha.target_type,
+      alvoId: linha.target_id,
+      atorId: linha.actor_user_id,
+      lida: linha.read_at !== null,
+      criadaEm: linha.created_at,
+    }))
+    // Só o nome público (`profiles.display_name`, o mesmo das conversas), pelos
+    // ids dos atores que podem aparecer, em uma leitura pela RLS da sessão.
+    // Falha de leitura vira "Alguém" e a caixa continua respondendo 200.
+    const idsDosAtores = [
+      ...new Set(
+        avisosDoBanco
+          .filter((aviso) => aviso.atorId !== null && avisoMostraAtor(aviso))
+          .map((aviso) => aviso.atorId as string),
+      ),
+    ]
+    let nomesDosAtores: ReadonlyMap<string, string> = new Map()
+    if (idsDosAtores.length > 0) {
+      try {
+        nomesDosAtores = await nomesDeAutores(client, idsDosAtores)
+      } catch (falha) {
+        log.error("app avisos: actor names unreadable", {
+          error: falha instanceof Error ? falha.message : "unknown",
+          userId,
+        })
       }
+    }
+
+    const grupos = new Map<string, LinhaDeAviso>()
+    for (const aviso of avisosDoBanco) {
       const chave = `${aviso.tipo}|${aviso.acao}|${aviso.alvoTipo}|${aviso.alvoId}`
       const existente = grupos.get(chave)
       if (existente === undefined) {
         grupos.set(chave, {
           id: aviso.id,
           tipo: aviso.tipo,
-          texto: rotuloDoAviso(aviso),
+          texto: rotuloDoAvisoComAtor(
+            aviso,
+            aviso.atorId === null ? null : (nomesDosAtores.get(aviso.atorId) ?? null),
+          ),
           destino: destinoDoAviso(aviso, alvosDaDenuncia.get(aviso.alvoId) ?? null),
           lida: aviso.lida,
           criadaEm: aviso.criadaEm,

@@ -25,7 +25,9 @@ export function AtalhoIcone({
       <span className="grid size-12 flex-none place-items-center rounded-grande bg-secondary text-primary">
         <Icon name={icone} className="text-titulo-3" />
       </span>
-      <span className="max-w-full text-legenda font-semibold wrap-break-word">{titulo}</span>
+      <span className="-mx-1 mt-1 min-h-8 text-center text-legenda leading-4 font-semibold text-balance">
+        {titulo}
+      </span>
     </button>
   )
 }

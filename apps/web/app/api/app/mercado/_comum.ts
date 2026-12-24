@@ -1,6 +1,9 @@
+import type { SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest, NextResponse } from "next/server"
+import type { Database } from "supabase/database.generated"
 import { responder } from "../../../../lib/app-api/rota-do-app"
 import type { ResultadoDALocalizacao } from "../../../../lib/geo/anuncio"
+import { signPhotoPaths } from "../../../../lib/listings/queries"
 import { MAX_PHOTO_BYTES } from "../../../../lib/listings/types"
 
 /**
@@ -254,6 +257,31 @@ export const SELECT_ANUNCIO =
 // restringir o pai. Sem ele o PostgREST filtra só o embed e a lista devolve
 // imóvel fora do critério — a mesma razão do `SELECT` de `queries.ts` na web.
 export const SELECT_IMOVEL = SELECT_ANUNCIO.replace("property_details(", "property_details!inner(")
+
+/**
+ * A capa de cada anúncio: a primeira foto por posição, assinada pela sessão
+ * com a mesma URL curta do Mercado. Anúncio sem foto ou cuja assinatura falhou
+ * fica `null`; a falha da leitura em si sobe para a rota decidir.
+ */
+export async function fotosDeCapa(
+  client: SupabaseClient<Database>,
+  rows: readonly {
+    id: string
+    listing_photos?: readonly { path: string; position: number }[] | null
+  }[],
+): Promise<Map<string, string | null>> {
+  const primeiraFoto = new Map<string, string>()
+  for (const row of rows) {
+    const fotos = [...(row.listing_photos ?? [])].sort((a, b) => a.position - b.position)
+    const primeira = fotos[0]
+    if (primeira !== undefined) primeiraFoto.set(row.id, primeira.path)
+  }
+  const fotos = new Map<string, string | null>()
+  if (primeiraFoto.size === 0) return fotos
+  const assinadas = await signPhotoPaths(client, Array.from(primeiraFoto.values()))
+  for (const [id, path] of primeiraFoto) fotos.set(id, assinadas.get(path) ?? null)
+  return fotos
+}
 
 export interface AnuncioBruto {
   id: string

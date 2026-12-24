@@ -1,7 +1,6 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
 import { isListingCategory } from "../../../../lib/listings/catalog"
-import { signPhotoPaths } from "../../../../lib/listings/queries"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { padraoDoTermo } from "../../../../lib/search/params"
@@ -9,6 +8,7 @@ import {
   type AnuncioBruto,
   baseDoAnuncio,
   ehUuid,
+  fotosDeCapa,
   instanteDoCursor,
   inteiroNaFaixa,
   MES_DA_MUDANCA,
@@ -325,22 +325,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     // A primeira foto de cada anúncio vira a capa; sem assinar, nenhum caminho
     // cru do bucket sai da rota.
-    const primeiraFoto = new Map<string, string>()
-    for (const row of rows) {
-      const fotos = [...(row.listing_photos ?? [])].sort((a, b) => a.position - b.position)
-      const primeira = fotos[0]
-      if (primeira !== undefined) primeiraFoto.set(row.id, primeira.path)
-    }
-    const assinadas = await signPhotoPaths(client, Array.from(primeiraFoto.values()))
+    const fotos = await fotosDeCapa(client, rows)
 
-    const anuncios = rows.map((row) => {
-      const path = primeiraFoto.get(row.id)
-      return {
-        ...baseDoAnuncio(row),
-        foto: path === undefined ? null : (assinadas.get(path) ?? null),
-        salvo: salvosPorId.has(row.id),
-      }
-    })
+    const anuncios = rows.map((row) => ({
+      ...baseDoAnuncio(row),
+      foto: fotos.get(row.id) ?? null,
+      salvo: salvosPorId.has(row.id),
+    }))
 
     let proximo: string | null = null
     if (rows.length === filtros.limite) {

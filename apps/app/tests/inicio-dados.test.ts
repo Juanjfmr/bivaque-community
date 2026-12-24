@@ -75,6 +75,44 @@ describe("dados do início e busca", () => {
     )
     await expect(lerInicio()).rejects.toBeInstanceOf(FalhaDaApi)
   })
+  it("lê a foto do anúncio e trata ausente ou nula como null (servidor antigo)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              ...corpoDoInicio,
+              anuncios: [
+                {
+                  id: "a",
+                  title: "Berço",
+                  kind: "item",
+                  price_cents: 25000,
+                  neighborhood: "Centro",
+                  foto: "https://midia.example.invalid/a.jpg",
+                },
+                { id: "b", title: "Casa", kind: "property", price_cents: null, neighborhood: null },
+                {
+                  id: "c",
+                  title: "Mesa",
+                  kind: "item",
+                  price_cents: 0,
+                  neighborhood: null,
+                  foto: null,
+                },
+              ],
+            }),
+          ),
+      ),
+    )
+    const dados = await lerInicio()
+    expect(dados.anuncios.map((anuncio) => anuncio.foto)).toEqual([
+      "https://midia.example.invalid/a.jpg",
+      null,
+      null,
+    ])
+  })
 })
 
 describe("categorias de negócio", () => {

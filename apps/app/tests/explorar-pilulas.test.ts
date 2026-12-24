@@ -53,4 +53,38 @@ describe("pílulas de lente no Explorar", () => {
     expect(html).toContain("Manaus ainda não tem publicações")
     expect(html).not.toContain("Onde procurar os desapegos")
   })
+
+  it("desapego do Início aparece em trilho com preço e bairro", () => {
+    const html = renderizarExplorar(
+      cidadeVazia({
+        anuncios: [
+          { id: "a1", title: "Sofá", tipo: "item", precoCentavos: 0, bairro: "Centro", foto: null },
+        ],
+      }),
+    )
+    expect(html).toContain("Desapegos da cidade")
+    expect(html).toContain("Sofá")
+    expect(html).toContain("Doação")
+    expect(html).toContain("Centro")
+    // Sem foto, o cartão não recebe imagem de anúncio (só a cena carrega imagem).
+    expect(html).not.toContain('loading="lazy"')
+  })
+
+  it("cartão de desapego recebe a foto que o servidor manda", () => {
+    const html = renderizarExplorar(
+      cidadeVazia({
+        anuncios: [
+          {
+            id: "a1",
+            title: "Sofá",
+            tipo: "item",
+            precoCentavos: 100,
+            bairro: "Centro",
+            foto: "https://midia.example.invalid/f.jpg",
+          },
+        ],
+      }),
+    )
+    expect(html).toContain('<img src="https://midia.example.invalid/f.jpg"')
+  })
 })

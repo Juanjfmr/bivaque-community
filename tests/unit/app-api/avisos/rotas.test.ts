@@ -60,6 +60,7 @@ const canaisGravados = [
 type Options = {
   bloqueios?: { blocker_user_id: string; blocked_user_id: string }[]
   avisos?: (typeof linha)[]
+  perfis?: { user_id: string; display_name: string }[]
   naoLidos?: number
   atualizados?: { id: string }[]
   preferencia?: typeof preferenciaLida | null
@@ -119,6 +120,15 @@ function mockClient(options: Options = {}) {
         return { data: visiveis, count: null, error: null }
       }
       if (table === "dm_blocks") return { data: options.bloqueios ?? [], count: null, error: null }
+      if (table === "profiles") {
+        const ids = filtros.find((filtro) => filtro.coluna === "user_id")?.valor
+        const todos = options.perfis ?? []
+        return {
+          data: Array.isArray(ids) ? todos.filter((perfil) => ids.includes(perfil.user_id)) : todos,
+          count: null,
+          error: null,
+        }
+      }
       if (table === "notifications") {
         if (operacao === "select") {
           return contar
@@ -301,15 +311,19 @@ describe("rotas de avisos do app", () => {
       expect(mock.from).not.toHaveBeenCalled()
     })
 
-    it("devolve o aviso do próprio membro com texto e destino no app", async () => {
-      const mock = mockClient({ avisos: [linha], naoLidos: 1 })
+    it("devolve o aviso do próprio membro com nome do ator, texto e destino no app", async () => {
+      const mock = mockClient({
+        avisos: [linha],
+        perfis: [{ user_id: OUTRA_PESSOA, display_name: "Ana" }],
+        naoLidos: 1,
+      })
       autenticar(mock)
       const corpo = await json(await listar(req("GET")))
       expect(corpo["avisos"]).toEqual([
         {
           id: AVISO,
           tipo: "comment",
-          texto: "comentou na sua publicação",
+          texto: "Ana comentou na sua publicação",
           destino: `/app/publicacao/${linha.target_id}`,
           lida: false,
           criadaEm: DATA,
@@ -319,6 +333,113 @@ describe("rotas de avisos do app", () => {
       ])
       expect(corpo["naoLidos"]).toBe(1)
       expect(corpo["proximo"]).toBeNull()
+      // Nenhum campo além do texto nomeia o ator.
+      expect(JSON.stringify(corpo)).not.toContain(OUTRA_PESSOA)
+    })
+
+    it("ator nulo ou perfil ilegível vira Alguém na frente da frase", async () => {
+      const mockSemAtor = mockClient({
+        avisos: [{ ...linha, actor_user_id: null }],
+      })
+      autenticar(mockSemAtor)
+      const semAtor = await json(await listar(req("GET")))
+      expect((semAtor["avisos"] as { texto: string }[])[0]?.texto).toBe(
+        "Alguém comentou na sua publicação",
+      )
+
+      // O perfil do ator não veio na leitura (apagado ou fora do alcance da RLS).
+      const mockSemPerfil = mockClient({
+        avisos: [linha],
+        perfis: [{ user_id: USER, display_name: "Outra pessoa" }],
+      })
+      autenticar(mockSemPerfil)
+      const semPerfil = await json(await listar(req("GET")))
+      expect((semPerfil["avisos"] as { texto: string }[])[0]?.texto).toBe(
+        "Alguém comentou na sua publicação",
+      )
+    })
+
+    it("erro na leitura do nome devolve 200 com Alguém, sem eco do banco", async () => {
+      const mock = mockClient({
+        avisos: [linha],
+        perfis: [{ user_id: OUTRA_PESSOA, display_name: "Ana" }],
+        errorTable: "profiles",
+      })
+      autenticar(mock)
+      const resposta = await listar(req("GET"))
+      expect(resposta.status).toBe(200)
+      const texto = await resposta.text()
+      expect(texto).not.toContain("boom")
+      expect(texto).not.toContain("Ana")
+      const corpo = JSON.parse(texto) as { avisos: { texto: string }[] }
+      expect(corpo.avisos[0]?.texto).toBe("Alguém comentou na sua publicação")
+    })
+
+    it("grupo com atores diferentes usa o nome do aviso mais recente", async () => {
+      const maisNovaDeAna = {
+        ...linha,
+        id: "50000000-0000-4000-8000-000000000021",
+        created_at: "2026-11-02T12:00:00.000Z",
+      }
+      const antigaDeBia = {
+        ...linha,
+        id: "50000000-0000-4000-8000-000000000022",
+        actor_user_id: "20000000-0000-4000-8000-000000000003",
+        created_at: "2026-11-01T12:00:00.000Z",
+      }
+      const mock = mockClient({
+        avisos: [maisNovaDeAna, antigaDeBia],
+        perfis: [
+          { user_id: OUTRA_PESSOA, display_name: "Ana" },
+          { user_id: antigaDeBia.actor_user_id, display_name: "Bia" },
+        ],
+      })
+      autenticar(mock)
+      const corpo = await json(await listar(req("GET")))
+      expect((corpo["avisos"] as { texto: string; total: number }[])[0]).toMatchObject({
+        texto: "Ana comentou na sua publicação",
+        total: 2,
+      })
+      expect(JSON.stringify(corpo)).not.toContain("Bia")
+    })
+
+    it("relatório, admissão e pedido de serviço nunca mostram nome mesmo com ator preenchido", async () => {
+      const comAtor = { ...linha, actor_user_id: OUTRA_PESSOA }
+      const avisos = [
+        {
+          ...comAtor,
+          id: "50000000-0000-4000-8000-000000000031",
+          type: "report_resolved",
+          target_type: "report",
+        },
+        {
+          ...comAtor,
+          id: "50000000-0000-4000-8000-000000000032",
+          type: "admission_rejected",
+          target_type: "user",
+        },
+        {
+          ...comAtor,
+          id: "50000000-0000-4000-8000-000000000033",
+          type: "service_request",
+          action: "cancelled",
+          target_type: "service_request",
+        },
+      ]
+      const mock = mockClient({
+        avisos,
+        perfis: [{ user_id: OUTRA_PESSOA, display_name: "Ana" }],
+      })
+      autenticar(mock)
+      const corpo = await json(await listar(req("GET")))
+      const textos = (corpo["avisos"] as { texto: string }[]).map((aviso) => aviso.texto)
+      expect(textos).toEqual([
+        "Sua denúncia foi analisada",
+        "Sua participação não foi liberada",
+        "O pedido em que você estava foi encerrado",
+      ])
+      expect(JSON.stringify(corpo)).not.toContain("Ana")
+      expect(JSON.stringify(corpo)).not.toContain(OUTRA_PESSOA)
     })
 
     it("Agrupa avisos do mesmo tipo e alvo: uma linha, contagem e o mais recente", async () => {
@@ -612,7 +733,7 @@ describe("rotas de avisos do app", () => {
       expect(avisos[0]).toMatchObject({
         tipo: "invitation_accepted",
         destino: "/app/voce",
-        texto: "aceitou seu convite de família",
+        texto: "Alguém aceitou seu convite de família",
       })
       expect(avisos[1]).toMatchObject({
         tipo: "admission_rejected",

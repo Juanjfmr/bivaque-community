@@ -22,16 +22,18 @@ beforeEach(() => {
 })
 
 describe("menu do Você com o atalho de Conversas", () => {
-  it("mostra Conversas uma única vez, entre as seções, apontando para /conversas", () => {
+  it("mostra Conversas uma única vez, sem repetir os Atalhos do resumo", () => {
     const menu = OPCOES_DO_MENU_DE_VOCE.filter((opcao) => opcao.id === "conversas")
     expect(menu).toHaveLength(1)
     expect(menu[0]).toMatchObject({ titulo: "Conversas", href: "/conversas", icone: "chat" })
     expect(OPCOES_DO_MENU_DE_VOCE.map((opcao) => opcao.id)).toContain("ajuda")
-    expect(OPCOES_DO_MENU_DE_VOCE.map((opcao) => opcao.id)).toContain("salvos")
     expect(OPCOES_DO_MENU_DE_VOCE.map((opcao) => opcao.id)).toContain("guia")
     expect(OPCOES_DO_MENU_DE_VOCE.map((opcao) => opcao.id)).toContain("mudanca")
     expect(OPCOES_DO_MENU_DE_VOCE.map((opcao) => opcao.id)).toContain("meu-negocio")
-    expect(OPCOES_DO_MENU_DE_VOCE.length).toBe(13)
+    expect(OPCOES_DO_MENU_DE_VOCE.map((opcao) => opcao.id)).not.toContain("editar")
+    expect(OPCOES_DO_MENU_DE_VOCE.map((opcao) => opcao.id)).not.toContain("contribuicoes")
+    expect(OPCOES_DO_MENU_DE_VOCE.map((opcao) => opcao.id)).not.toContain("salvos")
+    expect(OPCOES_DO_MENU_DE_VOCE.length).toBe(10)
   })
 
   it("Conversas é atalho externo, não uma seção interna do Você (negativo)", () => {

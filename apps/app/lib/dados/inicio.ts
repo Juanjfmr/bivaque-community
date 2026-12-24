@@ -29,6 +29,8 @@ export type AnuncioDoInicio = Readonly<{
   tipo: string
   precoCentavos: number | null
   bairro: string | null
+  /** URL assinada da capa; `null` sem foto ou para servidor antigo. */
+  foto: string | null
 }>
 export type NegocioDoInicio = Readonly<{ id: string; nome: string; categoria: string }>
 export type GrupoDoInicio = Readonly<{ id: string; nome: string; membros: number }>
@@ -109,6 +111,7 @@ const anuncio = (l: Linha): AnuncioDoInicio => ({
   tipo: textoOuNulo(l, "kind") ?? "",
   precoCentavos: numeroOuNulo(l, "price_cents"),
   bairro: textoOuNulo(l, "neighborhood"),
+  foto: textoOuNulo(l, "foto"),
 })
 const negocio = (l: Linha): NegocioDoInicio => ({
   id: exigirTexto(l, "id"),

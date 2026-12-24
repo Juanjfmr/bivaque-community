@@ -9,8 +9,7 @@ import {
 } from "@/lib/dados/perguntas"
 
 import { horaDaCaixa } from "@/lib/texto"
-import { Botao, Confirmacao, Etiqueta, Menu, useAvisos, useDisposicao } from "@/src/ds"
-import { cn } from "@/src/ds/cn"
+import { Botao, Confirmacao, Etiqueta, Menu, useAvisos } from "@/src/ds"
 import {
   acoesDoMenuDaPergunta,
   motivoDaDenuncia,
@@ -47,7 +46,6 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
   const router = useRouter()
   const escopo = escopoDaConta()
   const avisar = useAvisos()
-  const { umaColuna } = useDisposicao()
   const guarda = useRef(criarGuardaDeEnvio(chaveDeEnvio(escopo, "pergunta", pergunta.id))).current
   const montado = useRef(true)
   useEffect(() => {
@@ -152,12 +150,7 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
                 </Etiqueta>
               )}
             </div>
-            <h1
-              className={cn(
-                "disp mt-1 text-titulo-2 leading-8 wrap-break-word",
-                !umaColuna && "outline-hidden",
-              )}
-            >
+            <h1 className="disp mt-1 text-titulo-2 leading-8 wrap-break-word outline-hidden">
               {pergunta.titulo}
             </h1>
             {pergunta.corpo !== "" && (

@@ -1,6 +1,29 @@
 import type { AnuncioDaLista } from "@/lib/dados/mercado"
+import { contarFiltrosAtivos, type FiltrosDosDesapegos } from "./filtros-url"
 
 /** Leitura dos desapegos para o que a tela mostra: nunca inventa valor. */
+
+/** Ordem que a grade mostra: o destaque na frente, o resto como veio. */
+export function idsNaOrdemDaGrade(
+  anuncios: readonly AnuncioDaLista[],
+  destaque: AnuncioDaLista | null,
+): string[] {
+  const ids = anuncios.map((anuncio) => anuncio.id)
+  if (destaque === null) return ids
+  return [destaque.id, ...ids.filter((id) => id !== destaque.id)]
+}
+
+/** O destaque "Perto de você" da grade: só na lista inteira, sem busca, filtro ou ordem trocada. */
+export function anuncioPertoDeCasa(
+  anuncios: readonly AnuncioDaLista[],
+  bairroDaConta: string | null,
+  filtros: FiltrosDosDesapegos,
+): AnuncioDaLista | null {
+  if (bairroDaConta === null || bairroDaConta.trim() === "") return null
+  if (filtros.q.trim() !== "" || filtros.ordem !== "recent") return null
+  if (contarFiltrosAtivos(filtros) > 0) return null
+  return anuncios.find((anuncio) => anuncio.bairro === bairroDaConta) ?? null
+}
 
 export function rotuloDoPreco(precoCents: number | null): string {
   if (precoCents === null) return "A combinar"

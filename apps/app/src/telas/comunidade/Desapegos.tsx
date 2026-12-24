@@ -2,8 +2,19 @@ import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import type { AnuncioDaLista } from "@/lib/dados/mercado"
-import { rotuloDaSituacao, rotuloDoPreco } from "@/src/desapegos/anuncio"
-import { rotuloDaCondicao } from "@/src/desapegos/catalogo"
+import {
+  anuncioPertoDeCasa,
+  idsNaOrdemDaGrade,
+  rotuloDaSituacao,
+  rotuloDoPreco,
+} from "@/src/desapegos/anuncio"
+import {
+  CATEGORIAS_DOS_DESAPEGOS,
+  type CategoriaDeDesapego,
+  ORDENS_DOS_DESAPEGOS,
+  type OrdemDosDesapegos,
+  rotuloDaCondicao,
+} from "@/src/desapegos/catalogo"
 import { juntarDesapegos, useDesapegos } from "@/src/desapegos/consulta"
 import {
   avisaComDados,
@@ -33,8 +44,10 @@ import {
   guardarLinhaDeOrigem,
   seletorDaLinha,
 } from "@/src/desapegos/origem"
+import { useAlternarSalvoDoAnuncio } from "@/src/desapegos/useSalvar"
 import {
   Botao,
+  BotaoCoracao,
   CampoBusca,
   CartaoDesapego,
   Chip,
@@ -42,8 +55,15 @@ import {
   Esqueleto,
   Estado,
   FotoDesapego,
+  Icon,
   LinhaAjuste,
   Lista,
+  MenuSuspenso,
+  MenuSuspensoConteudo,
+  MenuSuspensoGatilho,
+  MenuSuspensoRadioGrupo,
+  MenuSuspensoRadioItem,
+  type NomeIcone,
   TEXTOS,
   useDisposicao,
   useRolagemGuardada,
@@ -53,6 +73,7 @@ import { cn } from "@/src/ds/cn"
 import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
+import { useBairroDaConta } from "@/src/voce/consulta"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 import { FolhaDeFiltros } from "./FolhaDeFiltros"
 
@@ -94,6 +115,43 @@ function LinhaDeDesapego({
         className="min-w-0 flex-1"
       />
     </div>
+  )
+}
+
+function EscolhaDeDesapego({
+  rotulo,
+  icone,
+  valor,
+  ops,
+  onChange,
+}: {
+  rotulo: string
+  icone: NomeIcone
+  valor: string
+  ops: readonly (readonly [string, string])[]
+  onChange: (valor: string) => void
+}) {
+  const atual = ops.find(([id]) => id === valor)?.[1] ?? ""
+  return (
+    <MenuSuspenso>
+      <MenuSuspensoGatilho
+        aria-label={`${rotulo}: ${atual}`}
+        className="toque flex min-h-12 min-w-0 items-center gap-1 rounded-pilula px-2 text-corpo-p font-semibold text-primary outline-none focus-visible:outline-3 focus-visible:outline-ring"
+      >
+        <Icon name={icone} className="text-titulo-3" />
+        <span className="truncate">{atual}</span>
+        <Icon name="expand_more" className="text-titulo-3" />
+      </MenuSuspensoGatilho>
+      <MenuSuspensoConteudo alinhamento="start" className="w-56">
+        <MenuSuspensoRadioGrupo value={valor} onValueChange={(v) => onChange(String(v))}>
+          {ops.map(([id, texto]) => (
+            <MenuSuspensoRadioItem key={id} value={id} className="min-h-12">
+              {texto}
+            </MenuSuspensoRadioItem>
+          ))}
+        </MenuSuspensoRadioGrupo>
+      </MenuSuspensoConteudo>
+    </MenuSuspenso>
   )
 }
 
@@ -173,6 +231,8 @@ export function Desapegos({
   }, [filtros.q, texto])
 
   const consulta = useDesapegos(filtros)
+  const alternarSalvo = useAlternarSalvoDoAnuncio()
+  const bairroDaConta = useBairroDaConta()
   const semPermissao = escondeDadosPorPermissao(consulta)
   const juntada =
     semPermissao || consulta.data === undefined ? null : juntarDesapegos(consulta.data.pages)
@@ -256,12 +316,15 @@ export function Desapegos({
   const anunciar = () => {
     void abrirAnunciar({ navegar, origem })
   }
-  const idsDaLista = juntada?.anuncios.map((anuncio) => anuncio.id) ?? []
-  useTeclado(idsDaLista, idDaRota, abrir, aoLado && idDaRota !== "" ? aoFechar : undefined, fixa)
-
   const ativos = contarFiltrosAtivos(filtros)
   const procurando = filtros.q.trim() !== ""
   const temRecorte = ativos > 0 || procurando
+  const pertoDeCasa =
+    mostrarGrade && juntada !== null
+      ? anuncioPertoDeCasa(juntada.anuncios, bairroDaConta.data?.bairro ?? null, filtros)
+      : null
+  const idsDaLista = juntada === null ? [] : idsNaOrdemDaGrade(juntada.anuncios, pertoDeCasa)
+  useTeclado(idsDaLista, idDaRota, abrir, aoLado && idDaRota !== "" ? aoFechar : undefined, fixa)
   const rotuloLimpar =
     procurando && ativos > 0
       ? "Limpar filtros e busca"
@@ -295,7 +358,29 @@ export function Desapegos({
           placeholder="Buscar desapego"
         />
       </div>
-      <div className={cn("flex flex-wrap items-center gap-2 px-4 py-3", emColuna && "flex-none")}>
+      <div className={cn("flex flex-wrap items-center gap-1 px-2 py-1", emColuna && "flex-none")}>
+        <EscolhaDeDesapego
+          rotulo="Categoria"
+          icone="sell"
+          valor={filtros.categoria ?? "todos"}
+          ops={[
+            ["todos", "Tudo"],
+            ...CATEGORIAS_DOS_DESAPEGOS.map((item) => [item.valor, item.rotulo] as const),
+          ]}
+          onChange={(valor) =>
+            irPara({
+              ...filtros,
+              categoria: valor === "todos" ? null : (valor as CategoriaDeDesapego),
+            })
+          }
+        />
+        <EscolhaDeDesapego
+          rotulo="Ordem"
+          icone="swap_vert"
+          valor={filtros.ordem}
+          ops={ORDENS_DOS_DESAPEGOS.map((item) => [item.valor, item.rotulo] as const)}
+          onChange={(valor) => irPara({ ...filtros, ordem: valor as OrdemDosDesapegos })}
+        />
         <Chip menu icone="tune" conta={ativos} onClick={() => setFiltrosAbertos(true)}>
           Filtrar
         </Chip>
@@ -345,21 +430,52 @@ export function Desapegos({
             )}
             {juntada.anuncios.length > 0 ? (
               mostrarGrade ? (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-4 gap-y-6 px-2 pt-2 pb-6">
-                  {juntada.anuncios.map((anuncio) => (
-                    <div key={anuncio.id} data-anuncio={anuncio.id}>
+                <div className="grid grid-cols-5 gap-x-4 gap-y-6 px-2 pt-2 pb-6">
+                  {pertoDeCasa !== null && (
+                    <div
+                      key={pertoDeCasa.id}
+                      data-anuncio={pertoDeCasa.id}
+                      className="col-span-2 row-span-2 min-w-0"
+                    >
                       <CartaoDesapego
-                        variante="grade"
-                        className="mb-0"
-                        titulo={anuncio.titulo}
-                        preco={anuncio.precoCents === null ? 0 : anuncio.precoCents / 100}
-                        precoTexto={rotuloDoPreco(anuncio.precoCents)}
-                        bairro={descricaoCurta(anuncio)}
-                        fotos={anuncio.foto === null ? [] : [anuncio.foto]}
-                        onAbrir={() => abrir(anuncio.id)}
-                      />
+                        variante="destaque"
+                        titulo={pertoDeCasa.titulo}
+                        preco={pertoDeCasa.precoCents === null ? 0 : pertoDeCasa.precoCents / 100}
+                        precoTexto={rotuloDoPreco(pertoDeCasa.precoCents)}
+                        {...(pertoDeCasa.bairro !== null ? { bairro: pertoDeCasa.bairro } : {})}
+                        fotos={pertoDeCasa.foto === null ? [] : [pertoDeCasa.foto]}
+                        onAbrir={() => abrir(pertoDeCasa.id)}
+                      >
+                        <BotaoCoracao
+                          on={pertoDeCasa.salvo}
+                          onClick={() => alternarSalvo(pertoDeCasa.id, pertoDeCasa.salvo)}
+                          className="absolute top-2 right-2"
+                        />
+                      </CartaoDesapego>
                     </div>
-                  ))}
+                  )}
+                  {juntada.anuncios
+                    .filter((anuncio) => anuncio.id !== pertoDeCasa?.id)
+                    .map((anuncio) => (
+                      <div key={anuncio.id} data-anuncio={anuncio.id}>
+                        <CartaoDesapego
+                          variante="grade"
+                          className="mb-0"
+                          titulo={anuncio.titulo}
+                          preco={anuncio.precoCents === null ? 0 : anuncio.precoCents / 100}
+                          precoTexto={rotuloDoPreco(anuncio.precoCents)}
+                          bairro={descricaoCurta(anuncio)}
+                          fotos={anuncio.foto === null ? [] : [anuncio.foto]}
+                          onAbrir={() => abrir(anuncio.id)}
+                        >
+                          <BotaoCoracao
+                            on={anuncio.salvo}
+                            onClick={() => alternarSalvo(anuncio.id, anuncio.salvo)}
+                            className="absolute top-1.5 right-1.5"
+                          />
+                        </CartaoDesapego>
+                      </div>
+                    ))}
                 </div>
               ) : (
                 <Lista variante="linhas" className="mt-2">

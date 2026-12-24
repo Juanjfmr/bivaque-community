@@ -1,4 +1,4 @@
-import { formatNotificationLabel, type NotificationRow } from "./deep-links"
+import { formatNotificationLabel, type NotificationRow, rendersWithActor } from "./deep-links"
 
 /**
  * O aviso do banco e o seu destino dentro do app (F09).
@@ -58,6 +58,23 @@ export function rotuloDoAviso(aviso: AvisoDoBanco): string {
   if (aviso.tipo === "support_answered") return "Respondemos o seu chamado"
   if (aviso.tipo === "listing_alert") return "Um anúncio novo bate com o que você procura"
   return formatNotificationLabel(comoLinhaDaWeb(aviso))
+}
+
+/** Só os tipos de `rendersWithActor` podem mostrar o nome do ator na linha. */
+export function avisoMostraAtor(aviso: AvisoDoBanco): boolean {
+  return rendersWithActor(comoLinhaDaWeb(aviso))
+}
+
+/**
+ * O rótulo da caixa do app: nos tipos que permitem ator, o nome público vem na
+ * frente (`<nome> <frase>`); sem nome, "Alguém <frase>". Os demais tipos ficam
+ * exatamente como estão (operador, quem saiu e lembretes nunca são nomeados).
+ */
+export function rotuloDoAvisoComAtor(aviso: AvisoDoBanco, nomeDoAtor: string | null): string {
+  const frase = rotuloDoAviso(aviso)
+  if (!avisoMostraAtor(aviso)) return frase
+  const nome = nomeDoAtor?.trim()
+  return `${nome ? nome : "Alguém"} ${frase}`
 }
 
 /**

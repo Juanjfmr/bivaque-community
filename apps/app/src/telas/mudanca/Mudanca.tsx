@@ -496,7 +496,6 @@ export function Mudanca() {
                               onCheckedChange={() => alternarFeito(passo)}
                             />
                             <LinhaAjuste
-                              icone={marcado ? "check_circle" : "radio_button_unchecked"}
                               titulo={passo.titulo}
                               {...(descricao !== undefined ? { desc: descricao } : {})}
                               atual={aberto}
@@ -582,7 +581,6 @@ export function Mudanca() {
                                 onCheckedChange={() => alternarFeito(passo)}
                               />
                               <LinhaAjuste
-                                icone={marcado ? "check_circle" : "radio_button_unchecked"}
                                 titulo={passo.titulo}
                                 desc={marcado ? TEXTOS_DA_MUDANCA.feito : textoQuando}
                                 atual={aberto}

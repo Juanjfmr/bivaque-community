@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from "@tanstack/react-router"
+import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { juntarCaixa, useCaixaDeConversas } from "@/src/conversas/consulta"
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/src/conversas/estado"
 import { caminhoDaConversa, caminhoDosDesapegos } from "@/src/conversas/navegacao"
 import {
+  BotaoIcone,
   classeDaLista,
   Esqueleto,
   Estado,
@@ -37,8 +38,14 @@ import { estadoComOrigemDaCaixa } from "./origem"
 export function Conversas() {
   const localizacao = useLocation()
   const navegar = useNavigate()
+  const router = useRouter()
   const disposicao = useDisposicao()
   const emColuna = !disposicao.umaColuna
+  const voltar = () => {
+    const podeVoltar = router.history.canGoBack === undefined || router.history.canGoBack()
+    if (podeVoltar) router.history.back()
+    else void navegar({ href: "/comunidade", replace: true })
+  }
   const consulta = useCaixaDeConversas()
   const esconder = escondeDadosPorPermissao(consulta)
   const caixaBruta = consulta.data === undefined ? null : juntarCaixa(consulta.data.pages)
@@ -167,7 +174,10 @@ export function Conversas() {
         )}
       >
         <header className={cn("px-4 pt-2", emColuna && "flex-none px-0 pt-0 pb-2")}>
-          <h1 className="disp text-titulo-1">Conversas</h1>
+          <div className="flex items-center gap-1">
+            {!emColuna && <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={voltar} />}
+            <h1 className="disp min-w-0 text-titulo-1">Conversas</h1>
+          </div>
           <p className="mt-1 text-corpo text-muted-foreground">
             Suas conversas sobre anúncios e assuntos da comunidade.
           </p>

@@ -30,7 +30,7 @@ export function MenuLateral({
   rotuloCriar = "Criar",
 }: {
   abas: readonly ItemDoMenuLateral[]
-  atual: string
+  atual: string | null
   aoTrocar: (id: string) => void
   marca: ReactNode
   nome: string

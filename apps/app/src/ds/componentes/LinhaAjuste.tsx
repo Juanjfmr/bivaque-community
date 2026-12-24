@@ -14,7 +14,7 @@ export function LinhaAjuste({
   atual = false,
   className,
 }: {
-  icone: NomeIcone
+  icone?: NomeIcone
   titulo: string
   desc?: string
   rotulo?: string
@@ -38,7 +38,7 @@ export function LinhaAjuste({
         className,
       )}
     >
-      <Icon name={icone} className={cn(!perigo && "text-primary")} />
+      {icone && <Icon name={icone} className={cn(!perigo && "text-primary")} />}
       <span className="min-w-0 flex-[1_1_5rem] wrap-break-word">
         <b className="block text-corpo font-semibold">{titulo}</b>
         {desc && (

@@ -21,7 +21,8 @@ tela certa de cada aviso sem caçar link morto.
   da pessoa sob RLS; a conta é a do vínculo da sessão.
 - **R2.** A caixa (`/conversas`) mostra as conversas da pessoa com o nome público do outro
   participante, a prévia da última mensagem, a hora relativa (`horaDaCaixa`) e o marcador de
-  não lida. A lista é paginada pelo cursor opaco do servidor (`Ver mais conversas`), sem
+  não lida. A caixa e a conversa não acendem aba na barra nem no menu lateral; no celular a
+  caixa tem Voltar no cabeçalho (pelo histórico; sem histórico vai à Comunidade). A lista é paginada pelo cursor opaco do servidor (`Ver mais conversas`), sem
   repetir conversa entre páginas. Sem conversas, o vazio leva aos Desapegos
   (`/comunidade?aba=desapegos`). O atalho Conversas fica na Comunidade, no Você e nos Avisos,
   no celular e no computador, sem contagem inventada: sem número na casca, não há contador.
@@ -102,12 +103,13 @@ tela certa de cada aviso sem caçar link morto.
   resposta, sem duplicar; pedido antigo em conversa de outro contexto também não duplica a
   primeira resposta (avisada como pedido), e as mensagens seguintes avisam como mensagem
   direta.
+- **R13.** Nos tipos de aviso em que o ator pode aparecer (`rendersWithActor`: comentário, entrada e publicação em grupo, convite de família aceito, presença e mudança de evento, mensagem direta e resposta a indicação), o texto começa pelo nome público do ator (`profiles.display_name`, lido pela sessão em lote como nas conversas); sem nome, perfil ilegível, ator nulo ou erro de leitura, começa por "Alguém" e a caixa continua respondendo. Denúncia analisada, entrada recusada, lembrete de evento e pedido de serviço nunca nomeiam ninguém. Num grupo de avisos, vale o nome do aviso mais recente.
 
 ## Telas e estados
 
 ### Conversas (`/conversas`)
 
-- **Mostra:** título, explicação, lista de conversas com nome público, prévia da última
+- **Mostra:** título, explicação, Voltar no cabeçalho em uma coluna, lista de conversas com nome público, prévia da última
   mensagem, hora, marcador de não lida e paginação.
 - **Ações:** abrir uma conversa, ver mais conversas, ir aos Desapegos no vazio.
 - **Estados:** esqueleto de carregamento, vazio com saída para Desapegos, erro recuperável,

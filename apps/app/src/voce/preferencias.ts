@@ -9,13 +9,13 @@ import {
 export type RotuloDoTipo = Readonly<{ tipo: TipoDoAviso; rotulo: string; ajuda: string }>
 export type RotuloDoCanal = Readonly<{ canal: CanalDoAviso; rotulo: string }>
 
+/** O que a tela mostra; "Encontros" segue no contrato do servidor e volta quando houver tela de eventos. */
 export const TIPOS_DE_AVISO: readonly RotuloDoTipo[] = [
   {
     tipo: "comments",
     rotulo: "Comentários",
     ajuda: "Quando alguém comenta ou responde ao que você publicou.",
   },
-  { tipo: "events", rotulo: "Encontros", ajuda: "Novidades dos encontros da cidade." },
   {
     tipo: "product_news",
     rotulo: "Novidades do Bivaque",
