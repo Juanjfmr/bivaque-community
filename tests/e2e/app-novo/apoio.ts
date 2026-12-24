@@ -186,13 +186,18 @@ export function telefoneSintetico(): string {
   return `(92) 9${sufixo.slice(0, 4)}-${sufixo.slice(4)}`
 }
 
-/** Foto PNG válida de 1x1 para o CampoFoto (o preparo do app a reduz antes de enviar). */
+/** Foto PNG opaca de 64x48 (xadrez): transparente ou quebrada esconderia uma foto que não abre. */
 const FOTO_SINTETICA = Buffer.from(
   [
     "iVBORw0KGgoAAAANSUhEUgAA",
-    "AAEAAAABCAQAAAC1HAwCAA",
-    "AAC0lEQVR42mP8/x8AAusB",
-    "9Wl2n2sAAAAASUVORK5CYII=",
+    "AEAAAAAwCAIAAAAuKetIAAAA",
+    "aUlEQVR42u3ZsQmAMBAF0EQy",
+    "ilNZOJYDWGSkVJnEyhkuIFF8",
+    "vz4OHvzi4PLVjhRJP2toft23",
+    "R/cv6eMBAAAAAAAAAAAAmJfy",
+    "tvs+ul+FAAAAAAAAAAAAAIaT",
+    "/QdUCAAAAAAAAAAA4LeAGztO",
+    "FXWWjUFIAAAAAElFTkSuQmCC",
   ].join(""),
   "base64",
 )

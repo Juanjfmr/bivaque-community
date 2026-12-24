@@ -404,6 +404,13 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     await fotografar(page, testInfo, falhas, "15-anuncio", tituloAnuncio, async () => {
       await page.goto(`/app/anuncio/${anuncioId}`)
       await expect(page.getByRole("heading", { name: "Seu anúncio" })).toBeVisible()
+      // A foto enviada precisa abrir de verdade, não só a ilustração de reserva.
+      const foto = page.locator("img").and(page.getByAltText(tituloAnuncio)).first()
+      await expect
+        .poll(() => foto.evaluate((img) => (img as HTMLImageElement).naturalWidth), {
+          timeout: 10_000,
+        })
+        .toBeGreaterThan(1)
     })
     await fotografar(page, testInfo, falhas, "16-anunciar", "Anunciar um desapego", async () => {
       await page.goto("/app/anunciar")
