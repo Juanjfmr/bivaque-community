@@ -1,7 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
-import { CATEGORIAS_DOS_DESAPEGOS, CONDICOES_DOS_DESAPEGOS } from "@/src/desapegos/catalogo"
+import { type ReactNode, useEffect, useRef, useState } from "react"
+import { rotuloDeData } from "@/lib/formato"
+import { useBusca } from "@/src/busca/consulta"
+import { termoAceito } from "@/src/busca/termo-url"
+import { rotuloDaRetirada, rotuloDoPreco } from "@/src/desapegos/anuncio"
+import {
+  CATEGORIAS_DOS_DESAPEGOS,
+  CONDICOES_DOS_DESAPEGOS,
+  rotuloDaCategoria,
+} from "@/src/desapegos/catalogo"
 import { hojeEmDataLocal } from "@/src/desapegos/datas"
 import {
   type EnvioPublicado,
@@ -11,6 +19,7 @@ import {
 } from "@/src/desapegos/envio"
 import { mensagemDaFalha } from "@/src/desapegos/estado"
 import {
+  bairroValido,
   bloqueioDaFoto,
   CAMPOS_DO_DESAPEGO_VAZIOS,
   type CamposDoDesapego,
@@ -18,7 +27,6 @@ import {
   camposVazios,
   normalizarRetirada,
   precoParaEnvio,
-  primeiroProblema,
   validarFormulario,
 } from "@/src/desapegos/formulario"
 import {
@@ -28,7 +36,6 @@ import {
   destinoDeVolta,
   estadoComOrigem,
   LISTA_DE_DESAPEGOS,
-  voltarDaTela,
 } from "@/src/desapegos/navegacao"
 import {
   apagarRascunhoDoDesapego,
@@ -39,22 +46,34 @@ import {
   salvarRascunhoDaEdicao,
 } from "@/src/desapegos/rascunho"
 import {
+  camposComPadroes,
+  dataDaqui,
+  faltaNoDesapego,
+  PRAZOS,
+  RETIRADAS,
+} from "@/src/desapegos/sugestoes"
+import {
   AreaDeTexto,
+  AreaToque,
   Botao,
-  BotaoIcone,
   Campo,
   CampoFoto,
+  Chip,
   Entrada,
   Formulario,
   FotoDesapego,
+  Icon,
+  PrecoGrande,
   RodapeFormulario,
   Segmentado,
-  Selecao,
   TEXTOS,
   useAvisos,
 } from "@/src/ds"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
+import { coisaDoTexto, falaDe } from "@/src/perguntas/sugestoes"
 import { escopoDaConta } from "@/src/sessao/cache"
+import { useBairroDaConta } from "@/src/voce/consulta"
+import { useTextoParado } from "./TalvezJaTenhaResposta"
 
 function novaChave(): string {
   const cripto = typeof globalThis.crypto === "undefined" ? undefined : globalThis.crypto
@@ -66,6 +85,48 @@ function novaChave(): string {
   })
 }
 
+/** Escolha rápida em pílulas que quebram a linha. */
+function Opcoes({
+  rotulo,
+  ops,
+  valor,
+  onChange,
+}: {
+  rotulo: string
+  ops: readonly (readonly [valor: string, rotulo: string])[]
+  valor: string
+  onChange: (valor: string) => void
+}) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-2 text-corpo-p font-semibold">{rotulo}</legend>
+      <div className="flex flex-wrap gap-x-2 gap-y-1">
+        {ops.map(([opcao, texto]) => (
+          <Chip key={opcao} on={valor === opcao} onClick={() => onChange(opcao)}>
+            {texto}
+          </Chip>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/** Um preço de referência: o anúncio parecido que já está na cidade. */
+function ParecidoNaCidade({ titulo }: { titulo: string }) {
+  const coisa = coisaDoTexto(useTextoParado(titulo))
+  const busca = useBusca(termoAceito(coisa) ?? "")
+  const parecido = busca.data?.anuncios.find(
+    (anuncio) =>
+      anuncio.tipo === "item" && (anuncio.precoCentavos ?? 0) > 0 && falaDe(anuncio.title, coisa),
+  )
+  if (parecido === undefined) return null
+  return (
+    <p className="num px-1 text-corpo-p text-muted-foreground">
+      Parecido na cidade: {parecido.title}, {rotuloDoPreco(parecido.precoCentavos)}.
+    </p>
+  )
+}
+
 export function FormularioDeDesapego({
   modo,
   id,
@@ -73,6 +134,7 @@ export function FormularioDeDesapego({
   originais,
   chaveInicial = null,
   fotoOriginal = null,
+  cabecalho,
 }: {
   modo: "novo" | "edicao"
   id?: string | undefined
@@ -81,12 +143,15 @@ export function FormularioDeDesapego({
   originais?: CamposDoDesapego | undefined
   chaveInicial?: string | null | undefined
   fotoOriginal?: string | null | undefined
+  /** o topo da folha (celular) ou da página (computador) */
+  cabecalho: (titulo: string) => ReactNode
 }) {
   const edicao = modo === "edicao" && id !== undefined
   const escopo = escopoDaConta()
   const cliente = useQueryClient()
   const navegar = useNavigate()
   const router = useRouter()
+  const conta = useBairroDaConta()
   const localizacao = useLocation()
   const avisar = useAvisos()
   const origem = (localizacao.state as { origem?: unknown }).origem
@@ -95,7 +160,13 @@ export function FormularioDeDesapego({
     criarGuardaDeEnvio(chaveDeEnvio(escopo, "desapego", edicao && id !== undefined ? id : "novo")),
   ).current
   const montado = useRef(true)
-  const [campos, setCampos] = useState<CamposDoDesapego>(inicial)
+  const [campos, setCampos] = useState<CamposDoDesapego>(() => ({
+    ...inicial,
+    // Rascunho antigo podia guardar os centavos com ponto; aqui ponto é milhar.
+    preco: inicial.preco.trim().replace(/\.(\d{1,2})$/, ",$1"),
+  }))
+  const [mais, setMais] = useState(edicao)
+  const [mexeuNoBairro, setMexeuNoBairro] = useState(false)
   const [fotoNova, setFotoNova] = useState<string | undefined>(undefined)
   const [fotoOcupada, setFotoOcupada] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -131,18 +202,23 @@ export function FormularioDeDesapego({
     guardarRascunhoDoDesapego(escopo, { campos, chave: chaveRef.current })
   }, [campos, edicao, escopo, id, originais])
 
-  const erros = validarFormulario(campos, { novo: !edicao, hoje })
-  const motivo = primeiroProblema(erros)
+  const bairroDaConta = conta.data?.bairro ?? ""
+  // O anúncio novo já vem com o que quase todo mundo escolheria; a edição mostra só o gravado.
+  const prontos: CamposDoDesapego = {
+    ...(edicao
+      ? campos
+      : camposComPadroes(campos, {
+          hoje,
+          bairro: !mexeuNoBairro && bairroValido(bairroDaConta) ? bairroDaConta : "",
+        })),
+    preco: campos.preco.replace(/,$/, ""),
+  }
+  const erros = validarFormulario(prontos, { novo: !edicao, hoje })
+  const motivo = faltaNoDesapego(prontos, erros)
   const bloqueado = motivo !== ""
   const alterar = (mudanca: Partial<CamposDoDesapego>) => {
     setCampos((atual) => ({ ...atual, ...mudanca }))
   }
-  const voltar = () => {
-    const destino =
-      edicao && id !== undefined ? (caminhoDoAnuncio(id) ?? LISTA_DE_DESAPEGOS) : LISTA_DE_DESAPEGOS
-    void voltarDaTela(router, origem, destino, false)
-  }
-
   const abrirAnterior = (idAnterior: string) => {
     const caminho = caminhoDoAnuncio(idAnterior)
     if (caminho === null) return
@@ -202,14 +278,14 @@ export function FormularioDeDesapego({
     const camposEnviados = campos
     const fotoEnviada = fotoNova
     const comuns = {
-      titulo: campos.titulo.trim(),
-      bairro: campos.bairro.trim(),
-      preco: precoParaEnvio(campos),
-      descricao: campos.descricao.trim(),
-      categoria: campos.categoria,
-      condicao: campos.condicao,
-      retirada: normalizarRetirada(campos.retirada),
-      disponivelAte: campos.disponivelAte.trim(),
+      titulo: prontos.titulo.trim(),
+      bairro: prontos.bairro.trim(),
+      preco: precoParaEnvio(prontos),
+      descricao: prontos.descricao.trim(),
+      categoria: prontos.categoria,
+      condicao: prontos.condicao,
+      retirada: normalizarRetirada(prontos.retirada),
+      disponivelAte: prontos.disponivelAte.trim(),
     }
     const mensagem = (falha: unknown) => mensagemDaFalha(falha, edicao ? "editar" : "publicar")
     if (edicao && id !== undefined) {
@@ -269,233 +345,219 @@ export function FormularioDeDesapego({
   }
 
   const fotoAtual = fotoOriginal !== undefined && fotoOriginal !== null ? fotoOriginal : null
-  const temFotoOriginal = fotoAtual !== null
   const titulo = edicao ? "Editar desapego" : "Anunciar um desapego"
-  const rotuloFoto = temFotoOriginal ? "Trocar foto (opcional)" : "Adicionar foto (opcional)"
-  const motivoDoRodape = bloqueioDaFoto(fotoOcupada, edicao) || motivo
-  const rotuloDoEnvio = fotoOcupada
-    ? "Preparando foto…"
-    : edicao
-      ? TEXTOS.acoes.salvarAlteracoes
-      : "Publicar anúncio"
   const temRascunho =
     edicao && originais !== undefined ? !camposIguais(campos, originais) : !camposVazios(campos)
+  const mexeu = edicao || temRascunho || fotoNova !== undefined
+  const motivoDoRodape = bloqueioDaFoto(fotoOcupada, edicao) || (mexeu ? motivo : "")
+  const doar = campos.modo === "doar"
+  const rotuloDoEnvio = edicao
+    ? TEXTOS.acoes.salvarAlteracoes
+    : doar
+      ? "Publicar doação"
+      : "Publicar"
+
+  const retirada = rotuloDaRetirada(prontos.retirada)
+  const retiradas = (RETIRADAS as readonly string[]).includes(retirada)
+    ? RETIRADAS
+    : [retirada, ...RETIRADAS]
+  const prazos: (readonly [string, string])[] = PRAZOS.map(([rotulo, dias]) => [
+    dataDaqui(hoje, dias),
+    rotulo,
+  ])
+  if (!prazos.some(([data]) => data === prontos.disponivelAte)) {
+    prazos.unshift([
+      prontos.disponivelAte,
+      prontos.disponivelAte === "" ? "A combinar" : `Até ${rotuloDeData(prontos.disponivelAte)}`,
+    ])
+  }
+  const aberto =
+    mais ||
+    erros.bairro !== undefined ||
+    erros.retirada !== undefined ||
+    erros.disponivelAte !== undefined
 
   return (
-    <div className="-mx-4 min-w-0">
-      <header className="mx-auto flex w-full max-w-2xl items-center gap-2 px-2 py-2">
-        <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={voltar} />
-        <h1 className="disp min-w-0 flex-1 text-titulo-2">{titulo}</h1>
-      </header>
-      <Formulario
-        onSubmit={enviar}
-        className="min-h-0 flex-1"
-        rodape={
-          <RodapeFormulario
-            rotulo={rotuloDoEnvio}
-            motivo={motivoDoRodape}
-            bloqueado={bloqueado || fotoOcupada}
-            enviando={enviando}
-          />
-        }
-      >
-        <div className="mx-auto grid w-full max-w-2xl gap-4 px-4 pt-2 pb-4">
-          {temFotoOriginal && (
-            <div className="grid gap-2">
-              <span className="text-corpo-p font-semibold">Foto atual</span>
-              <span className="block aspect-4/3 w-full overflow-hidden rounded-folha bg-card">
-                <FotoDesapego fotos={[fotoAtual]} titulo={campos.titulo} />
-              </span>
-            </div>
-          )}
-          <CampoFoto
-            {...(fotoNova === undefined ? {} : { foto: fotoNova })}
-            onChange={setFotoNova}
-            ocupado={fotoOcupada}
-            setOcupado={setFotoOcupada}
-            rotuloAdicionar={rotuloFoto}
-          />
-
-          <Campo
-            id="desapego-titulo"
-            rotulo="O que é"
-            erro={campos.titulo.trim() === "" ? undefined : erros.titulo}
-            contador={campos.titulo !== "" ? `${campos.titulo.length}/120` : undefined}
-          >
-            <Entrada
-              id="desapego-titulo"
-              value={campos.titulo}
-              maxLength={120}
-              autoComplete="off"
-              placeholder="Ex.: sofá de 3 lugares"
-              onChange={(evento) => alterar({ titulo: evento.target.value })}
-            />
-          </Campo>
-
-          <div className="grid gap-3">
-            <Campo
-              id="desapego-categoria"
-              rotulo="Categoria"
-              erro={campos.categoria === "" ? undefined : erros.categoria}
-            >
-              <Selecao
-                id="desapego-categoria"
-                value={campos.categoria}
-                onChange={(evento) => alterar({ categoria: evento.target.value })}
-              >
-                <option value="">Selecione</option>
-                {CATEGORIAS_DOS_DESAPEGOS.map((categoria) => (
-                  <option key={categoria.valor} value={categoria.valor}>
-                    {categoria.rotulo}
-                  </option>
-                ))}
-              </Selecao>
-            </Campo>
-            <Campo
-              id="desapego-condicao"
-              rotulo="Condição"
-              erro={campos.condicao === "" ? undefined : erros.condicao}
-            >
-              <Selecao
-                id="desapego-condicao"
-                value={campos.condicao}
-                onChange={(evento) => alterar({ condicao: evento.target.value })}
-              >
-                <option value="">Selecione</option>
-                {CONDICOES_DOS_DESAPEGOS.map((condicao) => (
-                  <option key={condicao.valor} value={condicao.valor}>
-                    {condicao.rotulo}
-                  </option>
-                ))}
-              </Selecao>
-            </Campo>
+    <Formulario
+      onSubmit={enviar}
+      rodape={
+        <RodapeFormulario
+          rotulo={rotuloDoEnvio}
+          motivo={motivoDoRodape}
+          bloqueado={bloqueado || fotoOcupada}
+          enviando={enviando}
+        />
+      }
+    >
+      {cabecalho(titulo)}
+      <div className="flex flex-col gap-4 px-6 pt-1">
+        {fotoAtual !== null && fotoNova === undefined && (
+          <div className="grid gap-2">
+            <span className="text-corpo-p font-semibold">Foto atual</span>
+            <span className="block aspect-4/3 w-full overflow-hidden rounded-folha bg-card">
+              <FotoDesapego fotos={[fotoAtual]} titulo={campos.titulo} />
+            </span>
           </div>
+        )}
+        <CampoFoto
+          {...(fotoNova === undefined ? {} : { foto: fotoNova })}
+          onChange={setFotoNova}
+          ocupado={fotoOcupada}
+          setOcupado={setFotoOcupada}
+          rotuloAdicionar={fotoAtual === null ? "Colocar foto" : "Trocar foto"}
+          grande
+        />
 
-          <fieldset className="grid min-w-0 gap-2">
-            <legend className="mb-2 text-corpo-p font-semibold">Vender ou doar</legend>
-            <Segmentado
-              rotulo="Vender ou doar"
-              ops={[
-                ["vender", "Vender"],
-                ["doar", "Doar"],
-              ]}
-              valor={campos.modo}
-              onChange={(valor) => alterar({ modo: valor === "doar" ? "doar" : "vender" })}
-            />
-          </fieldset>
+        <Campo
+          id="desapego-titulo"
+          rotulo="O que é"
+          contador={campos.titulo.length > 90 ? `${campos.titulo.length} de 120` : undefined}
+        >
+          <Entrada
+            value={campos.titulo}
+            maxLength={120}
+            autoComplete="off"
+            enterKeyHint="next"
+            placeholder="Ex.: sofá de 3 lugares"
+            onChange={(evento) => alterar({ titulo: evento.target.value })}
+          />
+        </Campo>
 
-          {campos.modo === "vender" ? (
-            <Campo
-              id="desapego-preco"
-              rotulo="Preço (R$)"
-              erro={campos.preco.trim() === "" ? undefined : erros.preco}
-            >
-              <Entrada
+        <div className="flex min-w-0 flex-col gap-3">
+          <Segmentado
+            rotulo="Vender ou doar"
+            ops={[
+              ["vender", "Vender"],
+              ["doar", "Doar"],
+            ]}
+            valor={campos.modo}
+            onChange={(valor) => alterar({ modo: valor === "doar" ? "doar" : "vender" })}
+          />
+          {!doar && (
+            <>
+              <PrecoGrande
                 id="desapego-preco"
-                inputMode="decimal"
-                value={campos.preco}
-                autoComplete="off"
-                placeholder="Ex.: 650 ou 650,00"
-                onChange={(evento) => alterar({ preco: evento.target.value })}
+                valor={campos.preco}
+                onChange={(preco) => alterar({ preco })}
+                erro={prontos.preco.trim() === "" ? undefined : erros.preco}
               />
-            </Campo>
-          ) : (
-            <p className="text-corpo-p text-muted-foreground">
-              O anúncio aparece como Doação, com preço zero.
-            </p>
-          )}
-
-          <Campo
-            id="desapego-descricao"
-            rotulo="Descrição"
-            erro={campos.descricao.trim() === "" ? undefined : erros.descricao}
-            contador={campos.descricao !== "" ? `${campos.descricao.length}/2000` : undefined}
-          >
-            <AreaDeTexto
-              id="desapego-descricao"
-              value={campos.descricao}
-              maxLength={2000}
-              placeholder="Medidas, tempo de uso e detalhes"
-              className="min-h-24"
-              onChange={(evento) => alterar({ descricao: evento.target.value })}
-            />
-          </Campo>
-
-          <Campo
-            id="desapego-bairro"
-            rotulo="Bairro"
-            opcional
-            ajuda="Só o bairro; o endereço você combina na conversa."
-            erro={campos.bairro.trim() === "" ? undefined : erros.bairro}
-          >
-            <Entrada
-              id="desapego-bairro"
-              value={campos.bairro}
-              maxLength={80}
-              autoComplete="off"
-              placeholder="Ex.: Centro"
-              onChange={(evento) => alterar({ bairro: evento.target.value })}
-            />
-          </Campo>
-
-          <Campo
-            id="desapego-retirada"
-            rotulo="Retirada"
-            opcional
-            ajuda="Ex.: na portaria, em casa ou a combinar."
-            erro={campos.retirada.trim() === "" ? undefined : erros.retirada}
-          >
-            <Entrada
-              id="desapego-retirada"
-              value={campos.retirada}
-              maxLength={120}
-              autoComplete="off"
-              placeholder="A combinar"
-              onChange={(evento) => alterar({ retirada: evento.target.value })}
-            />
-          </Campo>
-
-          <Campo
-            id="desapego-disponivel-ate"
-            rotulo="Disponível até"
-            opcional
-            ajuda={
-              edicao
-                ? "Uma data passada continua gravada; o anúncio só mostra que venceu."
-                : "Escolha uma data de hoje em diante."
-            }
-            erro={campos.disponivelAte.trim() === "" ? undefined : erros.disponivelAte}
-          >
-            <Entrada
-              id="desapego-disponivel-ate"
-              type="date"
-              value={campos.disponivelAte}
-              {...(edicao ? {} : { min: hoje })}
-              onChange={(evento) => alterar({ disponivelAte: evento.target.value })}
-            />
-          </Campo>
-
-          {erro !== "" && (
-            <p role="alert" className="text-corpo-p text-fechado">
-              {erro}
-            </p>
-          )}
-          {anteriorId !== "" && (
-            <div role="alert" className="grid gap-1 rounded-folha bg-card p-3">
-              <p className="text-corpo-p">
-                O anúncio anterior já tinha sido publicado. Seus dados continuam aqui: envie de novo
-                para publicar como outro anúncio.
-              </p>
-              <Botao variante="texto" tamanho="p" onClick={() => abrirAnterior(anteriorId)}>
-                Ver o anúncio já publicado
-              </Botao>
-            </div>
-          )}
-          {temRascunho && (
-            <p className="text-legenda text-muted-foreground">Rascunho salvo neste aparelho.</p>
+              <ParecidoNaCidade titulo={campos.titulo} />
+            </>
           )}
         </div>
-      </Formulario>
-    </div>
+
+        <Opcoes
+          rotulo="Condição"
+          ops={CONDICOES_DOS_DESAPEGOS.map((condicao) => [condicao.valor, condicao.rotulo])}
+          valor={prontos.condicao}
+          onChange={(condicao) => alterar({ condicao })}
+        />
+
+        <Campo
+          id="desapego-descricao"
+          rotulo="Descrição"
+          contador={
+            campos.descricao.length > 1800 ? `${campos.descricao.length} de 2000` : undefined
+          }
+        >
+          <AreaDeTexto
+            value={campos.descricao}
+            maxLength={2000}
+            placeholder="Medidas, tempo de uso e detalhes"
+            className="min-h-20 resize-none"
+            onChange={(evento) => alterar({ descricao: evento.target.value })}
+          />
+        </Campo>
+
+        {!aberto ? (
+          <AreaToque
+            onClick={() => setMais(true)}
+            className="flex items-center gap-3 rounded-folha bg-card px-4 py-3"
+          >
+            <Icon name="location_on" className="text-primary" />
+            <span className="min-w-0 flex-1">
+              <b className="block text-corpo font-semibold">
+                {prontos.bairro === "" ? "Retirada e categoria" : `Retirada: ${prontos.bairro}`}
+              </b>
+              <span className="block text-corpo-p text-muted-foreground">
+                {[
+                  retirada,
+                  prontos.disponivelAte === ""
+                    ? ""
+                    : `disponível até ${rotuloDeData(prontos.disponivelAte)}`,
+                  rotuloDaCategoria(prontos.categoria),
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </span>
+            </span>
+            <span className="text-corpo-p font-semibold text-primary">Mudar</span>
+          </AreaToque>
+        ) : (
+          <>
+            <Campo
+              id="desapego-bairro"
+              rotulo="Bairro da retirada"
+              opcional
+              ajuda="O endereço exato você combina na conversa."
+              erro={erros.bairro}
+            >
+              <Entrada
+                value={prontos.bairro}
+                maxLength={80}
+                autoComplete="off"
+                placeholder="Ex.: Centro"
+                onChange={(evento) => {
+                  // Abriu para mudar: apagar tudo não pode trazer o padrão de volta.
+                  setMais(true)
+                  setMexeuNoBairro(true)
+                  alterar({ bairro: evento.target.value })
+                }}
+              />
+            </Campo>
+            <Opcoes
+              rotulo="Retirada"
+              ops={retiradas.map((opcao) => [opcao, opcao])}
+              valor={retirada}
+              onChange={(opcao) => alterar({ retirada: opcao })}
+            />
+            <Opcoes
+              rotulo="Disponível por"
+              ops={prazos}
+              valor={prontos.disponivelAte}
+              onChange={(disponivelAte) => alterar({ disponivelAte })}
+            />
+            <Opcoes
+              rotulo="Categoria"
+              ops={CATEGORIAS_DOS_DESAPEGOS.map((categoria) => [categoria.valor, categoria.rotulo])}
+              valor={prontos.categoria}
+              onChange={(categoria) => alterar({ categoria })}
+            />
+          </>
+        )}
+
+        {erro !== "" && (
+          <p role="alert" className="text-corpo-p text-fechado">
+            {erro}
+          </p>
+        )}
+        {anteriorId !== "" && (
+          <div role="alert" className="grid gap-1 rounded-folha bg-card p-3">
+            <p className="text-corpo-p">
+              O anúncio anterior já tinha sido publicado. Seus dados continuam aqui: envie de novo
+              para publicar como outro anúncio.
+            </p>
+            <Botao variante="texto" tamanho="p" onClick={() => abrirAnterior(anteriorId)}>
+              Ver o anúncio já publicado
+            </Botao>
+          </div>
+        )}
+        {temRascunho && (
+          <p className="text-center text-legenda text-muted-foreground">
+            Rascunho salvo neste aparelho
+          </p>
+        )}
+      </div>
+    </Formulario>
   )
 }

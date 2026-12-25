@@ -203,7 +203,12 @@ describe("o nome abre o perfil", () => {
   it("na conversa, quem perguntou e quem respondeu; o próprio nome e autoria sem id não", () => {
     const html = renderizar(
       novoCliente(),
-      createElement(Conversa, { dados: DADOS, origem: undefined }),
+      createElement(Conversa, {
+        dados: DADOS,
+        origem: undefined,
+        voltar: nada,
+        emColuna: false,
+      }),
     )
     expect(html).toContain('aria-label="Marina, ver perfil"')
     expect(html).toContain('aria-label="Rafael, ver perfil"')

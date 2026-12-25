@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { editarResposta, excluirResposta, type RespostaDaConversa } from "@/lib/dados/perguntas"
-import { horaDaCaixa } from "@/lib/texto"
+import { haQuanto } from "@/lib/ha-quanto"
 import {
   AreaDeTexto,
   Botao,
@@ -138,9 +138,10 @@ export function Resposta({
       <CartaoResposta
         quem={nomeDoAutor(resposta.autor, resposta.propria)}
         onQuem={perfil === null ? undefined : () => aoAbrirPerfil(perfil)}
-        ha={horaDaCaixa(resposta.criadaEm)}
+        ha={haQuanto(resposta.criadaEm)}
         txt={resposta.corpo}
         uteis={0}
+        {...(resposta.propria ? { className: "bg-secondary/55" } : {})}
         menu={menu}
       >
         {editando ? (
@@ -173,7 +174,7 @@ export function Resposta({
             </div>
           </div>
         ) : (
-          <div className="mt-2 flex flex-wrap items-center gap-1">
+          <div className="mt-2 flex flex-wrap items-center gap-1 empty:hidden">
             {resolveu && (
               <Etiqueta tom="sucesso" icone="check_circle">
                 Resolveu a pergunta

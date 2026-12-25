@@ -81,7 +81,7 @@ export function Folha({
           <Drawer.Popup
             data-folha={modo}
             className={cn(
-              "ds-folha flex flex-col overflow-hidden bg-popover text-corpo shadow-elevacao-3",
+              "ds-folha flex flex-col overflow-hidden bg-popover text-corpo shadow-elevacao-3 outline-hidden",
               noPc
                 ? classeNoComputador
                 : cn(
@@ -169,7 +169,7 @@ export function FolhaCabecalho({
   descricao?: string
 }) {
   return (
-    <div className="sticky top-0 z-20 flex-none bg-popover">
+    <div className="sticky top-0 z-20 flow-root flex-none bg-popover">
       <FolhaAlca />
       <div className="flex items-center gap-2 pr-3 pb-1 pl-6">
         <Drawer.Title className="disp min-w-0 flex-1 text-titulo-2 text-balance wrap-break-word">

@@ -3,14 +3,14 @@ import { useLocation, useNavigate, useParams, useRouter } from "@tanstack/react-
 import { useEffect, useRef, useState } from "react"
 import { enviarDenuncia } from "@/lib/dados/denuncias"
 import { type AnuncioDetalhado, abrirInteresse, mudarSituacao } from "@/lib/dados/mercado"
+import { haQuanto } from "@/lib/ha-quanto"
+import { caminhoComParametros } from "@/lib/navegacao/rotas"
 import { caminhoDaConversa } from "@/src/conversas/navegacao"
 import {
   type AcaoDoSituacao,
-  acoesDoDono,
   anuncioEncerradoParaOutro,
   descricaoDoEncerrado,
   enderecoDoDetalhe,
-  rotuloDaAcaoDeVenda,
   rotuloDaRetirada,
   rotuloDaSituacao,
   rotuloDoPreco,
@@ -19,36 +19,33 @@ import {
 } from "@/src/desapegos/anuncio"
 import { rotuloDaCategoria, rotuloDaCondicao } from "@/src/desapegos/catalogo"
 import { chaveDoAnuncio, useAnuncio } from "@/src/desapegos/consulta"
-import { mostraInteresse } from "@/src/desapegos/conversa"
 import { rotuloDaDisponibilidade } from "@/src/desapegos/datas"
-import {
-  DENUNCIA_ENVIADA,
-  falhaDaDenuncia,
-  motivoDaDenunciaDoAnuncio,
-  NOTA_MAXIMA,
-} from "@/src/desapegos/denuncia"
+import { falhaDaDenuncia, motivoDaDenunciaDoAnuncio, NOTA_MAXIMA } from "@/src/desapegos/denuncia"
 import { acaoDePermissao, mensagemDaFalha, telaDaLeitura } from "@/src/desapegos/estado"
 import { abrirEdicaoDoAnuncio, LISTA_DE_DESAPEGOS, voltarDaTela } from "@/src/desapegos/navegacao"
 import { atualizarSituacaoNoCache } from "@/src/desapegos/situacao"
 import { useAlternarSalvoDoAnuncio } from "@/src/desapegos/useSalvar"
 import {
+  BarraAcao,
+  BarraVoltar,
   Botao,
-  BotaoIcone,
-  BotaoSalvar,
+  BotaoCoracao,
   classeDaLista,
   Esqueleto,
   Estado,
-  Etiqueta,
   FotoDesapego,
   Icon,
   Lado,
+  Menu,
   type NomeIcone,
   TEXTOS,
   useAvisos,
   useDisposicao,
+  usePassou,
   useRolagemGuardada,
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
+import { compartilharTexto, textoComLink } from "@/src/navegacao/compartilhar"
 import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { escopoDaConta } from "@/src/sessao/cache"
@@ -57,6 +54,7 @@ import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { FolhaDenunciar } from "@/src/telas/FolhaDeDenuncia"
 import { Desapegos } from "./Desapegos"
 import { AvisoDeFalha, SemConexao } from "./Estados"
+import { ConviteDaFoto, CuidadoComGolpe, FolhaGerenciarAnuncio } from "./PartesDoAnuncio"
 
 function LinhaDeInformacao({
   icone,
@@ -68,8 +66,8 @@ function LinhaDeInformacao({
   valor: string
 }) {
   return (
-    <div className="flex flex-wrap items-start gap-x-3 gap-y-1 py-3">
-      <Icon name={icone} className="mt-0.5 text-titulo-3 text-primary" />
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+      <Icon name={icone} className="text-titulo-3 text-primary" />
       <dt className="w-28 flex-none text-corpo-p text-muted-foreground">{rotulo}</dt>
       <dd className="min-w-0 flex-[1_1_6rem] text-corpo font-medium wrap-break-word">{valor}</dd>
     </div>
@@ -96,6 +94,8 @@ function DetalheDoAnuncio({
   const alternarSalvo = useAlternarSalvoDoAnuncio()
   const caixa = useRef<HTMLDivElement>(null)
   const montado = useRef(true)
+  const [fimDaFoto, rolado] = usePassou(true)
+  const [gerenciando, setGerenciando] = useState(false)
   const [ocupada, setOcupada] = useState<AcaoDoSituacao | null>(null)
   const [pedindo, setPedindo] = useState(false)
   const [denunciando, setDenunciando] = useState(false)
@@ -135,7 +135,16 @@ function DetalheDoAnuncio({
   const categoria = rotuloDaCategoria(anuncio.categoria)
   const condicao = rotuloDaCondicao(anuncio.condicao) ?? "Não informada"
   const endereco = enderecoDoDetalhe(anuncio.endereco)
-  const acoes = acoesDoDono(anuncio.status)
+  const encerrado = anuncio.status === "sold" || anuncio.status === "closed"
+
+  const enviar = () => {
+    const caminho = caminhoComParametros("anuncio", { id: anuncio.id })
+    if (caminho === null) return
+    const resumo = [anuncio.titulo, rotuloDoPreco(anuncio.precoCents), anuncio.bairro]
+      .filter(Boolean)
+      .join(", ")
+    void compartilharTexto(anuncio.titulo, textoComLink(resumo, caminho), avisar)
+  }
 
   const editar = () => {
     void abrirEdicaoDoAnuncio({ navegar, id: anuncio.id, origem })
@@ -218,137 +227,135 @@ function DetalheDoAnuncio({
   }
 
   return (
-    <div ref={caixa} className="mx-auto grid max-w-2xl gap-4 px-4 pt-2 pb-10">
-      <div className="flex items-center justify-between gap-2">
-        <BotaoIcone
-          icone={emColuna ? "close" : "arrow_back"}
-          rotulo={emColuna ? "Fechar o anúncio" : "Voltar para os desapegos"}
-          onClick={voltar}
-        />
-        <BotaoSalvar
-          salvo={anuncio.salvo}
-          aoAlternar={() => alternarSalvo(anuncio.id, anuncio.salvo)}
-        />
-      </div>
-
-      <div className="overflow-hidden rounded-folha bg-card">
-        <span className="block aspect-4/3 w-full">
+    <div ref={caixa} className="min-w-0">
+      <BarraVoltar
+        titulo={anuncio.titulo}
+        rolado={rolado}
+        icone={emColuna ? "close" : "arrow_back"}
+        rotulo={emColuna ? "Fechar o anúncio" : "Voltar para os desapegos"}
+        onVoltar={voltar}
+        direita={
+          <>
+            <BotaoCoracao
+              on={anuncio.salvo}
+              onClick={() => alternarSalvo(anuncio.id, anuncio.salvo)}
+              className="bg-transparent text-foreground backdrop-blur-none"
+            />
+            <Menu
+              rotulo="Opções do anúncio"
+              avisado={denunciaEnviada}
+              itens={[
+                { icone: "share", rotulo: "Compartilhar", aoEscolher: enviar },
+                ...(anuncio.meu || denunciaEnviada
+                  ? []
+                  : [
+                      {
+                        icone: "flag" as const,
+                        rotulo: "Denunciar anúncio",
+                        aoEscolher: abrirDenuncia,
+                      },
+                    ]),
+              ]}
+            />
+          </>
+        }
+      />
+      {/* a foto passa por baixo da barra, de ponta a ponta */}
+      <div className={emColuna ? "mx-auto max-w-2xl overflow-hidden rounded-folha" : "-mt-16"}>
+        <span className="block aspect-4/3 max-h-[55dvh] w-full bg-card">
           <FotoDesapego fotos={fotos} titulo={anuncio.titulo} />
         </span>
       </div>
 
-      <section aria-label="Resumo do anúncio" className="grid gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <b className="num disp text-titulo-1">{rotuloDoPreco(anuncio.precoCents)}</b>
-          {situacao !== null && <Etiqueta tom="primaria">{situacao}</Etiqueta>}
-        </div>
-        <h1 className="disp text-titulo-2 leading-8 wrap-break-word outline-hidden">
-          {anuncio.titulo}
-        </h1>
-        <p className="text-corpo-p text-muted-foreground">
-          {[anuncio.bairro, anuncio.cidade]
-            .filter((parte): parte is string => parte !== null && parte !== "")
-            .join(" · ")}
-        </p>
-      </section>
-
-      {anuncio.descricao !== null && anuncio.descricao.trim() !== "" && (
-        <p className="max-w-[62ch] text-corpo leading-6 whitespace-pre-wrap wrap-break-word">
-          {anuncio.descricao}
-        </p>
-      )}
-
-      <dl className="divide-y divide-linha rounded-folha bg-card px-4">
-        <LinhaDeInformacao icone="verified" rotulo="Condição" valor={condicao} />
-        <LinhaDeInformacao
-          icone="handshake"
-          rotulo="Retirada"
-          valor={rotuloDaRetirada(anuncio.retirada)}
-        />
-        <LinhaDeInformacao
-          icone="event"
-          rotulo="Disponível até"
-          valor={rotuloDaDisponibilidade(anuncio.disponivelAte)}
-        />
-        {endereco !== null && (
-          <LinhaDeInformacao icone="location_on" rotulo="Endereço" valor={endereco} />
-        )}
-        {categoria !== null && (
-          <LinhaDeInformacao icone="sell" rotulo="Categoria" valor={categoria} />
-        )}
-      </dl>
-
-      {anuncio.meu ? (
-        <section aria-label="Seu anúncio" className="grid gap-2 border-t border-linha pt-4">
-          <h2 className="disp text-titulo-3">Seu anúncio</h2>
-          <p className="text-corpo-p text-muted-foreground">
-            {anuncio.status === "active"
-              ? "Anúncio ativo na cidade."
-              : (situacao ?? "Sem situação.")}
+      <div className="mx-auto grid max-w-2xl gap-4 px-4 pt-4 pb-6">
+        <section aria-label="Resumo do anúncio">
+          {anuncio.meu && (
+            <p className="mb-1 flex items-center gap-1 text-rotulo text-primary">
+              <Icon name="check_circle" fill className="text-titulo-3" />
+              <span>{situacao ?? "Seu anúncio"}</span>
+            </p>
+          )}
+          <b className="num disp block text-titulo-1">{rotuloDoPreco(anuncio.precoCents)}</b>
+          <h1 className="disp text-titulo-3 wrap-break-word outline-hidden">{anuncio.titulo}</h1>
+          <span ref={fimDaFoto} aria-hidden="true" className="block h-px" />
+          <p className="mt-1 text-corpo-p text-muted-foreground">
+            {[
+              categoria,
+              anuncio.bairro ?? anuncio.cidade,
+              anuncio.criadoEm === null ? "" : haQuanto(anuncio.criadoEm),
+            ]
+              .filter(Boolean)
+              .join(", ")}
           </p>
-          <Botao variante="tonal" cheio icone="edit" onClick={editar}>
-            Editar anúncio
-          </Botao>
-          {acoes.includes("pause") && (
-            <Botao
-              variante="tonal"
-              cheio
-              icone="schedule"
-              carregando={ocupada === "pause"}
-              disabled={ocupada !== null}
-              onClick={() => executarSituacao("pause")}
-            >
-              Pausar anúncio
-            </Botao>
-          )}
-          {acoes.includes("reactivate") && (
-            <Botao
-              cheio
-              icone="play_arrow"
-              carregando={ocupada === "reactivate"}
-              disabled={ocupada !== null}
-              onClick={() => executarSituacao("reactivate")}
-            >
-              Reativar anúncio
-            </Botao>
-          )}
-          {acoes.includes("sell") && (
-            <Botao
-              variante="tonal"
-              cheio
-              icone="check_circle"
-              carregando={ocupada === "sell"}
-              disabled={ocupada !== null}
-              onClick={() => executarSituacao("sell")}
-            >
-              {rotuloDaAcaoDeVenda(anuncio)}
-            </Botao>
+          {anuncio.descricao !== null && anuncio.descricao.trim() !== "" && (
+            <p className="mt-3 max-w-[62ch] text-corpo leading-6 whitespace-pre-wrap wrap-break-word">
+              {anuncio.descricao}
+            </p>
           )}
         </section>
-      ) : mostraInteresse(anuncio.meu) ? (
-        <section
-          aria-label="Falar com quem anunciou"
-          className="grid gap-2 border-t border-linha pt-4"
-        >
+
+        <dl className="divide-y divide-linha rounded-folha bg-card px-4">
+          <LinhaDeInformacao icone="verified" rotulo="Condição" valor={condicao} />
+          <LinhaDeInformacao
+            icone="location_on"
+            rotulo="Retirada"
+            valor={rotuloDaRetirada(anuncio.retirada)}
+          />
+          {endereco !== null && (
+            <LinhaDeInformacao icone="home" rotulo="Endereço" valor={endereco} />
+          )}
+          <LinhaDeInformacao
+            icone="event"
+            rotulo="Prazo"
+            valor={rotuloDaDisponibilidade(anuncio.disponivelAte)}
+          />
+          <LinhaDeInformacao
+            icone="family_restroom"
+            rotulo="Quem anuncia"
+            valor={anuncio.meu ? "Você" : (anuncio.donoNome ?? "Alguém da cidade")}
+          />
+        </dl>
+
+        <CuidadoComGolpe anuncio={anuncio} avisado={denunciaEnviada} avisar={abrirDenuncia} />
+        {anuncio.meu && !encerrado && <ConviteDaFoto />}
+      </div>
+
+      <BarraAcao rotulo={anuncio.meu ? "Seu anúncio" : "Falar com quem anunciou"}>
+        {anuncio.meu ? (
+          <div className="flex w-full flex-wrap gap-2">
+            <Botao icone="share" className="shrink grow" onClick={enviar}>
+              Enviar
+            </Botao>
+            <Botao
+              variante="tonal"
+              icone="edit"
+              className="shrink grow"
+              carregando={ocupada !== null}
+              onClick={() => setGerenciando(true)}
+            >
+              Gerenciar
+            </Botao>
+          </div>
+        ) : (
           <Botao cheio icone="chat" carregando={pedindo} disabled={pedindo} onClick={interessar}>
             Tenho interesse
           </Botao>
-          <p className="text-corpo-p text-muted-foreground">A conversa fica no Bivaque.</p>
-        </section>
-      ) : null}
+        )}
+      </BarraAcao>
 
-      {!anuncio.meu && (
-        <div className="border-t border-linha pt-4">
-          {denunciaEnviada ? (
-            <p className="text-corpo-p text-muted-foreground">{DENUNCIA_ENVIADA}</p>
-          ) : (
-            <Botao variante="texto" tamanho="p" icone="flag" onClick={abrirDenuncia}>
-              Denunciar anúncio
-            </Botao>
-          )}
-        </div>
+      {anuncio.meu && (
+        <FolhaGerenciarAnuncio
+          aberta={gerenciando}
+          onFechar={() => setGerenciando(false)}
+          anuncio={anuncio}
+          ocupada={ocupada !== null}
+          editar={editar}
+          executar={(acao) => {
+            setGerenciando(false)
+            executarSituacao(acao)
+          }}
+        />
       )}
-
       {!anuncio.meu && (
         <FolhaDenunciar
           aberta={denunciando}
@@ -392,6 +399,11 @@ export function Anuncio() {
   }
   const tela = id === "" || sumiuId === id ? "indisponivel" : telaDaLeitura(consulta)
 
+  const mostraDetalhe =
+    tela === "dados" &&
+    consulta.data !== undefined &&
+    consulta.data.tipo !== "property" &&
+    !anuncioEncerradoParaOutro(consulta.data)
   let conteudo = (
     <div className="mx-auto w-full max-w-2xl px-4 pt-2">
       <Esqueleto variante="foto" className="mb-4" />
@@ -477,7 +489,7 @@ export function Anuncio() {
   }
 
   return (
-    <div className={emColuna ? "flex h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "-mx-4 min-w-0"}>
+    <div className={emColuna ? "flex h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "-mx-4 -mt-6 min-w-0"}>
       {emColuna && (
         <aside
           aria-label="Lista de desapegos"
@@ -492,6 +504,13 @@ export function Anuncio() {
           onScroll={rolagem.onScroll}
           className={cn("min-w-0", emColuna && "min-h-0 flex-1 overflow-y-auto")}
         >
+          {!mostraDetalhe && (
+            <BarraVoltar
+              icone={emColuna ? "close" : "arrow_back"}
+              rotulo={emColuna ? "Fechar o anúncio" : "Voltar para os desapegos"}
+              onVoltar={voltar}
+            />
+          )}
           {conteudo}
         </div>
       </Lado>

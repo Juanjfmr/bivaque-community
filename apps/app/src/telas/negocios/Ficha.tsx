@@ -19,10 +19,12 @@ import {
   TEXTOS,
   useAvisos,
   useDisposicao,
+  usePassou,
   useRolagemGuardada,
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import { criarReleituraUnica } from "@/src/meu-negocio/acoes"
+import { compartilharTexto } from "@/src/navegacao/compartilhar"
 import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
 import { useNegocio } from "@/src/negocios/consulta"
 import { type ContatoDaFicha, contatosDaFicha, linkDoWhatsApp } from "@/src/negocios/contato"
@@ -171,9 +173,8 @@ function FichaDoNegocio({
   const visitante = sessao.data?.estado === "visitante"
   const [folha, setFolha] = useState<FolhaAberta>(null)
   const [indicando, setIndicando] = useState<FolhaDaIndicacaoAberta>(null)
-  const [solido, setSolido] = useState(false)
+  const [fimDaCapa, solido] = usePassou()
   const caixa = useRef<HTMLDivElement>(null)
-  const fimDaCapa = useRef<HTMLSpanElement>(null)
   const mensagem = useMensagem(negocio)
   const dona = ehDonaDaFicha(negocio)
   // Visitante sem conta nunca vê nem disca o contato: a ficha fica só com os dados públicos.
@@ -194,17 +195,6 @@ function FichaDoNegocio({
     titulo.focus({ preventScroll: true })
   }, [negocio.id])
 
-  useEffect(() => {
-    const alvo = fimDaCapa.current
-    if (alvo === null || typeof IntersectionObserver === "undefined") return
-    const observador = new IntersectionObserver(([entrada]) => {
-      if (entrada === undefined) return
-      setSolido(!entrada.isIntersecting && entrada.boundingClientRect.top < window.innerHeight / 2)
-    })
-    observador.observe(alvo)
-    return () => observador.disconnect()
-  }, [])
-
   const chamar = (contato: ContatoDaFicha) => {
     const link =
       contato.tipo === "whatsapp"
@@ -221,18 +211,7 @@ function FichaDoNegocio({
       avisar({ texto: `${falhou} ${texto}`, tipo: "erro" })
     }
   }
-  const compartilhar = async () => {
-    const texto = textoParaCompartilhar(negocio)
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: negocio.nome, text: texto })
-        return
-      } catch (erro) {
-        if (erro instanceof DOMException && erro.name === "AbortError") return
-      }
-    }
-    await copiar(texto, "Copiado. Cole na conversa.", "Copie e cole na conversa:")
-  }
+  const compartilhar = () => compartilharTexto(negocio.nome, textoParaCompartilhar(negocio), avisar)
   const acoes = acoesDaFicha(negocio)
   const itens: ItemMenu[] = [
     { icone: "share", rotulo: "Compartilhar", aoEscolher: () => void compartilhar() },
