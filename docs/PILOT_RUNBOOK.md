@@ -258,13 +258,12 @@ Admissoes sao a porta de entrada — cada pessoa passa por verificacao de elegib
 A fila única em `/painel` mostra dois tipos:
 
 1. **Documentos pendentes de decisao** — usuarios que enviaram PDF como excecao (D2 Task 6). O operador aprova ou rejeita com motivo obrigatorio.
-2. **Fila de verificacao** — usuarios em `pending` ou `temporary_error` que nao enviaram documento.
+2. **Fila de verificacao** — `temporary_error` sem documento, na faixa recolhida do fim. Quem está `pending` sem documento aparece em "Cadastros em análise".
 
 ### Ações do operador
 
 | Acao | Quando | RPC chamado |
 |---|---|---|
-| **Reprocessar pending** | fila de verificacao, sem documento | `operator_reprocess_verification` |
 | **Aprovar documento** | documento pending | `decide_verification_document(p_document_id, 'approved', null, p_operator_user_id)` |
 | **Rejeitar documento** | documento pending, com motivo | `decide_verification_document(p_document_id, 'rejected', p_reason, p_operator_user_id)` |
 | **Rejeitar definitivamente** | fila sem documento, sem perspectiva | `operator_reject_pending(p_user_id, p_operator_user_id, p_reason)` |
@@ -279,7 +278,7 @@ A fila única em `/painel` mostra dois tipos:
 - [ ] Abrir `/painel` autenticado como operador, com segundo fator.
 - [ ] Verificar idade relativa — SLA48h; item alem disso exige triagem imediata.
 - [ ] Se ha documento: clicar "Aprovar" ou "Rejeitar" com motivo. A funcao exige motivo na rejeicao.
-- [ ] Se nao ha documento e ainda nao passou SLA: "Reprocessar" solicita o reprocessamento individual da pessoa selecionada.
+- [ ] Se nao ha documento e ainda nao passou SLA: aguardar. O painel nao refaz a verificacao.
 - [ ] Se nao ha documento e ja passou SLA, ou se o reconciliador nao vai resolver: "Rejeitar definitivamente" com motivo. A pessoa recebe `notifications.type='admission_rejected'` e ve o estado em `/onboarding/status`.
 - [ ] Registrar: data, operador, uuid, motivo.
 
@@ -291,6 +290,8 @@ A fila única em `/painel` mostra dois tipos:
       e pedido de descarte na mesma transação; o e-mail continua pelo outbox.
 - [ ] O arquivo decidido é removido pelo Storage API. Documentos sem decisão vencem em sete dias e
       também entram na fila de descarte. A marca de remoção só é confirmada após o Storage responder.
+      O descarte dos arquivos vencidos ou que falharam **depende do job** abaixo: sem ele, o arquivo
+      fica no Storage.
 - [ ] Se aparecer descarte pendente, usar **Tentar descartar o arquivo** na tela do caso (o job abaixo também repete).
       A decisão permanece válida; a falha de Storage não apaga a fila nem finge reverter a análise.
 - [ ] O job de cinco minutos `bivaque-document-removals` repete até 100 remoções por chamada,

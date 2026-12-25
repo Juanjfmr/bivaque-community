@@ -1,7 +1,15 @@
 "use client"
 
 import { PROVIDER_CATEGORIES, PROVIDER_CATEGORY_LABELS } from "@bivaque/domain"
-import { type ReactNode, useActionState, useId } from "react"
+import {
+  type FormEvent,
+  type ReactNode,
+  startTransition,
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+} from "react"
 import { FeedbackAlert } from "../../components/bivaque/feedback-alert"
 import type { Acoes } from "./caso"
 import { BOTAO, BOTAO_PERIGO, BOTAO_PRINCIPAL, CAMPO, CARTAO } from "./estilos"
@@ -78,9 +86,31 @@ function Recolhido({ titulo, children }: { titulo: string; children: ReactNode }
   )
 }
 
+/**
+ * O React 19 limpa o formulário depois de `action`, inclusive quando a ação devolve erro. Enviar
+ * pelo `onSubmit` mantém o que foi digitado; `action` fica para o envio sem JavaScript.
+ */
+export function enviarSemLimpar(enviar: Enviar) {
+  return (evento: FormEvent<HTMLFormElement>) => {
+    evento.preventDefault()
+    const form = new FormData(evento.currentTarget, (evento.nativeEvent as SubmitEvent).submitter)
+    startTransition(() => enviar(form))
+  }
+}
+
+/** Depois de gravar, aí sim os campos voltam ao início. */
+export function useLimparAoGravar(resultado: Resultado) {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (resultado.status !== "ok") return
+    for (const form of ref.current?.querySelectorAll("form") ?? []) form.reset()
+  }, [resultado])
+  return ref
+}
+
 function Formulario({ enviar, children }: { enviar: Enviar; children: ReactNode }) {
   return (
-    <form action={enviar} className="flex flex-col gap-3">
+    <form action={enviar} onSubmit={enviarSemLimpar(enviar)} className="flex flex-col gap-3">
       {children}
     </form>
   )
@@ -185,18 +215,7 @@ function Formularios({
         </>
       )
     case "verification":
-      return (
-        <>
-          {acoes.podeReprocessar && (
-            <Formulario enviar={enviar}>
-              <Botao acao="reprocessar" pendente={pendente} estilo={BOTAO_PRINCIPAL}>
-                Tentar a verificação de novo
-              </Botao>
-            </Formulario>
-          )}
-          <RecusaDoCadastro enviar={enviar} pendente={pendente} userId={memberId} />
-        </>
-      )
+      return <RecusaDoCadastro enviar={enviar} pendente={pendente} userId={memberId} />
     case "support":
       return (
         <Formulario enviar={enviar}>
@@ -414,8 +433,9 @@ export function AcoesDoCaso({
   memberId: string | null
 }) {
   const [resultado, enviar, pendente] = useActionState(action, { status: "parado", mensagem: "" })
+  const ref = useLimparAoGravar(resultado)
   return (
-    <section aria-label="Ações" className="flex flex-col gap-3">
+    <section ref={ref} aria-label="Ações" className="flex flex-col gap-3">
       {resultado.status !== "parado" && (
         <FeedbackAlert
           variant={resultado.status === "ok" ? "success" : "warning"}

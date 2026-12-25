@@ -26,7 +26,7 @@ type Cliente = ReturnType<typeof createServerClient>
 export type Acoes =
   | { tipo: "nenhuma" }
   | { tipo: "document"; podeRecusarCadastro: boolean }
-  | { tipo: "verification"; podeReprocessar: boolean }
+  | { tipo: "verification" }
   | { tipo: "support"; telefone: boolean }
   | { tipo: "report"; nota: boolean }
   | {
@@ -52,14 +52,14 @@ export type Caso = {
   fatos: [string, string][]
   textos: { titulo: string; texto: string }[]
   avisos: string[]
-  links: { rotulo: string; href: string; externo?: boolean }[]
+  links: { rotulo: string; href: string; externo?: boolean; botao?: boolean }[]
   foto: string | null
   acoes: Acoes
   historico: EventoDoCaso[] | null
 }
 
 type Parcial = Partial<Omit<Caso, "historico">> & { titulo: string; aberto: boolean }
-export type LeituraDoCaso = Caso | "erro" | "nao-encontrado"
+export type LeituraDoCaso = Caso | "erro" | "nao-encontrado" | { irPara: string }
 
 const vazio = { memberId: null, fatos: [], textos: [], avisos: [], links: [], foto: null }
 
@@ -107,7 +107,14 @@ async function documento(
     memberId: userId,
     fatos,
     links: doc
-      ? [{ rotulo: "Ver documento enviado", href: `/painel/documento/${id}`, externo: true }]
+      ? [
+          {
+            rotulo: "Ver documento enviado",
+            href: `/painel/documento/${id}`,
+            externo: true,
+            botao: true,
+          },
+        ]
       : [],
     avisos: doc
       ? [
@@ -124,35 +131,36 @@ async function documento(
   }
 }
 
-async function verificacao(client: Cliente, userId: string): Promise<Parcial | "erro"> {
+async function verificacao(
+  client: Cliente,
+  userId: string,
+): Promise<Parcial | "erro" | { irPara: string } | null> {
   const [fila, docs] = await Promise.all([
-    client.rpc("list_verification_queue"),
-    client.rpc("list_verification_documents"),
+    client.rpc("list_verification_queue").eq("user_id", userId),
+    client.rpc("list_verification_documents").eq("user_id", userId),
   ])
   if (fila.error || docs.error) return "erro"
   const entrada = fila.data?.find((r) => r.user_id === userId)
   const doc = docs.data?.find((d) => d.user_id === userId)
-  const aberto = entrada?.status === "pending" || entrada?.status === "temporary_error"
-  const nome = entrada?.display_name ?? (await nomeDe(client, userId))
-  const fatos: [string, string][] = [["E-mail", await emailDa(client, userId)]]
-  if (entrada) {
-    fatos.push(["Verificação", SITUACOES_DA_VERIFICACAO[entrada.status] ?? entrada.status])
-    fatos.push(["Cadastro pedido em", quando(entrada.created_at)])
-  }
-  fatos.push(["Documento", doc ? "Enviado, esperando decisão" : "Nenhum esperando decisão"])
+  if (doc) return { irPara: `/painel/document/${doc.document_id}?m=${userId}` }
+  if (!entrada) return null
+  const aberto = entrada.status === "pending" || entrada.status === "temporary_error"
+  const nome = entrada.display_name ?? (await nomeDe(client, userId))
   return {
     titulo: nome || "Sem perfil ainda",
     aberto,
     memberId: userId,
-    fatos,
-    links: doc
-      ? [{ rotulo: "Decidir o documento enviado", href: `/painel/document/${doc.document_id}` }]
-      : [],
+    fatos: [
+      ["E-mail", await emailDa(client, userId)],
+      ["Verificação", SITUACOES_DA_VERIFICACAO[entrada.status] ?? entrada.status],
+      ["Cadastro pedido em", quando(entrada.created_at)],
+      ["Documento", "Nenhum esperando decisão"],
+    ],
     avisos:
-      entrada?.status === "temporary_error"
-        ? ["A consulta automática tenta de novo sozinha. Você também pode tentar agora."]
+      entrada.status === "temporary_error"
+        ? ["A consulta automática falhou. Se a pessoa enviar um documento, ele entra na fila."]
         : [],
-    acoes: aberto ? { tipo: "verification", podeReprocessar: !doc } : { tipo: "nenhuma" },
+    acoes: aberto ? { tipo: "verification" } : { tipo: "nenhuma" },
   }
 }
 
@@ -481,6 +489,7 @@ export async function lerCaso(
     carregarHistorico([id]),
   ])
   if (parcial === "erro") return "erro"
+  if (parcial && "irPara" in parcial) return parcial
   const eventos = historico.ok ? historico.data : null
   if (parcial === null || (tipo === "document" && !parcial.aberto && parcial.memberId === null)) {
     if (eventos === null) return "erro"

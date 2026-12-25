@@ -5,7 +5,6 @@ import {
   decideDocumentAction,
   purgeDocumentsAction,
   rejectPendingUserAction,
-  reprocessUserAction,
 } from "./acoes/admissoes"
 import { responderChamado } from "./acoes/ajuda"
 import { resolveReport } from "./acoes/denuncias"
@@ -78,10 +77,6 @@ export async function resolverCaso(
         : ok(feito)
     }
     const userId = tipo === "verification" ? id : String(form.get("userId") ?? "")
-    if (acao === "reprocessar") {
-      const r = await reprocessUserAction(userId)
-      return r.ok ? ok("Verificação refeita.") : falha(r.error)
-    }
     if (acao === "recusar-cadastro") {
       const r = await rejectPendingUserAction(userId, motivo)
       return r.ok ? ok("Cadastro recusado. A pessoa vê a situação no app.") : falha(r.error)

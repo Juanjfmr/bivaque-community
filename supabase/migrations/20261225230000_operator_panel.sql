@@ -29,23 +29,27 @@ revoke all on function private.report_author_id(public.report_target_type, uuid)
   from public, anon, authenticated, service_role;
 
 -- ── Fila única ──────────────────────────────────────────────────────────────
--- priority: 0 relato de segurança, 1 com prazo, 2 sem prazo. Dentro de cada faixa, o prazo mais
--- curto e depois o mais antigo. Prazo: denúncia 24h (ou o prazo de revisão gravado), ajuda 48h.
-create function public.operator_queue(p_operator_id uuid, p_limit integer default 100)
+-- priority: 0 relato de segurança, 1 com prazo, 2 sem prazo, 3 falha temporária de verificação
+-- (não há o que decidir, por isso por último). Dentro de cada faixa, o prazo mais curto e depois o
+-- mais antigo. Prazo: denúncia 24h (ou o prazo de revisão gravado), ajuda 48h, documento até vencer.
+create function public.operator_queue(
+  p_operator_id uuid, p_limit integer default 100, p_offset integer default 0
+)
 returns table (
   kind text, id uuid, created_at timestamptz, due_at timestamptz, priority smallint,
-  title text, detail text, member_id uuid, total integer
+  title text, detail text, member_id uuid, total integer,
+  temporary_failures integer, signup_at timestamptz
 )
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 begin
   perform private.require_operator_id(p_operator_id);
-  if p_limit is null or p_limit < 1 or p_limit > 500 then
+  if p_limit is null or p_limit < 1 or p_limit > 500 or p_offset is null or p_offset < 0 then
     raise exception 'invalid limit' using errcode = '22023';
   end if;
   return query
   with items(kind, id, created_at, due_at, safety, title, detail, member_id) as (
-    select 'document'::text, d.id, d.uploaded_at, null::timestamptz, false,
+    select 'document'::text, d.id, d.uploaded_at, d.expires_at, false,
            coalesce(p.display_name, 'Sem nome'), 'Documento para conferir'::text, d.user_id
       from private.verification_documents d
       left join public.profiles p on p.user_id = d.user_id
@@ -56,6 +60,9 @@ begin
       from private.verification_outcomes v
       left join public.profiles p on p.user_id = v.user_id
      where v.status = 'temporary_error'
+       and not exists (select 1 from private.verification_documents d
+                        where d.user_id = v.user_id and d.review_status = 'pending'
+                          and d.expires_at > now())
     union all
     select 'support', t.id, t.created_at, t.created_at + interval '48 hours', false,
            t.topic::text, left(coalesce(t.body, ''), 160), t.user_id
@@ -91,11 +98,16 @@ begin
      where c.status in ('received', 'in_review')
   )
   select i.kind, i.id, i.created_at, i.due_at,
-         (case when i.safety then 0 when i.due_at is not null then 1 else 2 end)::smallint,
-         i.title, i.detail, i.member_id, (count(*) over ())::integer
+         (case when i.safety then 0 when i.kind = 'verification' then 3
+               when i.due_at is not null then 1 else 2 end)::smallint,
+         i.title, i.detail, i.member_id, (count(*) over ())::integer,
+         (count(*) filter (where i.kind = 'verification') over ())::integer,
+         case when i.kind in ('document', 'verification') then
+           (select v.created_at from private.verification_outcomes v where v.user_id = i.member_id)
+         end
     from items i
    order by 5, i.due_at nulls last, i.created_at, i.id
-   limit p_limit;
+   limit p_limit offset p_offset;
 end $$;
 
 -- ── Histórico do caso ───────────────────────────────────────────────────────
@@ -148,8 +160,10 @@ begin
       left join public.localities l on l.id = m.locality_id
      where case when v_email then lower(u.email) = lower(v_query)
                 else p.display_name ilike v_like end
-     order by p.display_name nulls last, u.id
-     limit 20;
+     -- Quem começa pelo termo vem primeiro. O 21º só avisa que há mais; a tela mostra 20.
+     order by (p.display_name ilike substr(v_like, 2)) desc nulls last,
+              p.display_name nulls last, u.id
+     limit 21;
 end $$;
 
 -- ── Ficha de membro (lista FECHADA de campos) ───────────────────────────────
@@ -218,6 +232,23 @@ begin
         cross join lateral (select case when f.holder_user_id = p_user_id
                                         then f.family_user_id else f.holder_user_id end as id) o
        where p_user_id in (f.holder_user_id, f.family_user_id)), '[]'::jsonb),
+    -- Chamados e denúncias ligados à pessoa: só tipo, situação e data, sem texto livre.
+    'cases', coalesce((
+      select jsonb_agg(to_jsonb(c) order by c.created_at desc, c.id)
+        from (
+          select 'support' as kind, t.id, 'opened' as relation, t.topic::text as subject,
+                 t.status::text as status, t.created_at
+            from public.support_tickets t where t.user_id = p_user_id
+          union all
+          select 'report', r.id,
+                 case when r.reporter_user_id = p_user_id then 'made' else 'received' end,
+                 r.target_type::text, r.status::text, r.created_at
+            from public.reports r
+           where r.reporter_user_id = p_user_id
+              or private.report_author_id(r.target_type, r.target_id) = p_user_id
+           order by created_at desc
+           limit 100
+        ) c), '[]'::jsonb),
     -- Alvos do histórico: a conta e os documentos dela.
     'history_target_ids', to_jsonb(array[p_user_id] || coalesce(
       (select array_agg(d.id) from private.verification_documents d where d.user_id = p_user_id),
@@ -230,7 +261,7 @@ do $$
 declare f text;
 begin
   foreach f in array array[
-    'public.operator_queue(uuid, integer)',
+    'public.operator_queue(uuid, integer, integer)',
     'public.operator_case_history(uuid, uuid[])',
     'public.operator_search_members(uuid, text)',
     'public.operator_read_member(uuid, uuid)'

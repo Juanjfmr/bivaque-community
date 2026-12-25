@@ -14,37 +14,6 @@ function admissionError(code: string): string {
   return "unavailable"
 }
 
-// Reprocessamento e registro são uma transação, com caller confirmado também no RPC.
-export async function reprocessUserAction(
-  userId: string,
-): Promise<{ ok: boolean; error?: string; warning?: string }> {
-  const serviceClient = createServiceClient()
-  const operatorId = await requireOperatorId(serviceClient)
-  if (!operatorId) {
-    return { ok: false, error: "forbidden" }
-  }
-
-  const { data, error } = await serviceClient.rpc("operator_reprocess_verification", {
-    p_user_id: userId,
-    p_operator_user_id: operatorId,
-  })
-  if (error) {
-    log.error("admission reprocess failed", {
-      user_id: userId,
-      operator_id: operatorId,
-      code: error.code,
-    })
-    return { ok: false, error: admissionError(error.code) }
-  }
-  log.info("admission reprocess ok", {
-    user_id: userId,
-    operator_id: operatorId,
-    outcome: data,
-  })
-  revalidatePath("/painel", "layout")
-  return { ok: true }
-}
-
 // Caller vem da sessão; o RPC reconfere o operador antes de decidir.
 export async function decideDocumentAction(
   documentId: string,

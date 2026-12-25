@@ -33,7 +33,9 @@ set local role service_role;
 select is((select array_agg(kind order by ord) from (
     select kind, row_number() over () as ord from public.operator_queue('10000000-0000-4000-8000-000000000002')
   ) q where kind in ('document','support','report')),
-  array['report','report','support','document'], 'prazo de 24h antes do de 48h, sem prazo por último');
+  array['report','report','support','document'], 'prazo de 24h antes do de 48h e do documento de 7 dias');
+select is((select due_at from public.operator_queue('10000000-0000-4000-8000-000000000002')
+  where kind='document'), now()+interval '7 days', 'documento vence quando o arquivo vence');
 select is((select due_at - created_at from public.operator_queue('10000000-0000-4000-8000-000000000002')
   where id='26000000-0000-4000-8000-000000000001'), interval '24 hours', 'denúncia tem prazo de 24h');
 select throws_ok($$select * from public.operator_queue('10000000-0000-4000-8000-000000000001')$$,
@@ -55,14 +57,42 @@ select is((select user_id from public.operator_search_members('10000000-0000-400
   (select upper(email) from alvo))), '10000000-0000-4000-8000-000000000001'::uuid, 'busca por e-mail exato');
 select is((select count(*)::int from public.operator_search_members('10000000-0000-4000-8000-000000000002',
   '%%%')), 0, 'curinga é texto comum');
+reset role;
+insert into auth.users(id, email)
+  select ('2a000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
+         'busca' || g || '@example.invalid' from generate_series(1, 25) g;
+insert into public.profiles(user_id, display_name)
+  select ('2a000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
+         case when g = 25 then 'Zulmira Teste' else 'Ana Zulmira ' || g end
+    from generate_series(1, 25) g
+  on conflict (user_id) do update set display_name = excluded.display_name;
+set local role service_role;
+select is((select array_agg(display_name) from (select display_name, row_number() over () n
+    from public.operator_search_members('10000000-0000-4000-8000-000000000002','zulmira')) q where n = 1),
+  array['Zulmira Teste'], 'quem começa pelo termo vem primeiro');
+select is((select count(*)::int from public.operator_search_members(
+    '10000000-0000-4000-8000-000000000002','zulmira')), 21, 'o 21º sinaliza que há mais');
+reset role;
+delete from public.operator_actions where action='member.search'
+  and id = (select id from public.operator_actions where action='member.search' limit 1);
+delete from public.operator_actions where action='member.search'
+  and id = (select id from public.operator_actions where action='member.search' limit 1);
+set local role service_role;
 select throws_ok($$select * from public.operator_search_members('10000000-0000-4000-8000-000000000002','ab')$$,
   '22023', null, 'nome curto recusado');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.operator_read_member(
     '10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001')) k),
-  array['city','content','deletion','display_name','family','history_target_ids','joined_at',
+  array['cases','city','content','deletion','display_name','family','history_target_ids','joined_at',
     'reports','signup','suspension','user_id','verification'], 'ficha tem só a lista fechada');
 select is((public.operator_read_member('10000000-0000-4000-8000-000000000002',
   '10000000-0000-4000-8000-000000000001')->'reports'->>'made')::int, 2, 'conta denúncias feitas');
+select is((select array_agg(k order by k) from (select distinct jsonb_object_keys(c) k
+    from jsonb_array_elements(public.operator_read_member('10000000-0000-4000-8000-000000000002',
+      '10000000-0000-4000-8000-000000000001')->'cases') c) x),
+  array['created_at','id','kind','relation','status','subject'], 'casos da ficha sem texto livre');
+select is((select count(*)::int from jsonb_array_elements(public.operator_read_member(
+    '10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001')->'cases')), 3,
+  'ficha lista o chamado e as duas denúncias');
 select is(public.operator_read_member('10000000-0000-4000-8000-000000000002',
   '99999999-0000-4000-8000-000000000000'), null, 'conta inexistente');
 select lives_ok($$select public.operator_suspend_account('10000000-0000-4000-8000-000000000001',
@@ -73,7 +103,7 @@ select is((select array_agg(action) from public.operator_case_history('10000000-
   array['10000000-0000-4000-8000-000000000001'::uuid])), array['suspension_applied'],
   'histórico traz a ação e omite leituras');
 reset role;
-select is((select count(*)::int from public.operator_actions where action='member.view'), 3,
+select is((select count(*)::int from public.operator_actions where action='member.view'), 5,
   'cada leitura de ficha existente é registrada');
 select is((select count(*)::int from public.operator_actions where action='member.search'
   and reason is null), 2, 'busca registrada sem o termo');
@@ -88,6 +118,33 @@ set local role service_role;
 select is((select array_agg(action) from public.operator_case_history('10000000-0000-4000-8000-000000000002',
   array['28000000-0000-4000-8000-000000000001'::uuid])), array['guide_entry_approved'],
   'decisão do Guia entra no histórico');
+reset role;
+
+-- Mais de 100 falhas temporárias não empurram o documento para fora, e nada some.
+insert into auth.users(id, email)
+  select ('29000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
+         'falha' || g || '@example.invalid' from generate_series(1, 120) g;
+insert into private.verification_outcomes(user_id, status)
+  select ('29000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid, 'temporary_error'
+    from generate_series(1, 120) g
+  on conflict (user_id) do update set status = 'temporary_error';
+create temp table esperado as
+  select count(*)::int as n from private.verification_outcomes where status='temporary_error';
+grant select on esperado to service_role;
+set local role service_role;
+select is((select count(*)::int from public.operator_queue('10000000-0000-4000-8000-000000000002')
+  where kind='document'), 1, 'documento aparece na primeira página apesar das falhas');
+select is((select min(priority)::int from public.operator_queue('10000000-0000-4000-8000-000000000002')
+  where kind='verification'), 3, 'falha temporária fica na última faixa');
+select is((select distinct temporary_failures from public.operator_queue('10000000-0000-4000-8000-000000000002')),
+  (select n from esperado), 'conta todas as falhas');
+select is((select count(*)::int from (
+    select id from public.operator_queue('10000000-0000-4000-8000-000000000002', 100, 0)
+    union select id from public.operator_queue('10000000-0000-4000-8000-000000000002', 100, 100)) q),
+  (select distinct total from public.operator_queue('10000000-0000-4000-8000-000000000002')),
+  'as duas páginas somam o total');
+select throws_ok($$select * from public.operator_queue('10000000-0000-4000-8000-000000000002', 100, -1)$$,
+  '22023', null, 'deslocamento negativo recusado');
 reset role;
 
 set local role authenticated;

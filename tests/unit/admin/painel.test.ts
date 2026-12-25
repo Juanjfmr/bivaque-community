@@ -46,7 +46,11 @@ describe("leituras do painel", () => {
     })
     const fila = await carregarFila()
     expect(fila).toMatchObject({ ok: true, data: { total: 3, items: [{ dueAt: "b" }] } })
-    expect(rpc).toHaveBeenCalledWith("operator_queue", { p_operator_id: ID, p_limit: 100 })
+    expect(rpc).toHaveBeenCalledWith("operator_queue", {
+      p_operator_id: ID,
+      p_limit: 100,
+      p_offset: 0,
+    })
   })
 
   it("erro do banco não vira fila vazia", async () => {

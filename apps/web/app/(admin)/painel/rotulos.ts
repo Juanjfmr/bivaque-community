@@ -89,6 +89,24 @@ export function textosDaFila(item: { kind: TipoDoCaso; title: string; detail: st
   }
 }
 
+export function rotuloDoCasoLigado(caso: {
+  kind: "support" | "report"
+  relation: "opened" | "made" | "received"
+  subject: string
+  status: string
+}): string {
+  const aberto = caso.status === "open" ? "aberto" : "encerrado"
+  if (caso.kind === "support") return `Ajuda: ${rotuloDoAssuntoDeAjuda(caso.subject)} (${aberto})`
+  const alvo = ALVOS_DE_DENUNCIA[caso.subject] ?? caso.subject
+  const situacao = caso.status === "open" ? "aberta" : "encerrada"
+  return `Denúncia ${caso.relation === "made" ? "feita" : "recebida"}: ${alvo} (${situacao})`
+}
+
+/** Sem nome, a data do cadastro é o que distingue um cartão do outro. */
+export function semNome(titulo: string, cadastro: string | null): string {
+  return titulo === "Sem nome" && cadastro ? `Sem nome · cadastro de ${quando(cadastro)}` : titulo
+}
+
 const relogio = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
   dateStyle: "short",

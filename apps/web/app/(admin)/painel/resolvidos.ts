@@ -21,20 +21,47 @@ export function destinoDoRegistro(targetType: string, targetId: string, action: 
   return tipo ? `/painel/${tipo}/${targetId}` : null
 }
 
-/** Últimas decisões, para rever um caso que já saiu da fila. `null` = falha de leitura. */
-export async function resolvidosRecentes(client: ReturnType<typeof createServerClient>) {
+export const RESOLVIDOS_POR_PAGINA = 20
+
+/** Decisões, da mais nova para a mais antiga, com quem decidiu. `null` = falha de leitura. */
+export async function resolvidosRecentes(
+  client: ReturnType<typeof createServerClient>,
+  pagina = 1,
+) {
+  const antes = (pagina - 1) * RESOLVIDOS_POR_PAGINA
   const { data, error } = await client
     .from("operator_actions")
-    .select("id, action, target_type, target_id, created_at")
+    .select("id, actor_id, action, target_type, target_id, created_at")
     .not("action", "like", "member.%")
     .not("action", "in", "(document_opened,document_purge_requested)")
     .order("created_at", { ascending: false })
-    .limit(20)
+    .order("id", { ascending: true })
+    // Uma linha a mais só para saber se existe página seguinte.
+    .range(antes, antes + RESOLVIDOS_POR_PAGINA)
   if (error) return null
-  return (data ?? []).flatMap((row) => {
-    const href = destinoDoRegistro(row.target_type, row.target_id, row.action)
-    return href
-      ? [{ id: row.id, href, acao: ACOES[row.action] ?? row.action, quando: row.created_at }]
-      : []
-  })
+  const linhas = (data ?? []).slice(0, RESOLVIDOS_POR_PAGINA)
+  const quem = new Map(
+    await Promise.all(
+      [...new Set(linhas.flatMap((l) => l.actor_id ?? []))].map(async (id) => {
+        const r = await client.auth.admin.getUserById(id)
+        return [id, r.data?.user?.email ?? "indisponível"] as const
+      }),
+    ),
+  )
+  return {
+    temMais: (data?.length ?? 0) > RESOLVIDOS_POR_PAGINA,
+    itens: linhas.flatMap((row) => {
+      const href = destinoDoRegistro(row.target_type, row.target_id, row.action)
+      if (!href) return []
+      return [
+        {
+          id: row.id,
+          href,
+          acao: ACOES[row.action] ?? row.action,
+          quando: row.created_at,
+          quem: row.actor_id ? (quem.get(row.actor_id) ?? "indisponível") : "sistema",
+        },
+      ]
+    }),
+  }
 }

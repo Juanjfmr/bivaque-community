@@ -1,12 +1,13 @@
 import type { Route } from "next"
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { requireOperatorId } from "../../../../../lib/admin/operator"
 import { createServerClient } from "../../../../../lib/supabase/server"
 import { EmptyState } from "../../../../components/bivaque/empty-state"
 import { AcoesDoCaso } from "../../acoes-do-caso"
 import { lerCaso } from "../../caso"
 import { ErroDeCarga } from "../../erro-de-carga"
-import { CARTAO, LINK, PAGINA } from "../../estilos"
+import { BOTAO, CARTAO, LINK, PAGINA } from "../../estilos"
 import { Historico } from "../../historico"
 import { resolverCaso } from "../../resolver"
 import { ehTipo, TIPOS } from "../../rotulos"
@@ -36,6 +37,7 @@ export default async function CasoPage({
   const caso = ehTipo(kind)
     ? await lerCaso(client, operador, kind, id, m ?? null)
     : "nao-encontrado"
+  if (typeof caso === "object" && "irPara" in caso) redirect(caso.irPara as Route)
 
   if (caso === "erro" || caso === "nao-encontrado" || !ehTipo(kind)) {
     return (
@@ -102,7 +104,7 @@ export default async function CasoPage({
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`${LINK} break-all`}
+                className={link.botao ? `${BOTAO} self-start` : `${LINK} break-all`}
               >
                 {link.rotulo}
               </a>

@@ -4080,7 +4080,7 @@ export type Database = {
         }[]
       }
       operator_queue: {
-        Args: { p_limit?: number; p_operator_id: string }
+        Args: { p_limit?: number; p_offset?: number; p_operator_id: string }
         Returns: {
           created_at: string
           detail: string
@@ -4089,6 +4089,8 @@ export type Database = {
           kind: string
           member_id: string
           priority: number
+          signup_at: string
+          temporary_failures: number
           title: string
           total: number
         }[]

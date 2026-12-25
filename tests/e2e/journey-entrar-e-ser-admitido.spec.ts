@@ -34,6 +34,8 @@ test.describe("jornada simulada: entrar e ser admitido", { tag: "@stateful" }, (
           await expect(page.getByRole("heading", { level: 1, name: "Fila" })).toBeVisible({
             timeout: 20_000,
           })
+          // O seed só tem falhas temporárias, que ficam recolhidas no fim da fila.
+          await page.locator("summary", { hasText: "com falha temporária" }).click()
           await expect(
             page.getByRole("link", { name: /Verificação|Documento/ }).first(),
           ).toBeVisible()
@@ -50,7 +52,9 @@ test.describe("jornada simulada: entrar e ser admitido", { tag: "@stateful" }, (
             .first()
             .click()
           await expect(page).toHaveURL(/\/painel\/(verification|document)\/[0-9a-f-]+/)
-          await expect(page.getByRole("region", { name: "Ações", exact: true })).toBeVisible({ timeout: 20_000 })
+          await expect(page.getByRole("region", { name: "Ações", exact: true })).toBeVisible({
+            timeout: 20_000,
+          })
           await expect(page.getByRole("region", { name: "Registro das ações" })).toBeVisible()
           // Prancha 57: só o necessário ao operador — nenhum CPF na tela de análise.
           await expect(page.getByText(/\d{3}\.\d{3}\.\d{3}-\d{2}/)).toHaveCount(0)

@@ -38,7 +38,7 @@ export default async function MembrosPage({
   const curto = termo.length > 0 && termo.length < 3
   const [busca, suspensas] = await Promise.all([
     termo.length >= 3 ? buscarMembros(termo) : null,
-    contasSuspensas(client),
+    termo.length >= 3 ? null : contasSuspensas(client),
   ])
 
   return (
@@ -75,14 +75,14 @@ export default async function MembrosPage({
         />
       )}
       {busca?.ok &&
-        (busca.data.length === 0 ? (
+        (busca.data.membros.length === 0 ? (
           <EmptyState
             title="Ninguém encontrado"
             description="Confira a grafia. Para buscar por e-mail, escreva o endereço inteiro."
           />
         ) : (
           <ul className="flex flex-col gap-3" aria-label="Resultados">
-            {busca.data.map((m) => (
+            {busca.data.membros.map((m) => (
               <Linha
                 key={m.userId}
                 href={`/painel/membros/${m.userId}`}
@@ -92,28 +92,35 @@ export default async function MembrosPage({
             ))}
           </ul>
         ))}
+      {busca?.ok && busca.data.temMais && (
+        <p className="text-sm text-muted">
+          Há mais de 20 resultados. Escreva mais do nome ou o e-mail completo.
+        </p>
+      )}
 
-      <section aria-labelledby="suspensas-titulo" className="flex flex-col gap-3">
-        <h2 id="suspensas-titulo" className="font-semibold">
-          Contas suspensas
-        </h2>
-        {suspensas === null ? (
-          <ErroDeCarga mensagem="A lista não respondeu agora." href="/painel/membros" />
-        ) : suspensas.length === 0 ? (
-          <p className="text-sm text-muted">Nenhuma conta suspensa.</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {suspensas.map((s) => (
-              <Linha
-                key={s.userId}
-                href={`/painel/membros/${s.userId}`}
-                nome={s.nome}
-                detalhe={s.ate ? `Até ${quando(s.ate)}` : "Sem prazo"}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
+      {termo.length < 3 && (
+        <section aria-labelledby="suspensas-titulo" className="flex flex-col gap-3">
+          <h2 id="suspensas-titulo" className="font-semibold">
+            Contas suspensas
+          </h2>
+          {suspensas === null ? (
+            <ErroDeCarga mensagem="A lista não respondeu agora." href="/painel/membros" />
+          ) : suspensas.length === 0 ? (
+            <p className="text-sm text-muted">Nenhuma conta suspensa.</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {suspensas.map((s) => (
+                <Linha
+                  key={s.userId}
+                  href={`/painel/membros/${s.userId}`}
+                  nome={s.nome}
+                  detalhe={s.ate ? `Até ${quando(s.ate)}` : "Sem prazo"}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </section>
   )
 }

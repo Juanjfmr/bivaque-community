@@ -21,7 +21,7 @@ export function OperatorNav() {
   const pathname = usePathname()
 
   return (
-    <ul className="flex flex-wrap gap-4 text-sm">
+    <ul className="flex flex-wrap gap-1 text-sm sm:gap-4">
       {ITEMS.map((item) => {
         // A fila também é o item dos casos abertos a partir dela.
         const active =

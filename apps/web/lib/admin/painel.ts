@@ -24,12 +24,14 @@ export type ItemDaFila = {
   id: string
   createdAt: string
   dueAt: string | null
-  /** 0 relato de segurança, 1 com prazo, 2 sem prazo. A lista já vem ordenada. */
+  /** 0 relato de segurança, 1 com prazo, 2 sem prazo, 3 falha temporária. Já vem ordenada. */
   priority: number
   title: string
   detail: string
   /** Conta ligada ao caso, para abrir a ficha sem digitar ID. */
   memberId: string | null
+  /** Quando a pessoa pediu o cadastro; só em documento e verificação. */
+  signupAt: string | null
 }
 
 export type EventoDoCaso = {
@@ -77,6 +79,14 @@ export type FichaDeMembro = {
     display_name: string | null
     status: "active" | "suspended" | "deletion_requested"
   }[]
+  cases: {
+    kind: "support" | "report"
+    id: string
+    relation: "opened" | "made" | "received"
+    subject: string
+    status: string
+    created_at: string
+  }[]
   history_target_ids: string[]
 }
 
@@ -98,11 +108,20 @@ function falha(code: string | undefined, rotulo: string): { ok: false; error: Pa
   return { ok: false, error: "unavailable" }
 }
 
-export async function carregarFila(limite = 100) {
-  return comoOperador<{ items: ItemDaFila[]; total: number }>(async (client, operatorId) => {
+export const ITENS_POR_PAGINA = 100
+
+export async function carregarFila(pagina = 1) {
+  return comoOperador<{
+    items: ItemDaFila[]
+    total: number
+    falhas: number
+    temMais: boolean
+  }>(async (client, operatorId) => {
+    const antes = (pagina - 1) * ITENS_POR_PAGINA
     const { data, error } = await client.rpc("operator_queue", {
       p_operator_id: operatorId,
-      p_limit: limite,
+      p_limit: ITENS_POR_PAGINA,
+      p_offset: antes,
     })
     if (error) return falha(error.code, "operator queue failed")
     const linhas = data ?? []
@@ -110,6 +129,8 @@ export async function carregarFila(limite = 100) {
       ok: true,
       data: {
         total: linhas[0]?.total ?? 0,
+        falhas: linhas[0]?.temporary_failures ?? 0,
+        temMais: antes + linhas.length < (linhas[0]?.total ?? 0),
         items: linhas.map((l) => ({
           kind: l.kind as TipoDoCaso,
           id: l.id,
@@ -119,6 +140,7 @@ export async function carregarFila(limite = 100) {
           title: l.title,
           detail: l.detail,
           memberId: l.member_id,
+          signupAt: l.signup_at,
         })),
       },
     }
@@ -151,27 +173,32 @@ export async function carregarHistorico(targetIds: string[]) {
   })
 }
 
-/** E-mail exato ou nome com 3 letras ou mais; até 20 resultados. A busca é registrada. */
+/** E-mail exato ou nome com 3 letras ou mais; até 20 resultados, com aviso se houver mais. Registrada. */
 export async function buscarMembros(termo: string) {
-  return comoOperador<MembroEncontrado[]>(async (client, operatorId) => {
-    const limpo = termo.trim()
-    if (limpo.length < 3 || limpo.length > 320) return { ok: false, error: "invalid-input" }
-    const { data, error } = await client.rpc("operator_search_members", {
-      p_operator_id: operatorId,
-      p_query: limpo,
-    })
-    if (error) return falha(error.code, "operator member search failed")
-    return {
-      ok: true,
-      data: (data ?? []).map((l) => ({
-        userId: l.user_id,
-        displayName: l.display_name,
-        city: l.city_name,
-        state: l.state_code,
-        suspended: l.suspended,
-      })),
-    }
-  })
+  return comoOperador<{ membros: MembroEncontrado[]; temMais: boolean }>(
+    async (client, operatorId) => {
+      const limpo = termo.trim()
+      if (limpo.length < 3 || limpo.length > 320) return { ok: false, error: "invalid-input" }
+      const { data, error } = await client.rpc("operator_search_members", {
+        p_operator_id: operatorId,
+        p_query: limpo,
+      })
+      if (error) return falha(error.code, "operator member search failed")
+      return {
+        ok: true,
+        data: {
+          temMais: (data?.length ?? 0) > 20,
+          membros: (data ?? []).slice(0, 20).map((l) => ({
+            userId: l.user_id,
+            displayName: l.display_name,
+            city: l.city_name,
+            state: l.state_code,
+            suspended: l.suspended,
+          })),
+        },
+      }
+    },
+  )
 }
 
 /** Cada chamada registra `member.view`; chame uma vez por abertura da ficha. */

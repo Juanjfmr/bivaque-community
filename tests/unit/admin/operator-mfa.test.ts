@@ -18,7 +18,6 @@ import {
   decideDocumentAction,
   purgeDocumentsAction,
   rejectPendingUserAction,
-  reprocessUserAction,
 } from "web/app/(admin)/painel/acoes/admissoes"
 import { resolveReport } from "web/app/(admin)/painel/acoes/denuncias"
 import {
@@ -148,7 +147,6 @@ it("aal1 bloqueia ações antes de qualquer RPC operacional", async () => {
   const id = "92000000-0000-4000-8000-000000000001"
   for (const result of await Promise.all([
     decideDocumentAction(id, "approved", ""),
-    reprocessUserAction(id),
     rejectPendingUserAction(id, "Regra"),
     purgeDocumentsAction(),
     resolveReport(id, "hide", "Regra"),

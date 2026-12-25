@@ -19,7 +19,7 @@ vi.mock("web/lib/supabase/server", () => ({
 }))
 
 import CasoPage from "web/app/(admin)/painel/[kind]/[id]/page"
-import { AcoesDoCaso } from "web/app/(admin)/painel/acoes-do-caso"
+import { AcoesDoCaso, enviarSemLimpar } from "web/app/(admin)/painel/acoes-do-caso"
 import FichaPage from "web/app/(admin)/painel/membros/[userId]/page"
 import MembrosPage from "web/app/(admin)/painel/membros/page"
 import FilaPage from "web/app/(admin)/painel/page"
@@ -38,14 +38,17 @@ function consulta(resultado: { data: unknown; error: unknown }) {
     maybeSingle: async () => resultado,
     single: async () => resultado,
   }
-  for (const m of ["select", "eq", "not", "in", "or", "order", "limit", "update"]) q[m] = () => q
+  for (const m of ["select", "eq", "not", "in", "or", "order", "limit", "range", "update"])
+    q[m] = () => q
   return q
 }
 const rpcs = (mapa: Record<string, unknown>) =>
-  mock.rpc.mockImplementation(async (nome: string) =>
-    nome === "is_current_user_operator"
-      ? { data: true, error: null }
-      : { data: mapa[nome] ?? [], error: null },
+  mock.rpc.mockImplementation((nome: string) =>
+    consulta(
+      nome === "is_current_user_operator"
+        ? { data: true, error: null }
+        : { data: mapa[nome] ?? [], error: null },
+    ),
   )
 const abrir = async (kind: string) =>
   renderToStaticMarkup(
@@ -70,10 +73,12 @@ describe("fila", () => {
     expect(renderToStaticMarkup((await FilaPage()) as never)).toContain("Nada esperando por você")
   })
   it("falha de leitura não vira fila vazia", async () => {
-    mock.rpc.mockImplementation(async (nome: string) =>
-      nome === "is_current_user_operator"
-        ? { data: true, error: null }
-        : { data: null, error: { code: "XX000" } },
+    mock.rpc.mockImplementation((nome: string) =>
+      consulta(
+        nome === "is_current_user_operator"
+          ? { data: true, error: null }
+          : { data: null, error: { code: "XX000" } },
+      ),
     )
     const html = renderToStaticMarkup((await FilaPage()) as never)
     expect(html).toContain("Tentar de novo")
@@ -155,6 +160,111 @@ describe("caso decidido não vira tela de erro", () => {
   })
 })
 
+describe("falhas temporárias e listas recolhidas", () => {
+  const linha = {
+    created_at: "2026-12-01T10:00:00Z",
+    member_id: ID,
+    due_at: null,
+    detail: "x",
+    total: 150,
+    temporary_failures: 149,
+    signup_at: "2026-11-30T13:05:00Z",
+  }
+  it("conta só o que se decide, recolhe as falhas e oferece ver mais", async () => {
+    rpcs({
+      operator_queue: [
+        { ...linha, kind: "document", id: ID, priority: 1, title: "Sem nome" },
+        { ...linha, kind: "verification", id: ID, priority: 3, title: "Sem nome" },
+      ],
+    })
+    const html = renderToStaticMarkup((await FilaPage()) as never)
+    expect(html).toContain("1 caso esperando")
+    expect(html).toContain("149 verificações com falha temporária")
+    expect(html).toContain("Sem nome · cadastro de 30/11/2026")
+    expect(html).toContain('href="/painel?pagina=2"')
+    expect(html.indexOf("Documento")).toBeLessThan(html.indexOf("149 verificações"))
+  })
+  it("lista quem está em análise sem documento", async () => {
+    rpcs({
+      list_verification_queue: [
+        { user_id: ID, display_name: "Em Análise", created_at: "2026-12-01T10:00:00Z" },
+      ],
+    })
+    const html = renderToStaticMarkup((await FilaPage()) as never)
+    expect(html).toContain("Cadastros em análise (1)")
+    expect(html).toContain(`/painel/verification/${ID}`)
+  })
+  it("resolvidos mostram quem decidiu", async () => {
+    mock.from.mockReturnValue(
+      consulta({
+        data: [
+          {
+            id: ID,
+            actor_id: null,
+            action: "report_hide",
+            target_type: "report",
+            target_id: ID,
+            created_at: "2026-12-01T10:00:00Z",
+          },
+        ],
+        error: null,
+      }),
+    )
+    expect(renderToStaticMarkup((await FilaPage()) as never)).toContain("sistema")
+  })
+})
+
+describe("verificação", () => {
+  it("conta que não existe na fila nem tem registro não é encontrada", async () => {
+    expect(await abrir("verification")).toContain("Não encontrei este caso")
+  })
+  it("com documento pendente leva ao documento", async () => {
+    rpcs({ list_verification_documents: [{ user_id: ID, document_id: ID }] })
+    await expect(abrir("verification")).rejects.toMatchObject({
+      digest: expect.stringContaining(`/painel/document/${ID}`),
+    })
+  })
+  it("não oferece tentar a verificação de novo", async () => {
+    rpcs({
+      list_verification_queue: [
+        { user_id: ID, status: "temporary_error", created_at: "2026-12-01T10:00:00Z" },
+      ],
+    })
+    const html = await abrir("verification")
+    expect(html).toContain("Recusar cadastro")
+    expect(html).not.toMatch(/tentar a verificação|tentar agora|reprocessar/i)
+  })
+})
+
+describe("envio sem limpar o formulário", () => {
+  it("cancela o envio padrão, que no React apaga os campos, e leva o botão clicado", () => {
+    const enviar = vi.fn()
+    const preventDefault = vi.fn()
+    const botao = {}
+    const Original = globalThis.FormData
+    const argumentos: unknown[] = []
+    vi.stubGlobal(
+      "FormData",
+      class extends Original {
+        constructor(...args: unknown[]) {
+          super()
+          argumentos.push(...args)
+        }
+      },
+    )
+    const alvo = {}
+    enviarSemLimpar(enviar)({
+      preventDefault,
+      currentTarget: alvo,
+      nativeEvent: { submitter: botao },
+    } as never)
+    vi.unstubAllGlobals()
+    expect(preventDefault).toHaveBeenCalled()
+    expect(argumentos).toEqual([alvo, botao])
+    expect(enviar).toHaveBeenCalledOnce()
+  })
+})
+
 describe("resolverCaso", () => {
   const form = (campos: Record<string, string>) => {
     const f = new FormData()
@@ -188,7 +298,7 @@ describe("resolverCaso", () => {
         tipo,
         ID,
         parado,
-        form({ acao: tipo === "document" ? "aprovar" : "reprocessar", resposta: "x" }),
+        form({ acao: tipo === "document" ? "aprovar" : "recusar-cadastro", resposta: "x" }),
       )
       expect(r.status).toBe("erro")
       expect(mock.rpc.mock.calls.every(([n]) => n === "is_current_user_operator")).toBe(true)
@@ -209,6 +319,7 @@ describe("membros", () => {
     reports: { received: 1, made: 0 },
     content: { posts: 0, comments: 0, questions: 0, replies: 0, listings: 0, events: 0, groups: 0 },
     family: [],
+    cases: [],
     history_target_ids: [ID],
   }
   const abrirFicha = async () =>
@@ -236,6 +347,40 @@ describe("membros", () => {
     expect(await buscar("ab")).toContain("pelo menos 3 letras")
     expect(mock.rpc).not.toHaveBeenCalledWith("operator_search_members", expect.anything())
     expect(await buscar("abc")).toContain("Ninguém encontrado")
+  })
+  it("mais de 20 resultados avisa e a busca esconde as suspensas", async () => {
+    rpcs({
+      operator_search_members: Array.from({ length: 21 }, (_, i) => ({
+        user_id: `${i}`,
+        display_name: `Pessoa ${i}`,
+      })),
+    })
+    const html = renderToStaticMarkup(
+      (await MembrosPage({ searchParams: Promise.resolve({ q: "pessoa" }) })) as never,
+    )
+    expect(html).toContain("Há mais de 20 resultados")
+    expect(html).not.toContain("Pessoa 20<")
+    expect(html).not.toContain("Contas suspensas")
+  })
+  it("ficha lista chamados e denúncias ligados", async () => {
+    rpcs({
+      operator_read_member: {
+        ...ficha,
+        cases: [
+          {
+            kind: "report",
+            id: ID,
+            relation: "received",
+            subject: "post",
+            status: "open",
+            created_at: "2026-12-01T10:00:00Z",
+          },
+        ],
+      },
+    })
+    const html = await abrirFicha()
+    expect(html).toContain("Denúncia recebida: Publicação (aberta)")
+    expect(html).toContain(`/painel/report/${ID}`)
   })
   it("não lê ficha nem lista para quem não é operador", async () => {
     mock.rpc.mockResolvedValue({ data: false, error: null })

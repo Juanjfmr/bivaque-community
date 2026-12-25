@@ -27,7 +27,6 @@ import {
   decideDocumentAction,
   purgeDocumentsAction,
   rejectPendingUserAction,
-  reprocessUserAction,
 } from "web/app/(admin)/painel/acoes/admissoes"
 
 const ID = "10000000-0000-4000-8000-000000000001"
@@ -72,7 +71,6 @@ describe("admissões do operador", () => {
   it.each([
     () => decideDocumentAction(ID, "approved", "", "veteran"),
     () => decideDocumentAction(ID, "rejected", "Documento ilegível"),
-    () => reprocessUserAction(ID),
     () => rejectPendingUserAction(ID, "Encerramento"),
     () => purgeDocumentsAction(),
   ])("recusa não operador antes da ação privilegiada", async (action) => {
@@ -140,7 +138,6 @@ describe("admissões do operador", () => {
   })
 
   it.each([
-    { name: "reprocessamento", action: () => reprocessUserAction(ID) },
     { name: "decisão", action: () => decideDocumentAction(ID, "approved", "", "veteran") },
     { name: "recusa", action: () => rejectPendingUserAction(ID, "Motivo sintético") },
   ])("$name mapeia erros por código sem expor a mensagem do banco", async ({ action }) => {

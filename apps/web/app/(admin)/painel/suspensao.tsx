@@ -2,7 +2,7 @@
 
 import { useActionState } from "react"
 import { FeedbackAlert } from "../../components/bivaque/feedback-alert"
-import { SuspenderCampos } from "./acoes-do-caso"
+import { enviarSemLimpar, SuspenderCampos, useLimparAoGravar } from "./acoes-do-caso"
 import { BOTAO_PERIGO, BOTAO_PRINCIPAL, CAMPO, CARTAO } from "./estilos"
 import type { Resultado } from "./resolver"
 
@@ -15,7 +15,7 @@ export function Suspensao({
 }) {
   const [resultado, enviar, pendente] = useActionState(action, { status: "parado", mensagem: "" })
   const formulario = (
-    <form action={enviar} className="flex flex-col gap-3">
+    <form action={enviar} onSubmit={enviarSemLimpar(enviar)} className="flex flex-col gap-3">
       {suspensa ? (
         <label className="flex flex-col gap-1 text-sm font-medium">
           Motivo para reativar
@@ -35,8 +35,9 @@ export function Suspensao({
       </button>
     </form>
   )
+  const ref = useLimparAoGravar(resultado)
   return (
-    <section aria-label="Suspensão" className="flex flex-col gap-3">
+    <section ref={ref} aria-label="Suspensão" className="flex flex-col gap-3">
       {resultado.status !== "parado" && (
         <FeedbackAlert
           variant={resultado.status === "ok" ? "success" : "warning"}

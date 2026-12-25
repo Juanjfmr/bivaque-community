@@ -8,7 +8,12 @@ import { ErroDeCarga } from "../../erro-de-carga"
 import { CARTAO, LINK, PAGINA } from "../../estilos"
 import { Historico } from "../../historico"
 import { mudarSuspensao } from "../../resolver"
-import { passoDoCadastro, quando, SITUACOES_DA_VERIFICACAO } from "../../rotulos"
+import {
+  passoDoCadastro,
+  quando,
+  rotuloDoCasoLigado,
+  SITUACOES_DA_VERIFICACAO,
+} from "../../rotulos"
 import { Suspensao } from "../../suspensao"
 
 export const dynamic = "force-dynamic"
@@ -144,6 +149,30 @@ export default async function FichaPage({ params }: { params: Promise<{ userId: 
                   {v.display_name ?? "Sem nome"} ·{" "}
                   {v.role === "holder" ? "dependente desta conta" : "titular desta conta"} ·{" "}
                   {SITUACAO_DO_VINCULO[v.status]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {f.cases.length > 0 && (
+        <section aria-labelledby="casos-titulo" className={CARTAO}>
+          <h2 id="casos-titulo" className="font-semibold">
+            Chamados e denúncias
+          </h2>
+          <ul className="flex flex-col divide-y divide-border">
+            {f.cases.map((c) => (
+              <li key={`${c.kind}-${c.id}`}>
+                <Link
+                  href={`/painel/${c.kind}/${c.id}` as Route}
+                  prefetch={false}
+                  className={`${LINK} w-full justify-between gap-3`}
+                >
+                  <span>{rotuloDoCasoLigado(c)}</span>
+                  <time className="shrink-0 text-muted" dateTime={c.created_at}>
+                    {quando(c.created_at)}
+                  </time>
                 </Link>
               </li>
             ))}
