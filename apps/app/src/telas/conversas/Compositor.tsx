@@ -154,6 +154,7 @@ export function Compositor({
           maxLength={MAXIMO_DA_MENSAGEM}
           onChange={(evento) => mudarTexto(evento.target.value)}
           placeholder="Escreva uma mensagem"
+          data-rascunho-persistido=""
           className="min-h-20"
         />
       </Campo>

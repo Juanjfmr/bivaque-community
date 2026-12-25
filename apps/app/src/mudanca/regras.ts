@@ -119,14 +119,14 @@ export function fmtMudanca(mes: string | null): string {
 export function quandoPasso(passo: PassoDaMudanca, faltam: number | null): string {
   if (faltam === null) {
     return passo.dias < 0
-      ? `${-passo.dias} dias antes de chegar`
-      : `${passo.dias} dias depois de chegar`
+      ? `${contar(-passo.dias, "dia", "dias")} antes de chegar`
+      : `${contar(passo.dias, "dia", "dias")} depois de chegar`
   }
   const em = faltam + passo.dias
   if (em < 0) return TEXTOS_DA_MUDANCA.daParaFazerAgora
   if (em === 0) return TEXTOS_DA_MUDANCA.hoje
-  if (em <= 7) return `Em ${em} ${em === 1 ? "dia" : "dias"}`
-  return `Em ${Math.round(em / 7)} semanas`
+  if (em <= 7) return `Em ${contar(em, "dia", "dias")}`
+  return `Em ${contar(Math.round(em / 7), "semana", "semanas")}`
 }
 
 /** A janela aceita pelo servidor: de 1 ano atrás a 2 anos à frente. */

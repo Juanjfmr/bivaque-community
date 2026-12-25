@@ -74,6 +74,9 @@ function campoTemMudanca(campo: Element): boolean {
   return (campo.textContent ?? "").trim() !== inicial.trim()
 }
 
+/** Rascunho persistido em cache (compositor da conversa) não segura as teclas da lista. */
+const MARCA_DE_RASCUNHO_PERSISTIDO = "data-rascunho-persistido"
+
 export function temMudancaNoDetalhe(documento: Document): boolean {
   // Só conta o que difere do valor inicial: campo preenchido igual ao perfil
   // carregado ou à resposta aberta não é mudança.
@@ -81,6 +84,12 @@ export function temMudancaNoDetalhe(documento: Document): boolean {
     "[data-detalhe] textarea, [data-detalhe] input, [data-detalhe] select, [data-detalhe] [contenteditable='true']",
   )
   for (const campo of campos) {
+    if (
+      typeof campo.hasAttribute === "function" &&
+      campo.hasAttribute(MARCA_DE_RASCUNHO_PERSISTIDO)
+    ) {
+      continue
+    }
     if (campoTemMudanca(campo)) return true
   }
   return false

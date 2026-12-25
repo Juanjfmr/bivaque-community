@@ -246,13 +246,71 @@ describe("GET /api/app/entry/verification", () => {
     expect(criarCliente).not.toHaveBeenCalled()
   })
 
-  it("dispensa o documento se a pessoa já tem cidade, mesmo com vínculo pendente", async () => {
-    semCidadeComStatus("pending")
+  it.each([
+    ["sem documento", "verified", null, "none", 1],
+    ["pendente", "verified", "pending", "in_review", 1],
+    ["recusado", "verified", "rejected", "needs_replacement", 1],
+    ["aprovado", "verified", "approved", "approved", 2],
+  ] as const)(
+    "com cidade devolve a situação verdadeira do documento (%s)",
+    async (_caso, status, review, documento, nivel) => {
+      mockVinculoDoUsuario.mockResolvedValue({ data: { locality_id: "x" }, error: null })
+      mockRpcDoUsuario.mockImplementation(async (nome: string) => ({
+        data: nome === "my_access_level" ? nivel : [{ status }],
+        error: null,
+      }))
+      mockRpc.mockResolvedValue({
+        data:
+          review === null
+            ? []
+            : [
+                {
+                  document_id: "id-interno",
+                  review_status: review,
+                  uploaded_at: "data-interna",
+                  storage_object_path: "pasta/arquivo.pdf",
+                  mime_type: "application/pdf",
+                },
+              ],
+        error: null,
+      })
+
+      const resposta = await VERIFICACAO(
+        new NextRequest(`${ORIGEM}/api/app/entry/verification?user_id=outra-conta`),
+      )
+      expect(resposta.status).toBe(200)
+      expect(await resposta.json()).toEqual({
+        autenticado: true,
+        nivel,
+        status,
+        checkedAt: null,
+        updatedAt: null,
+        membroDaCidade: true,
+        documento,
+      })
+      expect(mockRpc).toHaveBeenCalledExactlyOnceWith("my_verification_document", {
+        p_user_id: PESSOA.id,
+      })
+    },
+  )
+
+  it("com cidade e vínculo pendente também devolve documento em análise", async () => {
     mockVinculoDoUsuario.mockResolvedValue({ data: { locality_id: "x" }, error: null })
+    mockRpcDoUsuario.mockImplementation(async (nome: string) => ({
+      data: nome === "my_access_level" ? 0 : [{ status: "pending" }],
+      error: null,
+    }))
+    mockRpc.mockResolvedValue({
+      data: [{ document_id: "id", review_status: "pending", uploaded_at: "data" }],
+      error: null,
+    })
     const resposta = await VERIFICACAO(requerer("verification"))
     expect(resposta.status).toBe(200)
-    expect(await resposta.json()).not.toHaveProperty("documento")
-    expect(criarCliente).not.toHaveBeenCalled()
+    expect(await resposta.json()).toMatchObject({
+      membroDaCidade: true,
+      status: "pending",
+      documento: "in_review",
+    })
   })
 
   it.each(["erro de banco", "RPC ausente", "serviço indisponível"])(
@@ -294,17 +352,17 @@ describe("GET /api/app/entry/verification", () => {
       checkedAt: null,
       updatedAt: null,
       membroDaCidade: true,
+      documento: "none",
     })
   })
 
-  it("lê pelo cliente do usuário sob RLS, sem service_role", async () => {
-    await VERIFICACAO(requerer("verification"))
-    // A leitura é a RPC escopada por auth.uid() (sem id de parâmetro) e a leitura
-    // própria de locality_memberships; o cliente de serviço nem é criado.
+  it("lê vínculo e cidade pelo cliente do usuário e o documento pelo id da sessão", async () => {
+    await VERIFICACAO(new NextRequest(`${ORIGEM}/api/app/entry/verification?user_id=outra-conta`))
     expect(mockRpcDoUsuario).toHaveBeenCalledWith("my_verification_status")
     expect(mockVinculoDoUsuario).toHaveBeenCalledTimes(1)
-    expect(criarCliente).not.toHaveBeenCalled()
-    expect(mockRpc).not.toHaveBeenCalled()
+    expect(mockRpc).toHaveBeenCalledExactlyOnceWith("my_verification_document", {
+      p_user_id: PESSOA.id,
+    })
   })
 
   it("sem resultado de verificação devolve status nulo", async () => {
