@@ -77,6 +77,7 @@ const contextoDaResposta = {
 }
 
 type Options = {
+  resumo?: string
   cidade?: { id: string; nome: string } | null
   perguntas?: (typeof linha)[]
   respostas?: (typeof respostaDaConversa)[]
@@ -184,6 +185,9 @@ function mockClient(options: Options = {}) {
         if (options.pedidos !== undefined)
           return { data: options.pedidos, count: null, error: null }
         return { data: options.autores ?? [{ id: ID, author_id: USER }], count: null, error: null }
+      }
+      if (table === "question_summaries") {
+        return { data: options.resumo ? { body: options.resumo } : null, count: null, error: null }
       }
       if (table === "recommendation_saves") {
         if (operation === "insert" || operation === "delete") {
@@ -751,6 +755,20 @@ describe("rotas de perguntas do app", () => {
       const resposta = await detalhe(req("GET"), context)
       expect(resposta.status).toBe(404)
       expect(JSON.stringify(await json(resposta))).not.toContain("not found")
+    })
+
+    it("devolve o Resumo do Bivaque, ou null sem resumo", async () => {
+      authenticate(mockClient({ resumo: "Resumo de teste" }))
+      expect((await json(await detalhe(req("GET"), context)))["resumo"]).toBe("Resumo de teste")
+      authenticate(mockClient())
+      expect((await json(await detalhe(req("GET"), context)))["resumo"]).toBeNull()
+    })
+
+    it("falha só no resumo não derruba a conversa", async () => {
+      authenticate(mockClient({ errorTable: "question_summaries" }))
+      const resposta = await detalhe(req("GET"), context)
+      expect(resposta.status).toBe(200)
+      expect((await json(resposta))["resumo"]).toBeNull()
     })
 
     it("falha de leitura é 503", async () => {

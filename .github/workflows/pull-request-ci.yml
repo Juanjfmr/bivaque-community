@@ -133,6 +133,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Fotos das quatro abas do app contra tests/visual/referencias. Vem antes da
+      # stack porque não usa Supabase; roda na imagem oficial do Playwright para a
+      # renderização ser a mesma das referências (docs/operacao/fotos-das-abas.md).
+      # Em falha, as diferenças sobem em test-results/ no artefato do job.
+      - name: Fotos das abas do app
+        run: pnpm test:visual
+
       # Lint, typecheck, typecheck:e2e, unit/privacy/scope e secrets scan rodam no
       # job fast (sempre). O agregador ci exige o fast, então não se duplicam aqui
       # (RUN-151: ~60s a menos no ci-core). O build do Next abaixo faz o próprio

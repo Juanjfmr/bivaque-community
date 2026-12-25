@@ -61,5 +61,7 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 - `npx pnpm@11.18.0 test:db` — testes de banco local.
 - `npx pnpm@11.18.0 db:lint` — lint de banco local.
 - `npx pnpm@11.18.0 test:e2e` — E2E web.
+- `npx pnpm@11.18.0 test:visual` — fotos das quatro abas do app (Docker em Linux). Mudou a tela de
+  propósito, atualize as referências no mesmo PR: [runbook](docs/operacao/fotos-das-abas.md).
 - Não resete banco compartilhado ou remoto; comandos de banco usam somente stack local.
 - Inclua testes positivos e negativos para permissões e caminhos de falha relevantes.

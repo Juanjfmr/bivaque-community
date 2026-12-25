@@ -63,6 +63,24 @@
   --bv-il-tinta: #15201a;
   --bv-il-ceu: #8fc3e0;
 
+  /* arte com as iniciais do negócio sem foto: fundo e letra */
+  --bv-nome-1: #1f4a36;
+  --bv-sobre-nome-1: #d5e8f4;
+  --bv-nome-2: #cfe3f0;
+  --bv-sobre-nome-2: #173a4d;
+  --bv-nome-3: #2b6183;
+  --bv-sobre-nome-3: #eaf4fa;
+  --bv-nome-4: #dcebe0;
+  --bv-sobre-nome-4: #1f4a36;
+  --bv-nome-5: #173f57;
+  --bv-sobre-nome-5: #cfe6f4;
+  --bv-nome-6: #b9d6e8;
+  --bv-sobre-nome-6: #143b50;
+  --bv-nome-7: #2c6147;
+  --bv-sobre-nome-7: #e4f2e8;
+  --bv-nome-8: #e3eef5;
+  --bv-sobre-nome-8: #1f4a36;
+
   /* página inicial: céu e rua das cenas em miniatura (amostrados das imagens) */
   --bv-pagina-01: #071a2b;
   --bv-pagina-02: #09273c;

@@ -3,16 +3,19 @@ import { useEffect, useRef, useState } from "react"
 import type { ResumoDoNegocio } from "@/lib/dados/negocios"
 import { rotaPorNome } from "@/lib/navegacao/rotas"
 import {
+  ArteNome,
   Botao,
   CampoBusca,
   CartaoMural,
   Chip,
+  ChipEscolha,
   classeDaLista,
   contar,
   Esqueleto,
   Estado,
   LinhaNegocio,
   Lista,
+  MuralDeNegocios,
   type Negocio,
   TEXTOS,
   useDisposicao,
@@ -20,7 +23,7 @@ import {
   useTeclado,
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
-import { iconeDaCategoria } from "@/src/inicio/categorias"
+import { formaDaCategoria, iconeDaCategoria } from "@/src/inicio/categorias"
 import { lerTopoDaLista } from "@/src/navegacao/rolagem-coluna"
 import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { segmento } from "@/src/negocios/busca"
@@ -55,7 +58,7 @@ import {
 import { aindaVaiCarregarLista, deveBuscarProximaPagina } from "@/src/negocios/paginacao"
 import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
-import { iniciaisDoNome } from "@/src/voce/formato"
+import { CriarFlutuante } from "@/src/telas/CriarFlutuante"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
 
 function comoNegocio(negocio: ResumoDoNegocio): Negocio {
@@ -64,6 +67,18 @@ function comoNegocio(negocio: ResumoDoNegocio): Negocio {
     tipo: segmento(negocio),
     icone: iconeDaCategoria(negocio.categoria),
   }
+}
+
+function Arte({ negocio, mini = false }: { negocio: ResumoDoNegocio; mini?: boolean }) {
+  return (
+    <ArteNome
+      id={negocio.id}
+      nome={negocio.nome}
+      forma={formaDaCategoria(negocio.categoria)}
+      icone={iconeDaCategoria(negocio.categoria)}
+      mini={mini}
+    />
+  )
 }
 
 function elementoRolavel(inicio: HTMLElement | null): HTMLElement | null {
@@ -264,6 +279,7 @@ export function ListaDeNegocios({
     juntada !== null && recorteEhLocal && !semPermissao && consulta.hasNextPage && !resultadoParcial
   const grupo = grupoDe(filtros.grupo)
   const categorias = juntada?.categorias ?? []
+  const categoriaEscolhida = categorias.find((item) => item.id === filtros.categoria)?.nome
   const visiveis = juntada === null ? [] : filtrarNegocios(juntada.negocios, filtros)
   const idsDaLista = visiveis.map((negocio) => negocio.id)
   useTeclado(
@@ -285,6 +301,8 @@ export function ListaDeNegocios({
     linha.focus({ preventScroll: true })
   }, [idDaRota, juntada, visiveis.length])
 
+  const cidade = juntada?.cidade ?? ""
+  const naCidade = cidade === "" ? "" : ` em ${cidade}`
   const temFiltro = temFiltroAtivo(filtros)
   const temMais = consulta.hasNextPage || erroDePagina
   const mostrarContagem = juntada !== null && !procurando && (visiveis.length > 0 || !temMais)
@@ -313,38 +331,56 @@ export function ListaDeNegocios({
         emColuna && cn("flex h-full min-h-0 flex-none flex-col", classeDaLista(disposicao)),
       )}
     >
-      <div className={cn("px-4", emColuna && "flex-none px-0")}>
-        {aoLado ? (
-          <h2 className="disp text-titulo-2">Negócios</h2>
-        ) : (
-          <h1 className="disp text-titulo-1">Negócios</h1>
-        )}
-        {juntada !== null && juntada.cidade !== "" && (
-          <p className="mt-1 text-corpo text-muted-foreground">{juntada.cidade}</p>
-        )}
-        {!cidadeSemNegocio && (
-          <CampoBusca
-            id="negocios-busca"
-            valor={texto}
-            onChange={mudarTexto}
-            onLimpar={() => mudarTexto("")}
-            rotulo="Buscar negócio ou serviço"
-            placeholder="Buscar negócio ou serviço"
-            className="mt-3"
-          />
-        )}
-      </div>
+      {(emColuna || cidadeSemNegocio) && (
+        <div className={emColuna ? "flex-none" : "px-4 pt-4"}>
+          {aoLado ? (
+            <h2 className="disp text-titulo-2">Negócios</h2>
+          ) : (
+            <h1 className={cn("disp", emColuna ? "text-titulo-1" : "text-titulo-2")}>Negócios</h1>
+          )}
+          {cidade !== "" && (
+            <p
+              className={cn("text-muted-foreground", emColuna ? "mt-1 text-corpo" : "text-corpo-p")}
+            >
+              {cidade}
+            </p>
+          )}
+        </div>
+      )}
+      {!cidadeSemNegocio && (
+        <CampoBusca
+          id="negocios-busca"
+          valor={texto}
+          onChange={mudarTexto}
+          onLimpar={() => mudarTexto("")}
+          rotulo="Buscar negócio ou serviço"
+          placeholder="Buscar negócio ou serviço"
+          className={emColuna ? "mt-3 flex-none" : "mx-4 mt-2"}
+        />
+      )}
 
       <div
         hidden={cidadeSemNegocio}
         className={cn(
-          "sem-barra flex gap-2 overflow-x-auto px-4 py-3",
+          "sem-barra flex gap-2 overflow-x-auto",
           cidadeSemNegocio && "hidden",
-          emColuna && "flex-none px-0 py-2",
+          emColuna ? "flex-none py-2" : "vidro sticky top-0 z-20 px-4 py-2",
         )}
         role="toolbar"
         aria-label="Filtros"
       >
+        <ChipEscolha
+          rotulo="Categoria"
+          todos="Todas as categorias"
+          valor={filtros.categoria}
+          ops={categorias.map((categoria) => [categoria.id, categoria.nome] as const)}
+          onChange={(categoria) => irPara({ ...filtros, categoria, grupo: null })}
+        />
+        {grupo !== null && (
+          <Chip on icone={grupo.icone} onClick={() => irPara({ ...filtros, grupo: null })}>
+            {grupo.rotulo}
+          </Chip>
+        )}
         <Chip
           on={filtros.salvo}
           icone="bookmark"
@@ -352,32 +388,6 @@ export function ListaDeNegocios({
         >
           Salvos
         </Chip>
-        <Chip
-          on={filtros.categoria === null && filtros.grupo === null}
-          onClick={() => irPara({ ...filtros, categoria: null, grupo: null })}
-        >
-          Todos
-        </Chip>
-        {grupo !== null && (
-          <Chip on icone={grupo.icone} onClick={() => irPara({ ...filtros, grupo: null })}>
-            {grupo.rotulo}
-          </Chip>
-        )}
-        {categorias.map((categoria) => (
-          <Chip
-            key={categoria.id}
-            on={filtros.categoria === categoria.id}
-            onClick={() =>
-              irPara({
-                ...filtros,
-                categoria: filtros.categoria === categoria.id ? null : categoria.id,
-                grupo: null,
-              })
-            }
-          >
-            {categoria.nome}
-          </Chip>
-        ))}
       </div>
 
       <div
@@ -421,50 +431,67 @@ export function ListaDeNegocios({
         {juntada !== null && !procurando && (
           <>
             {mural.length > 0 && (
-              <section aria-label="Conheça quem atende" className="px-4 pt-4 pb-2">
-                <h2 className="disp text-titulo-1 leading-9 text-balance">
-                  Conheça antes de chamar
-                </h2>
-                <div className="grid grid-cols-2 gap-2 pt-4">
-                  {mural.map((negocio) => (
+              <section aria-label="Veja o trabalho antes de chamar">
+                <div className="p-4">
+                  <h1 className="disp text-display text-balance">
+                    Veja o trabalho antes de chamar
+                  </h1>
+                  <p className="num mt-2 text-corpo text-muted-foreground">
+                    {rotuloDaContagem}
+                    {naCidade}
+                  </p>
+                </div>
+                <MuralDeNegocios itens={mural}>
+                  {(negocio, altura) => (
                     <CartaoMural
-                      key={negocio.id}
-                      iniciais={iniciaisDoNome(negocio.nome.replace(/ (d[aeo]s?|e) /gi, " "))}
+                      arte={<Arte negocio={negocio} />}
                       nome={negocio.nome}
                       tipo={segmento(negocio)}
+                      altura={altura}
                       onClick={() => abrir(negocio.id)}
                     />
-                  ))}
-                </div>
+                  )}
+                </MuralDeNegocios>
               </section>
             )}
 
             {(mostrarContagem || temFiltro) && !cidadeSemNegocio && (
-              <div
-                className={cn(
-                  "flex flex-wrap items-center justify-between gap-2 px-4 pt-2",
-                  emColuna && "px-0",
-                )}
-              >
-                {mostrarContagem && (
-                  <p className="num text-corpo-p text-muted-foreground" aria-live="polite">
-                    {rotuloDaContagem}
-                  </p>
-                )}
-                {temFiltro && (
-                  <Botao variante="texto" tamanho="p" onClick={limpar}>
-                    {TEXTOS.acoes.limpar}
-                  </Botao>
-                )}
+              <div className={cn(!emColuna && "px-4", mural.length > 0 ? "pt-10" : "pt-2")}>
+                {!emColuna &&
+                  (mural.length > 0 ? (
+                    <h2 className="disp text-titulo-2">Todos{naCidade}</h2>
+                  ) : (
+                    <h1 className="disp text-titulo-1">
+                      {categoriaEscolhida ?? "Negócios"}
+                      {naCidade}
+                    </h1>
+                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {mostrarContagem && (
+                    <p className="num text-corpo-p text-muted-foreground" aria-live="polite">
+                      {rotuloDaContagem}
+                    </p>
+                  )}
+                  {temFiltro && (
+                    <Botao variante="texto" tamanho="p" onClick={limpar}>
+                      {TEXTOS.acoes.limpar}
+                    </Botao>
+                  )}
+                </div>
               </div>
             )}
 
             {visiveis.length > 0 && (
-              <Lista variante="linhas" className={emColuna ? "mx-0 mt-2" : "mt-2"}>
+              <Lista
+                variante={emColuna ? "linhas" : "soltas"}
+                className={emColuna ? "mx-0 mt-2" : "mt-1"}
+              >
                 {visiveis.map((negocio) => (
                   <div key={negocio.id} data-negocio={negocio.id} data-linha={negocio.id}>
                     <LinhaNegocio
                       negocio={comoNegocio(negocio)}
+                      compacta={!emColuna}
+                      {...(emColuna ? {} : { semFoto: <Arte negocio={negocio} mini /> })}
                       salvo={negocio.salvo === true}
                       atual={aoLado && idDaRota === negocio.id}
                       {...(negocio.indicacoes > 0
@@ -540,6 +567,14 @@ export function ListaDeNegocios({
                 </Botao>
               </div>
             )}
+            {!emColuna && !temFiltro && !temMais && visiveis.length > 0 && (
+              <p className="num px-4 pt-6 text-center text-rotulo font-normal text-muted-foreground">
+                {visiveis.length === 1
+                  ? "Esse é o único negócio"
+                  : `Esses são todos os ${contar(visiveis.length, "negócio", "negócios")}`}
+                {cidade === "" ? "." : ` de ${cidade}.`}
+              </p>
+            )}
             {!cidadeSemNegocio && juntada.negocios.length > 0 && (
               <div className={cn("px-4 pt-4", emColuna && "px-0")}>
                 <Botao variante="tonal" icone="add_business" onClick={abrirSugestao}>
@@ -550,6 +585,7 @@ export function ListaDeNegocios({
           </>
         )}
       </div>
+      {!cidadeSemNegocio && juntada !== null && <CriarFlutuante />}
     </section>
   )
 }

@@ -25,7 +25,8 @@ const WORKSPACES = [
 // Lista fechada: exatamente o que existe hoje, por workspace.
 const DESIGN_SYSTEM = [
   "@base-ui/react", // Design System Bivaque (pré-aprovado)
-  "@material-symbols/svg-400", // ícones do Design System Bivaque (pré-aprovado)
+  // ícones do Design System Bivaque (pré-aprovado); o 700 deste pacote tem o traço do protótipo (500 no tamanho 24)
+  "@material-symbols/svg-700",
 ]
 
 const LISTA_FECHADA = {

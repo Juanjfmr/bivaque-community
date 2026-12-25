@@ -72,7 +72,7 @@ importers:
       '@capacitor/ios':
         specifier: 8.5.3
         version: 8.5.3(@capacitor/core@8.5.3)
-      '@material-symbols/svg-400':
+      '@material-symbols/svg-700':
         specifier: 0.51.0
         version: 0.51.0
       '@tanstack/react-query':
@@ -872,8 +872,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@material-symbols/svg-400@0.51.0':
-    resolution: {integrity: sha512-PYDkdBO+hmIkI+2+AKXdQChuF7r+s6YvjfOJG9HaNE8K6e2t6lYb5xjTt+iu8LwJQsc0oOBwKj0n97wgge/Uxg==}
+  '@material-symbols/svg-700@0.51.0':
+    resolution: {integrity: sha512-M71KHlVReNhl/zAWKpHXHySppg4jrqFqwETtpMkqBic0qzm0rm9yhSIFQkdZweiU8w/jvVOWxDILHolxbAImxw==}
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     resolution: {integrity: sha512-oTXEIha4SsuXdTA4Iyskj0kpdx2yVXdhd75c2v3xGrHFfVMsbhTPZU/nMPL4sWKo4pBHm3aucLaqGlF696dTyQ==}
@@ -4070,7 +4070,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@material-symbols/svg-400@0.51.0': {}
+  '@material-symbols/svg-700@0.51.0': {}
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
     optional: true

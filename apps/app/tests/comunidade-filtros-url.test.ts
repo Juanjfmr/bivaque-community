@@ -21,6 +21,7 @@ describe("filtros da Comunidade na URL", () => {
     expect(lerFiltrosDaComunidade("?aba=perguntas&filtro=minhas&q=+pediatra+infantil+")).toEqual({
       aba: "perguntas",
       filtro: "minhas",
+      topico: "",
       q: "pediatra infantil",
     })
     expect(lerFiltrosDaComunidade({ filtro: "resolvidas", q: "escola" }).filtro).toBe("resolvidas")
@@ -34,6 +35,14 @@ describe("filtros da Comunidade na URL", () => {
     expect(lerFiltrosDaComunidade({ q: ["a", "b"] }).q).toBe("")
   })
 
+  it("o assunto escolhido vai para o endereço; assunto que não existe é ignorado", () => {
+    const url = urlDaComunidade({ aba: "perguntas", filtro: "ajuda", topico: "educacao", q: "" })
+    expect(url).toBe("/comunidade?topico=educacao")
+    expect(lerFiltrosDaComunidade("?topico=educacao").topico).toBe("educacao")
+    expect(lerFiltrosDaComunidade("?topico=inventado").topico).toBe("")
+    expect(lerFiltrosDaComunidade({ topico: 42 }).topico).toBe("")
+  })
+
   it("Desapegos só aparece quando a tela dele existe; sem ela, o link cai em Perguntas", () => {
     expect(lerFiltrosDaComunidade("?aba=desapegos").aba).toBe("perguntas")
     expect(lerFiltrosDaComunidade("?aba=desapegos", true).aba).toBe("desapegos")
@@ -43,14 +52,20 @@ describe("filtros da Comunidade na URL", () => {
 
   it("o padrão some do endereço; o que está ativo volta e é lido de novo", () => {
     expect(urlDaComunidade(FILTROS_DA_COMUNIDADE_PADRAO)).toBe("/comunidade")
-    const url = urlDaComunidade({ aba: "perguntas", filtro: "resolvidas", q: "oficina" })
+    const url = urlDaComunidade({
+      aba: "perguntas",
+      filtro: "resolvidas",
+      topico: "",
+      q: "oficina",
+    })
     expect(url).toBe("/comunidade?filtro=resolvidas&q=oficina")
     expect(lerFiltrosDaComunidade(url.slice("/comunidade".length))).toEqual({
       aba: "perguntas",
       filtro: "resolvidas",
+      topico: "",
       q: "oficina",
     })
-    expect(urlDaComunidade({ aba: "desapegos", filtro: "ajuda", q: "" })).toBe(
+    expect(urlDaComunidade({ aba: "desapegos", filtro: "ajuda", topico: "", q: "" })).toBe(
       "/comunidade?aba=desapegos",
     )
   })

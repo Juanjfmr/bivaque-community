@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { AreaDeTexto, Botao, Campo, LinhaAjuste, Lista, TituloSecao } from "@/src/ds"
+import { AreaDeTexto, Botao, Campo, LinhaTarefa, Lista } from "@/src/ds"
 
 /* Cidade sem conteúdo: em vez de listas vazias, o que esta família pode começar. */
 export function ComecoDaCidade({
@@ -47,18 +47,18 @@ export function ComecoDaCidade({
         </Botao>
       </section>
       <section aria-label="Ajude a cidade a começar" className="pt-6">
-        <TituloSecao titulo="Ajude a cidade a começar" />
-        <Lista variante="linhas">
-          <LinhaAjuste
+        <h2 className="disp px-4 text-titulo-3">Ajude a cidade a começar</h2>
+        <Lista variante="soltas" className="pt-1">
+          <LinhaTarefa
             icone="storefront"
             titulo="Indicar um negócio de confiança"
-            desc="Quem você chamaria de novo?"
+            texto="Quem você chamaria de novo?"
             onClick={indicar}
           />
-          <LinhaAjuste
-            icone="group"
+          <LinhaTarefa
+            icone="share"
             titulo="Convidar famílias pelo WhatsApp"
-            desc="A cidade cresce com quem já mora nela."
+            texto="A cidade cresce com quem já mora nela."
             onClick={() => void convidar()}
           />
         </Lista>

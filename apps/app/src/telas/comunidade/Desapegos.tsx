@@ -52,18 +52,12 @@ import {
   CartaoDesapego,
   Chip,
   classeDaLista,
+  Escolha,
   Esqueleto,
   Estado,
   FotoDesapego,
-  Icon,
   LinhaAjuste,
   Lista,
-  MenuSuspenso,
-  MenuSuspensoConteudo,
-  MenuSuspensoGatilho,
-  MenuSuspensoRadioGrupo,
-  MenuSuspensoRadioItem,
-  type NomeIcone,
   TEXTOS,
   useDisposicao,
   useRolagemGuardada,
@@ -115,43 +109,6 @@ function LinhaDeDesapego({
         className="min-w-0 flex-1"
       />
     </div>
-  )
-}
-
-function EscolhaDeDesapego({
-  rotulo,
-  icone,
-  valor,
-  ops,
-  onChange,
-}: {
-  rotulo: string
-  icone: NomeIcone
-  valor: string
-  ops: readonly (readonly [string, string])[]
-  onChange: (valor: string) => void
-}) {
-  const atual = ops.find(([id]) => id === valor)?.[1] ?? ""
-  return (
-    <MenuSuspenso>
-      <MenuSuspensoGatilho
-        aria-label={`${rotulo}: ${atual}`}
-        className="toque flex min-h-12 min-w-0 items-center gap-1 rounded-pilula px-2 text-corpo-p font-semibold text-primary focus-visible:outline-3 focus-visible:outline-ring"
-      >
-        <Icon name={icone} className="text-titulo-3" />
-        <span className="truncate">{atual}</span>
-        <Icon name="expand_more" className="text-titulo-3" />
-      </MenuSuspensoGatilho>
-      <MenuSuspensoConteudo alinhamento="start" className="w-56">
-        <MenuSuspensoRadioGrupo value={valor} onValueChange={(v) => onChange(String(v))}>
-          {ops.map(([id, texto]) => (
-            <MenuSuspensoRadioItem key={id} value={id} className="min-h-12">
-              {texto}
-            </MenuSuspensoRadioItem>
-          ))}
-        </MenuSuspensoRadioGrupo>
-      </MenuSuspensoConteudo>
-    </MenuSuspenso>
   )
 }
 
@@ -359,7 +316,7 @@ export function Desapegos({
         />
       </div>
       <div className={cn("flex flex-wrap items-center gap-1 px-2 py-1", emColuna && "flex-none")}>
-        <EscolhaDeDesapego
+        <Escolha
           rotulo="Categoria"
           icone="sell"
           valor={filtros.categoria ?? "todos"}
@@ -374,7 +331,7 @@ export function Desapegos({
             })
           }
         />
-        <EscolhaDeDesapego
+        <Escolha
           rotulo="Ordem"
           icone="swap_vert"
           valor={filtros.ordem}

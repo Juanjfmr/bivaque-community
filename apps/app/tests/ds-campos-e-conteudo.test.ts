@@ -160,6 +160,11 @@ describe("conteúdo", () => {
 })
 
 describe("cn", () => {
+  it("espaço de coluna e de linha convivem; o geral apaga os dois", () => {
+    expect(cn("gap-x-2.5 gap-y-3")).toBe("gap-x-2.5 gap-y-3")
+    expect(cn("gap-x-2 gap-y-3", "gap-4")).toBe("gap-4")
+  })
+
   it("tamanho e cor de texto não se anulam", () => {
     expect(cn("text-legenda", "text-primary")).toBe("text-legenda text-primary")
     expect(cn("text-primary", "text-legenda")).toBe("text-primary text-legenda")

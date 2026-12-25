@@ -20,7 +20,9 @@ test("lista de negócios abre a ficha, salva, indica e sugere um negócio", asyn
   })
 
   await page.goto("/app/negocios")
-  await expect(page.getByRole("heading", { name: "Negócios", level: 1 })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: /Negócios|Veja o trabalho/, level: 1 }),
+  ).toBeVisible()
   const linha = page.getByRole("button", { name: /Climatiza Manaus/ }).first()
   await expect(linha).toBeVisible()
   await linha.click()
