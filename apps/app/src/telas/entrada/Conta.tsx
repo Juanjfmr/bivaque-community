@@ -190,7 +190,7 @@ export function Conta({
         barra={1}
         voltar={() => ir("abertura")}
         escolher={({ nome, uf, ibgeCode }) =>
-          responder({ cidade: nome, uf, cidadeIbge: ibgeCode, momento: "" }, "precisa")
+          responder({ cidade: nome, uf, cidadeIbge: ibgeCode, bairro: "", momento: "" }, "precisa")
         }
       />
     )
@@ -213,9 +213,10 @@ export function Conta({
         antes={<PedidoDaPessoa precisa={respostas.precisa} />}
         barra={3}
         voltar={() => ir("precisa")}
-        concluir={({ momento, dataChegada, dataSaida, destinoIbge }) =>
+        concluir={({ bairro, momento, dataChegada, dataSaida, destinoIbge }) =>
           responder(
             {
+              bairro: bairro ?? "",
               momento: momento ?? "",
               dataChegada: dataChegada ?? "",
               dataSaida: dataSaida ?? "",

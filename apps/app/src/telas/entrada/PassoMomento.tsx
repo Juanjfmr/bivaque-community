@@ -1,11 +1,12 @@
 import { type ReactNode, useState } from "react"
-import { Botao, Campo, Entrada, ErroDoCampo, GrupoEscolha, LinhaEscolha } from "@/src/ds"
+import { Botao, Campo, Entrada, ErroDoCampo } from "@/src/ds"
 import { type CampoDaCidade, montarEscolhaDaCidade } from "@/src/entrada/cidade-canonica-regras"
 import type { Momento, Progresso } from "@/src/entrada/estrutura/fluxo"
 import { CatalogoDeCidades, type Municipio } from "./CatalogoDeCidades"
-import { Chega, MolduraDaEntrada } from "./MolduraDaEntrada"
+import { MolduraDaEntrada } from "./MolduraDaEntrada"
+import { PassoBairro } from "./PassoBairro"
 
-/** Já mora, está chegando ou está de saída: a pergunta de onde a pessoa está. */
+/** O bairro de quem já mora na cidade, ou a data de quem está chegando ou de saída. */
 export function PassoMomento({
   cidade,
   cidadeIbge,
@@ -42,7 +43,7 @@ export function PassoMomento({
     setTela(proxima)
   }
 
-  function enviar(momento: Momento) {
+  function enviar(momento: Momento, bairro: string | null = null) {
     const escolha = montarEscolhaDaCidade({
       uf: null,
       cidadeIbge,
@@ -59,48 +60,21 @@ export function PassoMomento({
       return
     }
     setFalha(null)
-    concluir(escolha.mudancas)
+    concluir({ ...escolha.mudancas, bairro })
   }
 
   if (tela === "momento")
     return (
-      <MolduraDaEntrada
-        passo="momento"
-        titulo="Você já mora na cidade?"
-        descricao="Quem está de mudança vê um passo a passo da chegada."
+      <PassoBairro
+        cidadeIbge={cidadeIbge}
         antes={antes}
         barra={barra}
+        bloqueado={bloqueado}
+        erro={falha?.texto || erro}
         voltar={ocupado ? undefined : voltar}
-      >
-        <Chega i={0}>
-          <LinhaEscolha
-            cartao
-            destaque
-            icone="location_city"
-            titulo="Já moro na cidade"
-            {...(cidade ? { descricao: cidade } : {})}
-            disabled={bloqueado}
-            onClick={() => enviar("morando")}
-          />
-        </Chega>
-        <Chega i={1}>
-          <GrupoEscolha>
-            <LinhaEscolha
-              icone="local_shipping"
-              titulo="Ainda estou de mudança"
-              disabled={bloqueado}
-              onClick={() => mudar("chegando")}
-            />
-            <LinhaEscolha
-              icone="location_on"
-              titulo="Estou de saída para outra cidade"
-              disabled={bloqueado}
-              onClick={() => mudar("saindo")}
-            />
-          </GrupoEscolha>
-        </Chega>
-        <ErroDoCampo>{falha?.texto || erro}</ErroDoCampo>
-      </MolduraDaEntrada>
+        morar={(bairro) => enviar("morando", bairro)}
+        mudar={mudar}
+      />
     )
 
   const chegando = tela === "chegando"

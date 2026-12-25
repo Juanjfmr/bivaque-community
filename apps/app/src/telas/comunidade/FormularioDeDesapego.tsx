@@ -74,6 +74,7 @@ import { coisaDoTexto, falaDe } from "@/src/perguntas/sugestoes"
 import { useTextoParado } from "@/src/perguntas/useTextoParado"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { useBairroDaConta } from "@/src/voce/consulta"
+import { bairroParaPublicar } from "@/src/voce/vila-militar"
 
 function novaChave(): string {
   const cripto = typeof globalThis.crypto === "undefined" ? undefined : globalThis.crypto
@@ -202,7 +203,7 @@ export function FormularioDeDesapego({
     guardarRascunhoDoDesapego(escopo, { campos, chave: chaveRef.current })
   }, [campos, edicao, escopo, id, originais])
 
-  const bairroDaConta = conta.data?.bairro ?? ""
+  const bairroDaConta = bairroParaPublicar(conta.data?.bairro ?? null) ?? ""
   // O anúncio novo já vem com o que quase todo mundo escolheria; a edição mostra só o gravado.
   const prontos: CamposDoDesapego = {
     ...(edicao

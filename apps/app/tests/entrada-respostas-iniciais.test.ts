@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { acharConhecidas } from "@/src/entrada/cidades-conhecidas"
+import {
+  acharBairros,
+  bairroEscrito,
+  carregarBairros,
+  primeirosBairros,
+  vilaDaCidade,
+} from "@/src/entrada/bairros"
+import { acharCidades, carregarCidadesDoBrasil } from "@/src/entrada/cidades"
+import { CONHECIDAS, ufDoCodigo } from "@/src/entrada/cidades-conhecidas"
 import {
   destinoDoPedido,
   encerrarRespostas,
@@ -10,6 +18,7 @@ import {
   precisaDeTexto,
   respostasPendentes,
 } from "@/src/entrada/respostas-iniciais"
+import { bairroParaPublicar } from "@/src/voce/vila-militar"
 
 const CHAVE = "bivaque:entrada-respostas"
 const guardado = new Map<string, string>()
@@ -29,6 +38,7 @@ it("guarda só escolhas: nenhum campo recebe CPF, e-mail, código ou chave", () 
   guardarRespostas({ ...RECIFE, precisa: "conserto", via: "cpf" })
   expect(Object.keys(JSON.parse(guardado.get(CHAVE) ?? "{}")).sort()).toEqual(
     [
+      "bairro",
       "cidade",
       "cidadeIbge",
       "dataChegada",
@@ -93,9 +103,56 @@ it("o pedido escrito vira busca escapada; pedido vazio ou desconhecido não leva
   expect(destinoDoPedido("https://exemplo.com")).toBeNull()
 })
 
-it("completa a cidade sem acento e põe antes a que começa pelo texto", () => {
-  expect(acharConhecidas("belem")).toEqual([{ nome: "Belém", uf: "PA" }])
-  expect(acharConhecidas("rio")[0]?.nome).toMatch(/^Rio/)
-  expect(acharConhecidas("m")).toEqual([])
-  expect(acharConhecidas("xyzwq")).toEqual([])
+it("leva o bairro só de quem já mora; não dizer é não ter bairro", () => {
+  const morando = guardarRespostas({ ...RECIFE, bairro: "Boa Viagem" })
+  expect(mudancasDasRespostas(morando)).toMatchObject({ bairro: "Boa Viagem" })
+  expect(mudancasDasRespostas({ ...morando, bairro: "" })).toMatchObject({ bairro: null })
+  const chegando = { ...morando, momento: "chegando", dataChegada: "2999-01-01" }
+  expect(mudancasDasRespostas(chegando)).toMatchObject({ bairro: null })
+  expect(mudancasDasRespostas({ ...morando, via: "familiar" })).not.toHaveProperty("bairro")
+})
+
+it("acha qualquer cidade do Brasil, sem acento, com o estado no fim ou uma letra trocada", async () => {
+  const cidades = await carregarCidadesDoBrasil()
+  expect(cidades).toHaveLength(5571)
+  expect(acharCidades("belem", cidades)[0]).toEqual({ nome: "Belém", uf: "PA" })
+  expect(acharCidades("santa maria", cidades)[0]).toEqual({ nome: "Santa Maria", uf: "RS" })
+  expect(acharCidades("belem al", cidades)[0]).toEqual({ nome: "Belém", uf: "AL" })
+  expect(acharCidades("manaos", cidades)[0]).toEqual({ nome: "Manaus", uf: "AM" })
+  expect(acharCidades("man", cidades)).toHaveLength(6)
+  expect(acharCidades("m", cidades)).toEqual([])
+  expect(acharCidades("xyzwq", cidades)).toEqual([])
+  // sem a lista do Brasil, as conhecidas ainda respondem
+  expect(acharCidades("rio", CONHECIDAS)[0]?.nome).toMatch(/^Rio/)
+})
+
+it("acha o bairro da cidade e oferece a vila só em Manaus", async () => {
+  const manaus = await carregarBairros(ufDoCodigo("1302603"), "1302603")
+  const vila = vilaDaCidade("1302603")
+  expect(primeirosBairros("1302603", manaus)).toEqual([
+    "São Lázaro",
+    "Betânia",
+    "Parque 10",
+    "Japiim",
+  ])
+  expect(acharBairros("parque dez", manaus, vila)).toEqual(["Parque 10"])
+  expect(acharBairros("sao laz", manaus, vila)).toEqual(["São Lázaro"])
+  expect(acharBairros("vila militar", manaus, vila)).toEqual(["Vila Ajuricaba"])
+  expect(vilaDaCidade("2611606")).toBeNull()
+  const recife = await carregarBairros(ufDoCodigo("2611606"), "2611606")
+  expect(acharBairros("boa via", recife, null)).toEqual(["Boa Viagem"])
+  expect(await carregarBairros("", "9999999")).toEqual([])
+})
+
+it("CEP e CPF não passam por bairro", () => {
+  expect(bairroEscrito("  Parque   10 ")).toBe("Parque 10")
+  for (const texto of ["69078-000", "529.982.247-25", "Rua 69078000", "a", "x".repeat(81)])
+    expect(bairroEscrito(texto)).toBe("")
+})
+
+it("vila militar não vai pronta para texto que outras famílias leem", () => {
+  expect(bairroParaPublicar("Vila Ajuricaba")).toBeNull()
+  expect(bairroParaPublicar("Vila Militar")).toBeNull()
+  expect(bairroParaPublicar("São Lázaro")).toBe("São Lázaro")
+  expect(bairroParaPublicar(null)).toBeNull()
 })

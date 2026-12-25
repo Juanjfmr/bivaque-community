@@ -14,6 +14,8 @@ export function VinculoMilitar({
   atualizar,
   sair,
   verificacao,
+  comEmail,
+  pedirEmail,
 }: {
   passo: "cpf" | "documento" | "analise"
   conectado: boolean
@@ -21,6 +23,9 @@ export function VinculoMilitar({
   atualizar: () => Promise<unknown>
   sair: () => void
   verificacao: Verificacao
+  /** a pessoa pediu o e-mail militar, que vem depois do CPF */
+  comEmail: boolean
+  pedirEmail: () => void
 }) {
   const [cpf, setCpf] = useState("")
   const [arquivo, setArquivo] = useState<File>()
@@ -206,6 +211,15 @@ export function VinculoMilitar({
         >
           Confirmar CPF
         </Botao>
+        {comEmail ? (
+          <p role="status" className="text-center text-corpo-p text-balance text-muted-foreground">
+            O CPF vem primeiro. Depois dele, pedimos seu e-mail militar.
+          </p>
+        ) : (
+          <Botao type="button" cheio variante="texto" disabled={acao.ocupado} onClick={pedirEmail}>
+            Usar o e-mail militar
+          </Botao>
+        )}
         <Garantia>Não guardamos seu CPF.</Garantia>
       </form>
     </MolduraDaEntrada>

@@ -137,6 +137,8 @@ export async function consultarCpf(cpf: string): Promise<ResultadoDoCpf> {
 export type EntradaDoProvisionamento = Readonly<{
   ibgeCode: string
   displayName: string
+  /** Opcional; o servidor grava no perfil como privado. */
+  neighborhood?: string
   moment?: "arriving" | "resident" | "leaving"
   arrivalDate?: string
   departureDate?: string
@@ -149,6 +151,7 @@ export async function provisionar(entrada: EntradaDoProvisionamento): Promise<vo
     corpo: {
       ibge_code: entrada.ibgeCode,
       display_name: entrada.displayName,
+      ...(entrada.neighborhood === undefined ? {} : { neighborhood: entrada.neighborhood }),
       ...(entrada.moment === undefined ? {} : { moment: entrada.moment }),
       ...(entrada.arrivalDate === undefined ? {} : { arrival_date: entrada.arrivalDate }),
       ...(entrada.departureDate === undefined ? {} : { departure_date: entrada.departureDate }),

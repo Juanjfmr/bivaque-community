@@ -98,6 +98,8 @@ export type Progresso = {
   cidade: string | null
   /** Código IBGE do catálogo (`YYYYYYY`), único vocabulário de cidade no banco. */
   cidadeIbge: string | null
+  /** Bairro opcional e privado; só existe quando o momento é "morando". */
+  bairro: string | null
   /** Código IBGE do destino; só existe quando o momento é "saindo". */
   destinoIbge: string | null
   /** Data da chegada em `YYYY-MM-DD`; só existe quando o momento é "chegando". */
@@ -146,6 +148,7 @@ export function progressoInicial(): Progresso {
     nome: null,
     cidade: null,
     cidadeIbge: null,
+    bairro: null,
     destinoIbge: null,
     dataChegada: null,
     dataSaida: null,

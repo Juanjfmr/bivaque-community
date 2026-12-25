@@ -1,7 +1,6 @@
 /**
- * Capitais e cidades com guarnição: servem só para completar o que a pessoa
- * escreve. O código IBGE vem sempre do catálogo do servidor, e quem não acha a
- * cidade aqui escolhe pelo estado, com os 5.570 municípios.
+ * Capitais e cidades com guarnição: vêm antes na busca e valem sozinhas enquanto
+ * a lista do Brasil não chega. O código IBGE vem sempre do catálogo do servidor.
  */
 const LISTA: Readonly<Record<string, string>> = {
   AC: "Rio Branco|Cruzeiro do Sul",
@@ -35,23 +34,13 @@ const LISTA: Readonly<Record<string, string>> = {
 
 export type CidadeConhecida = Readonly<{ nome: string; uf: string }>
 
-const CIDADES: readonly CidadeConhecida[] = Object.entries(LISTA).flatMap(([uf, nomes]) =>
+export const CONHECIDAS: readonly CidadeConhecida[] = Object.entries(LISTA).flatMap(([uf, nomes]) =>
   nomes.split("|").map((nome) => ({ nome, uf })),
 )
 
 /** Sem acento, caixa e espaço sobrando: "belem" acha "Belém". */
 export function simplificar(texto: string): string {
   return texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
-}
-
-/** Até seis cidades com o texto no nome; as que começam por ele vêm antes. */
-export function acharConhecidas(texto: string, limite = 6): readonly CidadeConhecida[] {
-  const termo = simplificar(texto)
-  if (termo.length < 2) return []
-  const comeca = (cidade: CidadeConhecida) => simplificar(cidade.nome).startsWith(termo)
-  return CIDADES.filter(({ nome }) => simplificar(nome).includes(termo))
-    .sort((a, b) => Number(comeca(b)) - Number(comeca(a)) || a.nome.localeCompare(b.nome, "pt-BR"))
-    .slice(0, limite)
 }
 
 const ESTADOS: Readonly<Record<string, string>> = {
@@ -86,4 +75,15 @@ const ESTADOS: Readonly<Record<string, string>> = {
 
 export function nomeDoEstado(uf: string): string {
   return ESTADOS[uf] ?? uf
+}
+
+const UF_DO_IBGE: Readonly<Record<string, string>> = Object.fromEntries(
+  "11RO 12AC 13AM 14RR 15PA 16AP 17TO 21MA 22PI 23CE 24RN 25PB 26PE 27AL 28SE 29BA 31MG 32ES 33RJ 35SP 41PR 42SC 43RS 50MS 51MT 52GO 53DF"
+    .split(" ")
+    .map((par) => [par.slice(0, 2), par.slice(2)]),
+)
+
+/** Os dois primeiros números do código do IBGE dizem o estado da cidade. */
+export function ufDoCodigo(ibgeCode: string): string {
+  return UF_DO_IBGE[ibgeCode.slice(0, 2)] ?? ""
 }

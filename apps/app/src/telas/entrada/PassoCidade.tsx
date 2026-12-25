@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { lerMunicipiosDaUf } from "@/lib/dados/cidade"
 import { Botao, CampoBusca, ErroDoCampo, GrupoEscolha, LinhaEscolha } from "@/src/ds"
+import { acharCidades, carregarCidadesDoBrasil } from "@/src/entrada/cidades"
 import {
-  acharConhecidas,
   type CidadeConhecida,
+  CONHECIDAS,
   nomeDoEstado,
   simplificar,
 } from "@/src/entrada/cidades-conhecidas"
@@ -32,14 +33,31 @@ export function PassoCidade({
 }) {
   const cliente = useQueryClient()
   const [texto, setTexto] = useState("")
+  const [cidades, setCidades] = useState(CONHECIDAS)
   const [porEstado, setPorEstado] = useState(false)
   const [abrindo, setAbrindo] = useState(false)
   const [falha, setFalha] = useState("")
   const emCurso = useRef(false)
   const digitado = texto.trim()
   const buscando = digitado.length > 1 && !porEstado
-  const achadas = buscando ? acharConhecidas(digitado) : []
+  const achadas = buscando ? acharCidades(digitado, cidades) : []
+  const eManaus = ({ nome, uf }: CidadeConhecida) => nome === MANAUS.nome && uf === MANAUS.uf
+  const comManaus = !buscando || achadas.some(eManaus)
+  const outras = achadas.filter((cidade) => !eManaus(cidade))
   const parado = ocupado || abrindo || !conectado
+
+  // A lista do Brasil só vem quando a pessoa começa a escrever; sem ela, valem as conhecidas.
+  const escrevendo = digitado !== ""
+  useEffect(() => {
+    if (!escrevendo) return
+    let vale = true
+    void carregarCidadesDoBrasil()
+      .then((lista) => vale && setCidades(lista))
+      .catch(() => undefined)
+    return () => {
+      vale = false
+    }
+  }, [escrevendo])
 
   /** O nome vira o município do catálogo: o código IBGE é o do servidor. */
   async function abrir(cidade: CidadeConhecida) {
@@ -77,7 +95,8 @@ export function PassoCidade({
       <form
         onSubmit={(evento) => {
           evento.preventDefault()
-          if (achadas[0] !== undefined) void abrir(achadas[0])
+          const primeira = comManaus && buscando ? MANAUS : outras[0]
+          if (primeira !== undefined) void abrir(primeira)
         }}
       >
         <CampoBusca
@@ -100,36 +119,40 @@ export function PassoCidade({
           disabled={parado}
           escolher={(cidade) => cidade && escolher(cidade)}
         />
-      ) : buscando ? (
-        achadas.length > 0 ? (
-          <GrupoEscolha>
-            {achadas.map((cidade) => (
-              <LinhaEscolha
-                key={cidade.nome + cidade.uf}
-                icone="location_on"
-                titulo={`${cidade.nome}, ${cidade.uf}`}
-                disabled={parado}
-                onClick={() => void abrir(cidade)}
-              />
-            ))}
-          </GrupoEscolha>
-        ) : (
-          <p role="status" className="px-1 text-corpo text-muted-foreground">
-            Escolha o estado para achar “{digitado}”.
-          </p>
-        )
       ) : (
-        <Chega i={0}>
-          <LinhaEscolha
-            cartao
-            destaque
-            icone="location_city"
-            titulo={MANAUS.nome}
-            descricao={nomeDoEstado(MANAUS.uf)}
-            disabled={parado}
-            onClick={() => void abrir(MANAUS)}
-          />
-        </Chega>
+        <>
+          {comManaus && (
+            <Chega i={0}>
+              <LinhaEscolha
+                cartao
+                destaque
+                icone="location_city"
+                titulo={MANAUS.nome}
+                descricao={nomeDoEstado(MANAUS.uf)}
+                disabled={parado}
+                onClick={() => void abrir(MANAUS)}
+              />
+            </Chega>
+          )}
+          {outras.length > 0 && (
+            <GrupoEscolha>
+              {outras.map((cidade) => (
+                <LinhaEscolha
+                  key={cidade.nome + cidade.uf}
+                  icone="location_on"
+                  titulo={`${cidade.nome}, ${cidade.uf}`}
+                  disabled={parado}
+                  onClick={() => void abrir(cidade)}
+                />
+              ))}
+            </GrupoEscolha>
+          )}
+          {buscando && achadas.length === 0 && (
+            <p role="status" className="px-1 text-corpo text-muted-foreground">
+              Escolha o estado para achar “{digitado}”.
+            </p>
+          )}
+        </>
       )}
       <Botao variante="texto" cheio onClick={() => setPorEstado(!porEstado)}>
         {porEstado ? "Voltar para a busca" : "Escolher pelo estado"}
