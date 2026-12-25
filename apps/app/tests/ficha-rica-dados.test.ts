@@ -49,8 +49,7 @@ const negocio = {
   linkExterno: null,
   telefone: null,
   telefoneSecundario: null,
-  foto: null,
-  fotoDescricao: null,
+  fotos: [],
   servicos: [
     { id: "s1", titulo: "Marmita", descricao: null, precoCentavos: 2590 },
     { id: "s2", titulo: "Doce", descricao: null, precoCentavos: null },

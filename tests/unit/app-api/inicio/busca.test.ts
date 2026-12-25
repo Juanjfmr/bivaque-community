@@ -10,12 +10,22 @@ import { padraoDoTermo, termoBuscavel } from "web/lib/search/params"
 const resolver = vi.mocked(resolverSessaoDaRequisicao)
 const url = "http://localhost:3000/api/app/busca"
 
-function autenticar(falha = "", semCidade = false) {
+function autenticar(falha = "", semCidade = false, bairros = ["Centro"]) {
   const filtros: Array<[string, string, unknown]> = []
   const padroes: Array<[string, string, string]> = []
   const selects: Array<[string, string]> = []
   const rpcArgs: Array<[string, Record<string, unknown>]> = []
   function resposta(tabela: string) {
+    if (tabela === "count_provider_referrals")
+      return {
+        data: [{ provider_id: "search_providers", total: 3 }],
+        error: tabela === falha ? { message: "segredo postgres" } : null,
+      }
+    if (tabela === "provider_profiles")
+      return {
+        data: [{ id: "search_providers", neighborhoods_served: bairros }],
+        error: null,
+      }
     if (tabela === "locality_memberships")
       return {
         data: semCidade
@@ -132,6 +142,8 @@ describe("busca do app", () => {
       id: "search_providers",
       display_name: "Casa",
       category: "casa_e_reformas",
+      neighborhood: "Centro",
+      referrals: 3,
     })
     expect(corpo.grupos[0]).toEqual({ id: "groups", name: "Casa", members: 2 })
     expect(filtros).toContainEqual(["groups", "locality_id", "cidade-atual"])
@@ -140,6 +152,17 @@ describe("busca do app", () => {
     expect(selects).toContainEqual(["groups", "id,name"])
     expect(selects).toContainEqual(["group_memberships", "group_id"])
     expect(selects.some(([, colunas]) => colunas.includes("count"))).toBe(false)
+  })
+  it("não escolhe bairro quando o negócio atende vários", async () => {
+    autenticar("", false, ["Centro", "Flores"])
+    const corpo = await (await buscar("casa")).json()
+    expect(corpo.negocios[0].neighborhood).toBeNull()
+  })
+  it("não devolve resultado sem a contagem de indicações", async () => {
+    autenticar("count_provider_referrals")
+    const resposta = await buscar("casa")
+    expect(resposta.status).toBe(503)
+    expect(await resposta.text()).not.toContain("segredo postgres")
   })
   it("escapa o termo hostil no padrão do ilike", async () => {
     const { padroes } = autenticar()

@@ -11,7 +11,7 @@ export function ehDonaDaFicha(negocio: Pick<Negocio, "reivindicado" | "podePedir
 /** Página sem foto, texto nem serviço: o convite ao dono ganha destaque. */
 export function fichaVazia(negocio: Negocio): boolean {
   return (
-    negocio.foto === null &&
+    negocio.fotos.length === 0 &&
     negocio.servicos.length === 0 &&
     (descricao(negocio) ?? "").trim() === ""
   )

@@ -22,6 +22,7 @@ import {
   useRolagemGuardada,
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
+import { criarReleituraUnica } from "@/src/meu-negocio/acoes"
 import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
 import { useNegocio } from "@/src/negocios/consulta"
 import { type ContatoDaFicha, contatosDaFicha, linkDoWhatsApp } from "@/src/negocios/contato"
@@ -154,7 +155,10 @@ function FichaDoNegocio({
   abrirOutro,
   entrar,
   cuidar,
+  aoFalharImagem,
 }: {
+  /** as fotos carregam ao passar; URL vencida relê a ficha uma vez */
+  aoFalharImagem: () => void
   negocio: Negocio
   voltar: () => void
   abrirOutro: (id: string) => void
@@ -261,7 +265,7 @@ function FichaDoNegocio({
         itens={itens}
       />
       <div className="relative">
-        <CapaDaFicha negocio={negocio} />
+        <CapaDaFicha negocio={negocio} aoFalharImagem={aoFalharImagem} />
         {/* passou daqui, os botões do topo viram barra */}
         <span ref={fimDaCapa} aria-hidden="true" className="absolute bottom-18 left-0 size-px" />
       </div>
@@ -432,6 +436,9 @@ export function Ficha() {
   const rolagem = useRolagemGuardada(`negocio:${id}`, localizacao.pathname)
   const valido = ehIdDeNegocio(id)
   const consulta = useNegocio(id)
+  const reler = useRef(consulta.refetch)
+  reler.current = consulta.refetch
+  const aoFalharImagem = useRef(criarReleituraUnica(() => void reler.current())).current
   const voltarDireto = () => {
     const caminho = caminhoComParametros("negocios")
     if (caminho !== null) {
@@ -512,6 +519,7 @@ export function Ficha() {
     conteudo = (
       <FichaDoNegocio
         key={tela.negocio.id}
+        aoFalharImagem={aoFalharImagem}
         negocio={tela.negocio}
         voltar={voltar}
         abrirOutro={(outro) => irPara("negocio", { id: outro })}

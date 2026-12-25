@@ -349,9 +349,19 @@ export function Busca() {
                         negocio={{
                           nome: negocio.nome,
                           tipo: rotuloDaCategoria(negocio.categoria),
-                          /* a busca não manda o bairro: fica a cidade, que é certa */
-                          bairro: dados.cidade,
+                          bairro: negocio.bairro ?? dados.cidade,
                         }}
+                        {...(negocio.indicacoes > 0
+                          ? {
+                              indicacoes: {
+                                rotulo: contar(
+                                  negocio.indicacoes,
+                                  "família indica",
+                                  "famílias indicam",
+                                ),
+                              },
+                            }
+                          : {})}
                         semFoto={
                           <ArteNome
                             id={negocio.id}

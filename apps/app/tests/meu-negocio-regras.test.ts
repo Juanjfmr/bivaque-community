@@ -280,7 +280,7 @@ describe("prévia com o que ainda não foi salvo", () => {
     expect(negocio.servicos[0]?.titulo).toBe("Marmita completa")
     expect(negocio.horario).toBe("Segunda a sexta, das 8h às 18h")
     expect(negocio.bairros).toEqual(["Centro", "Flores"])
-    expect(negocio.foto).toBe("https://exemplo/foto.jpg")
+    expect(negocio.fotos[0]?.url).toBe("https://exemplo/foto.jpg")
     expect(negocio.telefone).toBeNull()
   })
 
@@ -321,8 +321,8 @@ describe("prévia com o que ainda não foi salvo", () => {
       { id: "s1", titulo: "Marmita completa", descricao: null, precoCentavos: 3000 },
       { id: "rascunho-servico", titulo: "Corte", descricao: "Tesoura", precoCentavos: 4500 },
     ])
-    expect(negocio.foto).toBe("data:image/png;base64,AAAA")
-    expect(negocio.fotoDescricao).toBe("Nova foto")
+    expect(negocio.fotos[0]?.url).toBe("data:image/png;base64,AAAA")
+    expect(negocio.fotos[0]?.descricao).toBe("Nova foto")
     expect(negocio.horario).toBe("Sábado de manhã")
     expect(negocio.bairros).toEqual(["Centro", "Flores"])
   })
@@ -363,7 +363,7 @@ describe("prévia com o que ainda não foi salvo", () => {
         },
       },
     })
-    expect(privado.negocio.fotoDescricao).toBe("Novo prato")
+    expect(privado.negocio.fotos[0]?.descricao).toBe("Novo prato")
     expect(privado.negocio.telefone).toBeNull()
     const publico = montarPrevia({
       ficha: ficha(),
@@ -480,8 +480,7 @@ describe("página do negócio em modo de prévia", () => {
     servicos: [{ id: "s1", titulo: "Marmita completa", descricao: null, precoCentavos: 2590 }],
     horario: "Segunda a sexta",
     bairros: ["Centro"],
-    foto: null,
-    fotoDescricao: null,
+    fotos: [],
   }
 
   it("mostra o conteúdo da página sem ação de ficha comum e sem leitura", () => {

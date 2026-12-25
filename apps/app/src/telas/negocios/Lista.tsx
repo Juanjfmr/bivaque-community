@@ -26,7 +26,7 @@ import { cn } from "@/src/ds/cn"
 import { formaDaCategoria, iconeDaCategoria } from "@/src/inicio/categorias"
 import { lerTopoDaLista } from "@/src/navegacao/rolagem-coluna"
 import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
-import { segmento } from "@/src/negocios/busca"
+import { segmento, textoComFotos } from "@/src/negocios/busca"
 import { juntarNegocios, useNegocios } from "@/src/negocios/consulta"
 import { estadoDaFalha } from "@/src/negocios/falha"
 import {
@@ -320,6 +320,10 @@ export function ListaDeNegocios({
   const rotuloDaContagem = temMais
     ? `Mostrando ${contar(visiveis.length, "negócio", "negócios")}`
     : contar(visiveis.length, "negócio", "negócios")
+  const comFotos = textoComFotos(juntada?.comFotos ?? 0, {
+    temMais,
+    recorteLocal: recorteEhLocal,
+  })
 
   return (
     <section
@@ -439,6 +443,7 @@ export function ListaDeNegocios({
                   <p className="num mt-2 text-corpo text-muted-foreground">
                     {rotuloDaContagem}
                     {naCidade}
+                    {comFotos}
                   </p>
                 </div>
                 <MuralDeNegocios itens={mural}>
@@ -470,6 +475,8 @@ export function ListaDeNegocios({
                   {mostrarContagem && (
                     <p className="num text-corpo-p text-muted-foreground" aria-live="polite">
                       {rotuloDaContagem}
+                      {/* com o mural aberto, o total com fotos já está no alto */}
+                      {mural.length === 0 && comFotos}
                     </p>
                   )}
                   {temFiltro && (

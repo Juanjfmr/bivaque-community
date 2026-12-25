@@ -51,8 +51,7 @@ function negocio(partes: Partial<Negocio> = {}): Negocio {
     servicos: [],
     horario: null,
     bairros: [],
-    foto: null,
-    fotoDescricao: null,
+    fotos: [],
     ...partes,
   }
 }
@@ -159,19 +158,30 @@ describe("ficha: preço que ninguém informou", () => {
 })
 
 describe("ficha: foto com descrição e contatos", () => {
+  it("mostra a galeria com o contador e deixa as fotos além da segunda para depois", () => {
+    const fotos = Array.from({ length: 27 }, (_, i) => ({
+      url: `https://exemplo.invalid/${i}.jpg`,
+      descricao: null,
+    }))
+    const html = renderizar(clienteComFicha(negocio({ fotos })))
+    expect(html).toContain("1 / 27")
+    expect(html.match(/loading="lazy"/g)).toHaveLength(25)
+  })
+
   it("a descrição da API chega ao alt da foto e some quando ausente", () => {
     const comDescricao = renderizar(
       clienteComFicha(
         negocio({
-          foto: "https://exemplo.invalid/foto.jpg",
-          fotoDescricao: "Fachada da loja",
+          fotos: [{ url: "https://exemplo.invalid/foto.jpg", descricao: "Fachada da loja" }],
         }),
       ),
     )
     expect(comDescricao).toContain('alt="Fachada da loja"')
 
     const semDescricao = renderizar(
-      clienteComFicha(negocio({ foto: "https://exemplo.invalid/foto.jpg", fotoDescricao: null })),
+      clienteComFicha(
+        negocio({ fotos: [{ url: "https://exemplo.invalid/foto.jpg", descricao: null }] }),
+      ),
     )
     expect(semDescricao).toContain('alt=""')
   })

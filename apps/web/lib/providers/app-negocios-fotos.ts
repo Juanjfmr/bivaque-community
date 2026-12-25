@@ -33,6 +33,36 @@ export async function primeirasFotos(
   return urls
 }
 
+/**
+ * Todas as fotos do trabalho, na ordem da ficha, com URL assinada curta. Um objeto que
+ * não assina (linha reservada sem arquivo) fica de fora; se nenhum assina, é falha de leitura.
+ */
+export async function fotosDaGaleria(
+  client: Cliente,
+  id: string,
+): Promise<readonly { url: string; descricao: string | null }[]> {
+  const { data, error } = await client
+    .from("provider_portfolio_photos")
+    .select("photo_path,caption")
+    .eq("provider_id", id)
+    .order("position")
+  if (error) throw error
+  const linhas = data ?? []
+  if (linhas.length === 0) return []
+  const assinadas = await client.storage.from("provider-photos").createSignedUrls(
+    linhas.map((linha) => linha.photo_path),
+    300,
+  )
+  if (assinadas.error) throw assinadas.error
+  const porCaminho = new Map(assinadas.data.map((item) => [item.path, item.signedUrl]))
+  const fotos = linhas.flatMap((linha) => {
+    const url = porCaminho.get(linha.photo_path)
+    return url ? [{ url, descricao: linha.caption }] : []
+  })
+  if (fotos.length === 0) throw new Error("Mídia indisponível")
+  return fotos
+}
+
 /** Quantas fichas do mesmo recorte da lista têm foto. */
 export async function contarComFotos(
   client: Cliente,

@@ -31,6 +31,7 @@ function pagina(partes: Partial<ListaDeNegocios> = {}): ListaDeNegocios {
     ],
     cidade: "Cidade Nova",
     proximo: null,
+    comFotos: 0,
     ...partes,
   }
 }

@@ -31,6 +31,7 @@ function pagina(negocios: readonly ResumoDoNegocio[]): ListaDeNegocios {
     categorias: [{ id: "assistencia_tecnica", nome: "Assistência técnica" }],
     cidade: "Cidade Nova",
     proximo: null,
+    comFotos: 0,
   }
 }
 
@@ -167,8 +168,7 @@ describe("salvar com volta atrás", () => {
       servicos: [],
       horario: null,
       bairros: [],
-      foto: null,
-      fotoDescricao: null,
+      fotos: [],
     }
   }
 

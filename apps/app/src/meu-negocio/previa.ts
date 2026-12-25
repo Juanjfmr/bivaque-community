@@ -134,8 +134,7 @@ export function montarPrevia(entrada: EntradaDaPrevia): Previa {
     servicos,
     horario,
     bairros,
-    foto: fotos[0]?.url ?? null,
-    fotoDescricao: fotos[0]?.legenda ?? null,
+    fotos: fotos.map((foto) => ({ url: foto.url, descricao: foto.legenda })),
   }
 
   const inicioDoCampo = formatarTelefone(conta?.telefone ?? null) ?? conta?.telefone ?? ""

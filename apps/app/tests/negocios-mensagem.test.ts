@@ -27,8 +27,7 @@ function negocio(partes: Partial<Negocio> = {}): Negocio {
     servicos: [],
     horario: null,
     bairros: [],
-    foto: null,
-    fotoDescricao: null,
+    fotos: [],
     ...partes,
   }
 }
@@ -66,7 +65,9 @@ describe("o que cabe pedir sobre a página", () => {
   it("página vazia é a que não tem foto, texto nem serviço", () => {
     expect(fichaVazia(negocio({ descricao: "  " }))).toBe(true)
     expect(fichaVazia(negocio({ descricao: "Limpeza de ar." }))).toBe(false)
-    expect(fichaVazia(negocio({ foto: "https://exemplo.invalid/f.jpg" }))).toBe(false)
+    expect(
+      fichaVazia(negocio({ fotos: [{ url: "https://exemplo.invalid/f.jpg", descricao: null }] })),
+    ).toBe(false)
   })
 
   it("compartilhar leva o endereço da página e nunca o telefone (negativo)", () => {

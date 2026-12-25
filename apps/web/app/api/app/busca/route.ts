@@ -6,6 +6,8 @@ import {
 } from "../../../../lib/indications/indications"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
+import { contarIndicacoes } from "../../../../lib/providers/app-indicacoes"
+import { bairrosDosNegocios } from "../../../../lib/providers/app-negocios"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
 import { palavrasDoTermo } from "../../../../lib/search/locais"
 import { padraoDoTermo, resolveTerm, termoBuscavel } from "../../../../lib/search/params"
@@ -84,6 +86,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       client,
       gruposDaCidade.map((grupo) => grupo.id),
     )
+    const idsDeNegocios = (negocios.data ?? []).slice(0, LIMITE).map((linha) => linha.id)
+    const [bairros, indicacoes] = await Promise.all([
+      bairrosDosNegocios(client, idsDeNegocios),
+      contarIndicacoes(client, idsDeNegocios),
+    ])
     return responder(
       request,
       {
@@ -105,6 +112,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           id: linha.id,
           display_name: linha.display_name,
           category: linha.category,
+          neighborhood: bairros.get(linha.id) ?? null,
+          referrals: indicacoes.get(linha.id) ?? 0,
         })),
         guia: guia.data ?? [],
         locais: locais.error ? [] : (locais.data ?? []),

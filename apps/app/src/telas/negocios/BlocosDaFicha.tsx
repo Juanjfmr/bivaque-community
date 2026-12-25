@@ -26,18 +26,13 @@ export function CapaDaFicha({
   aoFalharImagem?: (() => void) | undefined
 }) {
   const { umaColuna } = useDisposicao()
-  const fotos: MidiaComDescricao[] =
-    negocio.foto === null
-      ? []
-      : [
-          {
-            tipo: "foto",
-            src: negocio.foto,
-            largura: 4,
-            altura: 3,
-            descricao: negocio.fotoDescricao,
-          },
-        ]
+  const fotos: MidiaComDescricao[] = negocio.fotos.map((foto) => ({
+    tipo: "foto",
+    src: foto.url,
+    largura: 4,
+    altura: 3,
+    descricao: foto.descricao,
+  }))
   const comFoto = fotos.length > 0
   return (
     <CapaNegocio

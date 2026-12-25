@@ -144,7 +144,10 @@ function cliente(opcoes: Opcoes = {}) {
       if (tabela === "provider_portfolio_photos")
         return {
           data: opcoes.comFoto
-            ? [{ provider_id: ID, photo_path: "privado/foto.jpg", caption: "Trabalho" }]
+            ? [
+                { provider_id: ID, photo_path: "privado/foto.jpg", caption: "Trabalho" },
+                { provider_id: ID, photo_path: "privado/sem-arquivo.jpg", caption: null },
+              ]
             : [],
           error: null,
         }
@@ -199,10 +202,13 @@ function cliente(opcoes: Opcoes = {}) {
       storage: {
         from: () => ({
           createSignedUrl: assinar,
-          createSignedUrls: async (caminhos: string[]) => ({
+          createSignedUrls: async (caminhos: string[], validade: number) => ({
             data: caminhos.map((path) => ({
               path,
-              signedUrl: "https://midia.example.invalid/capa",
+              signedUrl:
+                validade === 300 && !path.endsWith("sem-arquivo.jpg")
+                  ? "https://midia.example.invalid/capa"
+                  : "",
             })),
             error: opcoes.erroFoto ? { message: "segredo do storage" } : null,
           }),
@@ -426,9 +432,10 @@ describe("F07 — rotas sob a sessão", () => {
       servicos: [{ id: "s1", titulo: "Limpeza", descricao: null, precoCentavos: 15000 }],
       horario: "Seg a sex, 8h às 18h",
       bairros: ["Centro", "Flores"],
-      foto: "https://midia.example.invalid/assinada",
+      foto: "https://midia.example.invalid/capa",
+      // A linha reservada sem arquivo fica de fora, sem derrubar a ficha.
+      fotos: [{ url: "https://midia.example.invalid/capa", descricao: "Trabalho" }],
     })
-    expect(mock.assinar).toHaveBeenCalledWith("privado/foto.jpg", 300)
     expect(JSON.stringify(dados)).not.toMatch(/privado\/foto|owner_user_id|contact_phone/)
   })
 
