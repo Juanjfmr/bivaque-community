@@ -1,115 +1,55 @@
 import { useLocation, useNavigate, useParams, useRouter } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import type { Negocio } from "@/lib/dados/negocios"
-import { caminhoComParametros } from "@/lib/navegacao/rotas"
+import { caminhoComParametros, type NomeDeRota } from "@/lib/navegacao/rotas"
 import {
-  ArteNegocio,
+  AreaToque,
+  BarraAcao,
   Botao,
   BotaoIcone,
   BotaoSalvar,
-  CapaNegocio,
   Esqueleto,
   Estado,
-  Etiqueta,
   Icon,
+  type ItemMenu,
   Lado,
-  type MidiaComDescricao,
+  Menu,
+  Selo,
+  SeloB,
   TEXTOS,
+  useAvisos,
   useDisposicao,
   useRolagemGuardada,
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
-import { descricao, segmento } from "@/src/negocios/busca"
 import { useNegocio } from "@/src/negocios/consulta"
-import { contatoSelecionado, contatosDaFicha, type SelecaoDeContato } from "@/src/negocios/contato"
+import { type ContatoDaFicha, contatosDaFicha, linkDoWhatsApp } from "@/src/negocios/contato"
 import { descricaoDaFalha } from "@/src/negocios/falha"
-import { ilustracaoDaCategoria, precoDoServico, telaDaFicha } from "@/src/negocios/ficha"
+import {
+  acoesDaFicha,
+  ehDonaDaFicha,
+  fichaVazia,
+  telaDaFicha,
+  textoParaCompartilhar,
+} from "@/src/negocios/ficha"
 import { buscaDoRoteador, lerFiltrosDaLocalizacao } from "@/src/negocios/filtros"
 import { ehIdDeNegocio } from "@/src/negocios/id"
+import { acaoDeIndicar, juntarIndicacoes, useIndicacoes } from "@/src/negocios/indicacoes"
 import { veioDaLista } from "@/src/negocios/origem"
 import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { useSessao } from "@/src/sessao/useSessao"
+import { CapaDaFicha, Info, OndeEQuando, OQueFaz, Resumo } from "./BlocosDaFicha"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
-import { FolhaDeReivindicacao, FolhaDoRelato, FolhaDoWhatsApp, type TipoDePedido } from "./Folhas"
-import { SecaoDeIndicacao } from "./Indicacao"
+import { FolhaDeReivindicacao, FolhaDoNegocio, FolhaDoRelato, type TipoDePedido } from "./Folhas"
+import { type FolhaDaIndicacaoAberta, SecaoDeIndicacao, VozesDasFamilias } from "./Indicacao"
 import { ListaDeNegocios } from "./Lista"
+import { MontarMensagem, useMensagem } from "./MontarMensagem"
+import { OutrosNegocios } from "./OutrosNegocios"
 
-type FolhaAberta = "relato" | TipoDePedido | null
+const SEM_TELEFONE = "Este negócio ainda não informou telefone."
 
-/** As seções de leitura da ficha: iguais na página comum e na prévia do dono. */
-function BlocosDaFicha({ negocio }: { negocio: Negocio }) {
-  const texto = descricao(negocio)
-  const horario = negocio.horario === null ? "" : negocio.horario.trim()
-  return (
-    <>
-      {texto !== null && texto.trim() !== "" && (
-        <p className="text-corpo-g break-words whitespace-pre-line">{texto}</p>
-      )}
-
-      {negocio.servicos.length > 0 && (
-        <section aria-label="O que faz">
-          <h2 className="disp text-titulo-2">O que faz</h2>
-          <ul className="mt-2 divide-y divide-linha rounded-folha bg-card">
-            {negocio.servicos.map((servico) => (
-              <li key={servico.id} className="px-4 py-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <b className="min-w-0 text-corpo font-semibold wrap-break-word">
-                    {servico.titulo}
-                  </b>
-                  <span className="num flex-none text-corpo-p text-muted-foreground">
-                    {precoDoServico(servico.precoCentavos)}
-                  </span>
-                </div>
-                {servico.descricao !== null && servico.descricao.trim() !== "" && (
-                  <p className="mt-1 text-corpo-p text-muted-foreground wrap-break-word">
-                    {servico.descricao}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {(horario !== "" || negocio.bairros.length > 0) && (
-        <section aria-label="Onde e quando" className="grid gap-3">
-          <h2 className="disp text-titulo-2">Onde e quando</h2>
-          {negocio.bairros.length > 0 && (
-            <section
-              aria-label="Bairros atendidos"
-              className="flex items-start gap-3 rounded-folha bg-card p-4"
-            >
-              <Icon name="location_on" className="mt-0.5 text-titulo-3 text-primary" />
-              <div className="min-w-0">
-                <h3 className="text-corpo font-semibold">Bairros atendidos</h3>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {negocio.bairros.map((bairro) => (
-                    <Etiqueta key={bairro} tom="primaria">
-                      {bairro}
-                    </Etiqueta>
-                  ))}
-                </div>
-              </div>
-            </section>
-          )}
-          {horario !== "" && (
-            <section
-              aria-label="Horário de atendimento"
-              className="flex items-start gap-3 rounded-folha bg-card p-4"
-            >
-              <Icon name="schedule" className="mt-0.5 text-titulo-3 text-primary" />
-              <div className="min-w-0">
-                <h3 className="text-corpo font-semibold">Horário de atendimento</h3>
-                <p className="mt-1 text-corpo break-words whitespace-pre-line">{horario}</p>
-              </div>
-            </section>
-          )}
-        </section>
-      )}
-    </>
-  )
-}
+type FolhaAberta = "negocio" | "relato" | TipoDePedido | null
 
 export function PreviaDaFicha({
   negocio,
@@ -122,64 +62,39 @@ export function PreviaDaFicha({
   aoFalharImagem?: () => void
 }) {
   const contatos = contatosDaFicha(negocio)
-  const fotos: MidiaComDescricao[] =
-    negocio.foto === null
-      ? []
-      : [
-          {
-            tipo: "foto",
-            src: negocio.foto,
-            largura: 4,
-            altura: 3,
-            descricao: negocio.fotoDescricao,
-          },
-        ]
   return (
     <div className="min-w-0">
-      <div className="relative">
-        <CapaNegocio
-          nome={negocio.nome}
-          fotos={fotos}
-          altura={320}
-          semFoto={<ArteNegocio ilustracao={ilustracaoDaCategoria(negocio.categoria)} />}
-          {...(aoFalharImagem === undefined ? {} : { aoFalharImagem })}
-        >
-          <p className="mt-1 text-corpo opacity-90">
-            {segmento(negocio)}
-            {negocio.cidade === "" ? "" : ` · ${negocio.cidade}`}
-          </p>
-        </CapaNegocio>
-      </div>
+      <CapaDaFicha negocio={negocio} aoFalharImagem={aoFalharImagem} />
 
-      <div className="mx-auto grid max-w-2xl gap-6 px-4 pt-6 pb-10">
-        <BlocosDaFicha negocio={negocio} />
+      <div className="mx-auto max-w-2xl px-4 pt-6 pb-10 [&>:first-child]:mt-0">
+        <Resumo negocio={negocio} />
+        <OQueFaz servicos={negocio.servicos} comDono />
+        <OndeEQuando negocio={negocio} />
 
-        <section aria-label="Falar com o negócio" className="grid gap-3">
-          <h2 className="disp text-titulo-2">Falar com o negócio</h2>
+        <section aria-label="Falar com o negócio" className="mt-10">
+          <h2 className="disp text-titulo-2 leading-7">Falar com o negócio</h2>
           {contatos.length === 0 ? (
-            <p className="text-corpo text-muted-foreground">
+            <p className="mt-2 text-corpo text-muted-foreground">
               {estadoDoContato === "carregando"
                 ? "Carregando o contato..."
                 : estadoDoContato === "indisponivel"
                   ? "Não foi possível mostrar o contato agora."
-                  : "Este negócio ainda não informou telefone."}
+                  : SEM_TELEFONE}
             </p>
           ) : (
             contatos.map((contato) => (
-              <div key={contato.telefone} className="grid gap-2 rounded-folha bg-card p-4">
-                <span className="flex min-w-0 items-center gap-2 text-corpo font-semibold">
-                  <Icon
-                    name={contato.tipo === "whatsapp" ? "chat" : "smartphone"}
-                    className="text-titulo-3 text-primary"
-                  />
-                  <span className="num min-w-0 wrap-break-word">{contato.visivel}</span>
-                </span>
-                <p className="text-corpo-p text-muted-foreground">
-                  {contato.tipo === "whatsapp"
+              <Info
+                key={contato.telefone}
+                icone={contato.tipo === "whatsapp" ? "chat" : "smartphone"}
+                rotulo="Telefone"
+                detalhe={
+                  contato.tipo === "whatsapp"
                     ? "As famílias podem chamar neste número pelo WhatsApp."
-                    : "As famílias podem ligar para este número."}
-                </p>
-              </div>
+                    : "As famílias podem ligar para este número."
+                }
+              >
+                <span className="num">{contato.visivel}</span>
+              </Info>
             ))
           )}
         </section>
@@ -188,31 +103,82 @@ export function PreviaDaFicha({
   )
 }
 
-function FichaDoNegocio({ negocio, voltar }: { negocio: Negocio; voltar: () => void }) {
+/** Botões sobre a capa; quando ela sai da tela, viram barra com o nome do negócio. */
+function TopoDaFicha({
+  nome,
+  solido,
+  voltar,
+  compartilhar,
+  itens,
+}: {
+  nome: string
+  solido: boolean
+  voltar: () => void
+  compartilhar: () => void
+  itens: ItemMenu[]
+}) {
+  const botao = {
+    variante: solido ? ("texto" as const) : ("vidro" as const),
+    className: cn("pointer-events-auto", !solido && "shadow-[0_2px_10px_var(--bv-sombra)]"),
+  }
+  return (
+    <div className="pointer-events-none sticky top-0 z-20 h-0">
+      <div
+        className={cn(
+          "flex h-16 items-center gap-2 px-3",
+          solido && "pointer-events-auto bg-background shadow-[0_1px_0_var(--bv-linha)]",
+        )}
+      >
+        <BotaoIcone {...botao} icone="arrow_back" rotulo="Voltar" onClick={voltar} />
+        <span
+          aria-hidden="true"
+          className={cn(
+            "mov disp min-w-0 flex-1 truncate text-subtitulo",
+            !solido && "translate-y-1.5 opacity-0",
+          )}
+        >
+          {nome}
+        </span>
+        <BotaoIcone {...botao} icone="share" rotulo="Compartilhar" onClick={compartilhar} />
+        <div className={cn("rounded-pilula bg-background", botao.className)}>
+          <Menu itens={itens} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function FichaDoNegocio({
+  negocio,
+  voltar,
+  abrirOutro,
+  entrar,
+  cuidar,
+}: {
+  negocio: Negocio
+  voltar: () => void
+  abrirOutro: (id: string) => void
+  entrar: () => void
+  cuidar: () => void
+}) {
   const alternarSalvo = useAlternarSalvo()
+  const avisar = useAvisos()
   const sessao = useSessao()
   const visitante = sessao.data?.estado === "visitante"
   const [folha, setFolha] = useState<FolhaAberta>(null)
-  const [whatsapp, setWhatsapp] = useState<SelecaoDeContato | null>(null)
-  const [aviso, setAviso] = useState("")
+  const [indicando, setIndicando] = useState<FolhaDaIndicacaoAberta>(null)
+  const [solido, setSolido] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
+  const fimDaCapa = useRef<HTMLSpanElement>(null)
+  const mensagem = useMensagem(negocio)
+  const dona = ehDonaDaFicha(negocio)
   // Visitante sem conta nunca vê nem disca o contato: a ficha fica só com os dados públicos.
   const contatos = visitante ? [] : contatosDaFicha(negocio)
-  const contatoWhatsapp = contatoSelecionado(negocio, whatsapp)
-  const telefoneWhatsapp = contatoWhatsapp?.telefone ?? null
-  const fotos: MidiaComDescricao[] =
-    negocio.foto === null
-      ? []
-      : [
-          {
-            tipo: "foto",
-            src: negocio.foto,
-            largura: 4,
-            altura: 3,
-            descricao: negocio.fotoDescricao,
-          },
-        ]
-  const podeRelatar = !(negocio.reivindicado && !negocio.podePedir)
+  const principal = contatos.find((contato) => contato.tipo === "whatsapp") ?? contatos[0]
+  const temOutroContato = contatos.length > 1
+  const indicacoes = useIndicacoes(negocio.id)
+  const indicacao = acaoDeIndicar(juntarIndicacoes(indicacoes.data?.pages ?? []))
+  const vazia = fichaVazia(negocio)
 
   // O foco entra no título da ficha ao abrir; trocando pela seta, fica na linha da lista.
   useEffect(() => {
@@ -224,151 +190,221 @@ function FichaDoNegocio({ negocio, voltar }: { negocio: Negocio; voltar: () => v
     titulo.focus({ preventScroll: true })
   }, [negocio.id])
 
-  // Se a ficha relida não trouxer mais o contato escolhido, a folha fecha.
   useEffect(() => {
-    if (whatsapp !== null && telefoneWhatsapp === null) setWhatsapp(null)
-  }, [whatsapp, telefoneWhatsapp])
+    const alvo = fimDaCapa.current
+    if (alvo === null || typeof IntersectionObserver === "undefined") return
+    const observador = new IntersectionObserver(([entrada]) => {
+      if (entrada === undefined) return
+      setSolido(!entrada.isIntersecting && entrada.boundingClientRect.top < window.innerHeight / 2)
+    })
+    observador.observe(alvo)
+    return () => observador.disconnect()
+  }, [])
 
-  const copiarTelefone = async (valor: string) => {
+  const chamar = (contato: ContatoDaFicha) => {
+    const link =
+      contato.tipo === "whatsapp"
+        ? linkDoWhatsApp(contato.telefone, dona ? "" : mensagem.texto)
+        : null
+    if (link === null) window.location.assign(contato.href)
+    else window.open(link, "_blank", "noopener,noreferrer")
+  }
+  const copiar = async (texto: string, feito: string, falhou: string) => {
     try {
-      await navigator.clipboard.writeText(valor)
-      setAviso("Telefone copiado.")
+      await navigator.clipboard.writeText(texto)
+      avisar({ texto: feito })
     } catch {
-      setAviso(`Não foi possível copiar. O telefone é ${valor}.`)
+      avisar({ texto: `${falhou} ${texto}`, tipo: "erro" })
     }
   }
+  const compartilhar = async () => {
+    const texto = textoParaCompartilhar(negocio)
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: negocio.nome, text: texto })
+        return
+      } catch (erro) {
+        if (erro instanceof DOMException && erro.name === "AbortError") return
+      }
+    }
+    await copiar(texto, "Copiado. Cole na conversa.", "Copie e cole na conversa:")
+  }
+  const acoes = acoesDaFicha(negocio)
+  const itens: ItemMenu[] = [
+    { icone: "share", rotulo: "Compartilhar", aoEscolher: () => void compartilhar() },
+    ...(principal === undefined
+      ? []
+      : [
+          {
+            icone: "content_copy" as const,
+            rotulo: "Copiar telefone",
+            aoEscolher: () =>
+              void copiar(principal.visivel, "Telefone copiado.", "Não deu para copiar:"),
+          },
+        ]),
+    ...acoes
+      .filter((acao) => acao.folha === "relato")
+      .map((acao) => ({
+        icone: "flag" as const,
+        rotulo: acao.titulo,
+        aoEscolher: () => setFolha("relato"),
+      })),
+  ]
 
   return (
     <div ref={caixa} className="min-w-0 [&_h1:focus-visible]:outline-none">
+      <TopoDaFicha
+        nome={negocio.nome}
+        solido={solido}
+        voltar={voltar}
+        compartilhar={() => void compartilhar()}
+        itens={itens}
+      />
       <div className="relative">
-        <CapaNegocio
-          nome={negocio.nome}
-          fotos={fotos}
-          altura={320}
-          semFoto={<ArteNegocio ilustracao={ilustracaoDaCategoria(negocio.categoria)} />}
-        >
-          <p className="mt-1 text-corpo opacity-90">
-            {segmento(negocio)}
-            {negocio.cidade === "" ? "" : ` · ${negocio.cidade}`}
+        <CapaDaFicha negocio={negocio} />
+        {/* passou daqui, os botões do topo viram barra */}
+        <span ref={fimDaCapa} aria-hidden="true" className="absolute bottom-18 left-0 size-px" />
+      </div>
+
+      <div className="mx-auto max-w-2xl px-4 pt-6 pb-12 [&>section:first-child]:mt-0">
+        {dona && (
+          <AreaToque
+            onClick={cuidar}
+            className="mb-3 inline-flex w-auto items-center gap-1 rounded-pilula px-1 text-primary"
+          >
+            <Selo tipo="dono" />
+            <Icon name="edit" className="text-subtitulo" />
+            <span className="sr-only">Editar a página</span>
+          </AreaToque>
+        )}
+        <VozesDasFamilias negocioId={negocio.id} abrir={() => setIndicando("quem")} />
+        <Resumo negocio={negocio} />
+        <OQueFaz servicos={negocio.servicos} comDono={negocio.reivindicado} />
+        {!dona && principal?.tipo === "whatsapp" && <MontarMensagem m={mensagem} />}
+        {visitante && (
+          <p className="mt-10 text-corpo text-muted-foreground">
+            Entre na sua conta para ver o contato deste negócio.
           </p>
-        </CapaNegocio>
-        <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 p-2">
-          <BotaoIcone
-            variante="sobreFoto"
-            icone="arrow_back"
-            rotulo="Voltar para os negócios"
-            onClick={voltar}
-          />
-          <BotaoSalvar
-            salvo={negocio.salvo}
-            aoAlternar={() => alternarSalvo(negocio.id, negocio.salvo)}
-            className="bg-noite/65 text-noite-foreground"
-          />
+        )}
+        {!visitante && contatos.length === 0 && (
+          <p className="mt-10 text-corpo text-muted-foreground">{SEM_TELEFONE}</p>
+        )}
+        <OndeEQuando negocio={negocio}>
+          {temOutroContato
+            ? contatos.map((contato) => (
+                <Info
+                  key={contato.telefone}
+                  icone={contato.tipo === "whatsapp" ? "chat" : "smartphone"}
+                  rotulo="Telefone"
+                  detalhe={contato.rotulo}
+                  onClick={() => chamar(contato)}
+                >
+                  <span className="num">{contato.visivel}</span>
+                </Info>
+              ))
+            : undefined}
+        </OndeEQuando>
+
+        <SecaoDeIndicacao
+          negocioId={negocio.id}
+          negocioNome={negocio.nome}
+          folha={indicando}
+          setFolha={setIndicando}
+        />
+
+        {!dona && !visitante && <OutrosNegocios negocio={negocio} abrir={abrirOutro} />}
+
+        <div className="mt-10 border-t border-linha pt-2">
+          <AreaToque
+            onClick={() => (dona ? cuidar() : setFolha("negocio"))}
+            className={cn(
+              "flex items-center gap-3",
+              vazia && !dona ? "mt-3 rounded-folha bg-ceu/40 px-4 py-4" : "rounded-grande py-3",
+            )}
+          >
+            <Icon name="storefront" className="text-titulo-2 text-primary" />
+            <span className="min-w-0 flex-1">
+              <b className="block text-corpo font-semibold">
+                {dona ? "Meu negócio" : "É seu negócio?"}
+              </b>
+              <span className="block text-corpo-p text-muted-foreground">
+                {dona
+                  ? "Completar a página"
+                  : vazia
+                    ? "Coloque fotos, horário e o que você faz em poucos minutos"
+                    : "Assumir, corrigir ou remover o negócio"}
+              </span>
+            </span>
+            <Icon name="chevron_right" className="text-muted-foreground" />
+          </AreaToque>
+          {dona && (
+            <Botao variante="texto" className="-ml-4" onClick={() => setFolha("remover")}>
+              <span className="text-destructive">Pedir remoção</span>
+            </Botao>
+          )}
+          <p className="mt-2 text-rotulo font-normal text-muted-foreground">
+            Página do negócio.{" "}
+            {negocio.reivindicado
+              ? "Informações do dono do negócio."
+              : vazia
+                ? TEXTOS.ajuda.poucaInformacao
+                : "Confirme as informações com o negócio."}
+          </p>
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-2xl gap-6 px-4 pt-6 pb-10">
-        {aviso !== "" && (
-          <p role="status" className="text-corpo text-foreground">
-            {aviso}
-          </p>
-        )}
-
-        <BlocosDaFicha negocio={negocio} />
-
-        <SecaoDeIndicacao negocioId={negocio.id} negocioNome={negocio.nome} />
-
-        <section aria-label="Falar com o negócio" className="grid gap-3">
-          <h2 className="disp text-titulo-2">Falar com o negócio</h2>
-          {contatos.length === 0 ? (
-            <p className="text-corpo text-muted-foreground">
-              {visitante
-                ? "Entre na sua conta para ver o contato deste negócio."
-                : "Este negócio ainda não informou telefone."}
-            </p>
-          ) : (
-            contatos.map((contato) => (
-              <div key={contato.telefone} className="grid gap-2 rounded-folha bg-card p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2 text-corpo font-semibold">
-                    <Icon
-                      name={contato.tipo === "whatsapp" ? "chat" : "smartphone"}
-                      className="text-titulo-3 text-primary"
-                    />
-                    <span className="num min-w-0 wrap-break-word">{contato.visivel}</span>
-                  </span>
-                  <Botao
-                    variante="texto"
-                    tamanho="p"
-                    icone="content_copy"
-                    onClick={() => void copiarTelefone(contato.visivel)}
-                  >
-                    Copiar telefone
-                  </Botao>
-                </div>
-                {contato.tipo === "whatsapp" ? (
-                  <Botao
-                    cheio
-                    icone="chat"
-                    onClick={() =>
-                      setWhatsapp(
-                        contato.telefone === negocio.telefone ? "principal" : "secundario",
-                      )
-                    }
-                  >
-                    {contato.rotulo}
-                  </Botao>
-                ) : (
-                  <Botao
-                    variante="tonal"
-                    cheio
-                    icone="smartphone"
-                    onClick={() => window.location.assign(contato.href)}
-                  >
-                    {contato.rotulo}
-                  </Botao>
-                )}
-              </div>
-            ))
-          )}
-        </section>
-
-        <section aria-label="Sobre este negócio" className="grid gap-2 border-t border-linha pt-4">
-          {podeRelatar && (
-            <Botao variante="tonal" cheio icone="edit" onClick={() => setFolha("relato")}>
-              Corrigir informação
-            </Botao>
-          )}
-          <Botao variante="tonal" cheio icone="storefront" onClick={() => setFolha("assumir")}>
-            É meu negócio
-          </Botao>
-          <Botao variante="texto" cheio onClick={() => setFolha("remover")}>
-            Pedir remoção
-          </Botao>
-          <p className="text-corpo-p text-muted-foreground">
-            Assumir ou pedir remoção é um pedido para análise. A equipe confere antes de mudar
-            qualquer coisa.
-          </p>
-        </section>
-      </div>
-
-      <FolhaDoWhatsApp
-        aberta={telefoneWhatsapp !== null}
-        onFechar={() => setWhatsapp(null)}
-        nome={negocio.nome}
-        telefone={telefoneWhatsapp}
-      />
-      {podeRelatar && (
-        <FolhaDoRelato
-          aberta={folha === "relato"}
-          onFechar={() => setFolha(null)}
-          negocioId={negocio.id}
-          aoEnviar={() => {
-            setFolha(null)
-            setAviso("Correção enviada para análise.")
-          }}
+      <BarraAcao rotulo="Falar com o negócio">
+        <BotaoSalvar
+          salvo={negocio.salvo}
+          aoAlternar={() => alternarSalvo(negocio.id, negocio.salvo)}
+          className="size-13 shadow-[inset_0_0_0_1px_var(--bv-linha)]"
         />
-      )}
+        {visitante ? (
+          <Botao className="min-h-13 min-w-0 shrink grow" onClick={entrar}>
+            Entrar para falar
+          </Botao>
+        ) : principal !== undefined ? (
+          <Botao
+            variante="principal"
+            icone={principal.tipo === "whatsapp" ? "chat" : "smartphone"}
+            className="min-h-13 min-w-0 shrink grow"
+            onClick={() => chamar(principal)}
+          >
+            {solido ? (principal.tipo === "whatsapp" ? "Chamar" : "Ligar") : principal.rotulo}
+          </Botao>
+        ) : (
+          <Botao disabled className="min-h-13 min-w-0 shrink grow">
+            Sem telefone
+          </Botao>
+        )}
+        {solido && indicacao !== null && (
+          <Botao
+            variante="tonal"
+            className="mov min-h-13 px-3 starting:translate-y-3 starting:opacity-0"
+            onClick={() => setIndicando(indicacao)}
+          >
+            <SeloB forma="sol" className="size-6" />
+            {indicacao === "editar" ? "Editar" : "Indicar"}
+          </Botao>
+        )}
+      </BarraAcao>
+
+      <FolhaDoNegocio
+        aberta={folha === "negocio"}
+        onFechar={() => setFolha(null)}
+        nome={negocio.nome}
+        acoes={acoes}
+        escolher={setFolha}
+      />
+      <FolhaDoRelato
+        aberta={folha === "relato"}
+        onFechar={() => setFolha(null)}
+        negocioId={negocio.id}
+        aoEnviar={() => {
+          setFolha(null)
+          avisar({ texto: "Correção enviada para análise." })
+        }}
+      />
       <FolhaDeReivindicacao
         aberta={folha === "assumir" || folha === "remover"}
         onFechar={() => setFolha(null)}
@@ -376,7 +412,7 @@ function FichaDoNegocio({ negocio, voltar }: { negocio: Negocio; voltar: () => v
         tipo={folha === "remover" ? "remover" : "assumir"}
         aoEnviar={() => {
           setFolha(null)
-          setAviso("Pedido enviado para análise. A equipe fala com você pelo contato informado.")
+          avisar({ texto: "Pedido enviado. A equipe fala com você pelo contato informado." })
         }}
       />
     </div>
@@ -413,6 +449,11 @@ export function Ficha() {
       return
     }
     voltarDireto()
+  }
+
+  const irPara = (nome: NomeDeRota, params?: Readonly<Record<string, string>>) => {
+    const caminho = caminhoComParametros(nome, params)
+    if (caminho !== null) void navegar({ href: caminho })
   }
 
   const tela = telaDaFicha({
@@ -468,11 +509,22 @@ export function Ficha() {
   } else if (tela.tipo === "sem-conexao") {
     conteudo = <SemConexao tentar={() => void consulta.refetch()} className="mx-auto max-w-2xl" />
   } else if (tela.tipo === "ficha") {
-    conteudo = <FichaDoNegocio key={tela.negocio.id} negocio={tela.negocio} voltar={voltar} />
+    conteudo = (
+      <FichaDoNegocio
+        key={tela.negocio.id}
+        negocio={tela.negocio}
+        voltar={voltar}
+        abrirOutro={(outro) => irPara("negocio", { id: outro })}
+        entrar={() => irPara("entrar")}
+        cuidar={() => irPara("meu-negocio")}
+      />
+    )
   }
 
   return (
-    <div className={cn(emColuna ? "flex h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "-mx-4 min-w-0")}>
+    <div
+      className={cn(emColuna ? "flex h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "-mx-4 -mt-6 min-w-0")}
+    >
       {emColuna && (
         <aside aria-label="Lista de negócios" className="flex min-h-0 min-w-0 flex-none flex-col">
           <ListaDeNegocios aoLado aoFechar={voltar} />

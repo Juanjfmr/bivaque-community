@@ -15,11 +15,12 @@ const DOCUMENTOS = [
 
 export function Aceite({
   conectado,
-  atualizar,
+  aoAceitar,
   sair,
 }: {
   conectado: boolean
-  atualizar: () => Promise<unknown>
+  /** depois de o servidor gravar o aceite */
+  aoAceitar: () => Promise<unknown>
   sair: () => void
 }) {
   const [aceitou, setAceitou] = useState(false)
@@ -31,7 +32,6 @@ export function Aceite({
       passo="aceite"
       titulo="Antes de continuar"
       descricao="Leia os documentos do Bivaque."
-      progresso={{ atual: 2, total: 5 }}
       {...(!acao.ocupado ? { voltar: sair } : {})}
     >
       <ul className="grid">
@@ -70,7 +70,7 @@ export function Aceite({
         onClick={() =>
           void acao.agir(async () => {
             await aceitarTermos()
-            await atualizar()
+            await aoAceitar()
           })
         }
       >

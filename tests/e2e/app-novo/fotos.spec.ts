@@ -747,20 +747,13 @@ test("visitante sem conta: convite nas abas e telas de entrada", async ({ page }
       await page.goto("/app/entrar/conta")
     },
   )
-  await fotografar(
-    page,
-    testInfo,
-    falhas,
-    "54-entrar-email",
-    "Crie sua conta ou entre",
-    async () => {
-      await page.goto("/app/entrar")
-      await page.getByRole("button", { name: "Começar", exact: true }).click()
-    },
-  )
+  await fotografar(page, testInfo, falhas, "54-entrar-email", "Bom ver você de novo", async () => {
+    await page.goto("/app/entrar")
+    await page.getByRole("button", { name: "Já tenho conta", exact: true }).click()
+  })
   await fotografar(page, testInfo, falhas, "55-entrar-codigo", "Digite o código", async () => {
     await page.goto("/app/entrar")
-    await page.getByRole("button", { name: "Começar", exact: true }).click()
+    await page.getByRole("button", { name: "Já tenho conta", exact: true }).click()
     await page.getByLabel("E-mail").fill(enderecoSintetico("fotos-entrada"))
     await page.getByRole("button", { name: "Mandar código", exact: true }).click()
   })
@@ -776,6 +769,22 @@ test("visitante sem conta: convite nas abas e telas de entrada", async ({ page }
       await expect(page.locator("[data-folha]")).toBeVisible()
     },
   )
+
+  // As perguntas de antes da conta (F01 R10), na ordem em que a pessoa responde.
+  const passos = [
+    ["52a-entrar-onde", "Em que cidade você mora?", "Começar"],
+    ["52b-entrar-precisa", "Do que você precisa hoje?", "Manaus"],
+    ["52c-entrar-mora", "Você já mora na cidade?", "Conserto em casa"],
+    ["52d-entrar-resposta", "Isso aparece com a sua conta", "Já moro na cidade"],
+    ["52e-entrar-participar", "Crie sua conta", "Criar conta"],
+    ["52f-entrar-conta", "Crie sua conta ou entre", "CPF"],
+  ] as const
+  await page.goto("/app/entrar")
+  for (const [arquivo, titulo, botao] of passos) {
+    await fotografar(page, testInfo, falhas, arquivo, titulo, async () => {
+      await page.getByRole("button", { name: botao, exact: true }).click()
+    })
+  }
 
   afirmarFotos(falhas)
 })
@@ -801,9 +810,16 @@ test("entrada: passos de /entrar/$estado alcançáveis com conta nova", async ({
   })
   expect(aceite.status(), "aceite dos documentos da entrada").toBe(200)
 
-  await fotografar(page, testInfo, falhas, "58-entrar-cidade", "Qual é sua cidade?", async () => {
-    await page.goto("/app/entrar/cidade")
-  })
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "58-entrar-cidade",
+    "Em que cidade você mora?",
+    async () => {
+      await page.goto("/app/entrar/cidade")
+    },
+  )
 
   await fotografar(
     page,
@@ -813,7 +829,7 @@ test("entrada: passos de /entrar/$estado alcançáveis com conta nova", async ({
     "Vínculo confirmado",
     async () => {
       await page.goto("/app/entrar/cidade")
-      await expect(page.getByRole("heading", { name: "Qual é sua cidade?" })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "Em que cidade você mora?" })).toBeVisible()
       await page.getByRole("button", { name: "Voltar", exact: true }).click()
     },
   )
@@ -824,38 +840,32 @@ test("entrada: passos de /entrar/$estado alcançáveis com conta nova", async ({
   })
   expect(rascunhoCidade.status(), "rascunho da cidade").toBe(200)
 
-  const nome = "Pessoa Sintética"
-  await fotografar(
-    page,
-    testInfo,
-    falhas,
-    "59-entrar-nome",
-    "Como podemos chamar você?",
-    async () => {
-      await page.goto("/app/entrar/nome")
-    },
-  )
-
-  const rascunhoNome = await page.request.put(`${origem}/api/app/entry/progress`, {
-    headers: cabecalhos,
-    data: {
-      versao: 3,
-      etapa: "cidade",
-      estado: { cidade: "Manaus", cidadeIbge: "1302603", nome: { nome, sobrenome: "" } },
-    },
-  })
-  expect(rascunhoNome.status(), "rascunho do nome").toBe(200)
-
   await fotografar(
     page,
     testInfo,
     falhas,
     "60-entrar-momento",
-    "Qual é seu momento na cidade?",
+    "Você já mora na cidade?",
     async () => {
       await page.goto("/app/entrar/momento")
     },
   )
+
+  const rascunhoMomento = await page.request.put(`${origem}/api/app/entry/progress`, {
+    headers: cabecalhos,
+    data: {
+      versao: 3,
+      etapa: "cidade",
+      estado: { cidade: "Manaus", cidadeIbge: "1302603", momento: "morando" },
+    },
+  })
+  expect(rascunhoMomento.status(), "rascunho do momento").toBe(200)
+
+  const nome = "Pessoa Sintética"
+  await fotografar(page, testInfo, falhas, "59-entrar-nome", "Boas-vindas ao Bivaque", async () => {
+    await page.goto("/app/entrar/nome")
+    await expect(page.getByLabel("Nome ou apelido")).toBeVisible()
+  })
 
   const provisionamento = await page.request.post(`${origem}/api/app/entry/provision`, {
     headers: cabecalhos,
@@ -972,7 +982,7 @@ test("entrada: conta não verificada percorre vínculo, CPF e Chave Familiar", a
       testInfo,
       falhas,
       "76-entrar-chave-nome",
-      "Como podemos chamar você?",
+      "Boas-vindas ao Bivaque",
       async () => {
         await page.getByRole("button", { name: "Já tenho a chave", exact: true }).click()
         await expect(page.getByRole("heading", { name: "Digite sua Chave Familiar" })).toBeVisible()

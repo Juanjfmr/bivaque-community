@@ -13,7 +13,14 @@ export function passoDaJornada(progresso: Progresso) {
     return progresso.etapa === "conta" ? "vinculo" : "cpf"
   }
   if (!progresso.cidadeIbge) return "cidade"
-  return progresso.nome ? "momento" : "nome"
+  // O nome é a última tela e conclui a entrada, mesmo quando já veio preenchido.
+  return momentoRespondido(progresso) ? "nome" : "momento"
+}
+
+function momentoRespondido({ momento, dataChegada, dataSaida, destinoIbge }: Progresso): boolean {
+  if (momento === "chegando") return dataChegada !== null
+  if (momento === "saindo") return dataSaida !== null && destinoIbge !== null
+  return momento === "morando"
 }
 
 export async function confirmarCpf(valor: string) {

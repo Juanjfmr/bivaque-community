@@ -2,14 +2,14 @@
 jornada: F02
 titulo: Explorar e busca
 status: rascunho
-conferido_em: 2026-12-23
+conferido_em: 2026-12-25
 ---
 
 # F02 — Explorar e busca
 
 ## Objetivo
 
-Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perguntas, grupos, desapegos, negócios e guia. A busca guarda os termos usados só no aparelho e só para a conta atual.
+Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perguntas, grupos, desapegos, negócios, guia e lugares de saúde e escola. A busca guarda os termos usados só no aparelho e só para a conta atual.
 
 ## Regras
 
@@ -20,7 +20,7 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 - **R5.** Trocar de lente mantém os dados anteriores da mesma conta na tela enquanto a lente nova carrega.
 - **R6.** A luz da cena sai da hora local do aparelho e é reconferida a cada minuto: noite antes das 5h e a partir das 18h30, cedo das 5h às 7h e das 17h às 18h30, dia das 7h às 17h.
 - **R7.** A cena carrega só a foto da luz atual; com movimento reduzido as pétalas ficam paradas.
-- **R8.** Os recentes aceitam até 5 termos, sem repetir ignorando caixa e acento, e são gravados só no Enter, no toque de um recente ou ao abrir um resultado. Apagar um recente pelo teclado leva o foco ao próximo botão de apagar ou, quando a lista acaba, ao campo de busca; "Limpar" também devolve o foco ao campo.
+- **R8.** Os recentes aceitam até 5 termos, sem repetir ignorando caixa e acento, e são gravados só no Enter, no toque de um recente ou ao abrir um resultado. "Limpar" apaga todos e devolve o foco ao campo; não há como apagar um só.
 - **R9.** Termo de busca precisa ter de 2 a 100 caracteres, ao menos uma letra ou número e nenhum caractere de controle; fora disso a tela não consulta e mostra o pedido de ao menos duas letras.
 - **R10.** A URL da Busca guarda o termo em `q` (lê também `search`), sempre como texto bruto do endereço (`URLSearchParams`): "42", "true" e "null" são termos válidos. O mesmo vale para `grupo` na aba Negócios. Termo inválido abre a busca vazia.
 - **R11.** Digitar espera 300 ms antes de trocar o termo e o endereço; o Enter busca na hora e cancela o temporizador; limpar o campo limpa termo, resultados e endereço na hora. Resultado só aparece quando corresponde ao texto atual do campo; a consulta cancela o termo anterior e resultado antigo não cobre o termo novo.
@@ -32,7 +32,7 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 - **R17.** Os blocos de evento, grupo e verbete do guia só aparecem quando o roteador tem a tela correspondente: enquanto ela não existe, Explorar e Busca não mostram esses blocos nem pedem que a pessoa toque neles. O modelo continua o da busca (negócios, perguntas, desapegos, grupos e guia); as seções visíveis são as que têm tela. O cartão Minha Mudança do Explorar abre `/mudanca` (F12), sem citar data nem contagem: mostra "Minha Mudança" com chamada para a lista. Os limites de tela em `rem`, o menu lateral e os atalhos valem como no texto abaixo.
 - **R18.** No computador (a partir de 62,5 rem, com a fonte raiz em conta) o casco usa menu lateral de 6 rem com ícone e nome embaixo, e de 100 rem em diante 15 rem com o nome ao lado; o botão Criar abre só as ações que já têm tela no app. A tela usa a largura toda e o texto corrido mantém a medida de leitura. Folhas curtas abrem no centro e longas ao lado, com movimento reduzido respeitado. A tecla `/` foca o campo de busca da tela sem roubar a tecla de campo de texto; sem campo de busca, vai direto à Busca com o cursor no campo, sem temporizador. Nenhum atalho (`/`, setas, Esc) age com folha, menu, diálogo ou alerta aberto. Tocar a aba atual em colunas volta a lista ao topo; cruzar o corte (girar o tablet, redimensionar) mantém a rolagem da lista e do detalhe nos dois sentidos, sem a main em colunas gravar zero por cima, e a folha de filtros aberta não perde o rascunho. Falha ao baixar o MenuCriar mostra aviso com nova tentativa sem derrubar a tela, e o carregamento, o erro e o convite da guarda rolam em janela baixa. Abaixo de 62,5 rem o celular continua igual.
 - **R19.** O cartão de desapego do Explorar mostra a foto de capa que o servidor manda (a primeira por posição, com a mesma URL assinada do Mercado); sem foto ou com falha nela, fica a ilustração de reserva, e a falha nunca derruba o Início.
-- **R20.** A busca da API devolve também `locais`: saúde e escolas da cidade, de bases públicas (CNES e Catálogo de Escolas do INEP), achados por nome, tipo, especialidade, bairro e creche, sem exigir acento, até 20 por termo. Só aparecem na busca, não em Negócios nem no Guia. Guarda o bairro, nunca rua e número. Lugar em nome de pessoa física entra sem telefone. A tela ainda não mostra o bloco.
+- **R20.** A busca da API devolve também `locais`: saúde e escolas da cidade, de bases públicas (CNES e Catálogo de Escolas do INEP), achados por nome, tipo, especialidade, bairro e creche, sem exigir acento, até 20 por termo. Só aparecem na busca, não em Negócios nem no Guia. Guarda o bairro, nunca rua e número. Lugar em nome de pessoa física entra sem telefone. A tela mostra o bloco "Saúde e escolas" com três lugares e a fonte que veio em cada um; "Ver mais lugares" abre a lista até os 20. Tocar abre uma folha com tipo, especialidades, bairro e telefone, sempre com o aviso de que o lugar não confirmou os dados e de que o número é da lista oficial, não verificado. O bloco vem antes de Negócios quando o termo é creche, ou quando bate com o tipo ou a especialidade e há menos de quatro negócios. Servidor sem o campo `locais` não quebra a busca. Bloco com 20 itens mostra "20+", porque a API não manda o total.
 
 ## Telas e estados
 
@@ -45,8 +45,8 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 
 ### Busca (`/app/busca`)
 
-- **Mostra:** topo fixo com Voltar e campo "Buscar em tudo"; sem texto, os recentes (ou a frase do que dá para buscar); com termo, blocos Negócios, Perguntas e Desapegos (e Grupos e Guia, quando a tela deles existir), só com os que têm item; a frase do campo vazio acompanha os blocos visíveis.
-- **Ações:** digitar atualiza o endereço após a espera e limpar o campo limpa tudo na hora; Enter cancela o temporizador, busca na hora e grava o recente; tocar num recente busca e grava; apagar um recente leva o foco ao próximo botão ou ao campo; "Limpar" apaga todos e devolve o foco ao campo; abrir resultado grava o termo atual e leva à rota do item; "Ver negócios" leva aos negócios da cidade; Voltar retorna à origem com a rolagem guardada ou ao Explorar quando aberta direto pela URL.
+- **Mostra:** topo fixo com Voltar e campo "Buscar em tudo"; sem texto, os recentes em pílulas e "Comece por aqui", com oito buscas prontas; com termo, a contagem do que aparece, um filtro por tipo e os blocos Saúde e escolas, Negócios, Perguntas e Desapegos (e Grupos e Guia, quando a tela deles existir), só com os que têm item, o termo marcado no título e, no fim, "Não era isso?" com o convite para perguntar. Negócio mostra a categoria e a cidade; a API da busca não manda bairro, foto nem indicações. Sem resultado, "Nada sobre “termo” ainda", com "Perguntar à cidade" e "Sugerir um negócio novo".
+- **Ações:** digitar atualiza o endereço após a espera e limpar o campo limpa tudo na hora; Enter cancela o temporizador, busca na hora e grava o recente; tocar num recente busca e grava; "Perguntar" leva o termo como título da pergunta, sem cobrir rascunho que já exista; "Limpar" apaga todos e devolve o foco ao campo; abrir resultado grava o termo atual e leva à rota do item; "Ver mais negócios" leva aos negócios da cidade; Voltar retorna à origem com a rolagem guardada ou ao Explorar quando aberta direto pela URL.
 - **Estados:** sem texto mostra recentes ou próximo passo; termo curto pede ao menos duas letras; carregando com esqueletos de linha; resultado antigo não aparece enquanto não corresponde ao texto atual; sem resultado diz o termo e oferece "Ver negócios"; erro com tentar de novo; sem conexão com aviso próprio; sem permissão pela guarda da aba.
 
 ## Critérios de aceite

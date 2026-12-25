@@ -58,6 +58,48 @@ describe("dados do início e busca", () => {
     expect(dados.grupos[0]?.membros).toBe(1)
     expect(fetch).toHaveBeenCalledWith("/api/app/busca?q=escola%20%26%20casa", expect.anything())
   })
+  it("lê os lugares de saúde e escola, aceita a falta deles e recusa tipo desconhecido", async () => {
+    const corpo = {
+      cidade: "Manaus",
+      perguntas: [],
+      anuncios: [],
+      grupos: [],
+      negocios: [],
+      guia: [],
+    }
+    const local = {
+      id: "l",
+      kind: "health",
+      name: "Clínica Exemplo",
+      service_type: "Clínica",
+      specialties: ["Pediatra"],
+      neighborhood: null,
+      phone: null,
+      source: "Lista pública de teste",
+    }
+    const responder = (dados: object) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(JSON.stringify(dados))),
+      )
+    responder({ ...corpo, locais: [local] })
+    expect((await buscarNaCidade("pediatra")).locais).toEqual([
+      {
+        id: "l",
+        area: "health",
+        nome: "Clínica Exemplo",
+        tipo: "Clínica",
+        faz: ["Pediatra"],
+        bairro: null,
+        telefone: null,
+        fonte: "Lista pública de teste",
+      },
+    ])
+    responder(corpo)
+    expect((await buscarNaCidade("pediatra")).locais).toEqual([])
+    responder({ ...corpo, locais: [{ ...local, kind: "quartel" }] })
+    await expect(buscarNaCidade("pediatra")).rejects.toBeInstanceOf(FalhaDaApi)
+  })
   it("recusa resposta incompleta em vez de inventar vazio", async () => {
     vi.stubGlobal(
       "fetch",

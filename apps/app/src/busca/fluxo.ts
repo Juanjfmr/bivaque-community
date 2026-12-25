@@ -1,5 +1,4 @@
 import {
-  apagarRecente as apagarNoAparelho,
   lerRecentes as lerNoAparelho,
   limparRecentes as limparNoAparelho,
   registrarRecente as registrarNoAparelho,
@@ -37,11 +36,6 @@ export type DependenciasDoFluxoDaBusca = Readonly<{
 export function termoEmTela(texto: string, termo: string): string {
   const aceito = termoAceito(texto) ?? ""
   return aceito === termo && termo !== "" ? termo : ""
-}
-
-/** Depois de apagar um recente, o foco vai ao próximo botão ou, no fim, ao campo. */
-export function focoAposApagar(indice: number, totalDeItens: number): "proximo" | "campo" {
-  return indice >= 0 && indice < totalDeItens - 1 ? "proximo" : "campo"
 }
 
 /**
@@ -171,14 +165,6 @@ export class FluxoDaBusca {
       this.publicar()
     }
     destino()
-  }
-
-  apagarRecente(recente: string): readonly string[] {
-    const escopo = this.deps.escopo()
-    this.escopoDosRecentes = escopo
-    this.recentes = apagarNoAparelho(recente, this.deps.armazenamento?.(), escopo)
-    this.publicar()
-    return this.recentes
   }
 
   limparRecentes(): void {

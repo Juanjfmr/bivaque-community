@@ -1,26 +1,55 @@
 import type { Negocio } from "@/lib/dados/negocios"
-import type { NomeIlustracao } from "@/src/ds"
+import { descricao, segmento } from "./busca"
 import { estadoDaFalha } from "./falha"
 import { precoEmReais } from "./formulario"
 
-/** A arte de reserva da ficha quando o negócio ainda não tem foto. */
-const ILUSTRACOES: Readonly<Record<string, NomeIlustracao>> = {
-  alimentacao: "comida",
-  casa_e_reformas: "casa",
-  assistencia_tecnica: "tecnica",
-  mudanca_e_transporte: "mudanca",
-  imoveis: "imoveis",
-  documentacao_e_financas: "docs",
-  saude_e_bem_estar: "saude",
-  beleza: "beleza",
-  educacao_e_aulas: "escola",
-  automotivo: "carro",
-  eventos_e_festas: "festas",
-  pets: "pets",
+/** A ficha é de quem lê: tem dono e não aceita pedido desta conta. */
+export function ehDonaDaFicha(negocio: Pick<Negocio, "reivindicado" | "podePedir">): boolean {
+  return negocio.reivindicado && !negocio.podePedir
 }
 
-export function ilustracaoDaCategoria(categoria: string): NomeIlustracao {
-  return ILUSTRACOES[categoria] ?? "busca"
+/** Página sem foto, texto nem serviço: o convite ao dono ganha destaque. */
+export function fichaVazia(negocio: Negocio): boolean {
+  return (
+    negocio.foto === null &&
+    negocio.servicos.length === 0 &&
+    (descricao(negocio) ?? "").trim() === ""
+  )
+}
+
+export type AcaoDaFicha = Readonly<{
+  folha: "relato" | "assumir" | "remover"
+  titulo: string
+  texto: string
+}>
+
+/** O que cabe pedir sobre a página. Quem é dono edita a própria ficha, não relata. */
+export function acoesDaFicha(negocio: Negocio): readonly AcaoDaFicha[] {
+  const dona = ehDonaDaFicha(negocio)
+  const acoes: readonly (AcaoDaFicha | false)[] = [
+    !dona && {
+      folha: "assumir",
+      titulo: "É meu negócio",
+      texto: "Pedir para cuidar desta página",
+    },
+    !dona && {
+      folha: "relato",
+      titulo: "Corrigir informação",
+      texto: "Telefone, horário ou serviço que mudou",
+    },
+    {
+      folha: "remover",
+      titulo: "Pedir remoção",
+      texto: "Tirar esta página do Bivaque",
+    },
+  ]
+  return acoes.filter((acao) => acao !== false)
+}
+
+/** Nome, segmento, cidade e o endereço da página. O telefone nunca vai junto. */
+export function textoParaCompartilhar(negocio: Negocio): string {
+  const sobre = [segmento(negocio), negocio.cidade].filter((parte) => parte !== "").join(", ")
+  return `${negocio.nome} (${sobre}) no Bivaque: https://www.bivaque.app/app/negocio/${negocio.id}`
 }
 
 /** Preço de referência do serviço: sem valor é "Sob consulta", nunca zero. */

@@ -39,16 +39,16 @@ test("lista de negócios abre a ficha, salva, indica e sugere um negócio", asyn
   await salvar
   await expect(page.getByRole("button", { name: "Remover dos salvos" }).last()).toBeVisible()
 
-  await page.getByRole("button", { name: "Indicar", exact: true }).first().click()
+  await page.getByRole("button", { name: "Já usei, indico", exact: true }).click()
   const nota = textoUnico("Instalou o ar-condicionado no prazo e cobrou o combinado:")
   await page
     .getByPlaceholder("O que fizeram, se cumpriram o combinado, se voltaria a chamar")
     .fill(nota)
-  await page.getByRole("button", { name: "Indicar", exact: true }).last().click()
+  await page.getByRole("dialog").getByRole("button", { name: "Indicar", exact: true }).click()
   await expect(page.getByText("Indicação registrada.", { exact: true })).toBeVisible()
-  await expect(
-    page.getByText("Sua família indicou este negócio. Obrigado por ajudar outras famílias."),
-  ).toBeVisible()
+  await expect(page.getByText(/^\d+ (família indica|famílias indicam)$/).first()).toBeVisible()
+  await expect(page.getByText("Você indicou. Obrigado por ajudar outras famílias.")).toBeVisible()
+  await expect(page.getByText("Sua nota aparece sem seu nome", { exact: true })).toBeVisible()
 
   await page.goto("/app/negocios")
   await page.getByRole("button", { name: "Sugerir um negócio" }).click()

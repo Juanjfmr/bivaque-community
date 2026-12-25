@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest"
 import { criarAcaoOtimista } from "@/lib/acao-otimista"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import type { ListaDeNegocios, Negocio, ResumoDoNegocio } from "@/lib/dados/negocios"
-import {
-  contatoSelecionado,
-  contatosDaFicha,
-  linkDoWhatsApp,
-  mensagemInicial,
-} from "@/src/negocios/contato"
+import { contatosDaFicha, linkDoWhatsApp } from "@/src/negocios/contato"
 import { estadoDaFalha, mensagemDaFalha } from "@/src/negocios/falha"
 import { precoDoServico } from "@/src/negocios/ficha"
 import { ehIdDeNegocio } from "@/src/negocios/id"
@@ -138,7 +133,6 @@ describe("telefone e WhatsApp da ficha", () => {
     expect(linkDoWhatsApp("+5592988887777", "   ")).toBe("https://wa.me/5592988887777")
     expect(linkDoWhatsApp("+559232321234", "Oi")).toBeNull()
     expect(linkDoWhatsApp(null, "Oi")).toBeNull()
-    expect(mensagemInicial("Chaveiro Central")).toContain("Chaveiro Central")
   })
 })
 
@@ -150,20 +144,6 @@ describe("serviços da ficha", () => {
     expect(limpo(15_000)).toBe("R$ 150,00")
     expect(limpo(1_990)).toBe("R$ 19,90")
     expect(limpo(49)).toBe("R$ 0,49")
-  })
-})
-
-describe("seleção de contato da ficha", () => {
-  it("resolve o WhatsApp pela resposta atual e fecha quando o contato escolhido saiu (negativo)", () => {
-    const antes = { telefone: "+5592988887777", telefoneSecundario: "+559232321234" }
-    expect(contatoSelecionado(antes, "principal")?.telefone).toBe("+5592988887777")
-    expect(contatoSelecionado(antes, "secundario")).toBeNull()
-    // A releitura tirou o principal: a seleção do principal não escorrega para o secundário.
-    const semPrincipal = { telefone: null, telefoneSecundario: "+5592988887779" }
-    expect(contatoSelecionado(semPrincipal, "principal")).toBeNull()
-    // A releitura tirou todos os telefones: nenhuma seleção sobrou.
-    expect(contatoSelecionado({ telefone: null, telefoneSecundario: null }, "principal")).toBeNull()
-    expect(contatoSelecionado(antes, null)).toBeNull()
   })
 })
 

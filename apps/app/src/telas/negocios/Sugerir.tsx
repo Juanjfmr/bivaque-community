@@ -27,6 +27,7 @@ import {
   arquivoDaFotoDaSugestao,
   CAMPOS_DA_SUGESTAO_VAZIOS,
   CATEGORIAS_DA_SUGESTAO,
+  cidadeParaSugerir,
   DETALHE_DA_SUGESTAO_RECEBIDA,
   dadosDaSugestao,
   errosDaSugestao,
@@ -72,7 +73,6 @@ export function Sugerir() {
     retry: false,
     staleTime: 60_000,
   })
-  const cidadeId = cidade.data?.cidade.id ?? null
 
   // O rascunho guarda só o que não é contato de terceiro; o telefone fica no estado da tela.
   const ultimoRascunho = useRef({ nome, categoria, bairro, foto: foto ?? null })
@@ -115,11 +115,7 @@ export function Sugerir() {
   const enviar = async () => {
     setTentou(true)
     setErro("")
-    if (guarda.ocupado()) return
-    if (cidadeId === null) {
-      setErro("Não foi possível confirmar sua cidade atual. Tente de novo.")
-      return
-    }
+    if (enviando || guarda.ocupado()) return
     if (Object.keys(erros).length > 0) return
     const arquivo = nivel === 2 && foto !== undefined ? arquivoDaFotoDaSugestao(foto) : undefined
     if (nivel === 2 && foto !== undefined && arquivo === undefined) {
@@ -127,6 +123,12 @@ export function Sugerir() {
       return
     }
     setEnviando(true)
+    const cidadeId = await cidadeParaSugerir(cidade)
+    if (cidadeId === null) {
+      setEnviando(false)
+      setErro("Não foi possível confirmar sua cidade atual. Tente de novo.")
+      return
+    }
     const enviado = { nome, categoria, bairro, foto: foto ?? null }
     const telefoneEnviado = telefone
     const resultado = await tentarSugerir({

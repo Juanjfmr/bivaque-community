@@ -14,67 +14,54 @@ import {
   ErroDoCampo,
   Folha,
   FolhaCabecalho,
+  LinhaTarefa,
+  type NomeIcone,
   Radio,
   RadioGrupo,
 } from "@/src/ds"
-import { linkDoWhatsApp, mensagemInicial } from "@/src/negocios/contato"
 import { mensagemDaFalha } from "@/src/negocios/falha"
+import type { AcaoDaFicha } from "@/src/negocios/ficha"
 
-/**
- * Revisão da mensagem antes de abrir o WhatsApp: a pessoa lê, edita se quiser
- * e só então o link com o texto codificado é aberto.
- */
-export function FolhaDoWhatsApp({
+const ICONES: Readonly<Record<AcaoDaFicha["folha"], NomeIcone>> = {
+  assumir: "storefront",
+  relato: "edit",
+  remover: "delete",
+}
+
+/** "É seu negócio?": assumir, corrigir ou pedir remoção, cada um na própria folha. */
+export function FolhaDoNegocio({
   aberta,
   onFechar,
   nome,
-  telefone,
+  acoes,
+  escolher,
 }: {
   aberta: boolean
   onFechar: () => void
   nome: string
-  telefone: string | null
+  acoes: readonly AcaoDaFicha[]
+  escolher: (folha: AcaoDaFicha["folha"]) => void
 }) {
-  const [mensagem, setMensagem] = useState(() => mensagemInicial(nome))
-  useEffect(() => {
-    if (aberta) setMensagem(mensagemInicial(nome))
-  }, [aberta, nome])
-  const link = linkDoWhatsApp(telefone, mensagem)
   return (
     <Folha aberta={aberta} onFechar={onFechar}>
       <div className="min-h-0 overflow-y-auto pb-6">
-        <FolhaCabecalho
-          titulo="Chamar no WhatsApp"
-          descricao="Revise a mensagem antes de abrir o WhatsApp. Você pode mudar o texto."
-        />
-        <div className="grid gap-4 px-6">
-          <Campo
-            id="whatsapp-mensagem"
-            rotulo="Mensagem"
-            ajuda="A mensagem abre pronta na conversa."
-            contador={`${mensagem.length}/500`}
-          >
-            <AreaDeTexto
-              value={mensagem}
-              maxLength={500}
-              onChange={(ev) => setMensagem(ev.target.value)}
-              className="min-h-32 p-3"
-            />
-          </Campo>
-          <Botao
-            cheio
-            arredondado="bloco"
-            icone="chat"
-            disabled={link === null}
-            onClick={() => {
-              if (link === null) return
-              window.open(link, "_blank", "noopener,noreferrer")
-              onFechar()
-            }}
-          >
-            Abrir WhatsApp
-          </Botao>
+        <FolhaCabecalho titulo="É seu negócio?" descricao={nome} />
+        <div className="divide-y divide-linha px-6">
+          {acoes.map((acao) => (
+            <div key={acao.folha}>
+              <LinhaTarefa
+                icone={ICONES[acao.folha]}
+                titulo={acao.titulo}
+                texto={acao.texto}
+                onClick={() => escolher(acao.folha)}
+              />
+            </div>
+          ))}
         </div>
+        <p className="px-6 pt-3 text-corpo-p text-muted-foreground">
+          Assumir ou pedir remoção é um pedido para análise. A equipe confere antes de mudar
+          qualquer coisa.
+        </p>
       </div>
     </Folha>
   )

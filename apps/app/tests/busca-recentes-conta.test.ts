@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { apagarRecente, lerRecentes, limparRecentes, registrarRecente } from "@/src/busca/recentes"
+import { lerRecentes, limparRecentes, registrarRecente } from "@/src/busca/recentes"
 
 function armazenamento(inicial: Record<string, string> = {}): Storage {
   const dados = new Map(Object.entries(inicial))
@@ -24,15 +24,6 @@ describe("recentes por conta", () => {
     expect(lerRecentes(local, "")).toEqual([])
   })
 
-  it("apagar remove só o termo pedido, sem diferenciar caixa nem acento", () => {
-    const local = armazenamento()
-    registrarRecente("Berço", local, "conta-a")
-    registrarRecente("mudança", local, "conta-a")
-    expect(apagarRecente("berço", local, "conta-a")).toEqual(["mudança"])
-    expect(lerRecentes(local, "conta-a")).toEqual(["mudança"])
-    expect(apagarRecente("inexistente", local, "conta-a")).toEqual(["mudança"])
-  })
-
   it("limpar apaga os recentes da conta e não toca os da outra", () => {
     const local = armazenamento()
     registrarRecente("berço", local, "conta-a")
@@ -42,8 +33,7 @@ describe("recentes por conta", () => {
     expect(lerRecentes(local, "conta-b")).toEqual(["sofá"])
   })
 
-  it("aparelho sem armazenamento não quebra apagar nem limpar (negativo)", () => {
-    expect(apagarRecente("berço", null, "conta-a")).toEqual([])
+  it("aparelho sem armazenamento não quebra ao limpar (negativo)", () => {
     expect(() => limparRecentes(null, "conta-a")).not.toThrow()
   })
 })

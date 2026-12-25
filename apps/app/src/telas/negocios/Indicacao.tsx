@@ -2,14 +2,31 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import { type Indicacao, retirarIndicacao } from "@/lib/dados/indicacoes"
-import { Botao, Confirmacao, ErroDoCampo, Esqueleto, SeloB, TEXTOS } from "@/src/ds"
+import {
+  AreaToque,
+  Botao,
+  Carimbo,
+  Confirmacao,
+  ErroDoCampo,
+  Esqueleto,
+  Folha,
+  FolhaCabecalho,
+  Forma,
+  Icon,
+  SeloB,
+  TEXTOS,
+} from "@/src/ds"
+import { cn } from "@/src/ds/cn"
 import { estadoDaFalha, mensagemDaFalha } from "@/src/negocios/falha"
 import {
+  acaoDeIndicar,
   type DadosDasIndicacoes,
+  diaDaIndicacao,
   type EntradaDaListaDeIndicacoes,
   entradasDaListaDeIndicacoes,
   invalidarDepoisDeEscrever,
   juntarIndicacoes,
+  notaDaIndicacao,
   TEXTO_DA_INDICACAO_SEM_NOTA,
   totalDeFamilias,
   useIndicacoes,
@@ -18,15 +35,13 @@ import { escopoDaConta } from "@/src/sessao/cache"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
 import { FolhaDaDenuncia, FolhaDaIndicacao } from "./FolhasDaIndicacao"
 
-type FolhaDaSecao = "indicar" | "editar" | null
+/** Qual folha da indicação está aberta; a barra da ficha e as falas também abrem. */
+export type FolhaDaIndicacaoAberta = "indicar" | "editar" | "quem" | null
 
 function fraseDaSituacao(dados: DadosDasIndicacoes): string {
-  if (dados.situacao === "minha") {
-    return "Sua família indicou este negócio. Obrigado por ajudar outras famílias."
-  }
+  if (dados.situacao === "minha") return "Você indicou. Obrigado por ajudar outras famílias."
   if (dados.situacao === "outra-da-familia") return "Sua família já indicou este negócio."
   if (!dados.podeIndicar) return "Sua conta não pode indicar este negócio."
-  if (dados.total === 0) return "Já contratou? Seja a primeira família a indicar."
   return "Já foi atendido aqui? Sua indicação ajuda outras famílias."
 }
 
@@ -69,18 +84,101 @@ function LinhaDaIndicacao({
   )
 }
 
+/** As notas de outras famílias abrem a página, a primeira em letra grande. */
+export function VozesDasFamilias({ negocioId, abrir }: { negocioId: string; abrir: () => void }) {
+  const dados = juntarIndicacoes(useIndicacoes(negocioId).data?.pages ?? [])
+  if (dados === null) return null
+  const falas = entradasDaListaDeIndicacoes(dados.indicacoes)
+    .filter((entrada) => entrada.nota !== null && entrada.indicacao.id !== dados.minhaIndicacao?.id)
+    .slice(0, 3)
+  if (falas.length === 0) return null
+  return (
+    <section aria-label="O que as famílias contam" className="mb-6">
+      {falas.map(({ indicacao, nota, bairro }, i) => (
+        <AreaToque key={indicacao.id} onClick={abrir} className="mb-4 block rounded-grande">
+          <span
+            className={cn(
+              "block text-pretty wrap-break-word",
+              i === 0 ? "disp text-titulo-2 leading-8" : "text-corpo",
+            )}
+          >
+            “{nota}”
+          </span>
+          <span className="mt-2 flex items-center gap-1 text-corpo-p font-semibold text-primary">
+            {bairro === null ? "Uma família" : `Família de ${bairro}`}, em uma indicação
+            <Icon name="arrow_forward" className="text-subtitulo" />
+          </span>
+        </AreaToque>
+      ))}
+    </section>
+  )
+}
+
+/** Quem já indicou: as notas de cada família, com denúncia e a página seguinte. */
+export function QuemJaIndicou({
+  notas,
+  minhaId,
+  consulta,
+  aoDenunciar,
+}: {
+  notas: readonly EntradaDaListaDeIndicacoes[]
+  minhaId: string | undefined
+  consulta: Pick<
+    ReturnType<typeof useIndicacoes>,
+    "hasNextPage" | "isFetchNextPageError" | "isFetchingNextPage" | "fetchNextPage"
+  >
+  aoDenunciar: (indicacao: Indicacao) => void
+}) {
+  const falhou = consulta.isFetchNextPageError
+  return (
+    <div className="grid gap-2">
+      {notas.length > 0 && (
+        <ul className="grid gap-2">
+          {notas.map((entrada) => (
+            <LinhaDaIndicacao
+              key={entrada.indicacao.id}
+              entrada={entrada}
+              propria={minhaId === entrada.indicacao.id}
+              aoDenunciar={() => aoDenunciar(entrada.indicacao)}
+            />
+          ))}
+        </ul>
+      )}
+      {falhou && (
+        <p role="alert" className="text-corpo-p text-fechado">
+          Não foi possível carregar mais notas.
+        </p>
+      )}
+      {(falhou || consulta.hasNextPage) && (
+        <Botao
+          variante="texto"
+          cheio
+          carregando={consulta.isFetchingNextPage}
+          textoCarregando="Carregando"
+          onClick={() => void consulta.fetchNextPage()}
+        >
+          {falhou ? TEXTOS.acoes.tentarDeNovo : "Ver mais"}
+        </Botao>
+      )}
+    </div>
+  )
+}
+
 /** Seção de indicação da ficha: total por família, sua situação, notas e ação de indicar. */
 export function SecaoDeIndicacao({
   negocioId,
   negocioNome,
+  folha,
+  setFolha,
 }: {
   negocioId: string
   negocioNome: string
+  folha: FolhaDaIndicacaoAberta
+  setFolha: (folha: FolhaDaIndicacaoAberta) => void
 }) {
   const escopo = escopoDaConta()
   const cliente = useQueryClient()
   const consulta = useIndicacoes(negocioId)
-  const [folha, setFolha] = useState<FolhaDaSecao>(null)
   const [denuncia, setDenuncia] = useState<Indicacao | null>(null)
   const [confirmarRetirada, setConfirmarRetirada] = useState(false)
   const [mensagem, setMensagem] = useState("")
@@ -93,10 +191,6 @@ export function SecaoDeIndicacao({
   const erroDeLeitura = semAcesso || (consulta.isError && dados === null) ? consulta.error : null
   const semConexao = erroDeLeitura === null && dados === null && consulta.fetchStatus === "paused"
   const carregando = erroDeLeitura === null && !semConexao && dados === null && consulta.isPending
-  const erroDeNotas = dados !== null && consulta.isFetchNextPageError && !semAcesso
-  const temMaisNotas =
-    dados !== null && consulta.hasNextPage && !semAcesso && !consulta.isFetchNextPageError
-
   const atualizar = () => invalidarDepoisDeEscrever(cliente, escopo, negocioId)
   const concluir = (texto: string) => {
     setMensagem(texto)
@@ -121,14 +215,15 @@ export function SecaoDeIndicacao({
   }
 
   const totalTexto = dados === null ? null : totalDeFamilias(dados.total)
-  const podeIndicarAgora = dados?.situacao === "nenhuma" && dados.podeIndicar
-  const podeEditarMinha =
-    dados?.situacao === "minha" && dados.podeEditar && dados.minhaIndicacao !== null
+  const acao = acaoDeIndicar(dados)
+  const minha = dados?.minhaIndicacao ?? null
+  const minhaNota = notaDaIndicacao(minha?.nota ?? null)
   const notas = dados === null ? [] : entradasDaListaDeIndicacoes(dados.indicacoes)
+  const temQuemVer = notas.length > 0 || consulta.hasNextPage
 
   return (
-    <section aria-label="Indicações" className="grid gap-3">
-      <h2 className="disp text-titulo-2">Indicações</h2>
+    <section aria-label="Indicações" className="mt-10 grid gap-3">
+      <h2 className="sr-only">Indicações</h2>
 
       {mensagem !== "" && (
         <p role="status" className="text-corpo text-foreground">
@@ -155,102 +250,92 @@ export function SecaoDeIndicacao({
 
       {dados !== null && (
         <div className="flex items-start gap-3 rounded-folha bg-secondary p-4 text-secondary-foreground">
-          <span className="grid size-12 flex-none place-items-center">
-            <SeloB forma="sol" className="size-8" />
+          <span className="relative grid size-12 flex-none place-items-center">
+            {dados.situacao === "minha" ? (
+              <Carimbo batida={minha?.id ?? "minha"} tamanho={48} />
+            ) : (
+              <>
+                <Forma nome="sol" className="absolute inset-0 size-full text-background" />
+                <SeloB className="relative size-6" />
+              </>
+            )}
           </span>
-          <div className="grid min-w-0 flex-1 gap-1">
-            <b className="text-corpo font-semibold">
-              {totalTexto ?? "Nenhuma família indicou ainda"}
-            </b>
-            <p className="text-corpo-p">{fraseDaSituacao(dados)}</p>
-            {dados.minhaIndicacao?.notaOcultada === true && (
-              <p className="text-corpo-p">
+          <div className="min-w-0 flex-1">
+            <b className="block text-corpo font-semibold">{totalTexto ?? "Ainda sem indicações"}</b>
+            <p className="mt-0.5 text-corpo-p">{fraseDaSituacao(dados)}</p>
+            {minha?.notaOcultada === true && (
+              <p className="mt-1 text-corpo-p">
                 Sua nota não está mais visível; a indicação continua contando.
               </p>
             )}
-            {podeIndicarAgora && !dados.podeEscreverNota && (
-              <p className="text-corpo-p">{TEXTO_DA_INDICACAO_SEM_NOTA}</p>
+            {acao === "indicar" && !dados.podeEscreverNota && (
+              <p className="mt-1 text-corpo-p">{TEXTO_DA_INDICACAO_SEM_NOTA}</p>
             )}
-            {podeIndicarAgora && (
+            {acao !== null && (
               <Botao
-                icone="add"
-                className="mt-2 justify-self-start"
+                className="mt-3"
+                {...(acao === "editar" ? { icone: "edit" as const } : {})}
                 onClick={() => {
                   setMensagem("")
-                  setFolha("indicar")
+                  setFolha(acao)
                 }}
               >
-                Indicar
+                {acao === "editar" ? "Sua família indicou" : "Já usei, indico"}
               </Botao>
             )}
-            {podeEditarMinha && (
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Botao
-                  variante="tonal"
-                  icone="edit"
-                  onClick={() => {
-                    setMensagem("")
-                    setFolha("editar")
-                  }}
-                >
-                  Editar indicação
-                </Botao>
-                <Botao variante="texto" onClick={() => setConfirmarRetirada(true)}>
-                  Retirar indicação
-                </Botao>
-              </div>
+            {temQuemVer && (
+              <Botao
+                variante="texto"
+                tamanho="p"
+                className="mt-2 -ml-3 flex"
+                onClick={() => setFolha("quem")}
+              >
+                <span className="flex -space-x-2" aria-hidden="true">
+                  {["a", "b", "c"].slice(0, dados.total).map((k) => (
+                    <SeloB
+                      key={k}
+                      forma="sol"
+                      className="size-6 rounded-pilula bg-secondary p-0.5"
+                    />
+                  ))}
+                </span>
+                Quem já indicou
+                <Icon name="chevron_right" className="text-subtitulo" />
+              </Botao>
             )}
           </div>
         </div>
       )}
 
-      {dados !== null && (notas.length > 0 || temMaisNotas || erroDeNotas) && (
-        <div className="grid gap-2">
-          <h3 className="text-corpo-p font-semibold text-muted-foreground">Quem já indicou</h3>
-          {notas.length > 0 && (
-            <ul className="grid gap-2">
-              {notas.map((entrada) => (
-                <LinhaDaIndicacao
-                  key={entrada.indicacao.id}
-                  entrada={entrada}
-                  propria={dados.minhaIndicacao?.id === entrada.indicacao.id}
-                  aoDenunciar={() => setDenuncia(entrada.indicacao)}
-                />
-              ))}
-            </ul>
-          )}
-          {erroDeNotas && (
-            <p role="alert" className="text-corpo-p text-fechado">
-              Não foi possível carregar mais notas.
-            </p>
-          )}
-          {temMaisNotas && (
-            <Botao
-              variante="texto"
-              cheio
-              carregando={consulta.isFetchingNextPage}
-              textoCarregando="Carregando"
-              onClick={() => void consulta.fetchNextPage()}
-            >
-              Ver mais
-            </Botao>
-          )}
-          {erroDeNotas && (
-            <Botao
-              variante="texto"
-              cheio
-              carregando={consulta.isFetchingNextPage}
-              textoCarregando="Carregando"
-              onClick={() => void consulta.fetchNextPage()}
-            >
-              {TEXTOS.acoes.tentarDeNovo}
-            </Botao>
-          )}
-        </div>
+      {minha !== null && minhaNota !== null && (
+        <figure className="mt-2 border-l-2 border-primary pl-4">
+          <blockquote className="text-corpo text-pretty wrap-break-word">“{minhaNota}”</blockquote>
+          <figcaption className="mt-2 text-rotulo font-normal text-muted-foreground">
+            {diaDaIndicacao(minha.dia)}
+            <span className="block">Sua nota aparece sem seu nome</span>
+          </figcaption>
+        </figure>
       )}
 
+      <Folha aberta={folha === "quem"} onFechar={() => setFolha(null)}>
+        <div className="min-h-0 overflow-y-auto pb-6">
+          <FolhaCabecalho titulo="Quem já indicou" descricao={negocioNome} />
+          <div className="px-6 pt-2">
+            <QuemJaIndicou
+              notas={notas}
+              minhaId={minha?.id}
+              consulta={consulta}
+              aoDenunciar={(indicacao) => {
+                setFolha(null)
+                setDenuncia(indicacao)
+              }}
+            />
+          </div>
+        </div>
+      </Folha>
+
       <FolhaDaIndicacao
-        aberta={folha !== null}
+        aberta={folha === "indicar" || folha === "editar"}
         onFechar={() => setFolha(null)}
         negocioId={negocioId}
         negocioNome={negocioNome}

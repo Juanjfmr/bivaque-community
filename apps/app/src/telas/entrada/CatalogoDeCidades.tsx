@@ -12,13 +12,12 @@ import {
   LinhaEscolha,
   Selecao,
 } from "@/src/ds"
+import { nomeDoEstado, simplificar } from "@/src/entrada/cidades-conhecidas"
 import { ErroDeLeitura } from "../ErroDeLeitura"
 
 export type Municipio = MunicipioDoCatalogo & { uf: string }
 
 const TAMANHO_DA_PAGINA = 20
-const simplificar = (texto: string) =>
-  texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
 
 export function CatalogoDeCidades({
   id,
@@ -26,6 +25,7 @@ export function CatalogoDeCidades({
   escolhido,
   disabled,
   erro,
+  termo: termoDeFora,
   escolher,
 }: {
   id: string
@@ -33,10 +33,13 @@ export function CatalogoDeCidades({
   escolhido: Municipio | null
   disabled: boolean
   erro?: string | undefined
+  /** a tela já tem um campo de busca: o texto dele filtra as cidades do estado */
+  termo?: string
   escolher: (cidade: Municipio | null) => void
 }) {
   const [uf, setUf] = useState(escolhido?.uf ?? "")
-  const [termo, setTermo] = useState("")
+  const [termoDaqui, setTermo] = useState("")
+  const termo = termoDeFora ?? termoDaqui
   const [limite, setLimite] = useState(TAMANHO_DA_PAGINA)
   const estados = useQuery({
     queryKey: ["entrada", "ufs"],
@@ -102,7 +105,7 @@ export function CatalogoDeCidades({
             <option value="">Escolha o estado</option>
             {estados.data.map((sigla) => (
               <option key={sigla} value={sigla}>
-                {sigla}
+                {nomeDoEstado(sigla)}
               </option>
             ))}
           </Selecao>
@@ -110,22 +113,24 @@ export function CatalogoDeCidades({
       )}
       {uf && (
         <>
-          <Campo id={`${id}-busca`} rotulo={rotulo} erro={erro}>
-            <CampoBusca
-              disabled={disabled}
-              valor={termo}
-              onChange={(valor) => {
-                setTermo(valor)
-                setLimite(TAMANHO_DA_PAGINA)
-              }}
-              rotulo={rotulo}
-              id={`${id}-busca`}
-              placeholder="Busque pelo nome"
-              onKeyDown={(evento) => {
-                if (evento.key === "Enter") evento.preventDefault()
-              }}
-            />
-          </Campo>
+          {termoDeFora === undefined && (
+            <Campo id={`${id}-busca`} rotulo={rotulo} erro={erro}>
+              <CampoBusca
+                disabled={disabled}
+                valor={termo}
+                onChange={(valor) => {
+                  setTermo(valor)
+                  setLimite(TAMANHO_DA_PAGINA)
+                }}
+                rotulo={rotulo}
+                id={`${id}-busca`}
+                placeholder="Busque pelo nome"
+                onKeyDown={(evento) => {
+                  if (evento.key === "Enter") evento.preventDefault()
+                }}
+              />
+            </Campo>
+          )}
           {cidades.isError ? (
             <ErroDeLeitura erro={cidades.error} tentar={() => void cidades.refetch()} />
           ) : cidades.isPending ? (

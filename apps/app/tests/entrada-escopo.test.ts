@@ -2,7 +2,7 @@ import { isValidElement } from "react"
 import { expect, it, vi } from "vitest"
 import { progressoDoServidor } from "../src/entrada/estado"
 import type { Sessao } from "../src/sessao/sessao"
-import { Entrar } from "../src/telas/Entrar"
+import { PassoDaEntrada } from "../src/telas/Entrar"
 import { EntradaAutenticada } from "../src/telas/entrada/EntradaAutenticada"
 
 const sessao = vi.hoisted(() => ({ data: undefined as Sessao | undefined }))
@@ -18,6 +18,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   useEffect: vi.fn(),
+  useRef: (inicial: unknown) => ({ current: inicial }),
   useState: (inicial: unknown) => [inicial, vi.fn()],
 }))
 vi.mock("@/src/sessao/rede", () => ({ useConectado: () => true }))
@@ -35,7 +36,7 @@ it("mantém a identidade do formulário ao reler a mesma conta e remonta ao troc
       passo: "vinculo",
       progresso: progressoDoServidor({ autenticado: true }),
     }
-    const formulario = Entrar()
+    const formulario = PassoDaEntrada()
     expect(isValidElement(formulario)).toBe(true)
     expect(formulario?.type).toBe(EntradaAutenticada)
     return formulario?.key
