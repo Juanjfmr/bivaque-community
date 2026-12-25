@@ -61,8 +61,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const linha = (verificacao.data as LinhaDoStatus[] | null)?.[0] ?? null
 
+  // Quem já tem cidade vê a situação real do documento na Verificação; a
+  // jornada de entrada (sem cidade) mantém a dispensa após o vínculo verificado.
   let documento: DocumentSituation | undefined
-  if (cidade.data === null && linha?.status !== "verified") {
+  if (cidade.data !== null || linha?.status !== "verified") {
     const servico = clienteDeServicoOuNulo()
     try {
       if (servico) {
