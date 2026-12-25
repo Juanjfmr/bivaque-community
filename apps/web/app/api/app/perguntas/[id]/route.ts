@@ -73,6 +73,14 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
       .maybeSingle()
     if (salva.error) throw salva.error
 
+    // "Resumo do Bivaque": bloco extra. Se a leitura falhar, a conversa vale.
+    const resumo = await client
+      .from("question_summaries")
+      .select("body")
+      .eq("request_id", id)
+      .maybeSingle()
+    if (resumo.error) log.error("app_pergunta_summary_failed", { error: resumo.error.message })
+
     const linhas = conversa.data ?? []
     const autoresDasRespostas = linhas
       .filter((linha) => !linha.is_removed && typeof linha.author_id === "string")
@@ -104,6 +112,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
               : { id: pedido.data.group_id, nome: pedido.data.groups?.name ?? "" },
           salva: salva.data !== null,
         },
+        resumo: resumo.error ? null : (resumo.data?.body ?? null),
         respostas: linhas.map((linha) => ({
           id: linha.id,
           // Resposta removida volta sem texto e sem autor — o aviso é a tela.

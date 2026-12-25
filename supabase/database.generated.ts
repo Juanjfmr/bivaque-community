@@ -2669,6 +2669,32 @@ export type Database = {
         }
         Relationships: []
       }
+      question_summaries: {
+        Row: {
+          body: string
+          created_at: string
+          request_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          request_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_summaries_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "recommendation_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recommendation_replies: {
         Row: {
           author_id: string
