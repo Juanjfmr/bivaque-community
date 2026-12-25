@@ -70,18 +70,20 @@ test.describe("entrada pública — sem sessão", () => {
   })
 
   test("as páginas legais continuam públicas e na pele da entrada", async ({ page }) => {
-    for (const [path, title, version] of [
-      ["/privacidade", "Política de privacidade", "Versão 3"],
-      ["/termos-de-uso", "Termo de Uso", "Versão 1"],
-      ["/codigo-de-conduta", "Código de conduta", "Versão 3"],
+    for (const [path, title, header] of [
+      [
+        "/privacidade",
+        "Política de privacidade",
+        "Versão 3 · atualizada em 25 de dezembro de 2026",
+      ],
+      ["/termos-de-uso", "Termo de Uso", "Versão 1 · 25 de novembro de 2026"],
+      ["/codigo-de-conduta", "Código de conduta", "Versão 3 · 25 de novembro de 2026"],
     ] as const) {
       await page.goto(path)
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(title)
       // O documento vem da fonte versionada: o cabeçalho com a versão aparece
       // sem os asteriscos de markdown.
-      await expect(
-        page.getByText(`${version} · 25 de novembro de 2026`, { exact: false }),
-      ).toBeVisible()
+      await expect(page.getByText(header, { exact: false })).toBeVisible()
       await expect(page.getByText("**Versão", { exact: false })).toHaveCount(0)
     }
   })

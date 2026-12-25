@@ -157,7 +157,7 @@ describe("tela Você (resumo)", () => {
       "Guia da cidade",
       "Preferências de avisos",
       "Pessoas bloqueadas",
-      "Força e OM",
+      "Força e unidade",
       "Ajuda",
       "Sair da conta",
       "Excluir conta",
@@ -165,6 +165,7 @@ describe("tela Você (resumo)", () => {
       expect(html, caminho).toContain(caminho)
     }
     expect(html).not.toContain("Confirmar que sou militar")
+    expect(html).not.toContain("e-mail funcional")
   })
 
   it("nível 1 sem documento oferece confirmar o vínculo como próximo passo", () => {
@@ -179,7 +180,7 @@ describe("tela Você (resumo)", () => {
     expect(html).not.toContain("Conta confirmada")
   })
 
-  it("documento em análise não mostra botão de envio", () => {
+  it("documento em análise leva à situação, sem oferecer novo envio", () => {
     const cliente = clienteDeTela(1)
     cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
     cliente.setQueryData(chaveDaVerificacao(CONTA), VERIFICACAO_1_ANALISE)

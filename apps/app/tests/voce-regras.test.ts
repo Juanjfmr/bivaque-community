@@ -39,40 +39,63 @@ function preferencias(): PreferenciasDeAviso {
 }
 
 describe("Força e OM", () => {
-  it("lê o valor gravado como está; Força fora do enum vira Nenhuma", () => {
-    expect(camposDeAfilicao({ armedForce: "marinha", om: "1º Distrito Naval" })).toEqual({
+  const VAZIA = { armedForce: null, om: null, armedForceVisible: false, omVisible: false }
+
+  it("lê o valor gravado como está; Força fora do enum vira Nenhuma, com a chave desligada", () => {
+    expect(
+      camposDeAfilicao({
+        armedForce: "marinha",
+        om: "1º Distrito Naval",
+        armedForceVisible: true,
+        omVisible: false,
+      }),
+    ).toEqual({
       forca: "marinha",
       om: "1º Distrito Naval",
+      forcaVisivel: true,
+      omVisivel: false,
     })
-    expect(camposDeAfilicao({ armedForce: null, om: null })).toEqual({
+    expect(camposDeAfilicao(VAZIA)).toEqual({
       forca: SEM_FORCA,
       om: "",
+      forcaVisivel: false,
+      omVisivel: false,
     })
-    expect(camposDeAfilicao({ armedForce: "forca-inventada", om: null }).forca).toBe(SEM_FORCA)
+    expect(
+      camposDeAfilicao({ ...VAZIA, armedForce: "forca-inventada", armedForceVisible: true }),
+    ).toMatchObject({ forca: SEM_FORCA, forcaVisivel: false })
   })
 
   it("a OM aceita vazio e até 80 caracteres; recusa 81, CPF e CEP", () => {
     expect(validarOm("")).toBeNull()
     expect(validarOm("1º Distrito Naval")).toBeNull()
     expect(validarOm("a".repeat(80))).toBeNull()
-    expect(validarOm("a".repeat(81))).toBe("Use até 80 caracteres na OM.")
-    expect(validarOm("CPF 529.982.247-25")).toBe("A OM não pode conter um CPF.")
-    expect(validarOm("CEP 69050-000")).toBe("A OM não pode conter um CEP.")
+    expect(validarOm("a".repeat(81))).toBe("Use até 80 caracteres na unidade.")
+    expect(validarOm("CPF 529.982.247-25")).toBe("A unidade não pode conter um CPF.")
+    expect(validarOm("CEP 69050-000")).toBe("A unidade não pode conter um CEP.")
   })
 
-  it("o corpo apaga com nulo: Nenhuma e OM vazia saem como null", () => {
-    expect(dadosDeAfilicao({ forca: SEM_FORCA, om: "  " })).toEqual({
-      armedForce: null,
-      om: null,
-    })
-    expect(dadosDeAfilicao({ forca: "marinha", om: "  1º Distrito  " })).toEqual({
+  it("o corpo leva as duas chaves, uma independente da outra", () => {
+    const campos = { forca: "marinha", om: "  1º Distrito  " }
+    expect(dadosDeAfilicao({ ...campos, forcaVisivel: true, omVisivel: false })).toEqual({
       armedForce: "marinha",
       om: "1º Distrito",
+      armedForceVisible: true,
+      omVisible: false,
     })
-    expect(dadosDeAfilicao({ forca: "inventada", om: "" })).toEqual({
-      armedForce: null,
-      om: null,
+    expect(dadosDeAfilicao({ ...campos, forcaVisivel: false, omVisivel: true })).toMatchObject({
+      armedForceVisible: false,
+      omVisible: true,
     })
+  })
+
+  it("o corpo apaga com nulo, e campo vazio nunca vai com a chave ligada", () => {
+    expect(
+      dadosDeAfilicao({ forca: SEM_FORCA, om: "  ", forcaVisivel: true, omVisivel: true }),
+    ).toEqual(VAZIA)
+    expect(
+      dadosDeAfilicao({ forca: "inventada", om: "", forcaVisivel: true, omVisivel: true }),
+    ).toEqual(VAZIA)
   })
 })
 

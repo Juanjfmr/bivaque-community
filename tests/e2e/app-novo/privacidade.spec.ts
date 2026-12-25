@@ -45,11 +45,11 @@ test("outra conta não vê Força, OM nem CPF em tela alguma ou na API da jornad
   const om = `OM-11A-${marca()}`
 
   await page.goto("/app/voce?opcao=forca-om")
-  await expect(page.getByRole("heading", { name: "Força e OM" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Força e unidade" })).toBeVisible()
   await page.getByLabel("Força Armada").selectOption("exercito")
-  await page.getByLabel("OM").fill(om)
+  await page.getByRole("textbox", { name: "Unidade (OM)" }).fill(om)
   await page.getByRole("button", { name: "Salvar", exact: true }).click()
-  await expect(page.getByText("Força e OM salvas.", { exact: true })).toBeVisible()
+  await expect(page.getByText("Força e unidade salvas.", { exact: true })).toBeVisible()
 
   const minha = (await lerCorpoDaApi(page, "/api/app/voce/afiliacao")) as {
     afiliacao: Afiliacao

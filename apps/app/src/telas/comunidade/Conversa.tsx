@@ -8,12 +8,13 @@ import {
   type PerguntaDaConversa,
 } from "@/lib/dados/perguntas"
 import { horaDaCaixa } from "@/lib/texto"
-import { Botao, Confirmacao, Etiqueta, Menu, useAvisos } from "@/src/ds"
+import { Botao, BotaoNome, Confirmacao, Etiqueta, Menu, useAvisos } from "@/src/ds"
 import { LinkDeTexto } from "@/src/ds/componentes/LinkDeTexto"
 import {
   acoesDoMenuDaPergunta,
   motivoDaDenuncia,
   nomeDoAutor,
+  perfilDoAutor,
   podeMarcarResolvida,
   podeReabrir,
   podeResolverSemResposta,
@@ -22,6 +23,7 @@ import {
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
 import { aposExcluirPergunta } from "@/src/perguntas/navegacao"
+import { abrirPerfil, caminhoDaPergunta } from "@/src/perguntas/perfil"
 import { useAlternarSalvaPergunta } from "@/src/perguntas/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { FolhaDenunciar } from "@/src/telas/FolhaDeDenuncia"
@@ -128,7 +130,15 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
       })
   }
 
+  const quando = `${horaDaCaixa(pergunta.criadaEm)}${pergunta.editada ? " · Editada" : ""}`
   const acoes = acoesDoMenuDaPergunta(pergunta)
+  const perfil = perfilDoAutor(pergunta)
+  const irAoPerfil = (id: string) =>
+    void abrirPerfil({
+      navegar: (opcoes) => router.navigate(opcoes),
+      id,
+      origem: caminhoDaPergunta(pergunta.id),
+    })
   const resolvendo = ocupacao === "resolver"
 
   return (
@@ -159,10 +169,16 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
                 {pergunta.corpo}
               </p>
             )}
-            <p className="mt-2 text-rotulo text-muted-foreground">
-              {nomeDoAutor(pergunta.autor, pergunta.propria)} · {horaDaCaixa(pergunta.criadaEm)}
-              {pergunta.editada ? " · Editada" : ""}
-            </p>
+            {perfil === null ? (
+              <p className="mt-2 text-rotulo text-muted-foreground">
+                {nomeDoAutor(pergunta.autor, pergunta.propria)} · {quando}
+              </p>
+            ) : (
+              <p className="flex flex-wrap items-center gap-x-2 text-rotulo text-muted-foreground">
+                <BotaoNome nome={pergunta.autor} onClick={() => irAoPerfil(perfil)} />
+                <span>{quando}</span>
+              </p>
+            )}
           </div>
           <div className="flex flex-none items-center gap-1">
             <BotaoSalvarDaPergunta
@@ -239,6 +255,7 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
                 aoMarcarResolvida={() => resolver("marcar", resposta.id)}
                 aoDenunciar={() => setDenunciando({ respostaId: resposta.id })}
                 avisada={avisadas.has(resposta.id)}
+                aoAbrirPerfil={irAoPerfil}
               />
             ))}
           </div>

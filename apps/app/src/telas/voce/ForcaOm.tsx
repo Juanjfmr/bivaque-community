@@ -1,13 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-import { OPCOES_DE_FORCA } from "@/lib/voce/afiliacao"
-import { Botao, Campo, Entrada, ErroDoCampo, Esqueleto, Selecao } from "@/src/ds"
+import { OPCOES_DE_FORCA, SEM_FORCA } from "@/lib/voce/afiliacao"
+import { Botao, Campo, Entrada, ErroDoCampo, Esqueleto, Interruptor, Selecao } from "@/src/ds"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { escopoDaConta } from "@/src/sessao/cache"
 import {
   type CamposDeAfilicao,
   camposDeAfilicao,
   dadosDeAfilicao,
+  semChaveSemValor,
   validarOm,
 } from "@/src/voce/afiliacao"
 import {
@@ -20,8 +21,8 @@ import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
 
 /**
- * Força e OM (`/voce?opcao=forca-om`): só o que o próprio dono já vê hoje, privado
- * por construção. Outros nunca recebem esses dados; a tela avisa disso.
+ * Força e unidade (OM) (`/voce?opcao=forca-om`): o dono declara e escolhe, em duas chaves
+ * independentes, o que aparece no perfil dele. Quem pode ver é decidido no servidor.
  */
 export function ForcaOm() {
   const escopo = escopoDaConta()
@@ -58,7 +59,7 @@ export function ForcaOm() {
   if (tela === "sem-permissao") {
     return (
       <SemPermissaoDaSecao
-        titulo="Não foi possível abrir a Força e a OM"
+        titulo="Não foi possível abrir a Força e a unidade"
         erro={consulta.error}
         acao="afiliacao"
       />
@@ -70,7 +71,7 @@ export function ForcaOm() {
   if (tela === "erro") {
     return (
       <FalhaDaSecao
-        titulo="Não carregou a Força e a OM"
+        titulo="Não carregou a Força e a unidade"
         erro={consulta.error}
         acao="afiliacao"
         tentar={() => void consulta.refetch()}
@@ -80,9 +81,9 @@ export function ForcaOm() {
   if (tela === "indisponivel") {
     return (
       <div className="mx-auto grid w-full max-w-2xl gap-2 px-4 pt-2 pb-4">
-        <h1 className="disp text-titulo-2">Força e OM</h1>
+        <h1 className="disp text-titulo-2">Força e unidade</h1>
         <p className="text-corpo text-muted-foreground">
-          A Força e a OM não estão disponíveis para esta conta.
+          A Força e a unidade não estão disponíveis para esta conta.
         </p>
       </div>
     )
@@ -90,7 +91,7 @@ export function ForcaOm() {
   if (consulta.data === undefined) {
     return (
       <FalhaDaSecao
-        titulo="Não carregou a Força e a OM"
+        titulo="Não carregou a Força e a unidade"
         erro={consulta.error}
         acao="afiliacao"
         tentar={() => void consulta.refetch()}
@@ -103,7 +104,7 @@ export function ForcaOm() {
   const erroOm = validarOm(campos.om)
   const mostrarErroOm = tentou || campos.om.trim() !== "" ? erroOm : null
   const alterar = (mudanca: Partial<CamposDeAfilicao>) => {
-    setEditado({ ...campos, ...mudanca })
+    setEditado(semChaveSemValor({ ...campos, ...mudanca }))
     setTentou(false)
     setSalvo(false)
     setErro("")
@@ -137,9 +138,9 @@ export function ForcaOm() {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
-      <h1 className="disp text-titulo-2">Força e OM</h1>
+      <h1 className="disp text-titulo-2">Força e unidade</h1>
       <p className="rounded-folha bg-card p-4 text-corpo wrap-break-word">
-        Sua Força e sua OM são privadas: só você vê. Outras pessoas não têm acesso a esses dados.
+        Só aparece se você quiser. Quem vê: membros da sua cidade com a conta confirmada.
       </p>
       <form
         noValidate
@@ -163,9 +164,18 @@ export function ForcaOm() {
             ))}
           </Selecao>
         </Campo>
+        <ChaveDeExibicao
+          id="afiliacao-forca-visivel"
+          titulo="Mostrar minha Força no perfil"
+          falta={campos.forca === SEM_FORCA ? "Escolha a Força para poder mostrar." : null}
+          ligada={campos.forcaVisivel}
+          gravada={base.forcaVisivel}
+          disabled={salvando}
+          mudar={(forcaVisivel) => alterar({ forcaVisivel })}
+        />
         <Campo
           id="afiliacao-om"
-          rotulo="OM"
+          rotulo="Unidade (OM)"
           opcional
           contador={`${campos.om.length}/80`}
           erro={mostrarErroOm ?? undefined}
@@ -181,10 +191,19 @@ export function ForcaOm() {
             onChange={(evento) => alterar({ om: evento.target.value })}
           />
         </Campo>
+        <ChaveDeExibicao
+          id="afiliacao-om-visivel"
+          titulo="Mostrar minha unidade (OM) no perfil"
+          falta={campos.om.trim() === "" ? "Preencha a unidade para poder mostrar." : null}
+          ligada={campos.omVisivel}
+          gravada={base.omVisivel}
+          disabled={salvando}
+          mudar={(omVisivel) => alterar({ omVisivel })}
+        />
         <ErroDoCampo>{erro}</ErroDoCampo>
         {salvo && (
           <p role="status" className="text-corpo font-semibold text-ok">
-            Força e OM salvas.
+            Força e unidade salvas.
           </p>
         )}
         <Botao
@@ -197,6 +216,49 @@ export function ForcaOm() {
           Salvar
         </Botao>
       </form>
+    </div>
+  )
+}
+
+function ChaveDeExibicao({
+  id,
+  titulo,
+  falta,
+  ligada,
+  gravada,
+  disabled,
+  mudar,
+}: {
+  id: string
+  titulo: string
+  /** O que falta preencher para a chave valer; `null` quando já pode ligar. */
+  falta: string | null
+  ligada: boolean
+  /** Como está no servidor: a mudança só vale depois de salvar. */
+  gravada: boolean
+  disabled: boolean
+  mudar: (ligada: boolean) => void
+}) {
+  return (
+    <div className="flex min-h-14 items-center gap-3">
+      <div className="min-w-0 flex-1 wrap-break-word">
+        <b className="block text-corpo font-semibold">{titulo}</b>
+        <span id={`${id}-ajuda`} className="block text-corpo-p text-muted-foreground">
+          {ligada !== gravada
+            ? `Toque em Salvar para ${ligada ? "começar a mostrar" : "deixar de mostrar"}.`
+            : (falta ??
+              (ligada
+                ? "Ligada: membros da sua cidade com a conta confirmada veem."
+                : "Desligada: só você vê."))}
+        </span>
+      </div>
+      <Interruptor
+        aria-label={titulo}
+        aria-describedby={`${id}-ajuda`}
+        checked={ligada}
+        disabled={disabled || falta !== null}
+        onCheckedChange={mudar}
+      />
     </div>
   )
 }

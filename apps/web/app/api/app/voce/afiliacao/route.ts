@@ -94,7 +94,7 @@ function respostaDaFalha(request: NextRequest, codigo: string): NextResponse {
   if (codigo === "23514")
     return responder(
       request,
-      { erro: "dados-invalidos", mensagem: "Confira a Força Armada e a OM informadas." },
+      { erro: "dados-invalidos", mensagem: "Confira a Força Armada e a unidade informadas." },
       400,
     )
   if (codigo === "42501")
@@ -227,7 +227,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       if (atual === undefined)
         return responder(
           request,
-          { erro: "dados-invalidos", mensagem: "Informe a OM antes de exibi-la." },
+          { erro: "dados-invalidos", mensagem: "Informe a unidade antes de exibi-la." },
           400,
         )
       linhas.push({

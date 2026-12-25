@@ -51,6 +51,17 @@ export function nomeDoAutor(autor: string, propria: boolean): string {
   return autor.trim() === "" ? "Alguém da cidade" : autor
 }
 
+/**
+ * De quem é o perfil que o nome abre. `null` deixa o nome como texto: conteúdo
+ * próprio, resposta removida, nome que o servidor não deu ou autoria sem id.
+ */
+export function perfilDoAutor(
+  item: Readonly<{ autor: string; autorId: string; propria: boolean; removida?: boolean }>,
+): string | null {
+  if (item.propria || item.removida === true || item.autor.trim() === "") return null
+  return item.autorId === "" ? null : item.autorId
+}
+
 /** O formulário de denúncia manda o rótulo; a API espera o motivo da lista fechada. */
 export function motivoDaDenuncia(rotulo: string): string {
   return MOTIVOS_DA_DENUNCIA.find((item) => item.rotulo === rotulo)?.valor ?? "outro"

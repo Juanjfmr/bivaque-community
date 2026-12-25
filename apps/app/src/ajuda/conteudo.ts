@@ -70,6 +70,6 @@ export const PERGUNTAS_DE_AJUDA: readonly Readonly<{ pergunta: string; resposta:
   {
     pergunta: "O que as outras famílias sabem de mim?",
     resposta:
-      "Você aparece pelo nome público nas perguntas e respostas. Ninguém vê o seu CPF, e a Força e a OM ficam só com você.",
+      "Você aparece pelo nome público nas perguntas e respostas. Ninguém vê o seu CPF. A Força e a unidade só aparecem se você quiser, e apenas no seu perfil.",
   },
 ]

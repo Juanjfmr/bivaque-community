@@ -1,5 +1,6 @@
 import { cn } from "../cn"
 import { Botao } from "./Botao"
+import { BotaoNome } from "./BotaoNome"
 
 const LIMITE_DE_PONTOS = 6
 
@@ -7,6 +8,7 @@ const LIMITE_DE_PONTOS = 6
 export function MuralPergunta({
   titulo,
   detalhe,
+  autor,
   rotulo,
   respostas = 0,
   posicao,
@@ -18,6 +20,8 @@ export function MuralPergunta({
   titulo: string
   /** quem perguntou e há quanto tempo, quando a tela souber */
   detalhe?: string | undefined
+  /** quem perguntou, com o perfil para abrir: vira um botão próprio antes do detalhe */
+  autor?: { nome: string; onAbrir: () => void } | undefined
   rotulo: string
   respostas?: number
   /** em qual das que esperam a pessoa está; `temMais` quando a lista ainda não veio inteira */
@@ -65,8 +69,18 @@ export function MuralPergunta({
         <h2 className="disp text-titulo-1 leading-9 font-bold text-balance wrap-break-word">
           {titulo}
         </h2>
-        {detalhe && <span className="mt-2 block text-corpo-p opacity-75">{detalhe}</span>}
+        {detalhe && !autor && <span className="mt-2 block text-corpo-p opacity-75">{detalhe}</span>}
       </button>
+      {autor && (
+        <p className="-mb-3 flex flex-wrap items-center gap-x-2 text-corpo-p">
+          <BotaoNome
+            nome={autor.nome}
+            onClick={autor.onAbrir}
+            className="text-noite-foreground focus-visible:outline-ceu"
+          />
+          {detalhe && <span className="opacity-75">{detalhe}</span>}
+        </p>
+      )}
       <div className="mt-6 flex flex-wrap gap-2">
         <Botao variante="ceu" icone="handshake" onClick={onConheco}>
           Eu conheço alguém

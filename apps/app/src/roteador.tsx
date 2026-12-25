@@ -116,6 +116,14 @@ const pergunta = createRoute({
   errorComponent: ErroDaTela,
 })
 
+// F10: o perfil de outra pessoa, aberto pelo nome de quem perguntou ou respondeu.
+const perfil = createRoute({
+  getParentRoute: () => abas,
+  path: "/perfil/$id",
+  component: componenteDaRota(() => import("./telas/comunidade/Perfil"), "Perfil"),
+  errorComponent: ErroDaTela,
+})
+
 const perguntar = createRoute({
   getParentRoute: () => abas,
   path: "/perguntar",
@@ -261,6 +269,7 @@ export const roteador = createRouter({
       guia,
       verbete,
       pergunta,
+      perfil,
       perguntar,
       anuncio,
       anunciar,

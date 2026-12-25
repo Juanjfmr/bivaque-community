@@ -334,7 +334,7 @@ describe("PUT /api/app/voce/afiliacao", () => {
 
   it.each([
     ["Força", { armedForceVisible: true }, "Informe a Força Armada antes de exibi-la."],
-    ["OM", { omVisible: true }, "Informe a OM antes de exibi-la."],
+    ["OM", { omVisible: true }, "Informe a unidade antes de exibi-la."],
   ])("ligar %s sem linha existente é 400 e não grava nada", async (_, corpo, mensagem) => {
     const mock = autenticar()
     const resposta = await PUT(gravacao(corpo))

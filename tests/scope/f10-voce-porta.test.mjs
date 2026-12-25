@@ -252,3 +252,21 @@ test("a rota de exclusão de conta não inventa prazo nem apaga pela metade", ()
   assert.match(rota, /request_account_deletion/, "a rota não chama o pedido existente")
   assert.doesNotMatch(rota, /delete\(\s*\)\s*\.from\("auth/, "a rota apaga conta por conta própria")
 })
+
+test("BLOCK-AFFILIATION: no app, só a tela de perfil lê a Força e a OM de outra pessoa", () => {
+  const usam = arquivos("apps/app/src")
+    .filter((caminho) => /\.tsx?$/.test(caminho))
+    .filter((caminho) => /lib\/dados\/perfil"/.test(ler(caminho)))
+    .map(relativo)
+    .sort()
+  assert.deepEqual(usam, [
+    "apps/app/src/perguntas/perfil.ts",
+    "apps/app/src/telas/comunidade/Perfil.tsx",
+  ])
+  const roteador = read("apps", "app", "src", "roteador.tsx")
+  assert.match(roteador, /import\("\.\/telas\/comunidade\/Perfil"\)/, "o perfil não é sob demanda")
+  for (const lista of ["ListaDePerguntas.tsx", "Conversa.tsx", "Resposta.tsx"]) {
+    const fonte = read("apps", "app", "src", "telas", "comunidade", lista)
+    assert.doesNotMatch(fonte, /afiliacao|armedForce|usePerfilDeMembro/, `${lista} lê afiliação`)
+  }
+})

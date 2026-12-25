@@ -103,6 +103,17 @@ describe("tela de sugerir um negócio", () => {
     expect(html).toContain("Suas sugestões")
   })
 
+  it("não deixa enviar antes de a cidade chegar", () => {
+    const cliente = clienteDeTela(1)
+    cliente.removeQueries({ queryKey: ["cidade", CONTA, "atual"] })
+    vi.stubGlobal("fetch", () => new Promise(() => {}))
+    const botaoDeEnvio = (html: string) => html.match(/<button[^>]*type="submit"[^>]*>/)?.[0]
+    expect(botaoDeEnvio(renderizar(cliente, createElement(Sugerir)))).toContain('disabled=""')
+    expect(botaoDeEnvio(renderizar(clienteDeTela(1), createElement(Sugerir)))).not.toContain(
+      'disabled=""',
+    )
+  })
+
   it("nível 2 oferece a foto opcional", () => {
     const html = renderizar(clienteDeTela(2), createElement(Sugerir))
     expect(html).toContain("Foto do negócio")

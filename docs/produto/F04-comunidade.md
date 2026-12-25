@@ -25,6 +25,7 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - **R9.** A pergunta de origem em grupo informa o nome do grupo, sem link enquanto a tela de grupo não existir. O verbete gerado por uma resposta não é linkado enquanto a rota do Guia não existir. Sem conexão, a consulta pausada sem dado mostra o estado de sem conexão com "Tentar de novo", inclusive na busca e em Perguntar.
 - **R10.** A Comunidade tem as abas Perguntas e Desapegos, com a aba na URL (`?aba=desapegos`); trocar de aba volta ao recorte inicial. Desapegos segue a especificação própria em [F06 — Desapegos](F06-desapegos.md).
 - **R11.** Uma pergunta pode trazer o "Resumo do Bivaque": texto da equipe, marcado como tal, separado das respostas. Não é resposta de membro (não conta, não avisa, não tem pessoa autora), só a carga o escreve e lê quem lê a pergunta. A API o devolve em `resumo` (ou null) e a tela da pergunta o mostra num bloco com esse nome, entre o texto da pergunta e as respostas. Quando há, o bloco traz o link da fonte oficial com o nome do órgão e o botão "Ver os N contatos", que abre Negócios no recorte; N é contado na hora, sobre a mesma lista e o mesmo filtro da tela de destino, nunca escrito no texto.
+- **R12.** O nome de quem perguntou e de quem respondeu abre o perfil (`/perfil/$id`, F10 R15), em botão próprio de ao menos 44 px, separado do toque que abre a pergunta. Vale na conversa e no mural da Comunidade, os lugares que mostram o nome. Fica como texto o conteúdo próprio ("Você"), o nome ausente ("Alguém da cidade"), a autoria sem id e a resposta removida. Voltar do perfil retorna à pergunta ou à lista com o mesmo recorte. Força e OM nunca aparecem aqui.
 
 ## Telas e estados
 
@@ -57,6 +58,7 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - Envio que falha mantém o texto; toque duplo gera uma única chamada, e a trava compartilhada por conta e pergunta sobrevive a sair e voltar da tela. Resposta que chega depois de sair não navega (publicar e excluir). O rascunho de resposta separa conta e pergunta, não expira em 5 min e some ao sair da conta; o de perguntar não passa para outra conta e some ao sair.
 - 403 mostra sem permissão com saída, 404 mostra pergunta não encontrada e falta de conexão (inclusive consulta pausada sem dado) mostra o estado próprio com "Tentar de novo".
 - A autoria vê editar e excluir na pergunta e na resposta; outra conta vê só denunciar. O caso negativo prova que a outra conta não recebe editar nem excluir.
+- Tocar no nome de outra pessoa abre o perfil dela e Voltar retorna à mesma pergunta; tocar no título continua abrindo a pergunta; o próprio nome e autoria sem id não são botões.
 - Rascunho salvo na conta A não aparece na conta B do mesmo aparelho.
 - Salvar mantém uma trava por conta e pergunta, cancela leituras em voo antes da alteração otimista, não inventa salvas não carregadas e invalida ao terminar; o botão de cada linha identifica a pergunta e só o botão tocado mostra carregamento.
 - A cadeia lista filtrada, Perguntar, pergunta parecida, Voltar, Voltar preserva os filtros; excluir sai com `replace` e remove o cache.
@@ -68,5 +70,5 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 
 - Citar negócio na resposta, voto útil e fila sem conexão: o servidor não oferece essas capacidades para perguntas.
 - Desapegos: especificação própria em [F06 — Desapegos](F06-desapegos.md).
-- Link do verbete no Guia e link do perfil de quem respondeu: rotas de outro lote; ficam como texto até existirem.
+- Link do verbete no Guia: rota de outro lote; fica como texto até existir.
 - Perguntas fixas, mural de espera e "Apareceu para você": sem leitura no servidor de perguntas.
