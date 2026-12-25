@@ -15,22 +15,25 @@ export const dynamic = "force-dynamic"
 
 type Cliente = SupabaseClient<Database>
 type Campo = "armed_force" | "om"
+type Linha = Readonly<{ field: string; value: string; is_visible: boolean }>
 
 export type AfiliacaoDaPessoa = Readonly<{
   armedForce: string | null
   om: string | null
+  armedForceVisible: boolean
+  omVisible: boolean
 }>
 
 /**
- * Força Armada e OM no app (F10 / RUN-170, ADR-20261116): autodeclaração
- * PRIVADA.
+ * Força Armada e OM no app (F10 / RUN-170, decisão do dono de 25/12/2026:
+ * "Duas chaves, no perfil").
  *
- * A decisão é a do ADR: `is_visible` é SEMPRE false neste caminho — a rota nem
- * aceita campo de visibilidade no corpo (corpo com chave fora de `armedForce` e
- * `om` é 400, e é por isso que a recusa é por chave desconhecida em vez de por
- * uma lista de nomes de toggle: um sinônimo novo não vira porta). Expor Força/OM
- * a outros membros continua fora de escopo (BLOCK-AFFILIATION), e o toggle
- * "Exibir" da tela web sai com ela no Lote B.
+ * A pessoa declara a Força e a OM e decide, em duas chaves independentes, se
+ * cada campo aparece no próprio perfil. As chaves nascem desligadas; omitir a
+ * visibilidade no PUT nunca liga nada (preserva o estado atual da linha, ou
+ * false quando ela ainda não existe). Ligado, o campo pode aparecer SOMENTE no
+ * perfil (GET /api/app/membros/[id]), pela RPC `profile_affiliations_for` —
+ * nunca em lista, pergunta, resposta ou anúncio.
  *
  * A posse é do banco: as linhas são lidas e escritas pelo cliente da SESSÃO, e
  * a policy `profile_affiliations_select_own`/`_insert_self`/`_update_self`/
@@ -41,23 +44,38 @@ export type AfiliacaoDaPessoa = Readonly<{
  * tela web): enum fechado de três forças, OM de até 80 com varredura de CPF e
  * CEP, e limpar o campo apaga a linha.
  */
-function lerAfiliacao(linhas: readonly { field: string; value: string }[]): AfiliacaoDaPessoa {
-  const afiliacao: { armedForce: string | null; om: string | null } = {
+function lerAfiliacao(linhas: readonly Linha[]): AfiliacaoDaPessoa {
+  const afiliacao: {
+    armedForce: string | null
+    om: string | null
+    armedForceVisible: boolean
+    omVisible: boolean
+  } = {
     armedForce: null,
     om: null,
+    armedForceVisible: false,
+    omVisible: false,
   }
   for (const linha of linhas) {
-    if (linha.field === "armed_force" && isArmedForceId(linha.value))
+    if (linha.field === "armed_force" && isArmedForceId(linha.value)) {
       afiliacao.armedForce = linha.value
-    else if (linha.field === "om") afiliacao.om = linha.value
+      afiliacao.armedForceVisible = linha.is_visible === true
+    } else if (linha.field === "om") {
+      afiliacao.om = linha.value
+      afiliacao.omVisible = linha.is_visible === true
+    }
   }
   return afiliacao
 }
 
-async function afiliacaoDaSessao(client: Cliente): Promise<AfiliacaoDaPessoa> {
-  const { data, error } = await client.from("profile_affiliations").select("field,value")
+async function linhasDaSessao(client: Cliente): Promise<readonly Linha[]> {
+  const { data, error } = await client.from("profile_affiliations").select("field,value,is_visible")
   if (error) throw error
-  return lerAfiliacao(data)
+  return data
+}
+
+async function afiliacaoDaSessao(client: Cliente): Promise<AfiliacaoDaPessoa> {
+  return lerAfiliacao(await linhasDaSessao(client))
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -97,8 +115,9 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
   const lido = await lerCorpoJson(request)
   if (!lido.ok) return responder(request, { erro: "corpo-invalido" }, 400)
   const corpo = lido.corpo
+  const chavesPermitidas = new Set(["armedForce", "om", "armedForceVisible", "omVisible"])
   const chaves = Object.keys(corpo)
-  if (chaves.length === 0 || chaves.some((chave) => chave !== "armedForce" && chave !== "om"))
+  if (chaves.length === 0 || chaves.some((chave) => !chavesPermitidas.has(chave)))
     return responder(request, { erro: "corpo-invalido" }, 400)
 
   const forca = corpo["armedForce"]
@@ -108,6 +127,15 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
   if (forca !== undefined && forca !== null && typeof forca !== "string")
     return responder(request, { erro: "corpo-invalido" }, 400)
   if (om !== undefined && om !== null && typeof om !== "string")
+    return responder(request, { erro: "corpo-invalido" }, 400)
+
+  const temForcaVisible = Object.hasOwn(corpo, "armedForceVisible")
+  const forcaVisible = corpo["armedForceVisible"]
+  if (temForcaVisible && typeof forcaVisible !== "boolean")
+    return responder(request, { erro: "corpo-invalido" }, 400)
+  const temOmVisible = Object.hasOwn(corpo, "omVisible")
+  const omVisible = corpo["omVisible"]
+  if (temOmVisible && typeof omVisible !== "boolean")
     return responder(request, { erro: "corpo-invalido" }, 400)
 
   const escolhida = typeof forca === "string" ? forca : ""
@@ -123,12 +151,17 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       return responder(request, { erro: "dados-invalidos", mensagem: problema }, 400)
   }
 
-  // O corpo é o que MUDA: campo ausente não é tocado, campo com valor vazio ou
-  // nulo é o apagar da D3 (limpar o campo remove a linha). O caminho do app não
-  // tem visibilidade — a linha nasce e morre com `is_visible: false`.
   const userId = auth.sessao.usuario.id
   const client = auth.sessao.cliente
   const agora = new Date().toISOString()
+
+  let atuais: readonly Linha[]
+  try {
+    atuais = await linhasDaSessao(client)
+  } catch {
+    return responder(request, { erro: "afiliacao-indisponivel" }, 503)
+  }
+  const porCampo = new Map(atuais.map((linha) => [linha.field, linha]))
 
   const linhas: Database["public"]["Tables"]["profile_affiliations"]["Insert"][] = []
   const apagar: Campo[] = []
@@ -140,20 +173,75 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
         user_id: userId,
         field: "armed_force",
         value: escolhida,
+        is_visible: temForcaVisible
+          ? (forcaVisible as boolean)
+          : (porCampo.get("armed_force")?.is_visible ?? false),
+        updated_at: agora,
+      })
+    }
+  } else if (temForcaVisible) {
+    const atual = porCampo.get("armed_force")
+    if (forcaVisible === true) {
+      if (atual === undefined || !isArmedForceId(atual.value))
+        return responder(
+          request,
+          { erro: "dados-invalidos", mensagem: "Informe a Força Armada antes de exibi-la." },
+          400,
+        )
+      linhas.push({
+        user_id: userId,
+        field: "armed_force",
+        value: atual.value,
+        is_visible: true,
+        updated_at: agora,
+      })
+    } else if (atual !== undefined && isArmedForceId(atual.value)) {
+      linhas.push({
+        user_id: userId,
+        field: "armed_force",
+        value: atual.value,
         is_visible: false,
         updated_at: agora,
       })
     }
   }
+
+  const textoOm = typeof om === "string" ? om.trim() : ""
   if (temOm) {
-    const texto = typeof om === "string" ? om.trim() : ""
-    if (texto === "") {
+    if (textoOm === "") {
       apagar.push("om")
     } else {
       linhas.push({
         user_id: userId,
         field: "om",
-        value: texto,
+        value: textoOm,
+        is_visible: temOmVisible
+          ? (omVisible as boolean)
+          : (porCampo.get("om")?.is_visible ?? false),
+        updated_at: agora,
+      })
+    }
+  } else if (temOmVisible) {
+    const atual = porCampo.get("om")
+    if (omVisible === true) {
+      if (atual === undefined)
+        return responder(
+          request,
+          { erro: "dados-invalidos", mensagem: "Informe a OM antes de exibi-la." },
+          400,
+        )
+      linhas.push({
+        user_id: userId,
+        field: "om",
+        value: atual.value,
+        is_visible: true,
+        updated_at: agora,
+      })
+    } else if (atual !== undefined) {
+      linhas.push({
+        user_id: userId,
+        field: "om",
+        value: atual.value,
         is_visible: false,
         updated_at: agora,
       })

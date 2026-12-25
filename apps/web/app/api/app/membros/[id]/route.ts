@@ -1,6 +1,7 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
 import { log } from "../../../../../lib/logger"
+import { isArmedForceId } from "../../../../../lib/profile/affiliation"
 import { callProfileBioRpc } from "../../../../../lib/profile/profile-bio-rpcs"
 import { callProfileRpc } from "../../../../../lib/profile-rpcs"
 import { ehUuid } from "../../eventos/_comum"
@@ -18,9 +19,14 @@ type Context = { params: Promise<{ id: string }> }
  *
  * Alvo invisível é 404, nunca 403: um 403 confirmaria que a pessoa existe.
  *
- * O corpo é só identidade e atividade. Força/OM não entram (BLOCK-AFFILIATION)
- * e cidade, contadores e selos do alvo também não: ler a localidade por fora
- * das RPCs seria contorno de visibilidade.
+ * O corpo é identidade, atividade e, desde a decisão do dono de 25/12/2026
+ * ("Duas chaves, no perfil"), a Força/OM que o próprio dono ligou para exibir.
+ * A afiliação vem SOMENTE da RPC `profile_affiliations_for`, pelo cliente da
+ * sessão (sem `service_role`): ela já exige leitor de nível 2, mesma cidade,
+ * bloqueios nos dois sentidos, suspensão e exclusão de conta pedida, e devolve
+ * só o campo ligado. Em nenhuma lista, pergunta, resposta ou anúncio esses
+ * dados aparecem. Cidade, contadores e selos do alvo continuam fora: ler a
+ * localidade por fora das RPCs seria contorno de visibilidade.
  */
 export async function GET(request: NextRequest, { params }: Context): Promise<NextResponse> {
   const auth = await exigirSessao(request)
@@ -39,7 +45,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
       return responder(request, { erro: "membro-nao-encontrado" }, 404)
     }
 
-    const [perfil, bio, publicacoes, eventos] = await Promise.all([
+    const [perfil, bio, publicacoes, eventos, afiliacoes] = await Promise.all([
       client.from("profiles").select("display_name").eq("user_id", id).maybeSingle(),
       callProfileBioRpc(client, "get_profile_bio", { p_user_id: id }),
       callProfileRpc(client, "profile_posts_for", {
@@ -50,11 +56,23 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
         p_target_user_id: id,
         p_viewer_user_id: viewer,
       }),
+      client.rpc("profile_affiliations_for", { p_target_user_id: id }),
     ])
     if (perfil.error) throw perfil.error
     if (bio.error) throw bio.error
     if (publicacoes.error) throw publicacoes.error
     if (eventos.error) throw eventos.error
+    if (afiliacoes.error) throw afiliacoes.error
+
+    const afiliacao: { armedForce: string | null; om: string | null } = {
+      armedForce: null,
+      om: null,
+    }
+    for (const linha of afiliacoes.data ?? []) {
+      if (linha.field === "armed_force" && isArmedForceId(linha.value))
+        afiliacao.armedForce = linha.value
+      else if (linha.field === "om") afiliacao.om = linha.value
+    }
 
     return responder(
       request,
@@ -73,6 +91,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
             titulo: linha.title,
             comecaEm: linha.starts_at,
           })),
+          afiliacao,
         },
       },
       200,

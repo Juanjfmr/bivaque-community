@@ -26,7 +26,7 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 
 ## Segurança e dados
 
-- BLOCK-AFFILIATION: nunca exponha Força ou OM de uma pessoa a outros membros.
+- BLOCK-AFFILIATION: Força e OM só aparecem a outros membros se o próprio dono ligar cada chave (desligadas por padrão), e somente no perfil para leitor de nível 2; nunca em lista, pergunta, resposta ou anúncio.
 - RLS habilitada e forçada; minimize privilégios e use o cliente do usuário sob RLS.
 - Nunca persista CPF cru, payload do Portal ou OM inferida. Não grave segredos no repositório.
 - Portal da Transparência só no servidor; testes usam dados sintéticos e fixtures.

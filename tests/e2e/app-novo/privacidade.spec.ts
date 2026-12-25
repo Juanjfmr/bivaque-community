@@ -15,7 +15,12 @@ registrarDiagnosticoDeFalha()
 
 const CPF_FORMATADO = /\d{3}\.\d{3}\.\d{3}-\d{2}/
 
-type Afiliacao = Readonly<{ armedForce: string | null; om: string | null }>
+type Afiliacao = Readonly<{
+  armedForce: string | null
+  om: string | null
+  armedForceVisible: boolean
+  omVisible: boolean
+}>
 
 function afirmarSemDadosPrivados(texto: string, om: string): void {
   const minusculo = texto.toLowerCase()
@@ -25,7 +30,7 @@ function afirmarSemDadosPrivados(texto: string, om: string): void {
   expect(minusculo).not.toContain("força armada")
   expect(minusculo).not.toContain("forca armada")
   expect(texto, "CPF não pode aparecer").not.toMatch(CPF_FORMATADO)
-  expect(texto).not.toMatch(/"(?:armed_force|armedForce|om)"\s*:/)
+  expect(texto).not.toMatch(/"(?:armed_force|armedForce|om)"\s*:\s*"/)
 }
 
 test("outra conta não vê Força, OM nem CPF em tela alguma ou na API da jornada", async ({
@@ -52,6 +57,8 @@ test("outra conta não vê Força, OM nem CPF em tela alguma ou na API da jornad
   expect(minha.afiliacao, "os dados existem para a própria dona").toEqual({
     armedForce: "exercito",
     om,
+    armedForceVisible: false,
+    omVisible: false,
   })
 
   const titulo = textoUnico("Onde consigo uma banca de jornal?")
@@ -89,6 +96,8 @@ test("outra conta não vê Força, OM nem CPF em tela alguma ou na API da jornad
     expect(afiliacaoDeOutra.afiliacao, "outra conta não lê a afiliação da dona").toEqual({
       armedForce: null,
       om: null,
+      armedForceVisible: false,
+      omVisible: false,
     })
 
     await visitante.page.goto(`/app/anuncio/${anuncioId}`)
