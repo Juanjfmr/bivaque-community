@@ -243,7 +243,8 @@ export async function responderPergunta(
   await page.goto(`/app/pergunta/${perguntaId}`)
   await page.getByLabel("Sua resposta").fill(resposta)
   await page.getByRole("button", { name: "Enviar resposta" }).click()
-  await expect(page.getByText(resposta, { exact: true })).toBeVisible()
+  // No cartão, não no campo: o texto digitado já casaria antes de o envio terminar.
+  await expect(page.getByRole("article").getByText(resposta, { exact: true })).toBeVisible()
 }
 
 export type OpcoesDoAnuncio = Readonly<{
