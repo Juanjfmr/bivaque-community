@@ -2,11 +2,11 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  lazyRouteComponent,
   Outlet,
   useLocation,
 } from "@tanstack/react-router"
 import { useEffect } from "react"
+import { componenteDaRota } from "@/src/navegacao/preguicoso"
 import { tituloDaPagina } from "@/src/navegacao/titulo"
 import { parseSearchDaUrl, stringifySearchDaUrl } from "@/src/negocios/parseSearch"
 import { AvisoSemConexao } from "@/src/telas/AvisoSemConexao"
@@ -46,7 +46,7 @@ const abas = createRoute({
 const explorar = createRoute({
   getParentRoute: () => abas,
   path: "/",
-  component: lazyRouteComponent(() => import("./telas/Explorar"), "Explorar"),
+  component: componenteDaRota(() => import("./telas/Explorar"), "Explorar"),
   errorComponent: ErroDaTela,
 })
 
@@ -55,42 +55,42 @@ const explorar = createRoute({
 const inicio = createRoute({
   getParentRoute: () => abas,
   path: "/inicio",
-  component: lazyRouteComponent(() => import("./telas/Explorar"), "Explorar"),
+  component: componenteDaRota(() => import("./telas/Explorar"), "Explorar"),
   errorComponent: ErroDaTela,
 })
 
 const comunidade = createRoute({
   getParentRoute: () => abas,
   path: "/comunidade",
-  component: lazyRouteComponent(() => import("./telas/Comunidade"), "Comunidade"),
+  component: componenteDaRota(() => import("./telas/Comunidade"), "Comunidade"),
   errorComponent: ErroDaTela,
 })
 
 const busca = createRoute({
   getParentRoute: () => abas,
   path: "/busca",
-  component: lazyRouteComponent(() => import("./telas/explorar/Busca"), "Busca"),
+  component: componenteDaRota(() => import("./telas/explorar/Busca"), "Busca"),
   errorComponent: ErroDaTela,
 })
 
 const negocios = createRoute({
   getParentRoute: () => abas,
   path: "/negocios",
-  component: lazyRouteComponent(() => import("./telas/Negocios"), "Negocios"),
+  component: componenteDaRota(() => import("./telas/Negocios"), "Negocios"),
   errorComponent: ErroDaTela,
 })
 
 const negocio = createRoute({
   getParentRoute: () => abas,
   path: "/negocio/$id",
-  component: lazyRouteComponent(() => import("./telas/negocios/Ficha"), "Ficha"),
+  component: componenteDaRota(() => import("./telas/negocios/Ficha"), "Ficha"),
   errorComponent: ErroDaTela,
 })
 
 const sugerirNegocio = createRoute({
   getParentRoute: () => abas,
   path: "/negocios/sugerir",
-  component: lazyRouteComponent(() => import("./telas/negocios/Sugerir"), "Sugerir"),
+  component: componenteDaRota(() => import("./telas/negocios/Sugerir"), "Sugerir"),
   errorComponent: ErroDaTela,
 })
 
@@ -98,28 +98,28 @@ const sugerirNegocio = createRoute({
 const guia = createRoute({
   getParentRoute: () => abas,
   path: "/guia",
-  component: lazyRouteComponent(() => import("./telas/guia/Guia"), "Guia"),
+  component: componenteDaRota(() => import("./telas/guia/Guia"), "Guia"),
   errorComponent: ErroDaTela,
 })
 
 const verbete = createRoute({
   getParentRoute: () => abas,
   path: "/guia/$id",
-  component: lazyRouteComponent(() => import("./telas/guia/Verbete"), "Verbete"),
+  component: componenteDaRota(() => import("./telas/guia/Verbete"), "Verbete"),
   errorComponent: ErroDaTela,
 })
 
 const pergunta = createRoute({
   getParentRoute: () => abas,
   path: "/pergunta/$id",
-  component: lazyRouteComponent(() => import("./telas/comunidade/Pergunta"), "Pergunta"),
+  component: componenteDaRota(() => import("./telas/comunidade/Pergunta"), "Pergunta"),
   errorComponent: ErroDaTela,
 })
 
 const perguntar = createRoute({
   getParentRoute: () => abas,
   path: "/perguntar",
-  component: lazyRouteComponent(() => import("./telas/comunidade/Perguntar"), "Perguntar"),
+  component: componenteDaRota(() => import("./telas/comunidade/Perguntar"), "Perguntar"),
   errorComponent: ErroDaTela,
 })
 
@@ -127,21 +127,21 @@ const perguntar = createRoute({
 const anuncio = createRoute({
   getParentRoute: () => abas,
   path: "/anuncio/$id",
-  component: lazyRouteComponent(() => import("./telas/comunidade/Anuncio"), "Anuncio"),
+  component: componenteDaRota(() => import("./telas/comunidade/Anuncio"), "Anuncio"),
   errorComponent: ErroDaTela,
 })
 
 const anunciar = createRoute({
   getParentRoute: () => abas,
   path: "/anunciar",
-  component: lazyRouteComponent(() => import("./telas/comunidade/AnuncioForm"), "Anunciar"),
+  component: componenteDaRota(() => import("./telas/comunidade/AnuncioForm"), "Anunciar"),
   errorComponent: ErroDaTela,
 })
 
 const editarAnuncio = createRoute({
   getParentRoute: () => abas,
   path: "/anuncio/$id/editar",
-  component: lazyRouteComponent(() => import("./telas/comunidade/AnuncioForm"), "EditarAnuncio"),
+  component: componenteDaRota(() => import("./telas/comunidade/AnuncioForm"), "EditarAnuncio"),
   errorComponent: ErroDaTela,
 })
 
@@ -149,21 +149,21 @@ const editarAnuncio = createRoute({
 const conversas = createRoute({
   getParentRoute: () => abas,
   path: "/conversas",
-  component: lazyRouteComponent(() => import("./telas/conversas/Conversas"), "Conversas"),
+  component: componenteDaRota(() => import("./telas/conversas/Conversas"), "Conversas"),
   errorComponent: ErroDaTela,
 })
 
 const conversa = createRoute({
   getParentRoute: () => abas,
   path: "/conversa/$id",
-  component: lazyRouteComponent(() => import("./telas/conversas/Conversa"), "Conversa"),
+  component: componenteDaRota(() => import("./telas/conversas/Conversa"), "Conversa"),
   errorComponent: ErroDaTela,
 })
 
 const avisos = createRoute({
   getParentRoute: () => abas,
   path: "/avisos",
-  component: lazyRouteComponent(() => import("./telas/avisos/Avisos"), "Avisos"),
+  component: componenteDaRota(() => import("./telas/avisos/Avisos"), "Avisos"),
   errorComponent: ErroDaTela,
 })
 
@@ -172,21 +172,21 @@ const carregarVoce = () => import("./telas/Voce")
 const voce = createRoute({
   getParentRoute: () => abas,
   path: "/voce",
-  component: lazyRouteComponent(carregarVoce, "Voce"),
+  component: componenteDaRota(carregarVoce, "Voce"),
   errorComponent: ErroDaTela,
 })
 
 const salvos = createRoute({
   getParentRoute: () => abas,
   path: "/salvos",
-  component: lazyRouteComponent(() => import("./telas/voce/Salvos"), "Salvos"),
+  component: componenteDaRota(() => import("./telas/voce/Salvos"), "Salvos"),
   errorComponent: ErroDaTela,
 })
 
 const bloqueados = createRoute({
   getParentRoute: () => abas,
   path: "/bloqueados",
-  component: lazyRouteComponent(() => import("./telas/voce/Bloqueados"), "Bloqueados"),
+  component: componenteDaRota(() => import("./telas/voce/Bloqueados"), "Bloqueados"),
   errorComponent: ErroDaTela,
 })
 
@@ -194,7 +194,7 @@ const bloqueados = createRoute({
 const mudanca = createRoute({
   getParentRoute: () => abas,
   path: "/mudanca",
-  component: lazyRouteComponent(() => import("./telas/mudanca/Mudanca"), "Mudanca"),
+  component: componenteDaRota(() => import("./telas/mudanca/Mudanca"), "Mudanca"),
   errorComponent: ErroDaTela,
 })
 
@@ -202,7 +202,7 @@ const mudanca = createRoute({
 const meuNegocio = createRoute({
   getParentRoute: () => abas,
   path: "/meu-negocio",
-  component: lazyRouteComponent(() => import("./telas/meu-negocio/MeuNegocio"), "MeuNegocio"),
+  component: componenteDaRota(() => import("./telas/meu-negocio/MeuNegocio"), "MeuNegocio"),
   errorComponent: ErroDaTela,
 })
 
@@ -210,21 +210,21 @@ const meuNegocio = createRoute({
 const apagarConta = createRoute({
   getParentRoute: () => raiz,
   path: "/apagar-conta",
-  component: lazyRouteComponent(carregarVoce, "P"),
+  component: componenteDaRota(carregarVoce, "P"),
 })
 
 // O catálogo tem `/entrar/$estado` com a forma sem parâmetro `/entrar`.
 const entrar = createRoute({
   getParentRoute: () => raiz,
   path: "/entrar",
-  component: lazyRouteComponent(() => import("./telas/Entrar"), "Entrar"),
+  component: componenteDaRota(() => import("./telas/Entrar"), "Entrar"),
   errorComponent: ErroDaTela,
 })
 
 const entrarNoEstado = createRoute({
   getParentRoute: () => raiz,
   path: "/entrar/$estado",
-  component: lazyRouteComponent(() => import("./telas/Entrar"), "Entrar"),
+  component: componenteDaRota(() => import("./telas/Entrar"), "Entrar"),
   errorComponent: ErroDaTela,
 })
 
@@ -234,7 +234,7 @@ const rotasDeDesenvolvimento = import.meta.env.DEV
       createRoute({
         getParentRoute: () => raiz,
         path: "/dev/ds",
-        component: lazyRouteComponent(() => import("./dev/vitrine"), "Vitrine"),
+        component: componenteDaRota(() => import("./dev/vitrine"), "Vitrine"),
         errorComponent: ErroDaTela,
       }),
     ]
@@ -284,7 +284,7 @@ export const roteador = createRouter({
   scrollRestoration: false,
   // Prefetch por intenção (V4 §1.2): ao tocar ou passar o mouse num link, o
   // código e o loader da rota começam a carregar. As telas novas entram com
-  // lazyRouteComponent e herdam isto.
+  // componenteDaRota e herdam isto.
   defaultPreload: "intent",
   defaultPreloadDelay: 50,
   defaultPendingComponent: Carregando,
