@@ -34,7 +34,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const padrao = padraoDoTermo(termo)
     let consultaDeLocais = client
       .from("local_services")
-      .select("id,kind,name,service_type,specialties,neighborhood,address,phone,source")
+      .select("id,kind,name,service_type,specialties,neighborhood,phone,source")
       .eq("locality_id", cidade.id)
     for (const palavra of palavrasDoTermo(termo)) {
       consultaDeLocais = consultaDeLocais.ilike("search_text", padraoDoTermo(palavra))

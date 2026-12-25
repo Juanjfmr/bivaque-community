@@ -1,7 +1,8 @@
 -- Saúde e escolas da cidade, de bases públicas (CNES e Catálogo de Escolas do
 -- INEP). Aparecem só na busca do app. Não é o Guia (curado, com artigo e
 -- sugestão) nem Negócios (ficha com dono): é referência em volume, escrita só
--- pela carga (service_role) e lida pelos membros da cidade.
+-- pela carga (service_role) e lida pelos membros da cidade. Sem rua e número:
+-- o schema public não guarda endereço; só o bairro.
 
 create table public.local_services (
   id uuid primary key default gen_random_uuid(),
@@ -12,7 +13,6 @@ create table public.local_services (
   service_type text not null check (char_length(service_type) between 2 and 60),
   specialties text[] not null default '{}',
   neighborhood text check (char_length(neighborhood) <= 80),
-  address text check (char_length(address) <= 200),
   phone text check (phone ~ '^[0-9]{8,13}$'),
   has_childcare boolean not null default false,
   source text not null check (char_length(source) between 2 and 160),

@@ -14,17 +14,29 @@ describe("carga de saúde e escolas", () => {
           nome: "Clínica Fictícia",
           tipo: "Clínica",
           especialidades: ["Médico pediatra"],
+          bairro: "Bairro Fictício",
+          bairroOficial: true,
           endereco: "Rua Inventada, 1",
         },
       ],
-      escolas: [{ ...base, id: "inep-2", nome: "Escola Fictícia", tipo: "Escola", creche: true }],
+      escolas: [
+        {
+          ...base,
+          id: "inep-2",
+          nome: "Escola Fictícia",
+          tipo: "Escola",
+          creche: true,
+          endereco: "RUA INVENTADA, 9 BAIRRO FICTICIO. 69000-000 Manaus - AM.",
+        },
+      ],
     })
     expect(rows[0].search_text).toContain("medico pediatra")
-    expect(rows[0].address).toBe("Rua Inventada, 1")
+    expect(rows[1].neighborhood).toBe("Bairro Fictício")
+    expect(JSON.stringify(rows)).not.toMatch(/inventada/i)
     expect(rows[1].search_text).toContain("creche")
     expect(rows[1].has_childcare).toBe(true)
   })
-  it("não leva endereço nem telefone de pessoa física", () => {
+  it("não leva telefone de pessoa física", () => {
     const { rows } = prepareServices({
       saude: [
         {
@@ -38,8 +50,7 @@ describe("carga de saúde e escolas", () => {
       ],
       escolas: [],
     })
-    expect(rows[0]).toMatchObject({ address: null, phone: null })
-    expect(rows[0].search_text).not.toContain("inventada")
+    expect(rows[0]).toMatchObject({ phone: null })
   })
   it("recusa origem repetida ou sem identificador", () => {
     const item = { ...base, id: "cnes-4", nome: "Posto", tipo: "Posto" }
