@@ -42,7 +42,7 @@ function renderizarExplorar(pagina: InicioDaCidade, lente: "cidade" | "bairro" =
 describe("pílulas de lente no Explorar", () => {
   it("continuam visíveis no vazio geral quando a conta tem bairro", () => {
     const html = renderizarExplorar(cidadeVazia({ bairro: "Centro" }))
-    expect(html).toContain("Manaus ainda não tem publicações")
+    expect(html).toContain("Manaus está começando")
     expect(html).toContain("Onde procurar os desapegos")
     expect(html).toContain("Cidade")
     expect(html).toContain("Bairro")
@@ -50,7 +50,7 @@ describe("pílulas de lente no Explorar", () => {
 
   it("sem bairro confirmado não inventa pílula de Bairro (negativo)", () => {
     const html = renderizarExplorar(cidadeVazia({ bairro: null }))
-    expect(html).toContain("Manaus ainda não tem publicações")
+    expect(html).toContain("Manaus está começando")
     expect(html).not.toContain("Onde procurar os desapegos")
   })
 

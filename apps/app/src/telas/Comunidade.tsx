@@ -2,8 +2,18 @@ import { useLocation, useNavigate } from "@tanstack/react-router"
 import { CAMINHO_DAS_CONVERSAS } from "@/src/conversas/navegacao"
 import { lerFiltrosDosDesapegos, urlDosDesapegos } from "@/src/desapegos/filtros-url"
 import { abrirAnunciar } from "@/src/desapegos/navegacao"
-import { Botao, Lado, ListaEDetalhe, Painel, Segmentado, useDisposicao, Vazio } from "@/src/ds"
+import {
+  Botao,
+  BotaoIcone,
+  Lado,
+  ListaEDetalhe,
+  Painel,
+  Segmentado,
+  useDisposicao,
+  Vazio,
+} from "@/src/ds"
 import { cn } from "@/src/ds/cn"
+import { usePerguntas } from "@/src/perguntas/consulta"
 import { lerFiltrosDaComunidade, urlDaComunidade } from "@/src/perguntas/filtros"
 import { irParaPerguntar } from "@/src/perguntas/navegacao"
 import { useBairroDaConta } from "@/src/voce/consulta"
@@ -22,6 +32,12 @@ export function Comunidade() {
   const emColuna = !disposicao.umaColuna
   const filtros = lerFiltrosDaComunidade(localizacao.searchStr, desapegosDisponiveis)
   const bairroDaConta = useBairroDaConta()
+  const lista = usePerguntas(filtros.filtro, filtros.aba !== "desapegos" && filtros.q === "")
+  /* lista vazia já tem o botão no meio da tela: o do topo sairia repetido */
+  const semPerguntas =
+    filtros.q === "" &&
+    filtros.filtro !== "resolvidas" &&
+    lista.data?.pages.every((pagina) => pagina.perguntas.length === 0) === true
   const cidade = bairroDaConta.data?.cidade ?? ""
   const perguntar = () => {
     void irParaPerguntar({ navegar, origem: urlDaComunidade(filtros) })
@@ -69,21 +85,21 @@ export function Comunidade() {
           </p>
         </div>
         {emColuna && secoes !== null && <div className="w-72 flex-none">{secoes}</div>}
-        <Botao
-          variante="tonal"
+        <BotaoIcone
           icone="chat"
+          rotulo="Conversas"
           onClick={() => void navegar({ href: CAMINHO_DAS_CONVERSAS })}
-        >
-          Conversas
-        </Botao>
+        />
         {filtros.aba === "desapegos" ? (
           <Botao icone="add" onClick={anunciar}>
             Anunciar desapego
           </Botao>
         ) : (
-          <Botao icone="add" onClick={perguntar}>
-            Fazer uma pergunta
-          </Botao>
+          !semPerguntas && (
+            <Botao icone="add" onClick={perguntar}>
+              Fazer uma pergunta
+            </Botao>
+          )
         )}
       </header>
       {!emColuna && secoes !== null && <div className="flex-none px-4 pt-3">{secoes}</div>}

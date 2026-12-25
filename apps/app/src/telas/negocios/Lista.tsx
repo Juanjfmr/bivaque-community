@@ -5,6 +5,7 @@ import { rotaPorNome } from "@/lib/navegacao/rotas"
 import {
   Botao,
   CampoBusca,
+  CartaoMural,
   Chip,
   classeDaLista,
   contar,
@@ -54,6 +55,7 @@ import {
 import { aindaVaiCarregarLista, deveBuscarProximaPagina } from "@/src/negocios/paginacao"
 import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
+import { iniciaisDoNome } from "@/src/voce/formato"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
 
 function comoNegocio(negocio: ResumoDoNegocio): Negocio {
@@ -292,6 +294,11 @@ export function ListaDeNegocios({
     !procurando &&
     !resultadoParcial &&
     !consulta.hasNextPage
+  /* cidade ainda sem negócio nenhum: não há o que buscar nem filtrar */
+  const cidadeSemNegocio = mostrarVazio && !temFiltro
+  /* o mural abre a lista inteira; com recorte, a lista responde direto */
+  const mural =
+    !aoLado && !emColuna && !temFiltro && visiveis.length >= 4 ? visiveis.slice(0, 6) : []
   const rotuloDaContagem = temMais
     ? `Mostrando ${contar(visiveis.length, "negócio", "negócios")}`
     : contar(visiveis.length, "negócio", "negócios")
@@ -313,25 +320,26 @@ export function ListaDeNegocios({
           <h1 className="disp text-titulo-1">Negócios</h1>
         )}
         {juntada !== null && juntada.cidade !== "" && (
-          <p className="mt-1 text-corpo text-muted-foreground">Negócios em {juntada.cidade}</p>
+          <p className="mt-1 text-corpo text-muted-foreground">{juntada.cidade}</p>
         )}
-        <Botao variante="tonal" icone="add_business" className="mt-3" onClick={abrirSugestao}>
-          Sugerir um negócio
-        </Botao>
-        <CampoBusca
-          id="negocios-busca"
-          valor={texto}
-          onChange={mudarTexto}
-          onLimpar={() => mudarTexto("")}
-          rotulo="Buscar negócio ou serviço"
-          placeholder="Buscar negócio"
-          className="mt-4"
-        />
+        {!cidadeSemNegocio && (
+          <CampoBusca
+            id="negocios-busca"
+            valor={texto}
+            onChange={mudarTexto}
+            onLimpar={() => mudarTexto("")}
+            rotulo="Buscar negócio ou serviço"
+            placeholder="Buscar negócio ou serviço"
+            className="mt-3"
+          />
+        )}
       </div>
 
       <div
+        hidden={cidadeSemNegocio}
         className={cn(
           "sem-barra flex gap-2 overflow-x-auto px-4 py-3",
+          cidadeSemNegocio && "hidden",
           emColuna && "flex-none px-0 py-2",
         )}
         role="toolbar"
@@ -412,7 +420,26 @@ export function ListaDeNegocios({
 
         {juntada !== null && !procurando && (
           <>
-            {(mostrarContagem || temFiltro) && (
+            {mural.length > 0 && (
+              <section aria-label="Conheça quem atende" className="px-4 pt-4 pb-2">
+                <h2 className="disp text-titulo-1 leading-9 text-balance">
+                  Conheça antes de chamar
+                </h2>
+                <div className="grid grid-cols-2 gap-2 pt-4">
+                  {mural.map((negocio) => (
+                    <CartaoMural
+                      key={negocio.id}
+                      iniciais={iniciaisDoNome(negocio.nome.replace(/ (d[aeo]s?|e) /gi, " "))}
+                      nome={negocio.nome}
+                      tipo={segmento(negocio)}
+                      onClick={() => abrir(negocio.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {(mostrarContagem || temFiltro) && !cidadeSemNegocio && (
               <div
                 className={cn(
                   "flex flex-wrap items-center justify-between gap-2 px-4 pt-2",
@@ -462,14 +489,16 @@ export function ListaDeNegocios({
             {mostrarVazio && (
               <Estado
                 tipo="vazio"
-                ilustracao="busca"
+                ilustracao={temFiltro ? "busca" : "casa"}
                 titulo={temFiltro ? TEXTOS.estados.semNegocio : "Nenhum negócio ainda"}
                 descricao={
                   temFiltro
                     ? "Tire um filtro para ver mais opções."
-                    : "Quando um negócio da cidade for indicado, aparece aqui."
+                    : "Conhece alguém que trabalha bem? Sua indicação abre a lista da cidade."
                 }
-                {...(temFiltro ? { acao: TEXTOS.acoes.limpar, onAcao: limpar } : {})}
+                {...(temFiltro
+                  ? { acao: TEXTOS.acoes.limpar, onAcao: limpar }
+                  : { acao: "Indicar um negócio", onAcao: abrirSugestao })}
                 className="mx-auto max-w-2xl"
               />
             )}
@@ -508,6 +537,13 @@ export function ListaDeNegocios({
                   onClick={() => void consulta.fetchNextPage()}
                 >
                   {TEXTOS.acoes.tentarDeNovo}
+                </Botao>
+              </div>
+            )}
+            {!cidadeSemNegocio && juntada.negocios.length > 0 && (
+              <div className={cn("px-4 pt-4", emColuna && "px-0")}>
+                <Botao variante="tonal" icone="add_business" onClick={abrirSugestao}>
+                  Sugerir um negócio
                 </Botao>
               </div>
             )}

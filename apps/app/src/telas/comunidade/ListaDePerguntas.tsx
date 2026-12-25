@@ -164,6 +164,12 @@ export function ListaDePerguntas({
     linha.focus({ preventScroll: true })
   }, [idDaRota, temItensDaLista])
 
+  const destaque =
+    !aoLado && !emColuna && filtros.filtro === "ajuda"
+      ? (juntada?.perguntas.find((pergunta) => pergunta.respostas === 0 && !pergunta.propria) ??
+        null)
+      : null
+
   const irPara = (novos: typeof filtros) => {
     irParaFiltrosDaLista({
       navegar,
@@ -387,37 +393,54 @@ export function ListaDePerguntas({
               </p>
             )}
 
+            {destaque !== null && (
+              <section
+                aria-label="Ninguém respondeu ainda"
+                className="mt-2 bg-noite px-4 py-6 text-noite-foreground"
+              >
+                <p className="text-corpo-p font-semibold text-ceu">Ninguém respondeu ainda</p>
+                <h2 className="disp mt-2 text-titulo-2 text-balance wrap-break-word">
+                  {destaque.titulo}
+                </h2>
+                <Botao variante="ceu" className="mt-4" onClick={() => abrir(destaque.id)}>
+                  Eu conheço alguém
+                </Botao>
+              </section>
+            )}
+
             {juntada.perguntas.length > 0 ? (
               <Lista variante="linhas" className="mt-2">
-                {juntada.perguntas.map((pergunta) => {
-                  const partes = [
-                    pergunta.assunto,
-                    pergunta.respostas > 0
-                      ? contar(pergunta.respostas, "resposta", "respostas")
-                      : "Sem resposta ainda",
-                    pergunta.grupo !== null ? `No grupo ${pergunta.grupo.nome}` : "",
-                    pergunta.propria ? "Sua pergunta" : "",
-                    pergunta.resolvida ? "Resolvida" : "",
-                  ]
-                  return (
-                    <LinhaDaLista
-                      key={pergunta.id}
-                      id={pergunta.id}
-                      titulo={pergunta.titulo}
-                      descricao={partes.filter((parte) => parte !== "").join(" · ")}
-                      atual={idDaRota !== "" && pergunta.id === idDaRota}
-                      salva={salvaDa(pergunta.id)}
-                      salvando={alternarSalva.salvando(pergunta.id)}
-                      aoAbrir={() => abrir(pergunta.id)}
-                      aoAlternarSalvar={alternarSalvar(pergunta.id)}
-                    />
-                  )
-                })}
+                {juntada.perguntas
+                  .filter((pergunta) => pergunta.id !== destaque?.id)
+                  .map((pergunta) => {
+                    const partes = [
+                      pergunta.assunto,
+                      pergunta.respostas > 0
+                        ? contar(pergunta.respostas, "resposta", "respostas")
+                        : "Sem resposta ainda",
+                      pergunta.grupo !== null ? `No grupo ${pergunta.grupo.nome}` : "",
+                      pergunta.propria ? "Sua pergunta" : "",
+                      pergunta.resolvida ? "Resolvida" : "",
+                    ]
+                    return (
+                      <LinhaDaLista
+                        key={pergunta.id}
+                        id={pergunta.id}
+                        titulo={pergunta.titulo}
+                        descricao={partes.filter((parte) => parte !== "").join(" · ")}
+                        atual={idDaRota !== "" && pergunta.id === idDaRota}
+                        salva={salvaDa(pergunta.id)}
+                        salvando={alternarSalva.salvando(pergunta.id)}
+                        aoAbrir={() => abrir(pergunta.id)}
+                        aoAlternarSalvar={alternarSalvar(pergunta.id)}
+                      />
+                    )
+                  })}
               </Lista>
             ) : (
               <Estado
                 tipo="vazio"
-                ilustracao="busca"
+                ilustracao="docs"
                 titulo={
                   filtros.filtro === "minhas"
                     ? "Você ainda não perguntou nada"
@@ -428,7 +451,7 @@ export function ListaDePerguntas({
                 descricao={
                   filtros.filtro === "resolvidas"
                     ? "Quando alguém marcar uma resposta que resolveu, ela aparece aqui."
-                    : "Faça uma pergunta para as famílias da cidade responderem."
+                    : "A próxima pode ser a sua."
                 }
                 acao={
                   filtros.filtro === "resolvidas"

@@ -407,7 +407,7 @@ describe("lista: botão de sugerir um negócio", () => {
   it("aparece na lista vazia e na lista com negócios", () => {
     const vazia = renderizar(clienteComPaginas([pagina()]))
     expect(vazia).toContain("Nenhum negócio ainda")
-    expect(vazia).toContain("Sugerir um negócio")
+    expect(vazia).toContain("Indicar um negócio")
 
     const cheia = renderizar(
       clienteComPaginas([pagina({ negocios: [resumo({ id: "n1", nome: "Climatiza" })] })]),
