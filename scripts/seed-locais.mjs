@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Carga de saúde e escolas. O JSON entra por caminho em argumento, nunca pelo
 // repositório. Pode rodar de novo: a chave de origem atualiza em vez de duplicar.
-// Rua e número não são gravados. Lugar em nome de pessoa física entra sem
-// telefone (pode ser a casa dela).
+// Rua e número não são gravados. Entra sem telefone o lugar de pessoa física, o que
+// divide o número com um deles e o consultório com celular (pode ser pessoal).
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -35,7 +35,12 @@ function neighborhoodIn(address, known) {
   return best
 }
 
-function toRow(item, kind, known) {
+const digitsOf = (item) => String(item.telefone ?? "").replace(/\D/g, "")
+
+const personalMobile = (item, digits) =>
+  item.tipo === "Consultório" && /^\d{2}(?:[6-9]\d{7}|9\d{8})$/.test(digits)
+
+function toRow(item, kind, known, personPhones) {
   const name = clean(item.nome, 120)
   const source = clean(item.fonte, 160)
   if (!name || name.length < 2 || !source || !/^\d{4}-\d{2}-\d{2}$/.test(item.data ?? ""))
@@ -44,8 +49,9 @@ function toRow(item, kind, known) {
   const person = item.pessoaFisica === true
   const specialties = (item.especialidades ?? []).map((s) => String(s).trim()).filter(Boolean)
   const neighborhood = clean(item.bairro ?? neighborhoodIn(item.endereco, known), 80)
-  const digits = String(item.telefone ?? "").replace(/\D/g, "")
-  const phone = !person && digits.length >= 8 && digits.length <= 13 ? digits : null
+  const digits = digitsOf(item)
+  const hidden = person || personPhones.has(digits) || personalMobile(item, digits)
+  const phone = !hidden && digits.length >= 8 && digits.length <= 13 ? digits : null
   const childcare = kind === "school" && item.creche === true
   const words = [
     name,
@@ -77,9 +83,15 @@ export function prepareServices(dataset) {
   const known = new Set(
     dataset.saude.filter((item) => item.bairroOficial && item.bairro).map((item) => item.bairro),
   )
+  const personPhones = new Set(
+    dataset.saude
+      .filter((item) => item.pessoaFisica === true)
+      .map(digitsOf)
+      .filter(Boolean),
+  )
   const rows = [
-    ...dataset.saude.map((item) => toRow(item, "health", known)),
-    ...dataset.escolas.map((item) => toRow(item, "school", known)),
+    ...dataset.saude.map((item) => toRow(item, "health", known, personPhones)),
+    ...dataset.escolas.map((item) => toRow(item, "school", known, personPhones)),
   ]
   if (new Set(rows.map((row) => row.source_key)).size !== rows.length)
     throw new Error("Identificador de origem repetido")
@@ -97,24 +109,34 @@ export function prepareServices(dataset) {
 }
 
 export async function importServices(config, rows) {
+  if (!rows.length) throw new Error("Carga vazia")
+  const loadedAt = new Date().toISOString()
+  const auth = { apikey: config.key, Authorization: `Bearer ${config.key}` }
   for (let start = 0; start < rows.length; start += 500) {
     const response = await fetch(
       `${config.url}/rest/v1/local_services?on_conflict=locality_id,source_key`,
       {
         method: "POST",
         headers: {
-          apikey: config.key,
-          Authorization: `Bearer ${config.key}`,
+          ...auth,
           "Content-Type": "application/json",
           Prefer: "resolution=merge-duplicates,return=minimal",
         },
         body: JSON.stringify(
-          rows.slice(start, start + 500).map((row) => ({ ...row, locality_id: config.locality })),
+          rows
+            .slice(start, start + 500)
+            .map((row) => ({ ...row, locality_id: config.locality, loaded_at: loadedAt })),
         ),
       },
     )
     if (!response.ok) throw new Error(`Gravação falhou (HTTP ${response.status})`)
   }
+  // Só depois de tudo gravado: quem saiu das bases sai da busca.
+  const stale = await fetch(
+    `${config.url}/rest/v1/local_services?locality_id=eq.${config.locality}&loaded_at=lt.${loadedAt}`,
+    { method: "DELETE", headers: { ...auth, Prefer: "return=minimal" } },
+  )
+  if (!stale.ok) throw new Error(`Limpeza falhou (HTTP ${stale.status})`)
   return { gravados: rows.length }
 }
 

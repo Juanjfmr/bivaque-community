@@ -160,6 +160,14 @@ describe("busca do app", () => {
       ["local_services", "search_text", "%jose%"],
     ])
   })
+  it("falha só em saúde e escolas não derruba o resto da busca", async () => {
+    autenticar("local_services")
+    const resposta = await buscar("casa")
+    expect(resposta.status).toBe(200)
+    const corpo = await resposta.json()
+    expect(corpo.locais).toEqual([])
+    expect(corpo.negocios).toHaveLength(1)
+  })
   it("não esconde falha de leitura nem expõe o banco", async () => {
     autenticar("groups")
     const resposta = await buscar("casa")

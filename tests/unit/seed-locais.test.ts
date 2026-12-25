@@ -52,6 +52,18 @@ describe("carga de saúde e escolas", () => {
     })
     expect(rows[0]).toMatchObject({ phone: null })
   })
+  it("não leva celular de consultório nem número dividido com pessoa física", () => {
+    const item = { ...base, nome: "Lugar Fictício" }
+    const { rows } = prepareServices({
+      saude: [
+        { ...item, id: "cnes-5", tipo: "Consultório", telefone: "92 98400-0000" },
+        { ...item, id: "cnes-6", tipo: "Consultório", pessoaFisica: true },
+        { ...item, id: "cnes-7", tipo: "Clínica" },
+      ],
+      escolas: [],
+    })
+    expect(rows.map((row: { phone: string | null }) => row.phone)).toEqual([null, null, null])
+  })
   it("recusa origem repetida ou sem identificador", () => {
     const item = { ...base, id: "cnes-4", nome: "Posto", tipo: "Posto" }
     expect(() => prepareServices({ saude: [item, item], escolas: [] })).toThrow("repetido")

@@ -5,6 +5,7 @@ import {
   type IndicationCategory,
 } from "../../../../lib/indications/indications"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
+import { log } from "../../../../lib/logger"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
 import { palavrasDoTermo } from "../../../../lib/search/locais"
 import { padraoDoTermo, resolveTerm, termoBuscavel } from "../../../../lib/search/params"
@@ -73,11 +74,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         .limit(LIMITE),
       consultaDeLocais.order("name").limit(LIMITE),
     ])
-    if (
-      [perguntas, grupos, anuncios, negocios, guia, locais].some((resultado) => resultado.error)
-    ) {
+    if ([perguntas, grupos, anuncios, negocios, guia].some((resultado) => resultado.error)) {
       throw new Error("leitura indisponível")
     }
+    // Bloco extra: se falhar (tabela ainda não publicada), o resto da busca vale.
+    if (locais.error) log.error("app_search_local_services_failed")
     const gruposDaCidade = grupos.data ?? []
     const membros = await contarMembrosAprovados(
       client,
@@ -106,7 +107,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           category: linha.category,
         })),
         guia: guia.data ?? [],
-        locais: locais.data ?? [],
+        locais: locais.error ? [] : (locais.data ?? []),
       },
       200,
     )

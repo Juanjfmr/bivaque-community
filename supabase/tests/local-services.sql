@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(9);
 
 \ir fixtures/foundation.inc
 
@@ -23,6 +23,16 @@ select ok(
   (select relrowsecurity and relforcerowsecurity from pg_class
     where oid = 'public.local_services'::regclass),
   'RLS habilitada e forcada');
+
+-- Telefone de quem pediu para sair some do que já está gravado e não volta.
+update public.local_services set phone = '9284000000' where source_key = 'cnes-1';
+insert into private.cold_start_suppressed_phones (phone_hash)
+  values (extensions.digest('+5592984000000', 'sha256'));
+select is((select phone from public.local_services where source_key = 'cnes-1'), null,
+  'remocao posterior apaga o telefone');
+update public.local_services set phone = '9284000000' where source_key = 'cnes-1';
+select is((select phone from public.local_services where source_key = 'cnes-1'), null,
+  'telefone suprimido nao volta na recarga');
 
 set local role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', true);

@@ -1472,6 +1472,7 @@ export type Database = {
           has_childcare: boolean
           id: string
           kind: string
+          loaded_at: string
           locality_id: string
           name: string
           neighborhood: string | null
@@ -1488,6 +1489,7 @@ export type Database = {
           has_childcare?: boolean
           id?: string
           kind: string
+          loaded_at?: string
           locality_id: string
           name: string
           neighborhood?: string | null
@@ -1504,6 +1506,7 @@ export type Database = {
           has_childcare?: boolean
           id?: string
           kind?: string
+          loaded_at?: string
           locality_id?: string
           name?: string
           neighborhood?: string | null
