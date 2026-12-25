@@ -2672,18 +2672,36 @@ export type Database = {
       question_summaries: {
         Row: {
           body: string
+          business_category:
+            | Database["public"]["Enums"]["provider_category"]
+            | null
+          business_term: string | null
           created_at: string
           request_id: string
+          source_name: string | null
+          source_url: string | null
         }
         Insert: {
           body: string
+          business_category?:
+            | Database["public"]["Enums"]["provider_category"]
+            | null
+          business_term?: string | null
           created_at?: string
           request_id: string
+          source_name?: string | null
+          source_url?: string | null
         }
         Update: {
           body?: string
+          business_category?:
+            | Database["public"]["Enums"]["provider_category"]
+            | null
+          business_term?: string | null
           created_at?: string
           request_id?: string
+          source_name?: string | null
+          source_url?: string | null
         }
         Relationships: [
           {

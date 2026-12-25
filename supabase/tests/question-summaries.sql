@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(8);
 
 \ir fixtures/foundation.inc
 
@@ -27,6 +27,14 @@ select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002
 select is((select count(*) from public.question_summaries), 1::bigint, 'membro da cidade le');
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
 select is((select count(*) from public.question_summaries), 0::bigint, 'outra cidade nao le');
+
+reset role;
+select throws_ok(
+  $$update public.question_summaries set source_url = 'https://exemplo.invalid'$$,
+  '23514', null, 'fonte sem nome e recusada');
+select throws_ok(
+  $$update public.question_summaries set business_term = 'split'$$,
+  '23514', null, 'termo sem categoria e recusado');
 
 select * from finish();
 rollback;

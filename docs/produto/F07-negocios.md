@@ -30,6 +30,7 @@ Membros encontram uma ficha no diretório da cidade e podem salvar ou consultar 
 - **R14.** A parte aberta e a prévia do celular moram na URL (`?parte=`, `?previa=1`): abrir empilha, trocar substitui e fechar usa o histórico quando aberta de dentro. O Voltar do sistema fecha a parte ou a prévia sem sair nem apagar rascunho; a seta da tela volta à origem pelo histórico, ou substitui por `/voce` em link direto, sem ciclo.
 - **R13.** Block-affiliation: nada de Força, OM ou vila militar da pessoa nesta tela nem na prévia. A rota entra sob demanda, fora do JS inicial, dentro do teto. A opção do Você aponta para `/meu-negocio`, sem criar aba nova.
 - **R15.** Quem não tem conta pede a remoção em `/remover-negocio`, informando nome e telefone. O envio não consulta o cadastro nem remove nada, e a resposta é a mesma exista ou não a ficha. O pedido entra na fila do operador, que confirma pelo telefone e então remove ou encerra. Confirmada a remoção, o telefone fica barrado na carga e nas sugestões; ficha com conta não sai por esse caminho.
+- **R16.** A lista da API traz em cada negócio `foto` (a primeira da ficha, por URL assinada curta, ou null) e `comFotos`, quantas fichas do recorte têm foto. Falha na foto não derruba a lista.
 
 ## Telas e estados
 
