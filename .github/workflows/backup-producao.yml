@@ -137,7 +137,9 @@ jobs:
           dir="$RUNNER_TEMP/copia"
           rm -f supabase/migrations/*.sql
           rm -f supabase/seed.sql
-          if ! pnpm exec supabase start >"$RUNNER_TEMP/saida" 2>&1; then
+          # O download das imagens às vezes falha: uma segunda tentativa.
+          if ! pnpm exec supabase start >"$RUNNER_TEMP/saida" 2>&1 &&
+             ! { sleep 60; pnpm exec supabase start >"$RUNNER_TEMP/saida" 2>&1; }; then
             echo "::error::banco descartavel: nao subiu"; exit 1
           fi
           db=$(docker ps --filter name=supabase_db_ --format '{{.Names}}' | head -n1)
