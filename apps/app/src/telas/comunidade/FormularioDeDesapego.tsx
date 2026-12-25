@@ -71,9 +71,9 @@ import {
 } from "@/src/ds"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { coisaDoTexto, falaDe } from "@/src/perguntas/sugestoes"
+import { useTextoParado } from "@/src/perguntas/useTextoParado"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { useBairroDaConta } from "@/src/voce/consulta"
-import { useTextoParado } from "./TalvezJaTenhaResposta"
 
 function novaChave(): string {
   const cripto = typeof globalThis.crypto === "undefined" ? undefined : globalThis.crypto

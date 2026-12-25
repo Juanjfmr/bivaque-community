@@ -2,9 +2,16 @@ import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { rotaPorNome } from "@/lib/navegacao/rotas"
 import { FabMenu } from "@/src/ds"
-import { ACOES_DE_CRIAR } from "@/src/navegacao/abas"
+import { ACOES_DE_CRIAR, type NomeDeCriar } from "@/src/navegacao/abas"
 import { estadoComOrigem } from "@/src/perguntas/navegacao"
 import { useVerificacaoDaConta } from "@/src/voce/consulta"
+
+const TEXTO_DE_CRIAR: Record<NomeDeCriar, string> = {
+  perguntar: "As famílias da cidade respondem",
+  "sugerir-negocio": "Alguém que você chamaria de novo",
+  anunciar: "Venda ou doe o que não usa mais",
+  "meu-negocio": "Apareça quando alguém precisar",
+}
 
 export type PropsDoCriar = {
   /** no Explorar o botão já nasce pequeno e sai da frente quando a lista desce */
@@ -51,7 +58,7 @@ export default function CriarNoCelular({ discreto = false }: PropsDoCriar) {
       {
         icone: acao.icone,
         titulo: acao.rotulo,
-        texto: trancada ? "Falta confirmar que você é militar" : acao.texto,
+        texto: trancada ? "Falta confirmar que você é militar" : TEXTO_DE_CRIAR[acao.nome],
         trancada,
         onEscolher: () =>
           void navegar({

@@ -475,7 +475,7 @@ describe("guarda, rotas, abas e entradas do Guia", () => {
       titulo: "Guia da cidade",
       icone: "menu_book",
     })
-    expect(ACOES_DE_CRIAR.some((acao) => acao.nome === "guia")).toBe(false)
+    expect(ACOES_DE_CRIAR.map((acao) => acao.nome)).not.toContain("guia")
     expect(BLOCOS_COM_TELA.guia).toBe(true)
     expect(BLOCOS_COM_TELA.evento).toBe(false)
     expect(BLOCOS_COM_TELA.grupo).toBe(false)

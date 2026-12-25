@@ -7,13 +7,17 @@ export function padrao(): Storage | null {
   }
 }
 
+export function chaveDe(escopo: string, id?: string): string {
+  return `bivaque:desapego:${escopo}:${id ?? "novo"}`
+}
+
 /** Apaga todos os rascunhos do desapego do escopo (o novo e as edições). */
 export function apagarRascunhosDoDesapego(
   escopo: string,
   armazenamento: Storage | null = padrao(),
 ): void {
   if (armazenamento === null) return
-  const prefixo = `bivaque:desapego:${escopo}:`
+  const prefixo = chaveDe(escopo, "")
   try {
     const chaves: string[] = []
     for (let indice = 0; indice < armazenamento.length; indice += 1) {

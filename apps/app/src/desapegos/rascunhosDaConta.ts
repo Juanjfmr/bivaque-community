@@ -4,8 +4,4 @@
  * do app, e o formulário só entra quando a pessoa anuncia.
  */
 
-export { apagarRascunhosDoDesapego, padrao } from "./rascunhosDaContaLimpeza"
-
-export function chaveDe(escopo: string, id?: string): string {
-  return `bivaque:desapego:${escopo}:${id ?? "novo"}`
-}
+export { apagarRascunhosDoDesapego, chaveDe, padrao } from "./rascunhosDaContaLimpeza"

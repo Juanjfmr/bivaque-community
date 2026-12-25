@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router"
-import { type ReactNode, useEffect, useState } from "react"
+import type { ReactNode } from "react"
 import { useBusca } from "@/src/busca/consulta"
 import { termoAceito } from "@/src/busca/termo-url"
 import { rotuloDoPreco } from "@/src/desapegos/anuncio"
@@ -7,17 +7,8 @@ import { abrirAnuncio } from "@/src/desapegos/navegacao"
 import { AreaToque, FotoDesapego, Icon } from "@/src/ds"
 import { abrirPergunta } from "@/src/perguntas/navegacao"
 import { coisaDoTexto, ehPedido, falaDe, servicoDaPergunta } from "@/src/perguntas/sugestoes"
+import { useTextoParado } from "@/src/perguntas/useTextoParado"
 import { LinhaDoNegocio } from "./LinhaDoNegocio"
-
-/** O texto parado por um instante: a busca não corre a cada tecla. */
-export function useTextoParado(texto: string, espera = 350): string {
-  const [parado, setParado] = useState(texto)
-  useEffect(() => {
-    const relogio = window.setTimeout(() => setParado(texto), espera)
-    return () => window.clearTimeout(relogio)
-  }, [texto, espera])
-  return parado
-}
 
 function Linha({
   aoAbrir,
