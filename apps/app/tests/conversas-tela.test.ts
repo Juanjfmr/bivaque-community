@@ -277,6 +277,14 @@ describe("conversas: conversa", () => {
     expect(html).not.toContain("<img")
   })
 
+  it("o rascunho persistido no compositor não segura as setas nem o Esc", () => {
+    const cliente = clienteDaConversa(detalhe())
+    guardarRascunhoDeMensagem(cliente, CONTA, ID, "Oi, ainda tem?")
+    const html = renderizar(cliente, createElement(Conversa))
+    expect(html).toContain("Oi, ainda tem?")
+    expect(html).toMatch(/<textarea[^>]*data-rascunho-persistido/)
+  })
+
   it("o anúncio da conversa mostra a foto com a ilustração de reserva por baixo", () => {
     const cliente = clienteDaConversa(
       detalhe({
