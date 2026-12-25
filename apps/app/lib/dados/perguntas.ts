@@ -82,6 +82,11 @@ export type PerguntaDaConversa = Readonly<{
     salva: boolean
   }>
   respostas: readonly RespostaDaConversa[]
+  /** "Resumo do Bivaque": texto da equipe, não é resposta de membro. */
+  resumo?: string | null
+  resumoFonte?: Readonly<{ nome: string; url: string }> | null
+  /** Recorte de Negócios que o resumo aponta. */
+  resumoNegocios?: Readonly<{ categoria: string; termo: string | null }> | null
 }>
 
 /** Uma pergunta que a pessoa está seguindo, para a tela Salvos. */
@@ -225,6 +230,22 @@ export async function lerPerguntas(
   }
 }
 
+function fonteDoResumo(valor: unknown) {
+  if (typeof valor !== "object" || valor === null) return null
+  const { nome, url } = valor as Record<string, unknown>
+  return typeof nome === "string" && typeof url === "string" && url.startsWith("https://")
+    ? { nome, url }
+    : null
+}
+
+function negociosDoResumo(valor: unknown) {
+  if (typeof valor !== "object" || valor === null) return null
+  const { categoria, termo } = valor as Record<string, unknown>
+  return typeof categoria === "string"
+    ? { categoria, termo: typeof termo === "string" ? termo : null }
+    : null
+}
+
 export async function buscarPergunta(
   id: string,
   opcoes: { signal?: AbortSignal } = {},
@@ -251,6 +272,9 @@ export async function buscarPergunta(
       salva: pergunta["salva"] === true,
     },
     respostas: respostas.map(lerResposta),
+    resumo: texto(corpo["resumo"]),
+    resumoFonte: fonteDoResumo(corpo["resumoFonte"]),
+    resumoNegocios: negociosDoResumo(corpo["resumoNegocios"]),
   }
 }
 

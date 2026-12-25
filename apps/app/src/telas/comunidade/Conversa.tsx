@@ -7,9 +7,9 @@ import {
   mudarResolucao,
   type PerguntaDaConversa,
 } from "@/lib/dados/perguntas"
-
 import { horaDaCaixa } from "@/lib/texto"
 import { Botao, Confirmacao, Etiqueta, Menu, useAvisos } from "@/src/ds"
+import { LinkDeTexto } from "@/src/ds/componentes/LinkDeTexto"
 import {
   acoesDoMenuDaPergunta,
   motivoDaDenuncia,
@@ -25,6 +25,7 @@ import { aposExcluirPergunta } from "@/src/perguntas/navegacao"
 import { useAlternarSalvaPergunta } from "@/src/perguntas/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { FolhaDenunciar } from "@/src/telas/FolhaDeDenuncia"
+import { BotaoContatosDoResumo } from "./BotaoContatosDoResumo"
 import { BotaoSalvarDaPergunta } from "./BotaoSalvarDaPergunta"
 import { ComporResposta } from "./ComporResposta"
 import { FolhaEditarPergunta } from "./FolhasDaPergunta"
@@ -188,6 +189,25 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
           </div>
         </div>
       </div>
+
+      {dados.resumo && (
+        <section aria-labelledby="resumo-do-bivaque" className="px-4 pt-4">
+          <div className="rounded-folha bg-muted px-4 py-3">
+            <h2 id="resumo-do-bivaque" className="text-corpo-p font-semibold text-primary">
+              Resumo do Bivaque
+            </h2>
+            <p className="mt-1 max-w-[62ch] text-corpo leading-6 whitespace-pre-wrap wrap-anywhere">
+              {dados.resumo}
+            </p>
+            {dados.resumoFonte && (
+              <LinkDeTexto href={dados.resumoFonte.url} target="_blank" rel="noopener noreferrer">
+                Fonte: {dados.resumoFonte.nome}
+              </LinkDeTexto>
+            )}
+            {dados.resumoNegocios && <BotaoContatosDoResumo {...dados.resumoNegocios} />}
+          </div>
+        </section>
+      )}
 
       {podeReabrir(pergunta) && (
         <div className="px-4 pt-3">

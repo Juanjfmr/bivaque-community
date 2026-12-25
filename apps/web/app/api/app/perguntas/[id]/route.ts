@@ -76,7 +76,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
     // "Resumo do Bivaque": bloco extra. Se a leitura falhar, a conversa vale.
     const resumo = await client
       .from("question_summaries")
-      .select("body")
+      .select("body,source_name,source_url,business_category,business_term")
       .eq("request_id", id)
       .maybeSingle()
     if (resumo.error) log.error("app_pergunta_summary_failed", { error: resumo.error.message })
@@ -113,6 +113,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
           salva: salva.data !== null,
         },
         resumo: resumo.error ? null : (resumo.data?.body ?? null),
+        ...saidasDoResumo(resumo.error ? null : resumo.data),
         respostas: linhas.map((linha) => ({
           id: linha.id,
           // Resposta removida volta sem texto e sem autor — o aviso é a tela.
@@ -136,6 +137,28 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
       userId,
     })
     return responder(request, { erro: "leitura-indisponivel" }, 503)
+  }
+}
+
+/** Para onde o resumo leva: a fonte oficial e o recorte de Negócios. */
+function saidasDoResumo(
+  linha: Readonly<{
+    source_name: string | null
+    source_url: string | null
+    business_category: Database["public"]["Enums"]["provider_category"] | null
+    business_term: string | null
+  }> | null,
+) {
+  if (linha === null) return {}
+  return {
+    resumoFonte:
+      linha.source_name && linha.source_url
+        ? { nome: linha.source_name, url: linha.source_url }
+        : null,
+    resumoNegocios:
+      linha.business_category === null
+        ? null
+        : { categoria: linha.business_category, termo: linha.business_term },
   }
 }
 

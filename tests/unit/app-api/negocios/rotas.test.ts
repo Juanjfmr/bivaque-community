@@ -143,7 +143,9 @@ function cliente(opcoes: Opcoes = {}) {
         }
       if (tabela === "provider_portfolio_photos")
         return {
-          data: opcoes.comFoto ? [{ photo_path: "privado/foto.jpg", caption: "Trabalho" }] : [],
+          data: opcoes.comFoto
+            ? [{ provider_id: ID, photo_path: "privado/foto.jpg", caption: "Trabalho" }]
+            : [],
           error: null,
         }
       if (tabela === "provider_favorites") return { data: null, error: null }
@@ -191,7 +193,22 @@ function cliente(opcoes: Opcoes = {}) {
     return query
   })
   return {
-    client: { from, rpc, storage: { from: () => ({ createSignedUrl: assinar }) } } as never,
+    client: {
+      from,
+      rpc,
+      storage: {
+        from: () => ({
+          createSignedUrl: assinar,
+          createSignedUrls: async (caminhos: string[]) => ({
+            data: caminhos.map((path) => ({
+              path,
+              signedUrl: "https://midia.example.invalid/capa",
+            })),
+            error: opcoes.erroFoto ? { message: "segredo do storage" } : null,
+          }),
+        }),
+      },
+    } as never,
     from,
     filtros,
     alcances,
@@ -305,6 +322,7 @@ describe("F07 — rotas sob a sessão", () => {
         descricao: "Instalação e manutenção",
         reivindicado: true,
         indicacoes: 7,
+        foto: null,
       },
     ])
     expect(dados.categorias).toContainEqual({
@@ -329,6 +347,19 @@ describe("F07 — rotas sob a sessão", () => {
     expect(mock.alcances[0]).toContain(CIDADE)
     expect(mock.alcances[0]).toContain(COMUNIDADE)
     expect(JSON.stringify(dados)).not.toMatch(/owner_user_id|contact_phone|provider_reach/)
+  })
+
+  it("a lista traz a capa assinada, e falha na foto não derruba os negócios", async () => {
+    autenticar(cliente({ comFoto: true }))
+    const comCapa = await (await listar(req("negocios"))).json()
+    expect(comCapa.negocios[0].foto).toBe("https://midia.example.invalid/capa")
+    expect(JSON.stringify(comCapa)).not.toContain("privado/foto.jpg")
+    autenticar(cliente({ comFoto: true, erroFoto: true }))
+    const resposta = await listar(req("negocios"))
+    expect(resposta.status).toBe(200)
+    const semCapa = await resposta.json()
+    expect(semCapa.negocios[0].foto).toBeNull()
+    expect(semCapa.comFotos).toBe(0)
   })
 
   it("lote para busca local respeita a sessão e o teto de cem resumos", async () => {
@@ -880,9 +911,14 @@ describe("V1-005 — a listagem tira o negócio oculto por relato de segurança"
     const mock = cliente({ ocultos: [OCULTO, "x),id.neq.(y"] })
     autenticar(mock)
     expect((await listar(req("negocios"))).status).toBe(200)
-    expect(mock.exclusoes).toEqual([
-      { tabela: "provider_profiles", coluna: "id", operador: "in", valor: `(${OCULTO})` },
-    ])
+    // Duas consultas, a lista e a contagem com fotos, com o mesmo filtro limpo.
+    const filtroLimpo = {
+      tabela: "provider_profiles",
+      coluna: "id",
+      operador: "in",
+      valor: `(${OCULTO})`,
+    }
+    expect(mock.exclusoes).toEqual([filtroLimpo, filtroLimpo])
   })
 
   it("acima de 200 ocultos só os 200 mais recentes vão na URL, e a métrica não leva dado pessoal", async () => {
@@ -922,7 +958,13 @@ describe("V1-005 — a listagem tira o negócio oculto por relato de segurança"
     const mock = cliente({ ocultos: [OCULTO] })
     autenticar(mock)
     const corpo = await (await listar(req("negocios"))).json()
-    expect(Object.keys(corpo).sort()).toEqual(["categorias", "cidade", "negocios", "proximo"])
+    expect(Object.keys(corpo).sort()).toEqual([
+      "categorias",
+      "cidade",
+      "comFotos",
+      "negocios",
+      "proximo",
+    ])
     expect(JSON.stringify(corpo)).not.toContain(OCULTO)
   })
 })

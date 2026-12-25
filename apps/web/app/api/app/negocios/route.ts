@@ -13,6 +13,7 @@ import {
   consultaNegocios,
   resumoDoNegocio,
 } from "../../../../lib/providers/app-negocios"
+import { contarComFotos, primeirasFotos } from "../../../../lib/providers/app-negocios-fotos"
 import { validateCategory } from "../../../../lib/providers/showcase"
 import { ehUuid } from "../eventos/_comum"
 
@@ -87,8 +88,23 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       client,
       pagina.map((n) => n.id),
     )
+    // Foto é enfeite da lista: se falhar, os negócios aparecem sem ela.
+    let fotos: ReadonlyMap<string, string> = new Map()
+    let comFotos = 0
+    try {
+      ;[fotos, comFotos] = await Promise.all([
+        primeirasFotos(
+          client,
+          pagina.map((n) => n.id),
+        ),
+        contarComFotos(client, { alcance, ocultos: idsOcultos, categoria }),
+      ])
+    } catch {
+      log.error("app_negocios_photos_failed")
+    }
     const negocios = pagina.map((n) => ({
       ...resumoDoNegocio(n, indicacoes.get(n.id) ?? 0),
+      foto: fotos.get(n.id) ?? null,
       ...(lote ? { salvo: salvos.has(n.id) } : {}),
     }))
     const ultimo = pagina.at(-1)
@@ -96,6 +112,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       request,
       {
         negocios,
+        comFotos,
         categorias: PROVIDER_CATEGORIES.map((id) => ({ id, nome: PROVIDER_CATEGORY_LABELS[id] })),
         cidade: cidade.nome,
         proximo:
