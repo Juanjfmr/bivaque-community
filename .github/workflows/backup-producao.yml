@@ -9,6 +9,8 @@ name: Cópia do banco de produção
 # Restaurar, nesta ordem, numa única transação (psql --single-transaction
 # -v ON_ERROR_STOP=1): roles.sql, schema.sql, politicas.sql, migracoes-schema.sql,
 # SET session_replication_role = replica, data.sql, migracoes-data.sql.
+# Antes, tire os ALTER ROLE "supabase_*admin", os GRANT SET ON PARAMETER e os
+# OWNER TO "supabase_admin".
 # Fora da cópia: arquivos do Storage (fotos e documentos), Vault e jobs do pg_cron.
 
 on:
@@ -135,7 +137,9 @@ jobs:
           dir="$RUNNER_TEMP/copia"
           rm -f supabase/migrations/*.sql
           rm -f supabase/seed.sql
-          if ! pnpm exec supabase start >"$RUNNER_TEMP/saida" 2>&1; then
+          # O download das imagens às vezes falha: uma segunda tentativa.
+          if ! pnpm exec supabase start >"$RUNNER_TEMP/saida" 2>&1 &&
+             ! { sleep 60; pnpm exec supabase start >"$RUNNER_TEMP/saida" 2>&1; }; then
             echo "::error::banco descartavel: nao subiu"; exit 1
           fi
           db=$(docker ps --filter name=supabase_db_ --format '{{.Names}}' | head -n1)
@@ -143,14 +147,25 @@ jobs:
             docker exec -i -e PGPASSWORD=postgres "$db" psql -h 127.0.0.1 -U postgres -d postgres \
               -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate "$@"
           }
-          if ! { cat "$dir/roles.sql" "$dir/schema.sql" "$dir/politicas.sql" "$dir/migracoes-schema.sql"
+          cp "$dir/roles.sql" "$dir/roles.sql.restaurar"
+          cp "$dir/schema.sql" "$dir/schema.sql.restaurar"
+          # Papéis e donos reservados do Supabase já existem em qualquer projeto e o
+          # postgres não pode alterá-los: ficam na cópia, fora da restauração.
+          sed -i -E '/^ALTER ROLE "supabase_[a-z_]*admin" /d; /^GRANT SET ON PARAMETER /d' "$dir/roles.sql.restaurar"
+          sed -i -E '/ OWNER TO "supabase_admin";$/d' "$dir/schema.sql.restaurar"
+          if ! { cat "$dir/roles.sql.restaurar" "$dir/schema.sql.restaurar" "$dir/politicas.sql" "$dir/migracoes-schema.sql"
                  echo 'SET session_replication_role = replica;'
                  cat "$dir/data.sql" "$dir/migracoes-data.sql"; } |
                local_psql --single-transaction -f - >"$RUNNER_TEMP/saida" 2>&1; then
             grep -oE ':[0-9]+: (ERROR|FATAL):  [0-9A-Z]{5}' "$RUNNER_TEMP/saida" | head -n5 || true
+            # Só o começo de um comando de estrutura, nunca linha de dados.
+            n=$(grep -oE ':[0-9]+: (ERROR|FATAL)' "$RUNNER_TEMP/saida" | head -n1 | cut -d: -f2 || true)
+            cat "$dir/roles.sql.restaurar" "$dir/schema.sql.restaurar" "$dir/politicas.sql" "$dir/migracoes-schema.sql" |
+              awk -v n="${n:-0}" 'NR == n && $1 ~ /^(ALTER|CREATE|GRANT|REVOKE|SET|RESET|COMMENT)$/ { print "comando:", $1, $2, $3, $4, $5 }'
             echo "::error::restauracao: falhou"; exit 1
           fi
           echo "restauracao: passou"
+          rm -f "$dir"/*.restaurar
           if ! local_psql -At -F ' ' < "$RUNNER_TEMP/contar.sql" >"$RUNNER_TEMP/contagem-copia" 2>"$RUNNER_TEMP/saida"; then
             echo "::error::contagem na copia: falhou"; exit 1
           fi
