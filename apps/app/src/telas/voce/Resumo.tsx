@@ -1,16 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useRef, useState } from "react"
-import {
-  Avatar,
-  Botao,
-  CartaoChave,
-  CenaRua,
-  Esqueleto,
-  Icon,
-  LinhaAjuste,
-  Lista,
-  useDisposicao,
-} from "@/src/ds"
+import { Avatar, Botao, CartaoChave, Esqueleto, LinhaAjuste, Lista, useDisposicao } from "@/src/ds"
 import { irParaPerguntar } from "@/src/perguntas/navegacao"
 import {
   useAvatarDaConta,
@@ -22,6 +12,7 @@ import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
 import { dataPorExtenso, iniciaisDoNome } from "@/src/voce/formato"
 import { ITEM_CONVERSAS, OPCOES_DE_VOCE } from "@/src/voce/opcoes"
 import { type SituacaoDaVerificacao, situacaoDaVerificacao } from "@/src/voce/verificacao"
+import { Capa } from "./Capa"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
 
 function Carregando() {
@@ -141,25 +132,14 @@ function ResumoNoCelular({
           {rolou && nome !== "" ? nome : "Você"}
         </p>
       </div>
-      <CenaRua viva={false} className="h-34" />
+      <Capa
+        nome={nome}
+        semNome="Você"
+        foto={foto}
+        confirmada={situacao?.nivel === 2}
+        linha={linha}
+      />
       <div className="px-4">
-        <span className="relative -mt-10 block w-fit rounded-pilula ring-4 ring-background">
-          <Avatar
-            {...(foto === undefined ? {} : { foto })}
-            iniciais={iniciaisDoNome(nome)}
-            tamanho="g"
-            nome={nome}
-          />
-          {situacao?.nivel === 2 && (
-            <span className="absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-pilula bg-background text-primary">
-              <Icon name="verified" fill className="text-titulo-3" />
-            </span>
-          )}
-        </span>
-        <h1 className="disp mt-3 text-titulo-1 wrap-break-word">{nome === "" ? "Você" : nome}</h1>
-        {linha !== "" && (
-          <p className="mt-1 text-corpo text-muted-foreground wrap-break-word">{linha}</p>
-        )}
         {saida !== null && (
           <p className="mt-1 text-corpo-p text-muted-foreground wrap-break-word">{saida}</p>
         )}

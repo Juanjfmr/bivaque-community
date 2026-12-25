@@ -3,12 +3,13 @@ import { type ReactNode, useEffect, useRef } from "react"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import type { PerfilDeMembro } from "@/lib/dados/perfil"
 import { FORCAS_ARMADAS } from "@/lib/voce/afiliacao"
-import { Avatar, BotaoIcone, Esqueleto, Estado, Lista, TEXTOS } from "@/src/ds"
+import { BotaoIcone, Esqueleto, Estado, Lista, TEXTOS } from "@/src/ds"
 import { estadoDaFalha, telaDaLeitura } from "@/src/perguntas/estado"
 import { usePerfilDeMembro, voltarDoPerfil } from "@/src/perguntas/perfil"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
-import { dataPorExtenso, iniciaisDoNome } from "@/src/voce/formato"
+import { Capa } from "@/src/telas/voce/Capa"
+import { dataPorExtenso } from "@/src/voce/formato"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 
 function diaEHora(valor: string): string {
@@ -27,7 +28,7 @@ function ForcaEOm({ afiliacao }: { afiliacao: PerfilDeMembro["afiliacao"] }) {
   const forca = FORCAS_ARMADAS.find((item) => item.id === afiliacao.armedForce)?.rotulo ?? ""
   const itens = [
     ["Força", forca],
-    ["OM (organização militar)", (afiliacao.om ?? "").trim()],
+    ["Unidade (OM)", (afiliacao.om ?? "").trim()],
   ].filter(([, valor]) => valor !== "")
   if (itens.length === 0) return null
   return (
@@ -70,42 +71,50 @@ function Atividade({
 function Dados({ perfil }: { perfil: PerfilDeMembro }) {
   const nome = perfil.nome.trim()
   const semAtividade = perfil.publicacoes.length === 0 && perfil.eventos.length === 0
+  /* a falta da confirmação não é dita: só aparece o que é afirmativo */
+  const linha = [perfil.cidade.trim(), perfil.contaConfirmada ? "Conta confirmada" : ""]
+    .filter((parte) => parte !== "")
+    .join(". ")
   return (
-    <div className="min-w-0 px-4 pt-2 pb-6">
-      <Avatar iniciais={iniciaisDoNome(nome)} tamanho="g" className="w-fit" />
-      <h1 className="disp mt-3 text-titulo-1 wrap-break-word outline-hidden">
-        {nome === "" ? "Alguém da cidade" : nome}
-      </h1>
-      {perfil.bio.trim() !== "" && (
-        <p className="mt-2 max-w-[62ch] text-corpo whitespace-pre-line wrap-break-word">
-          {perfil.bio}
-        </p>
-      )}
-      <ForcaEOm afiliacao={perfil.afiliacao} />
-      <Atividade
-        titulo="Encontros que organiza"
-        itens={perfil.eventos.map((evento) => ({
-          id: evento.id,
-          texto: evento.titulo,
-          quando: diaEHora(evento.comecaEm),
-        }))}
+    <div className="min-w-0 pb-6">
+      <Capa
+        nome={nome}
+        semNome="Alguém da cidade"
+        confirmada={perfil.contaConfirmada}
+        linha={linha}
       />
-      <Atividade
-        titulo="Publicações"
-        itens={perfil.publicacoes.map((publicacao) => ({
-          id: publicacao.id,
-          texto: publicacao.texto.trim() === "" ? "Publicação sem texto" : publicacao.texto,
-          quando: dataPorExtenso(publicacao.criadaEm) ?? "",
-        }))}
-      />
-      {semAtividade && (
-        <Estado
-          tipo="vazio"
-          ilustracao="docs"
-          titulo="Nenhuma publicação ainda"
-          descricao="As publicações e os encontros que você pode ver aparecem aqui."
+      <div className="px-4">
+        {perfil.bio.trim() !== "" && (
+          <p className="mt-2 max-w-[62ch] text-corpo whitespace-pre-line wrap-break-word">
+            {perfil.bio}
+          </p>
+        )}
+        <ForcaEOm afiliacao={perfil.afiliacao} />
+        <Atividade
+          titulo="Encontros que organiza"
+          itens={perfil.eventos.map((evento) => ({
+            id: evento.id,
+            texto: evento.titulo,
+            quando: diaEHora(evento.comecaEm),
+          }))}
         />
-      )}
+        <Atividade
+          titulo="Publicações"
+          itens={perfil.publicacoes.map((publicacao) => ({
+            id: publicacao.id,
+            texto: publicacao.texto.trim() === "" ? "Publicação sem texto" : publicacao.texto,
+            quando: dataPorExtenso(publicacao.criadaEm) ?? "",
+          }))}
+        />
+        {semAtividade && (
+          <Estado
+            tipo="vazio"
+            ilustracao="docs"
+            titulo="Nenhuma publicação ainda"
+            descricao="As publicações e os encontros que você pode ver aparecem aqui."
+          />
+        )}
+      </div>
     </div>
   )
 }

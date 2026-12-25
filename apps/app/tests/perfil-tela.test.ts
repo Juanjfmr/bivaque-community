@@ -28,6 +28,8 @@ const PERFIL: PerfilDeMembro = {
   id: ID,
   nome: "Marina Duarte",
   bio: "Gosto de trocar livros.",
+  cidade: "Manaus",
+  contaConfirmada: false,
   publicacoes: [{ id: "p1", texto: "Feira de livros no sábado", criadaEm: "2026-11-15T12:00:00Z" }],
   eventos: [{ id: "e1", titulo: "Café na praça", comecaEm: "2026-11-20T12:00:00Z" }],
   afiliacao: { armedForce: null, om: null },
@@ -91,18 +93,33 @@ describe("tela do perfil de outra pessoa", () => {
   it("Força e OM aparecem uma a uma, só como o servidor liberou", () => {
     const soForca = comDados({ ...PERFIL, afiliacao: { armedForce: "aeronautica", om: null } })
     expect(soForca).toContain("Aeronáutica")
-    expect(soForca).not.toContain(">OM<")
+    expect(soForca).not.toContain(">Unidade (OM)<")
     const soOm = comDados({ ...PERFIL, afiliacao: { armedForce: null, om: "OM de teste" } })
     expect(soOm).toContain("OM de teste")
+    expect(soOm).toContain(">Unidade (OM)<")
     expect(soOm).not.toContain(">Força<")
   })
 
   it("sem afiliação liberada não mostra rótulo nem explica a ausência (negativo)", () => {
     const html = comDados(PERFIL)
     expect(html).not.toContain(">Força<")
-    expect(html).not.toContain(">OM<")
+    expect(html).not.toContain(">Unidade (OM)<")
     const desconhecida = comDados({ ...PERFIL, afiliacao: { armedForce: "outra", om: " " } })
     expect(desconhecida).not.toContain("<dl")
+  })
+
+  it("mostra a cidade e a conta confirmada em uma linha, com o selo", () => {
+    const html = comDados({ ...PERFIL, contaConfirmada: true })
+    expect(html).toContain(">Manaus. Conta confirmada<")
+    expect(html).toContain("bg-background text-primary")
+  })
+
+  it("conta não confirmada mostra só a cidade, sem selo nem explicação (negativo)", () => {
+    const html = comDados(PERFIL)
+    expect(html).toContain(">Manaus<")
+    expect(html).not.toMatch(/confirmad/i)
+    expect(html).not.toContain("bg-background text-primary")
+    expect(comDados({ ...PERFIL, cidade: " " })).not.toContain("Manaus")
   })
 
   it("sem atividade mostra o vazio, com o nome", () => {

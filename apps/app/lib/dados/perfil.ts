@@ -8,7 +8,8 @@ import { FalhaDaApi, ler } from "../api/cliente"
  * que o LEITOR pode ver — e a Força/OM que o dono ligou para exibir. Quem pode
  * ver a afiliação é decidido no servidor: `null` é "não mostrar", sem dizer por
  * quê. Ela só existe nesta leitura e só a tela de perfil a desenha
- * (BLOCK-AFFILIATION). Cidade, contadores e selos do alvo não existem aqui.
+ * (BLOCK-AFFILIATION). A cidade é a que leitor e alvo têm em comum, e
+ * `contaConfirmada` é só sim ou não: nível, método e contadores não existem aqui.
  */
 
 export type PublicacaoDoPerfil = Readonly<{
@@ -33,6 +34,8 @@ export type PerfilDeMembro = Readonly<{
   id: string
   nome: string
   bio: string
+  cidade: string
+  contaConfirmada: boolean
   publicacoes: readonly PublicacaoDoPerfil[]
   eventos: readonly EventoDoPerfil[]
   afiliacao: AfiliacaoDoPerfil
@@ -51,6 +54,11 @@ function exigirRegistro(valor: unknown): Corpo {
 
 function texto(valor: unknown): string {
   if (typeof valor !== "string") throw foraDoContrato()
+  return valor
+}
+
+function booleano(valor: unknown): boolean {
+  if (typeof valor !== "boolean") throw foraDoContrato()
   return valor
 }
 
@@ -76,6 +84,8 @@ export async function lerPerfilDeMembro(
     id: texto(corpo["id"]),
     nome: texto(corpo["nome"]),
     bio: texto(corpo["bio"]),
+    cidade: texto(corpo["cidade"]),
+    contaConfirmada: booleano(corpo["contaConfirmada"]),
     publicacoes: lista(corpo["publicacoes"], (linha) => ({
       id: texto(linha["id"]),
       texto: texto(linha["texto"]),

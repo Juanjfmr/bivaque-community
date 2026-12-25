@@ -21,7 +21,17 @@ type Opcoes = {
   eventos?: unknown[]
   afiliacoes?: readonly { field: string; value: string; is_visible?: boolean }[]
   nome?: string | null
-  falha?: "visibilidade" | "perfil" | "bio" | "publicacoes" | "eventos" | "afiliacoes"
+  cidade?: string | null
+  confirmada?: unknown
+  falha?:
+    | "cidade"
+    | "confirmada"
+    | "visibilidade"
+    | "perfil"
+    | "bio"
+    | "publicacoes"
+    | "eventos"
+    | "afiliacoes"
 }
 
 function mockClient(opcoes: Opcoes = {}) {
@@ -33,6 +43,8 @@ function mockClient(opcoes: Opcoes = {}) {
     publicacoes: "profile_posts_for",
     eventos: "profile_events_for",
     afiliacoes: "profile_affiliations_for",
+    cidade: "member_profile_shared_city",
+    confirmada: "member_profile_is_confirmed",
   }
   const rpc = vi.fn(async (nome: string, args: Record<string, unknown> = {}) => {
     chamadas.push({ nome, args })
@@ -46,6 +58,10 @@ function mockClient(opcoes: Opcoes = {}) {
     if (nome === "profile_posts_for") return { data: opcoes.publicacoes ?? [], error: null }
     if (nome === "profile_events_for") return { data: opcoes.eventos ?? [], error: null }
     if (nome === "profile_affiliations_for") return { data: opcoes.afiliacoes ?? [], error: null }
+    if (nome === "member_profile_shared_city")
+      return { data: opcoes.cidade === undefined ? "Manaus" : opcoes.cidade, error: null }
+    if (nome === "member_profile_is_confirmed")
+      return { data: opcoes.confirmada ?? false, error: null }
     return { data: null, error: null }
   })
   const from = vi.fn((tabela: string) => {
@@ -116,6 +132,8 @@ describe("GET /api/app/membros/[id]", () => {
         id: ALVO,
         nome: "Carla Almeida",
         bio: "Apresentação pública",
+        cidade: "Manaus",
+        contaConfirmada: false,
         publicacoes: [{ id: "p1", texto: "Chegamos em Manaus no mês passado.", criadaEm: DATA }],
         eventos: [{ id: "e1", titulo: "Piquenique das famílias", comecaEm: DATA }],
         afiliacao: { armedForce: null, om: null },
@@ -177,7 +195,10 @@ describe("GET /api/app/membros/[id]", () => {
         expect(chamada.args["p_user_id"]).toBe(ALVO)
         continue
       }
-      if (chamada.nome === "profile_affiliations_for" || chamada.nome === "member_profile_opens") {
+      if (
+        chamada.nome === "profile_affiliations_for" ||
+        chamada.nome.startsWith("member_profile_")
+      ) {
         // Estas RPCs leem o auth.uid() da sessão: só o alvo vai no argumento.
         expect(chamada.args).toEqual({ p_target_user_id: ALVO })
         continue
@@ -191,6 +212,8 @@ describe("GET /api/app/membros/[id]", () => {
       "profile_posts_for",
       "profile_events_for",
       "profile_affiliations_for",
+      "member_profile_shared_city",
+      "member_profile_is_confirmed",
     ])
   })
 
@@ -210,7 +233,7 @@ describe("GET /api/app/membros/[id]", () => {
     },
   )
 
-  it("não devolve cidade, contadores nem selos do alvo; afiliação só dentro de membro.afiliacao", async () => {
+  it("não devolve nível, método, posto nem contadores do alvo; afiliação só dentro de membro.afiliacao", async () => {
     const mock = mockClient({
       afiliacoes: [
         { field: "armed_force", value: "marinha", is_visible: true },
@@ -224,6 +247,8 @@ describe("GET /api/app/membros/[id]", () => {
     expect(Object.keys(membro).sort()).toEqual([
       "afiliacao",
       "bio",
+      "cidade",
+      "contaConfirmada",
       "eventos",
       "id",
       "nome",
@@ -234,7 +259,9 @@ describe("GET /api/app/membros/[id]", () => {
       "om",
       "posto",
       "unidade",
-      "cidade",
+      "nivel",
+      "metodo",
+      "confirmadaEm",
       "localidade",
       "contadores",
       "selo",
@@ -243,6 +270,26 @@ describe("GET /api/app/membros/[id]", () => {
       expect(Object.hasOwn(membro, proibida), proibida).toBe(false)
     }
     expect(membro["afiliacao"]).toEqual({ armedForce: "marinha", om: "CMA" })
+  })
+
+  it.each([
+    [true, true],
+    [false, false],
+    // Só o `true` do banco vira selo: nível ou método nunca passam adiante.
+    [2, false],
+    ["document", false],
+  ])("conta confirmada do banco %s vira %s", async (confirmada, esperado) => {
+    const mock = mockClient({ confirmada })
+    authenticate(mock)
+    const corpo = await json(await perfilDeMembro(req(), context))
+    expect((corpo["membro"] as Record<string, unknown>)["contaConfirmada"]).toBe(esperado)
+  })
+
+  it("sem cidade em comum devolve texto vazio", async () => {
+    const mock = mockClient({ cidade: null })
+    authenticate(mock)
+    const corpo = await json(await perfilDeMembro(req(), context))
+    expect((corpo["membro"] as Record<string, unknown>)["cidade"]).toBe("")
   })
 
   it("perfil sem nome devolve nome vazio, não inventa identidade", async () => {
@@ -259,6 +306,8 @@ describe("GET /api/app/membros/[id]", () => {
     ["publicações", "publicacoes"],
     ["eventos", "eventos"],
     ["afiliação", "afiliacoes"],
+    ["cidade", "cidade"],
+    ["conta confirmada", "confirmada"],
   ])("falha de leitura em %s vira 503, sem eco do banco", async (_rotulo, falha) => {
     const mock = mockClient({ falha: falha as Opcoes["falha"] })
     authenticate(mock)
