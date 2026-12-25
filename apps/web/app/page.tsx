@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     locale: "pt_BR",
     siteName: "Bivaque",
     url: "https://www.bivaque.app/",
-    title: "Mudar de cidade não precisa ser começar do zero",
+    title: "O app das famílias militares",
     description: "Famílias de militares contam em quem confiam na cidade. Gratuito.",
     images: [PREVIA],
   },

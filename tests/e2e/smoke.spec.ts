@@ -7,9 +7,7 @@ test("serves the home page", async ({ page }) => {
   await page.goto("/")
 
   // Then the public home page is served
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Mudar de cidade não precisa ser começar do zero.",
-  )
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("O app das famílias militares")
 })
 
 test("serves the health endpoint", async ({ request }) => {

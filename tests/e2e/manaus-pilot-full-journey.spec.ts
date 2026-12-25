@@ -23,7 +23,7 @@ test.describe("holder onboarding journey", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Mudar de cidade não precisa ser começar do zero.",
+        name: "O app das famílias militares",
       }),
     ).toBeVisible()
   })
@@ -172,7 +172,7 @@ test.describe("preauth routes render no app shell", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Mudar de cidade não precisa ser começar do zero.",
+        name: "O app das famílias militares",
       }),
     ).toBeVisible()
     await expect(page.locator(BOTTOM_NAV)).toHaveCount(0)

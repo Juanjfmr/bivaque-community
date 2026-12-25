@@ -30,7 +30,7 @@ test("a raiz e a entrada do app carregam sob CSP", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Mudar de cidade não precisa ser começar do zero.",
+      name: "O app das famílias militares",
     }),
   ).toBeVisible()
   // o script da página só roda se levar o nonce: ele é quem monta as escolhas
