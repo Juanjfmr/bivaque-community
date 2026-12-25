@@ -9,7 +9,8 @@ name: Cópia do banco de produção
 # Restaurar, nesta ordem, numa única transação (psql --single-transaction
 # -v ON_ERROR_STOP=1): roles.sql, schema.sql, politicas.sql, migracoes-schema.sql,
 # SET session_replication_role = replica, data.sql, migracoes-data.sql.
-# Antes, tire os ALTER ROLE "supabase_*admin" e os OWNER TO "supabase_admin".
+# Antes, tire os ALTER ROLE "supabase_*admin", os GRANT SET ON PARAMETER e os
+# OWNER TO "supabase_admin".
 # Fora da cópia: arquivos do Storage (fotos e documentos), Vault e jobs do pg_cron.
 
 on:
@@ -148,7 +149,7 @@ jobs:
           cp "$dir/schema.sql" "$dir/schema.sql.restaurar"
           # Papéis e donos reservados do Supabase já existem em qualquer projeto e o
           # postgres não pode alterá-los: ficam na cópia, fora da restauração.
-          sed -i -E '/^ALTER ROLE "supabase_[a-z_]*admin" /d' "$dir/roles.sql.restaurar"
+          sed -i -E '/^ALTER ROLE "supabase_[a-z_]*admin" /d; /^GRANT SET ON PARAMETER /d' "$dir/roles.sql.restaurar"
           sed -i -E '/ OWNER TO "supabase_admin";$/d' "$dir/schema.sql.restaurar"
           if ! { cat "$dir/roles.sql.restaurar" "$dir/schema.sql.restaurar" "$dir/politicas.sql" "$dir/migracoes-schema.sql"
                  echo 'SET session_replication_role = replica;'
