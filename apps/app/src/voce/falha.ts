@@ -8,6 +8,7 @@ export type AcaoQueFalha =
   | "verificacao"
   | "documento"
   | "cpf"
+  | "email-funcional"
   | "contribuicoes"
   | "salvos"
   | "preferencias"
@@ -28,6 +29,7 @@ const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
   verificacao: "Não foi possível conferir sua verificação. Tente de novo.",
   documento: "Não foi possível enviar o documento. Tente de novo.",
   cpf: "Não foi possível conferir seu CPF agora. Tente de novo.",
+  "email-funcional": "Não foi possível confirmar por e-mail agora. Tente de novo.",
   contribuicoes: "Não foi possível carregar suas contribuições. Tente de novo.",
   salvos: "Não foi possível carregar o que você salvou. Tente de novo.",
   preferencias: "Não foi possível carregar as preferências de aviso. Tente de novo.",

@@ -150,10 +150,11 @@ describe("tela Você (resumo)", () => {
     expect(html).toContain("Minhas contribuições")
     expect(html).toContain("Salvos")
     expect(html).toContain("Editar perfil")
-    expect(html).not.toContain("Enviar documento")
+    expect(html).not.toContain("Confirmar que sou militar")
+    expect(html).not.toContain("e-mail funcional")
   })
 
-  it("nível 1 sem documento pede o documento como próximo passo real", () => {
+  it("nível 1 sem documento oferece e-mail funcional ou documento como próximo passo", () => {
     const cliente = clienteDeTela(1)
     cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
     cliente.setQueryData(chaveDoAvatar(CONTA), { temFoto: false, url: null })
@@ -161,19 +162,21 @@ describe("tela Você (resumo)", () => {
     cliente.setQueryData(chaveDaVerificacao(CONTA), VERIFICACAO_1)
     const html = renderizar(cliente, createElement(Resumo))
     expect(html).toContain("CPF confirmado")
-    expect(html).toContain("Enviar documento")
+    expect(html).toContain("Confirmar que sou militar")
+    expect(html).toContain("e-mail funcional")
     expect(html).toContain("convidar familiares")
     expect(html).not.toContain("Conta confirmada")
   })
 
-  it("documento em análise não mostra botão de envio", () => {
+  it("documento em análise leva à situação, sem oferecer novo envio", () => {
     const cliente = clienteDeTela(1)
     cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
     cliente.setQueryData(chaveDaVerificacao(CONTA), VERIFICACAO_1_ANALISE)
     const html = renderizar(cliente, createElement(Resumo))
     expect(html).toContain("em análise")
     expect(html).toContain("Aguarde")
-    expect(html).not.toContain("Enviar documento")
+    expect(html).toContain("Ver como está")
+    expect(html).not.toContain("Confirmar que sou militar")
   })
 
   it("403 oferece saída real (Início) e 401 oferece Entrar", () => {

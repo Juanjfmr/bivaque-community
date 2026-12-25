@@ -84,13 +84,13 @@ function BlocoDeVerificacao() {
           {situacao.proximoPasso !== null && (
             <>
               <p className="text-corpo wrap-break-word">{situacao.proximoPasso}</p>
-              {situacao.acao === "documento" && (
+              {situacao.nivel === 1 && (
                 <Botao
                   variante="tonal"
                   className="mt-1 self-start"
                   onClick={() => void navegar({ href: "/voce?opcao=verificacao" })}
                 >
-                  Enviar documento
+                  {situacao.acao === "aguardar" ? "Ver como está" : "Confirmar que sou militar"}
                 </Botao>
               )}
               {situacao.acao === "cpf" && (

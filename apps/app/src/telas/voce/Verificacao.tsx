@@ -5,7 +5,7 @@ import { mensagemDoCpf } from "@/src/entrada/respostas"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
-import { chaveDaVerificacao, useVerificacaoDaConta } from "@/src/voce/consulta"
+import { chaveDaFamilia, chaveDaVerificacao, useVerificacaoDaConta } from "@/src/voce/consulta"
 import { tentarConfirmarCpf, tentarEnviarDocumento } from "@/src/voce/envio"
 import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
 import {
@@ -14,6 +14,7 @@ import {
   mascararCpfNaConta,
   situacaoDaVerificacao,
 } from "@/src/voce/verificacao"
+import { EmailFuncional } from "./EmailFuncional"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
 
 /** A verificação da conta (`/voce?opcao=verificacao`): o próximo passo real de cada nível. */
@@ -214,6 +215,22 @@ export function Verificacao() {
             Confirmar CPF
           </Botao>
         </form>
+      )}
+
+      {nivel === 1 && (
+        <EmailFuncional
+          key={escopo}
+          escopo={escopo}
+          aoConfirmar={(texto) => {
+            setMensagem(texto)
+            setErroDocumento("")
+            recarregar()
+            void cliente.invalidateQueries({ queryKey: chaveDaFamilia(escopo) })
+          }}
+          aoRecusarCodigo={() =>
+            void cliente.invalidateQueries({ queryKey: chaveDaVerificacao(escopo) })
+          }
+        />
       )}
 
       {podeDocumento && (
