@@ -123,6 +123,15 @@ describe("tempo e fases", () => {
     expect(fmtMudanca("13/2027")).toBe("")
   })
 
+  it("usa singular em 1 dia e 1 semana", () => {
+    const base = { id: "teste", titulo: "Teste", descricao: "Teste" }
+    expect(quandoPasso({ ...base, dias: -1 }, null)).toBe("1 dia antes de chegar")
+    expect(quandoPasso({ ...base, dias: 1 }, null)).toBe("1 dia depois de chegar")
+    const passo = passoPorId("g1a")
+    expect(quandoPasso(passo, 38)).toBe("Em 1 semana")
+    expect(quandoPasso(passo, 44)).toBe("Em 2 semanas")
+  })
+
   it("'Dá para fazer agora' substitui o antigo 'Já devia ter feito'", () => {
     const passo = passoPorId("g1a")
     expect(quandoPasso(passo, null)).toBe("30 dias antes de chegar")
