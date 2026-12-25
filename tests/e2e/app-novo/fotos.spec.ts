@@ -499,7 +499,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     await fotografar(page, testInfo, falhas, "30-voce-familia", "Família", async () => {
       await page.goto("/app/voce?opcao=familia")
     })
-    await fotografar(page, testInfo, falhas, "31-voce-forca-om", "Força e OM", async () => {
+    await fotografar(page, testInfo, falhas, "31-voce-forca-om", "Força e unidade", async () => {
       await page.goto("/app/voce?opcao=forca-om")
     })
     await fotografar(page, testInfo, falhas, "32-voce-conta", "Conta e privacidade", async () => {

@@ -47,7 +47,7 @@ export const OPCOES_DE_VOCE: readonly ItemDoMenu[] = [
   },
   { id: "familia", href: "/voce?opcao=familia", titulo: "Família", icone: "family_restroom" },
   { id: "bloqueados", href: "/bloqueados", titulo: "Pessoas bloqueadas", icone: "block" },
-  { id: "forca-om", href: "/voce?opcao=forca-om", titulo: "Força e OM", icone: "badge" },
+  { id: "forca-om", href: "/voce?opcao=forca-om", titulo: "Força e unidade", icone: "badge" },
   { id: "conta", href: "/voce?opcao=conta", titulo: "Conta e privacidade", icone: "lock" },
   { id: "ajuda", href: "/voce?opcao=ajuda", titulo: "Ajuda", icone: "help" },
 ]

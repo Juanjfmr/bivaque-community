@@ -15,6 +15,12 @@ import {
 import { mensagemDaFalha } from "@/src/voce/falha"
 
 const ESCOPO = "a".repeat(32)
+const AFILIACAO = {
+  armedForce: "marinha",
+  om: "1º Distrito Naval",
+  armedForceVisible: false,
+  omVisible: true,
+}
 const CONVITE = {
   id: "c1",
   emailMascarado: "jo***@gm***.com",
@@ -206,29 +212,22 @@ describe("preferências de aviso", () => {
 describe("Força e OM, bloqueios e sessão", () => {
   it("salva a afiliação pelo PUT e devolve o estado gravado", async () => {
     const buscar = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({ afiliacao: { armedForce: "marinha", om: "1º Distrito Naval" } }),
-          { status: 200 },
-        ),
+      async () => new Response(JSON.stringify({ afiliacao: AFILIACAO }), { status: 200 }),
     )
     vi.stubGlobal("fetch", buscar)
     const resultado = await tentarSalvarAfilicao({
       guarda: criarGuardaDeEnvio(chaveDeEnvio(ESCOPO, "afiliacao")),
-      dados: { armedForce: "marinha", om: "1º Distrito Naval" },
+      dados: AFILIACAO,
       mensagem: (falha) => mensagemDaFalha(falha, "salvar-afiliacao"),
     })
     expect(resultado).toEqual({
       tipo: "enviado",
-      valor: { armedForce: "marinha", om: "1º Distrito Naval" },
+      valor: AFILIACAO,
     })
     const chamada = buscar.mock.calls[0] as unknown as [string, RequestInit]
     expect(chamada[0]).toBe("/api/app/voce/afiliacao")
     expect(chamada[1].method).toBe("PUT")
-    expect(JSON.parse(String(chamada[1].body))).toEqual({
-      armedForce: "marinha",
-      om: "1º Distrito Naval",
-    })
+    expect(JSON.parse(String(chamada[1].body))).toEqual(AFILIACAO)
   })
 
   it("a OM com CPF é recusada pelo servidor com a frase dele", async () => {
@@ -239,7 +238,7 @@ describe("Força e OM, bloqueios e sessão", () => {
           new Response(
             JSON.stringify({
               erro: "dados-invalidos",
-              mensagem: "Confira a Força Armada e a OM informadas.",
+              mensagem: "Confira a Força Armada e a unidade informadas.",
             }),
             { status: 400 },
           ),
@@ -247,12 +246,12 @@ describe("Força e OM, bloqueios e sessão", () => {
     )
     const resultado = await tentarSalvarAfilicao({
       guarda: criarGuardaDeEnvio(chaveDeEnvio(ESCOPO, "afiliacao", "cpf")),
-      dados: { armedForce: null, om: "52998224725" },
+      dados: { ...AFILIACAO, armedForce: null, om: "52998224725" },
       mensagem: (falha) => mensagemDaFalha(falha, "salvar-afiliacao"),
     })
     expect(resultado).toEqual({
       tipo: "falha",
-      mensagem: "Confira a Força Armada e a OM informadas.",
+      mensagem: "Confira a Força Armada e a unidade informadas.",
     })
   })
 

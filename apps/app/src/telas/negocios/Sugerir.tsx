@@ -295,6 +295,7 @@ export function Sugerir() {
               cheio
               arredondado="bloco"
               icone="send"
+              disabled={cidade.isPending}
               carregando={enviando}
               textoCarregando="Enviando"
             >

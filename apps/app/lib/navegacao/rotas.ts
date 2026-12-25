@@ -176,8 +176,8 @@ const LINHAS: readonly LinhaDoCatalogo[] = [
   ["pergunta", "/pergunta/$id", "Indicação", "comunidade", { parametro: "id", pai: "comunidade" }],
   ["perguntar", "/perguntar", "Perguntar", "comunidade", { pai: "comunidade" }],
   // O perfil de outra pessoa (F10): identidade e atividade que o LEITOR pode
-  // ver. Não acende aba: chega-se por um nome, de qualquer jornada.
-  ["perfil", "/perfil/$id", "Perfil", "origem", { parametro: "id", pai: "inicio" }],
+  // ver. Chega-se só pelo nome de quem perguntou ou respondeu, na Comunidade.
+  ["perfil", "/perfil/$id", "Perfil", "comunidade", { parametro: "id", pai: "comunidade" }],
   ["grupo", "/grupo/$id", "Grupo", "comunidade", { parametro: "id", pai: "comunidade" }],
   [
     "grupo-administrar",

@@ -1,11 +1,13 @@
 import type { ReactNode } from "react"
 import { cn } from "../cn"
+import { BotaoNome } from "./BotaoNome"
 import { Icon } from "./Icon"
 import { NumeroAnimado } from "./NumeroAnimado"
 
 /** Resposta de uma pergunta: quem, quando, texto, negócio citado e o botão Útil. */
 export function CartaoResposta({
   quem,
+  onQuem,
   ha,
   txt,
   uteis,
@@ -18,6 +20,8 @@ export function CartaoResposta({
   children,
 }: {
   quem: string
+  /** abre o perfil de quem respondeu; sem ele o nome é só texto */
+  onQuem?: (() => void) | undefined
   ha: string
   txt: string
   uteis: number
@@ -44,9 +48,13 @@ export function CartaoResposta({
         >
           <Icon name="family_restroom" className="max-h-6 max-w-6 text-corpo" />
         </span>
-        <div className="min-w-0 flex-1">
-          <b className="font-semibold text-foreground">{quem}</b>
-          <span className="ml-2">{enviando ? "Enviando…" : ha}</span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+          {onQuem ? (
+            <BotaoNome nome={quem} onClick={onQuem} />
+          ) : (
+            <b className="min-w-0 font-semibold wrap-break-word text-foreground">{quem}</b>
+          )}
+          <span>{enviando ? "Enviando…" : ha}</span>
         </div>
         {menu}
       </div>
