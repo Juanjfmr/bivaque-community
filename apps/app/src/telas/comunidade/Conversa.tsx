@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import {
   denunciarPergunta,
   excluirPergunta,
@@ -18,6 +18,7 @@ import {
   Icon,
   type ItemMenu,
   Menu,
+  NumeroAnimado,
   Pedido,
   useAvisos,
   usePassou,
@@ -37,7 +38,8 @@ import {
 } from "@/src/perguntas/acoes"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
-import { aposExcluirPergunta } from "@/src/perguntas/navegacao"
+import { aposExcluirPergunta, consumirJaIndicando } from "@/src/perguntas/navegacao"
+import { useNegocioEscolhido } from "@/src/perguntas/negocioDaResposta"
 import { abrirPerfil, caminhoDaPergunta } from "@/src/perguntas/perfil"
 import { useAlternarSalvaPergunta } from "@/src/perguntas/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
@@ -49,6 +51,11 @@ import { ComporResposta } from "./ComporResposta"
 import { FolhaEditarPergunta } from "./FolhasDaPergunta"
 import { Resposta } from "./Resposta"
 import { SemResposta } from "./SemResposta"
+
+// Só quem vai indicar baixa a lista de negócios.
+const FolhaEscolherNegocio = lazy(() =>
+  import("./FolhaEscolherNegocio").then((modulo) => ({ default: modulo.FolhaEscolherNegocio })),
+)
 
 const ICONE_DA_ACAO = {
   editar: "edit",
@@ -94,6 +101,19 @@ export function Conversa({
   const [fimDoTitulo, rolado] = usePassou(true)
   const fim = useRef<HTMLDivElement>(null)
   const alternarSalva = useAlternarSalvaPergunta()
+  const [negocio, escolherNegocio] = useNegocioEscolhido(pergunta.id)
+  const [indicando, setIndicando] = useState(false)
+  const [folhaPedida, setFolhaPedida] = useState(false)
+  const indicar = () => {
+    setFolhaPedida(true)
+    setIndicando(true)
+  }
+  useEffect(() => {
+    if (!consumirJaIndicando(pergunta.id)) return
+    setFolhaPedida(true)
+    setIndicando(true)
+  }, [pergunta.id])
+  const textoDaPergunta = `${pergunta.titulo} ${pergunta.corpo}`
 
   const recarregar = () => void cliente.invalidateQueries({ queryKey: ["perguntas", escopo] })
 
@@ -163,6 +183,13 @@ export function Conversa({
   }
 
   const quando = `${haQuanto(pergunta.criadaEm)}${pergunta.editada ? " · Editada" : ""}`
+  const seguidores = pergunta.seguem > 0 && (
+    <>
+      {" "}
+      · <NumeroAnimado valor={pergunta.seguem} className="align-bottom" />{" "}
+      {pergunta.seguem === 1 ? "segue" : "seguem"}
+    </>
+  )
   const perfil = perfilDoAutor(pergunta)
   const irAoPerfil = (id: string) =>
     void abrirPerfil({
@@ -255,11 +282,15 @@ export function Conversa({
         {perfil === null ? (
           <p className="mt-2 text-rotulo text-muted-foreground">
             {nomeDoAutor(pergunta.autor, pergunta.propria)} · {quando}
+            {seguidores}
           </p>
         ) : (
           <p className="flex flex-wrap items-center gap-x-2 text-rotulo text-muted-foreground">
             <BotaoNome nome={pergunta.autor} onClick={() => irAoPerfil(perfil)} />
-            <span>{quando}</span>
+            <span>
+              {quando}
+              {seguidores}
+            </span>
           </p>
         )}
         {pergunta.propria && (
@@ -339,7 +370,10 @@ export function Conversa({
         <SemResposta
           propria={pergunta.propria}
           cidade={pergunta.cidade}
-          texto={`${pergunta.titulo} ${pergunta.corpo}`}
+          texto={textoDaPergunta}
+          seguem={pergunta.seguem}
+          escolhido={negocio}
+          aoEscolher={escolherNegocio}
           enviar={enviarParaAlguem}
         />
       )}
@@ -347,6 +381,9 @@ export function Conversa({
       <div ref={fim} className="min-h-5 flex-1" />
       <ComporResposta
         perguntaId={pergunta.id}
+        negocio={negocio}
+        aoMudarNegocio={escolherNegocio}
+        aoIndicar={indicar}
         aoEnviar={() => {
           const calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches
           // Dois quadros: a resposta nova entra na lista antes de a tela descer até ela.
@@ -358,6 +395,17 @@ export function Conversa({
         }}
       />
 
+      {folhaPedida && (
+        <Suspense fallback={null}>
+          <FolhaEscolherNegocio
+            aberta={indicando}
+            onFechar={() => setIndicando(false)}
+            titulo={pergunta.titulo}
+            texto={textoDaPergunta}
+            aoEscolher={escolherNegocio}
+          />
+        </Suspense>
+      )}
       <FolhaEditarPergunta
         aberta={editando}
         onFechar={() => setEditando(false)}

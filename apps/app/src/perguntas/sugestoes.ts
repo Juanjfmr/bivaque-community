@@ -104,6 +104,12 @@ export function coisaDoTexto(texto: string): string {
   return palavras.find((palavra) => !COMUNS.has(limpo(palavra))) ?? ""
 }
 
+/** A última palavra escrita que pode ser nome de negócio; vazia quando é curta ou comum. */
+export function ultimaPalavra(texto: string): string {
+  const palavra = (texto.match(/[\p{L}\p{N}]+/gu) ?? []).at(-1) ?? ""
+  return palavra.length < 4 || COMUNS.has(limpo(palavra)) ? "" : palavra
+}
+
 /** O servidor busca por semelhança; aqui só fica o que traz mesmo a palavra. */
 export function falaDe(nome: string, termo: string): boolean {
   const raiz = limpo(termo).replace(/[^a-z0-9]/g, "")

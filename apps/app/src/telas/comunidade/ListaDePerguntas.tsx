@@ -40,7 +40,12 @@ import {
   urlDaComunidade,
 } from "@/src/perguntas/filtros"
 import { juntarPerguntas, LIMITE_DA_BUSCA } from "@/src/perguntas/lista"
-import { abrirPergunta, irParaFiltrosDaLista, irParaPerguntar } from "@/src/perguntas/navegacao"
+import {
+  abrirJaIndicando,
+  abrirPergunta,
+  irParaFiltrosDaLista,
+  irParaPerguntar,
+} from "@/src/perguntas/navegacao"
 import {
   chaveDaMemoriaDaLista,
   consumirLinhaDeOrigem,
@@ -209,6 +214,7 @@ export function ListaDePerguntas({
       : [perfilDoDestaque === null ? destaque.autor : "", haQuanto(destaque.criadaEm)]
           .filter((parte) => parte !== "")
           .join(", ")
+          .concat(destaque.seguem > 1 ? `. ${destaque.seguem} famílias querem saber.` : "")
 
   const irPara = (novos: typeof filtros) => {
     irParaFiltrosDaLista({
@@ -530,7 +536,10 @@ export function ListaDePerguntas({
                       : undefined
                   }
                   onOutra={() => setVez(posicaoDoDestaque + 1)}
-                  onConheco={() => abrir(destaque.id)}
+                  onConheco={() => {
+                    abrirJaIndicando(destaque.id)
+                    abrir(destaque.id)
+                  }}
                   onVer={() => abrir(destaque.id)}
                 />
               </div>

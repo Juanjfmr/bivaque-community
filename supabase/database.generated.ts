@@ -2721,6 +2721,7 @@ export type Database = {
           edited_at: string | null
           id: string
           is_deleted: boolean
+          provider_id: string | null
           request_id: string
         }
         Insert: {
@@ -2730,6 +2731,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           is_deleted?: boolean
+          provider_id?: string | null
           request_id: string
         }
         Update: {
@@ -2739,9 +2741,17 @@ export type Database = {
           edited_at?: string | null
           id?: string
           is_deleted?: boolean
+          provider_id?: string | null
           request_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "recommendation_replies_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "provider_profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "recommendation_replies_request_id_fkey"
             columns: ["request_id"]
@@ -3333,6 +3343,13 @@ export type Database = {
           total: number
         }[]
       }
+      count_question_followers: {
+        Args: { p_request_ids: string[] }
+        Returns: {
+          request_id: string
+          total: number
+        }[]
+      }
       create_community: {
         Args: {
           p_description: string
@@ -3874,6 +3891,15 @@ export type Database = {
           edited_at: string
           id: string
           is_removed: boolean
+        }[]
+      }
+      list_reply_businesses: {
+        Args: { p_request_id: string }
+        Returns: {
+          category: Database["public"]["Enums"]["provider_category"]
+          display_name: string
+          provider_id: string
+          reply_id: string
         }[]
       }
       list_user_group_interests: {

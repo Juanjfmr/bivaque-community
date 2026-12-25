@@ -63,7 +63,7 @@ export const CONTEUDO = `<script type="application/ld+json">{"@context": "https:
 <section class="veem" id="privacidade"><div class="lado"><h2>O que as outras famílias veem de você</h2><p>Troque a visão e compare.</p>
 <div class="chave" role="radiogroup" aria-label="Quem está olhando"><label><input class="so" type="radio" name="visao" value="voce" checked><span>Você</span></label><label><input class="so" type="radio" name="visao" value="outras"><span>As outras famílias</span></label></div><p class="resumo" aria-live="polite"></p></div>
 <div class="ficha"><div class="pessoa"><i class="inicial">JM</i><div><b data-esconde="Uma família no Centro">Juliana Martins</b><span>Centro, há 2 horas</span></div></div><p>Alguém indica um pediatra que atenda à tarde?</p>
-<dl><div><dt>CPF</dt><dd>000.000.000-00</dd></div><div><dt>Unidade militar</dt><dd>Só você sabe</dd></div><div><dt>E-mail</dt><dd>juliana@exemplo.com</dd></div><div><dt>Documento</dt><dd>identidade.jpg</dd></div></dl><small>Pessoa e dados de exemplo</small></div></section>
+<dl><div><dt>CPF</dt><dd>000.000.000-00</dd></div><div><dt>Unidade militar</dt><dd>Só se você quiser</dd></div><div><dt>E-mail</dt><dd>juliana@exemplo.com</dd></div><div><dt>Documento</dt><dd>identidade.jpg</dd></div></dl><small>Pessoa e dados de exemplo</small></div></section>
 
 
 

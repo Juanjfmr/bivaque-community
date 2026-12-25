@@ -177,6 +177,7 @@ describe("o nome abre o perfil", () => {
     removida: false,
     editada: false,
     verbete: null,
+    negocio: null,
   }
   const DADOS: PerguntaDaConversa = {
     pergunta: {
@@ -191,6 +192,7 @@ describe("o nome abre o perfil", () => {
       cidade: "Manaus",
       grupo: null,
       salva: false,
+      seguem: 0,
       ...autoria,
     },
     respostas: [

@@ -14,7 +14,7 @@ import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { lerNovaPergunta } from "../../../../lib/recommendations/create"
 import { interpretarErroDoBanco } from "../eventos/_comum"
-import { apresentarPergunta, nomesDeAutores } from "./_comum"
+import { apresentarPergunta, contarQuemSegue, nomesDeAutores } from "./_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -128,7 +128,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       if (pedidos.error) throw pedidos.error
       for (const pedido of pedidos.data ?? []) autores.set(pedido.id, pedido.author_id)
     }
-    const nomes = await nomesDeAutores(client, [...autores.values()])
+    // Só a pergunta sem resposta mostra quantas famílias querem saber.
+    const semResposta = linhas.filter((linha) => linha.reply_count === 0).map((linha) => linha.id)
+    const [nomes, seguem] = await Promise.all([
+      nomesDeAutores(client, [...autores.values()]),
+      contarQuemSegue(client, semResposta),
+    ])
 
     const perguntas = linhas.map((linha) =>
       apresentarPergunta(
@@ -145,6 +150,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         },
         nomes,
         userId,
+        seguem.get(linha.id) ?? 0,
       ),
     )
     return responder(
