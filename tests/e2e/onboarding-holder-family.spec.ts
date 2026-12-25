@@ -45,7 +45,7 @@ test.describe("onboarding: verified holder and invited family", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Mudar de cidade não precisa ser começar do zero.",
+        name: "O app das famílias militares",
       }),
     ).toBeVisible()
   })
