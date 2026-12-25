@@ -1,13 +1,31 @@
 import { detectCep, detectCpf } from "@bivaque/domain"
+import type { AfiliacaoDaPessoa } from "@/lib/dados/voce"
 import { forcaDoValor, LIMITE_DA_OM, SEM_FORCA, valorDaForca } from "@/lib/voce/afiliacao"
 
-/** Força Armada e OM: só o próprio dono vê, e o valor gravado volta como está. */
-export type CamposDeAfilicao = Readonly<{ forca: string; om: string }>
+/** Força Armada e OM do próprio dono, com uma chave de exibição para cada uma. */
+export type CamposDeAfilicao = Readonly<{
+  forca: string
+  om: string
+  forcaVisivel: boolean
+  omVisivel: boolean
+}>
 
-export function camposDeAfilicao(
-  afiliacao: Readonly<{ armedForce: string | null; om: string | null }>,
-): CamposDeAfilicao {
-  return { forca: forcaDoValor(afiliacao.armedForce), om: afiliacao.om ?? "" }
+export function camposDeAfilicao(afiliacao: AfiliacaoDaPessoa): CamposDeAfilicao {
+  return semChaveSemValor({
+    forca: forcaDoValor(afiliacao.armedForce),
+    om: afiliacao.om ?? "",
+    forcaVisivel: afiliacao.armedForceVisible,
+    omVisivel: afiliacao.omVisible,
+  })
+}
+
+/** Campo vazio desliga a própria chave: preencher de novo depois nunca volta exibido. */
+export function semChaveSemValor(campos: CamposDeAfilicao): CamposDeAfilicao {
+  return {
+    ...campos,
+    forcaVisivel: campos.forcaVisivel && campos.forca !== SEM_FORCA,
+    omVisivel: campos.omVisivel && campos.om.trim() !== "",
+  }
 }
 
 export function validarOm(valor: string): string | null {
@@ -18,13 +36,17 @@ export function validarOm(valor: string): string | null {
   return null
 }
 
-/** O corpo do PUT: "nenhuma" e o texto vazio apagam a linha; nada de campo extra. */
-export function dadosDeAfilicao(campos: CamposDeAfilicao): Readonly<{
-  armedForce: string | null
-  om: string | null
-}> {
-  const escolha = campos.forca === SEM_FORCA ? null : campos.forca
-  const forca = forcaDoValor(escolha)
-  const om = campos.om.trim()
-  return { armedForce: valorDaForca(forca), om: om === "" ? null : om }
+/** O corpo do PUT: "nenhuma" e o texto vazio apagam a linha; as duas chaves vão sempre. */
+export function dadosDeAfilicao(campos: CamposDeAfilicao): AfiliacaoDaPessoa {
+  const { forca, om, forcaVisivel, omVisivel } = semChaveSemValor({
+    ...campos,
+    forca: forcaDoValor(campos.forca),
+    om: campos.om.trim(),
+  })
+  return {
+    armedForce: valorDaForca(forca),
+    om: om === "" ? null : om,
+    armedForceVisible: forcaVisivel,
+    omVisible: omVisivel,
+  }
 }

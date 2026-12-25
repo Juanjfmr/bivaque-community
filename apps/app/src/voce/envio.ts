@@ -134,7 +134,7 @@ export async function tentarDesbloquear(opcoes: {
 
 export async function tentarSalvarAfilicao(opcoes: {
   guarda: GuardaDeEnvio
-  dados: Readonly<{ armedForce: string | null; om: string | null }>
+  dados: AfiliacaoDaPessoa
   mensagem: (falha: unknown) => string
 }): Promise<
   | Readonly<{ tipo: "enviado"; valor: AfiliacaoDaPessoa }>
