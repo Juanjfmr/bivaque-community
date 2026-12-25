@@ -20,12 +20,12 @@ import {
   rejectPendingUserAction,
   reprocessUserAction,
 } from "web/app/(admin)/painel/acoes/admissoes"
-import { decideBusinessRequest } from "web/app/(admin)/painel/acoes/negocio"
+import { resolveReport } from "web/app/(admin)/painel/acoes/denuncias"
 import {
   applyCorrectionAction,
   rejectCorrectionAction,
 } from "web/app/(admin)/painel/acoes/guia-correcao"
-import { resolveReport } from "web/app/(admin)/painel/acoes/denuncias"
+import { decideBusinessRequest } from "web/app/(admin)/painel/acoes/negocio"
 import { endSuspensionAction, suspendAccountAction } from "web/app/(admin)/painel/acoes/suspensao"
 import { requireOperatorId, requireOperatorPendingMfa } from "web/lib/admin/operator"
 

@@ -6,6 +6,19 @@
  * admissão fica fora: a rota exige o segundo fator, que a sessão nova não tem.
  */
 
+/** Segundo segmento de um endereço com id: a ficha ou o tipo do caso. */
+const PAINEL_AREAS: ReadonlySet<string> = new Set([
+  "membros",
+  "document",
+  "verification",
+  "support",
+  "report",
+  "business_suggestion",
+  "business_request",
+  "guide_entry",
+  "guide_correction",
+])
+
 const SEGMENTO = /^[A-Za-z0-9_-]+$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -23,9 +36,7 @@ function painelValido(partes: readonly string[]): boolean {
   if (raiz !== "painel" || partes.length > 3) return false
   if (partes.length === 1) return true
   if (partes.length === 2) return area === "membros"
-  return (
-    area !== undefined && area !== "documento" && SEGMENTO.test(area) && SEGMENTO.test(id ?? "")
-  )
+  return PAINEL_AREAS.has(area ?? "") && SEGMENTO.test(id ?? "")
 }
 
 export function retornoAceito(valor: string | null | undefined): string | null {
