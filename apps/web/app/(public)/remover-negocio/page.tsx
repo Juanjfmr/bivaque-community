@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { EntryShell } from "../../components/entry/entry-shell"
 import { FormularioDeRemocao } from "./form"
+import "./remover-negocio.css"
 
 export const dynamic = "force-dynamic"
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export default function RemoverNegocioPage() {
   return (
     <EntryShell>
-      <main>
+      <main className="remover-negocio">
         <div className="en en-form">
           <h1 className="en-h1">Tirar meu negócio do Bivaque</h1>
           <p className="en-lead">

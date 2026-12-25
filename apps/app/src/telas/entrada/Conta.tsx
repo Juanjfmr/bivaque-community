@@ -13,12 +13,10 @@ export function Conta({
   redirect,
   erroGoogle,
   conectado,
-  verNegocios,
 }: {
   redirect: string | null
   erroGoogle: boolean
   conectado: boolean
-  verNegocios: () => void
 }) {
   const [passo, setPasso] = useState(erroGoogle ? "email" : "abertura")
   const [email, setEmail] = useState("")
@@ -136,9 +134,6 @@ export function Conta({
       >
         <Botao cheio tamanho="g" onClick={() => ir("email")}>
           Começar
-        </Botao>
-        <Botao cheio variante="texto" onClick={verNegocios}>
-          Ver negócios sem conta
         </Botao>
       </MolduraDaEntrada>
     )
