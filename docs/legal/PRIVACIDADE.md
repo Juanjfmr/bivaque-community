@@ -1,6 +1,6 @@
 # Política de privacidade
 
-**Versão 3 · 25 de novembro de 2026 · Alpha fechado**
+**Versão 3 · atualizada em 25 de dezembro de 2026 · Alpha fechado**
 
 Esta política explica quais dados o Bivaque usa, para que usa, com base legal, com quem compartilha,
 por quanto tempo mantém e como o titular pode exercer seus direitos.
@@ -30,7 +30,24 @@ O Bivaque pode tratar:
 - dados de prestador, quando a conta tiver esse papel, para exibição da própria ficha e atendimento
   das conversas recebidas.
 
-O Bivaque não solicita nem publica OM, posto, força ou unidade militar declarada pelo membro.
+**Preciso informar minha Força ou minha unidade (OM)?**
+Não. Só informa quem quer.
+
+**Quem vê essa informação?**
+Ninguém, a menos que você escolha mostrar. Você decide separadamente se mostra a Força, a unidade, as
+duas ou nenhuma. O que você mostrar aparece só no seu perfil, para membros da sua cidade que já
+confirmaram a conta. Quem você bloqueou não vê. Você pode esconder de novo quando quiser.
+
+**E o meu posto ou graduação?**
+O Bivaque não pede essa informação e não a coloca no seu perfil. Se você enviar um documento para
+confirmar a conta, ele pode mostrar o posto, mas só a equipe do Bivaque vê o documento.
+
+**O que acontece com o meu e-mail funcional?**
+Usamos o endereço para enviar um código e confirmar que ele é seu. Ele não aparece para outros
+membros. Depois guardamos apenas um registro embaralhado, que não mostra qual é o endereço e serve
+para impedir que o mesmo e-mail confirme duas contas. Esse registro é apagado quando a exclusão da
+sua conta é concluída. Se você usa o e-mail funcional para entrar no Bivaque, ele fica guardado como
+o e-mail da sua conta.
 
 ## 3. Finalidades e bases legais
 
@@ -69,6 +86,8 @@ No Alpha fechado, os dados podem passar por:
 - **Vercel:** hospedagem e execução do site;
 - **Portal da Transparência:** consulta de elegibilidade, com o CPF enviado somente para essa
   finalidade;
+- **Resend:** envia os e-mails do Bivaque, como o do código de confirmação. Para isso, recebe o
+  endereço de destino;
 - **Sentry:** diagnóstico de erros, com filtragem de dados pessoais antes do envio;
 - **Google/Gmail:** operação do canal de contato informado nesta política.
 
