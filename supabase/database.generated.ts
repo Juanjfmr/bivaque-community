@@ -2672,7 +2672,9 @@ export type Database = {
       question_summaries: {
         Row: {
           body: string
-          business_category: Database["public"]["Enums"]["provider_category"] | null
+          business_category:
+            | Database["public"]["Enums"]["provider_category"]
+            | null
           business_term: string | null
           created_at: string
           request_id: string
@@ -2681,7 +2683,9 @@ export type Database = {
         }
         Insert: {
           body: string
-          business_category?: Database["public"]["Enums"]["provider_category"] | null
+          business_category?:
+            | Database["public"]["Enums"]["provider_category"]
+            | null
           business_term?: string | null
           created_at?: string
           request_id: string
@@ -2690,7 +2694,9 @@ export type Database = {
         }
         Update: {
           body?: string
-          business_category?: Database["public"]["Enums"]["provider_category"] | null
+          business_category?:
+            | Database["public"]["Enums"]["provider_category"]
+            | null
           business_term?: string | null
           created_at?: string
           request_id?: string
