@@ -41,7 +41,7 @@ export async function reprocessUserAction(
     operator_id: operatorId,
     outcome: data,
   })
-  revalidatePath("/admissions")
+  revalidatePath("/painel", "layout")
   return { ok: true }
 }
 
@@ -95,7 +95,7 @@ export async function decideDocumentAction(
     decision,
   })
   const purged = await removeReviewedDocuments(serviceClient, operatorId)
-  revalidatePath("/admissions")
+  revalidatePath("/painel", "layout")
   return purged ? { ok: true } : { ok: true, warning: "purge-pending" }
 }
 
@@ -129,7 +129,7 @@ export async function rejectPendingUserAction(
     return { ok: false, error: admissionError(error.code) }
   }
   log.info("admission reject ok", { user_id: userId, operator_id: operatorId })
-  revalidatePath("/admissions")
+  revalidatePath("/painel", "layout")
   return { ok: true }
 }
 
@@ -138,6 +138,6 @@ export async function purgeDocumentsAction(): Promise<{ ok: boolean; error?: str
   const operatorId = await requireOperatorId(client)
   if (!operatorId) return { ok: false, error: "forbidden" }
   const ok = await removeReviewedDocuments(client, operatorId)
-  revalidatePath("/admissions")
+  revalidatePath("/painel", "layout")
   return ok ? { ok: true } : { ok: false, error: "purge-pending" }
 }

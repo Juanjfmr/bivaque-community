@@ -1,7 +1,6 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 import { requireOperatorId, UUID_RE } from "../../../lib/admin/operator"
 import { createServerClient } from "../../../lib/supabase/server"
 
@@ -31,8 +30,6 @@ export async function decideBusinessRequest(requestId: string, _previous: string
     return "Não foi possível registrar a decisão agora. Tente novamente."
   }
 
-  revalidatePath("/business-requests")
-  revalidatePath("/operator-actions")
-  const state = decision === "verify" ? "verifying" : "resolved"
-  redirect(`/business-requests?estado=${state}&decisao=registrada`)
+  revalidatePath("/painel", "layout")
+  return ""
 }

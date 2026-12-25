@@ -40,8 +40,7 @@ async function changeSuspension(
     log.error("operator suspension failed", { code: error.code })
     return { ok: false, error: "unavailable" }
   }
-  revalidatePath("/suspensions")
-  revalidatePath("/operator-actions")
+  revalidatePath("/painel", "layout")
   return { ok: true }
 }
 

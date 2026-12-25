@@ -22,8 +22,7 @@ export async function resolveReport(
     justificativa,
   )
   if (result.ok) {
-    revalidatePath("/reports")
-    revalidatePath(`/reports/${reportId}`)
+    revalidatePath("/painel", "layout")
   }
   return result
 }

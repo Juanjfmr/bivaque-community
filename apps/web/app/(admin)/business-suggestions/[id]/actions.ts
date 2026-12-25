@@ -1,7 +1,6 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 import { requireOperatorId, UUID_RE } from "../../../../lib/admin/operator"
 import { camposDaSugestao } from "../../../../lib/providers/sugestoes-negocio"
 import { createServerClient } from "../../../../lib/supabase/server"
@@ -39,6 +38,6 @@ export async function decidirSugestao(
     return "Não foi possível registrar a decisão agora. Tente novamente."
   }
 
-  revalidatePath("/operator-actions")
-  redirect("/business-suggestions?decisao=registrada")
+  revalidatePath("/painel", "layout")
+  return ""
 }

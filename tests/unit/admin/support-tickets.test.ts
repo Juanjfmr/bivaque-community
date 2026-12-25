@@ -43,17 +43,15 @@ it("recusa quem não é operador antes de responder", async () => {
   expect(mock.rpc).not.toHaveBeenCalled()
 })
 
-it("responde com a identidade do servidor, revalida a fila e volta ao chamado", async () => {
-  await expect(
-    responderChamado(id, "", formulario("  Resposta ao pedido de ajuda.  ")),
-  ).rejects.toThrow("REDIRECT")
+it("responde com a identidade do servidor, revalida a fila e fica na tela", async () => {
+  expect(await responderChamado(id, "", formulario("  Resposta ao pedido de ajuda.  "))).toBe("")
   expect(mock.rpc).toHaveBeenCalledWith("operator_answer_support_ticket", {
     p_operator_id: operador,
     p_ticket_id: id,
     p_reply: "Resposta ao pedido de ajuda.",
   })
-  expect(mock.revalidatePath).toHaveBeenCalledWith("/support-tickets")
-  expect(mock.redirect).toHaveBeenCalledWith(`/support-tickets/${id}?resposta=registrada`)
+  expect(mock.revalidatePath).toHaveBeenCalledWith("/painel", "layout")
+  expect(mock.redirect).not.toHaveBeenCalled()
 })
 
 it("exige resposta e confirmação antes de chamar o banco", async () => {

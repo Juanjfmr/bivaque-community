@@ -43,7 +43,7 @@ function mapDecisionError(message: string): CorrectionDecisionState {
 }
 
 async function revoke(entryId: string): Promise<void> {
-  revalidatePath("/guide-queue")
+  revalidatePath("/painel", "layout")
   if (entryId.length > 0) {
     revalidatePath(`/guide/${entryId}`)
     revalidatePath(`/guide/${entryId}/correcao`)

@@ -1,8 +1,6 @@
 "use server"
 
-import type { Route } from "next"
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 import { requireOperatorId, UUID_RE } from "../../../../lib/admin/operator"
 import { createServerClient } from "../../../../lib/supabase/server"
 
@@ -44,6 +42,6 @@ export async function responderChamado(
     return "Não foi possível registrar a resposta agora. Tente novamente."
   }
 
-  revalidatePath("/support-tickets")
-  redirect(`/support-tickets/${id}?resposta=registrada` as Route)
+  revalidatePath("/painel", "layout")
+  return ""
 }
