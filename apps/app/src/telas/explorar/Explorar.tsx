@@ -5,6 +5,7 @@ import type { InicioDaCidade } from "@/lib/dados/inicio"
 import { type Lente, opcoesDeLente } from "@/lib/lentes"
 import { rotuloDoPreco } from "@/src/desapegos/anuncio"
 import {
+  ArteNome,
   AtalhoObjeto,
   Botao,
   BotaoIcone,
@@ -12,8 +13,7 @@ import {
   CampoBuscaBotao,
   CartaoDesapego,
   CartaoDestaque,
-  CartaoNegocio,
-  CartaoPergunta,
+  CartaoVitrine,
   CenaRua,
   contar,
   Esqueleto,
@@ -22,6 +22,7 @@ import {
   Lista,
   type LuzRua,
   luzDaHora,
+  MuralPergunta,
   Pilulas,
   TEXTOS,
   TituloSecao,
@@ -33,7 +34,6 @@ import {
   mostrarDesapegos,
   mostrarSeletorDeLente,
   mostrarVazioGeral,
-  negocioDoInicio,
   podeVoltarParaCidade,
   rotuloDoEvento,
   separarPerguntas,
@@ -41,12 +41,14 @@ import {
   vazioDosDesapegos,
 } from "@/src/inicio/apresentacao"
 import { ATALHOS, type Atalho } from "@/src/inicio/atalhos"
+import { formaDaCategoria, iconeDaCategoria, rotuloDaCategoria } from "@/src/inicio/categorias"
 import { bairroConfirmado, erroDoInicio, juntarInicio, useInicio } from "@/src/inicio/consulta"
 import { inicioVazio } from "@/src/inicio/vazio"
 import { destinoDaSugestao } from "@/src/negocios/navegacao"
 import { irParaPerguntar } from "@/src/perguntas/navegacao"
 import { guardarRascunhoPerguntar, lerRascunhoPerguntar } from "@/src/perguntas/rascunho"
 import { escopoDaConta } from "@/src/sessao/cache"
+import { CriarFlutuante } from "@/src/telas/CriarFlutuante"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { usePerfilDaConta } from "@/src/voce/consulta"
 import { iniciaisDoNome } from "@/src/voce/formato"
@@ -59,55 +61,57 @@ const Marca = lazy(() =>
   import("@/src/ds/componentes/Selo").then((modulo) => ({ default: modulo.SeloB })),
 )
 
-function Perguntas({ dados, ir }: { dados: InicioDaCidade; ir: ReturnType<typeof useIrPara> }) {
-  const { destaque, esperando, respondidas } = separarPerguntas(dados.perguntas)
+function Perguntas({
+  dados,
+  ir,
+  perguntar,
+}: {
+  dados: InicioDaCidade
+  ir: ReturnType<typeof useIrPara>
+  perguntar: () => void
+}) {
+  const [vez, setVez] = useState(0)
+  const { destaque, esperando, respondidas } = separarPerguntas(dados.perguntas, vez)
   if (destaque === null) return null
+  const abrir = () => ir("pergunta", { id: destaque.id })
+  const atual = esperando.length === 0 ? 0 : vez % esperando.length
   return (
     <section aria-label="Perguntas" className="min-w-0">
-      <TituloSecao titulo="Perguntas" />
-      <div className="mx-4">
-        <CartaoPergunta
-          titulo={destaque.title}
-          respostas={destaque.respostas}
-          {...(destaque.grupo !== null ? { tag: destaque.grupo } : {})}
-          onClick={() => ir("pergunta", { id: destaque.id })}
-        />
-      </div>
-      {esperando.length > 0 && (
-        <>
-          <h3 className="disp px-4 pt-4 text-titulo-3">Esperando resposta</h3>
-          <Lista variante="linhas">
-            {esperando.map((pergunta) => (
-              <LinhaAjuste
-                key={pergunta.id}
-                icone="forum"
-                titulo={pergunta.title}
-                onClick={() => ir("pergunta", { id: pergunta.id })}
-              />
-            ))}
-          </Lista>
-        </>
-      )}
-      {respondidas.length > 0 && (
-        <>
-          <h3 className="disp px-4 pt-4 text-titulo-3">Já têm resposta</h3>
-          <Lista variante="linhas">
-            {respondidas.map((pergunta) => (
-              <LinhaAjuste
-                key={pergunta.id}
-                icone="forum"
-                titulo={pergunta.title}
-                desc={contar(pergunta.respostas, "resposta", "respostas")}
-                onClick={() => ir("pergunta", { id: pergunta.id })}
-              />
-            ))}
-          </Lista>
-        </>
-      )}
-      <div className="flex justify-end px-4 pt-2">
-        <Botao variante="texto" tamanho="p" onClick={() => ir("comunidade")}>
-          {TEXTOS.acoes.verTodas}
-        </Botao>
+      <MuralPergunta
+        titulo={destaque.title}
+        rotulo={esperando.length > 0 ? "Ninguém respondeu ainda" : "Uma família perguntou"}
+        respostas={destaque.respostas}
+        {...(destaque.grupo !== null ? { detalhe: `No grupo ${destaque.grupo}` } : {})}
+        posicao={
+          esperando.length > 1
+            ? { atual: atual + 1, total: esperando.length, temMais: dados.proximo !== null }
+            : undefined
+        }
+        onOutra={() => setVez(atual + 1)}
+        onConheco={abrir}
+        onVer={abrir}
+      />
+      <div className="px-4 pt-6">
+        {respondidas.length > 0 && <h2 className="disp text-titulo-3">Já têm resposta</h2>}
+        <Lista variante="soltas" className="mx-0">
+          {respondidas.map((pergunta) => (
+            <LinhaAjuste
+              key={pergunta.id}
+              titulo={pergunta.title}
+              desc={contar(pergunta.respostas, "resposta", "respostas")}
+              onClick={() => ir("pergunta", { id: pergunta.id })}
+              className="px-0 py-4"
+            />
+          ))}
+        </Lista>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Botao variante="tonal" icone="forum" onClick={perguntar}>
+            {TEXTOS.acoes.fazerUmaPergunta}
+          </Botao>
+          <Botao variante="texto" onClick={() => ir("comunidade")}>
+            {TEXTOS.acoes.verTodas}
+          </Botao>
+        </div>
       </div>
     </section>
   )
@@ -122,6 +126,7 @@ export function Explorar() {
   const [compacto, setCompacto] = useState(false)
   const [luz, setLuz] = useState<LuzRua>(() => luzDaHora())
   const raiz = useRef<HTMLDivElement>(null)
+  const vazioRef = useRef(false)
   const disposicao = useDisposicao()
   const umaColuna = disposicao.umaColuna
   const cliente = useQueryClient()
@@ -142,7 +147,7 @@ export function Explorar() {
   useEffect(() => {
     const caixa = raiz.current?.closest("main")
     if (caixa === null || caixa === undefined) return
-    const aoRolar = () => setCompacto(caixa.scrollTop > 24)
+    const aoRolar = () => setCompacto(caixa.scrollTop > (vazioRef.current ? 250 : 118))
     aoRolar()
     caixa.addEventListener("scroll", aoRolar, { passive: true })
     return () => caixa.removeEventListener("scroll", aoRolar)
@@ -162,6 +167,7 @@ export function Explorar() {
     lente === "cidade" &&
     dados.lente === "cidade" &&
     mostrarVazioGeral(lente, inicioVazio(dados) || semConteudoVisivel)
+  vazioRef.current = vazio
   const temDesapegos = dados !== null && mostrarDesapegos(bairro, dados.anuncios.length > 0)
   const carregando = consulta.isPending && dados === null
   const erro = erroDoInicio(dados !== null, consulta)
@@ -188,17 +194,34 @@ export function Explorar() {
     else void navegar({ href: atalho.destino })
   }
 
-  const blocoPerguntas = dados !== null && !vazio ? <Perguntas dados={dados} ir={ir} /> : null
+  const blocoPerguntas =
+    dados !== null && !vazio ? (
+      <Perguntas dados={dados} ir={ir} perguntar={() => perguntar()} />
+    ) : null
   const blocoNegocios =
     dados !== null && !vazio && dados.negocios.length > 0 ? (
       <section aria-label="Negócios" className="min-w-0">
-        <TituloSecao titulo="Negócios" />
+        <TituloSecao
+          titulo="Negócios da cidade"
+          acao={TEXTOS.acoes.verTodos}
+          onAcao={() => void navegar({ href: "/negocios" })}
+        />
         <Trilho rotulo="Negócios">
           {dados.negocios.map((negocio) => (
-            <CartaoNegocio
+            <CartaoVitrine
               key={negocio.id}
-              negocio={negocioDoInicio(negocio)}
-              aoAbrir={() => ir("negocio", { id: negocio.id })}
+              nome={negocio.nome}
+              detalhe={rotuloDaCategoria(negocio.categoria)}
+              semFoto={
+                <ArteNome
+                  id={negocio.id}
+                  nome={negocio.nome}
+                  forma={formaDaCategoria(negocio.categoria)}
+                  icone={iconeDaCategoria(negocio.categoria)}
+                  className="absolute inset-0"
+                />
+              }
+              onAbrir={() => ir("negocio", { id: negocio.id })}
             />
           ))}
         </Trilho>
@@ -220,7 +243,11 @@ export function Explorar() {
   const blocoDesapegos =
     dados !== null && !vazio && temDesapegos ? (
       <section aria-label="Desapegos" className="min-w-0">
-        <TituloSecao titulo={tituloDosDesapegos(lente, bairro)} />
+        <TituloSecao
+          titulo={tituloDosDesapegos(lente, bairro)}
+          acao={TEXTOS.acoes.verTodos}
+          onAcao={() => void navegar({ href: "/comunidade?aba=desapegos" })}
+        />
         {opcoes.length > 1 && (
           <Pilulas
             ops={opcoes.map((opcao) => [opcao.id, opcao.rotulo] as [string, string])}
@@ -323,33 +350,44 @@ export function Explorar() {
     ) : null
 
   return (
-    <div ref={raiz} className={cn("-mx-4 min-w-0", umaColuna && "-mt-6")}>
+    <div ref={raiz} className={"-mx-4 -mt-6 min-w-0"}>
       <header className="sticky top-0 z-30 h-0">
         {compacto && (
-          <div className="vidro flex min-h-16 items-center gap-1 pr-1 pl-4 shadow-[0_1px_0_var(--bv-linha)]">
-            <span className="flex min-w-0 flex-1 items-center gap-1 text-corpo font-semibold">
-              <Icon name="location_on" className="text-titulo-3 text-primary" />
-              <span className="min-w-0 wrap-break-word">{cidade || "Explorar"}</span>
-            </span>
-            <BotaoIcone icone="search" rotulo="Buscar" onClick={abrirBuscaDaCidade} />
+          <div className="flex min-h-16 items-center gap-1 bg-background py-2 pr-2 pl-4 shadow-[0_1px_0_var(--bv-linha)]">
+            <CampoBuscaBotao
+              texto={vazio ? "Escreva sua pergunta" : cidade ? `Buscar em ${cidade}` : "Buscar"}
+              rotulo={vazio ? "Escrever uma pergunta" : "Buscar na cidade"}
+              onClick={vazio ? () => perguntar() : abrirBuscaDaCidade}
+              className="min-h-12 text-corpo-p"
+            />
             <BotaoIcone icone="notifications" rotulo="Avisos" onClick={() => ir("avisos")} />
+            <BotaoPerfil
+              {...(nome === "" ? {} : { iniciais: iniciaisDoNome(nome) })}
+              onClick={() => ir("voce")}
+            />
           </div>
         )}
       </header>
 
-      <div className="relative overflow-hidden">
-        <CenaRua luz={luz} viva={!compacto} className="absolute inset-0 size-full" />
-        {vazio && luz === "dia" && (
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-64 bg-linear-to-b from-ceu via-ceu/80 to-transparent"
-          />
-        )}
+      <div className="relative overflow-hidden bg-cena">
+        {/* na coluna única a cena tem altura própria: vazia mostra o céu, cheia mostra as casas */}
+        <CenaRua
+          luz={luz}
+          viva={!compacto}
+          className={cn(
+            "absolute inset-x-0",
+            umaColuna ? cn("h-95", vazio ? "top-0" : "-top-33") : "inset-y-0",
+          )}
+        />
         <div
           className={cn(
-            "relative flex flex-col",
-            umaColuna ? "px-4 pt-4 pb-12" : "px-6 pt-4 pb-10",
-            vazio ? "min-h-[300px]" : umaColuna ? "min-h-[180px]" : "min-h-[160px]",
+            "relative flex flex-col px-4 pt-2",
+            umaColuna ? "pb-12" : "px-6 pt-4 pb-10",
+            vazio
+              ? "min-h-78 [@media(max-height:760px)]:min-h-59"
+              : umaColuna
+                ? "min-h-43"
+                : "min-h-40",
           )}
         >
           <div className="flex min-w-0 items-center gap-2">
@@ -358,20 +396,20 @@ export function Explorar() {
               <Suspense
                 fallback={
                   <span
-                    className={cn("size-12 flex-none", compacto && "invisible")}
+                    className={cn("size-11 flex-none", compacto && "invisible")}
                     aria-hidden="true"
                   />
                 }
               >
                 <Marca
                   className={cn(
-                    "size-12 flex-none rounded-full ring-2 ring-ceu",
+                    "size-11 flex-none rounded-full ring-2 ring-ceu",
                     compacto && "invisible",
                   )}
                 />
               </Suspense>
             )}
-            <h1 className="flex min-h-12 min-w-0 items-center gap-2 rounded-pilula bg-background px-4 text-corpo font-semibold text-foreground">
+            <h1 className="flex min-h-12 min-w-0 items-center gap-2 rounded-pilula bg-background px-4 text-corpo-p font-semibold text-foreground">
               <Icon name="location_on" className="text-titulo-3 text-primary" />
               <span className="min-w-0 wrap-break-word">{cidade || "Explorar"}</span>
             </h1>
@@ -390,11 +428,11 @@ export function Explorar() {
           {vazio && (
             <div
               className={cn(
-                "min-w-0 pt-6",
+                "min-w-0 pt-4",
                 luz === "dia" ? "text-ceu-foreground" : "text-noite-foreground",
               )}
             >
-              <p className="text-corpo font-semibold">{saudacao}</p>
+              <p className="text-corpo font-medium">{saudacao}</p>
               <p className="disp text-display leading-10 font-extrabold wrap-break-word">
                 {cidade}
               </p>
@@ -431,7 +469,7 @@ export function Explorar() {
             <fieldset
               aria-label="Do que você precisa hoje?"
               className={cn(
-                "m-0 grid min-w-0 grid-cols-2 gap-3 border-0 p-0 @min-[14rem]:grid-cols-4",
+                "m-0 grid min-w-0 grid-cols-2 gap-x-2 gap-y-3 border-0 p-0 @min-[14rem]:grid-cols-4",
                 !umaColuna && "@min-[40rem]:grid-cols-8",
               )}
             >
@@ -448,7 +486,7 @@ export function Explorar() {
         </section>
       </div>
 
-      <div className={cn("grid min-w-0 gap-8 pt-6", !umaColuna && "gap-6 px-6")}>
+      <div className={cn("grid min-w-0 gap-3 pt-6", !umaColuna && "gap-6 px-6")}>
         {carregando && (
           <div className={cn("grid min-w-0 gap-4 px-4", !umaColuna && "col-span-2")}>
             <Esqueleto variante="titulo" />
@@ -504,8 +542,8 @@ export function Explorar() {
             <>
               {blocoPerguntas}
               {blocoNegocios}
-              {blocoGuia}
               {blocoDesapegos}
+              {blocoGuia}
               {blocoEventos}
               {blocoGrupos}
               {blocoVerMais}
@@ -529,6 +567,7 @@ export function Explorar() {
           )
         ) : null}
       </div>
+      {dados !== null && !vazio && <CriarFlutuante discreto />}
     </div>
   )
 }

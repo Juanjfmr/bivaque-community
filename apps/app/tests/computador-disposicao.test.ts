@@ -113,8 +113,8 @@ describe("rotas com coluna própria e ações do Criar", () => {
   it("o Criar só oferece ações que já têm tela no app", () => {
     expect(ACOES_DE_CRIAR.map((acao) => acao.rotulo)).toEqual([
       "Fazer uma pergunta",
-      "Anunciar um desapego",
       "Sugerir um negócio",
+      "Anunciar um desapego",
       "Cuidar do meu negócio",
     ])
     for (const acao of ACOES_DE_CRIAR) {

@@ -24,7 +24,7 @@ export function CampoBuscaBotao({
       aria-label={`${texto} — ${rotulo}`}
       onClick={onClick}
       className={cn(
-        "toque flex min-h-14 w-full min-w-0 items-center gap-3 rounded-pilula bg-card px-4 text-left text-corpo text-muted-foreground shadow-[inset_0_0_0_1px_var(--bv-contorno)]",
+        "toque flex min-h-12 w-full min-w-0 items-center gap-3 rounded-pilula bg-card px-4 text-left text-corpo text-muted-foreground shadow-[inset_0_0_0_1px_var(--bv-linha)]",
         className,
       )}
     >
@@ -70,7 +70,7 @@ export function CampoBusca({
     <div
       data-busca=""
       className={cn(
-        "flex min-h-12 items-center gap-2 rounded-pilula bg-card pr-0.5 pl-4 shadow-[inset_0_0_0_1px_var(--bv-contorno)] has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-ring has-[input[aria-invalid=true]]:shadow-[inset_0_0_0_1px_var(--bv-perigo)]",
+        "flex min-h-12 items-center gap-2 rounded-pilula bg-card pr-0.5 pl-4 shadow-[inset_0_0_0_1px_var(--bv-linha)] has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-ring has-[input[aria-invalid=true]]:shadow-[inset_0_0_0_1px_var(--bv-perigo)]",
         className,
       )}
     >

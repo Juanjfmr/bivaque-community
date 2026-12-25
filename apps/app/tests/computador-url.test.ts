@@ -66,6 +66,7 @@ describe("URL manda na lista e no detalhe", () => {
     expect(lerFiltrosDaOrigem(estadoDe(router).origem)).toEqual({
       aba: "perguntas",
       filtro: "minhas",
+      topico: "",
       q: "x",
     })
     const acao = await voltarDaPergunta(router as never, estadoDe(router).origem)
@@ -97,6 +98,7 @@ describe("URL manda na lista e no detalhe", () => {
     expect(lerFiltrosDaOrigem(estadoDe(router).origem)).toEqual({
       aba: "perguntas",
       filtro: "ajuda",
+      topico: "",
       q: "",
     })
     const acao = await voltarDaPergunta(router as never, estadoDe(router).origem)

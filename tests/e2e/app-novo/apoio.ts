@@ -214,7 +214,15 @@ export async function escolherFotoSintetica(page: Page): Promise<void> {
 
 export async function publicarPergunta(page: Page, titulo: string, detalhes = ""): Promise<string> {
   await page.goto("/app/comunidade")
-  await page.getByRole("button", { name: "Fazer uma pergunta" }).click()
+  /* sem nenhuma pergunta e no computador o botão é direto; no celular a ação fica no Criar */
+  const direto = page.getByRole("button", { name: /^Fazer (uma|a primeira) pergunta$/ }).first()
+  const criar = page.locator("main").getByRole("button", { name: "Criar", exact: true })
+  await expect(direto.or(criar).first()).toBeVisible()
+  if (await direto.isVisible()) await direto.click()
+  else {
+    await criar.click()
+    await page.getByRole("menuitem", { name: /^Fazer uma pergunta/ }).click()
+  }
   await page.waitForURL(/\/app\/perguntar/)
   await page.getByLabel("Sua pergunta").fill(titulo)
   if (detalhes !== "") await page.getByLabel("Detalhes").fill(detalhes)

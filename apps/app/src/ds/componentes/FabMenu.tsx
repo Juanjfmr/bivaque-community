@@ -1,4 +1,11 @@
-import { CLASSE_ITEM_MENU, MenuCaixa, MenuGatilho, MenuItem, MenuRaiz } from "../_primitivos/menu"
+import {
+  CLASSE_ITEM_MENU,
+  MenuCaixa,
+  MenuFundo,
+  MenuGatilho,
+  MenuItem,
+  MenuRaiz,
+} from "../_primitivos/menu"
 import { cn } from "../cn"
 import { Icon, type NomeIcone } from "./Icon"
 
@@ -38,7 +45,8 @@ export function FabMenu({
         aria-label={aberto ? `Fechar o menu ${rotulo}` : rotulo}
         inert={oculto && !aberto}
         className={cn(
-          "toque flex min-h-14 min-w-14 max-w-full items-center justify-center gap-2 rounded-folha bg-primary text-corpo font-semibold text-primary-foreground shadow-elevacao-2",
+          "toque flex min-h-14 min-w-14 max-w-full items-center justify-center gap-2 bg-primary text-corpo font-semibold text-primary-foreground shadow-elevacao-2",
+          aberto ? "rounded-folha" : "rounded-grande",
           curto ? "px-4" : "pr-6 pl-4",
           oculto && !aberto && "translate-y-44 opacity-0",
           bloqueado && !aberto && "opacity-80",
@@ -50,6 +58,7 @@ export function FabMenu({
         </span>
         {!curto && <span>{rotulo}</span>}
       </MenuGatilho>
+      <MenuFundo />
       <MenuCaixa lado="top" alinhamento="end" rotulo={rotulo} className="w-80 rounded-folha">
         {opcoes.map((o) => (
           <MenuItem

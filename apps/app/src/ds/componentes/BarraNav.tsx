@@ -72,7 +72,7 @@ export function BarraNav({
               <Icon
                 name={a.icone}
                 fill={on}
-                className={cn("max-h-6 max-w-6", on && "text-primary")}
+                className={cn("size-6 max-h-6 max-w-6", on && "text-primary")}
               />
               {novas > 0 && (
                 <span

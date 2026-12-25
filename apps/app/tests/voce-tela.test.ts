@@ -135,7 +135,7 @@ afterEach(() => {
 })
 
 describe("tela Você (resumo)", () => {
-  it("mostra nome, foto, cidade e bairro, verificação confirmada e atalhos", () => {
+  it("mostra nome, foto, cidade e bairro, conta confirmada e os caminhos da conta", () => {
     const cliente = clienteDeTela(2)
     cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
     cliente.setQueryData(chaveDoAvatar(CONTA), AVATAR)
@@ -146,23 +146,36 @@ describe("tela Você (resumo)", () => {
     expect(html).toContain("Centro, Manaus")
     expect(html).toContain("https://exemplo.invalid/foto.jpg")
     expect(html).toContain("Conta confirmada")
-    expect(html).toContain("Atalhos")
-    expect(html).toContain("Minhas contribuições")
-    expect(html).toContain("Salvos")
-    expect(html).toContain("Editar perfil")
-    expect(html).not.toContain("Enviar documento")
+    for (const caminho of [
+      "Minhas contribuições",
+      "Ver salvos",
+      "Editar perfil",
+      "Chave Familiar",
+      "Alguém em casa tem um negócio?",
+      "Vai mudar de cidade?",
+      "Conversas",
+      "Guia da cidade",
+      "Preferências de avisos",
+      "Pessoas bloqueadas",
+      "Força e OM",
+      "Ajuda",
+      "Sair da conta",
+      "Excluir conta",
+    ]) {
+      expect(html, caminho).toContain(caminho)
+    }
+    expect(html).not.toContain("Confirmar que sou militar")
   })
 
-  it("nível 1 sem documento pede o documento como próximo passo real", () => {
+  it("nível 1 sem documento oferece confirmar o vínculo como próximo passo", () => {
     const cliente = clienteDeTela(1)
     cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
     cliente.setQueryData(chaveDoAvatar(CONTA), { temFoto: false, url: null })
     cliente.setQueryData(chaveDoBairro(CONTA), BAIRRO)
     cliente.setQueryData(chaveDaVerificacao(CONTA), VERIFICACAO_1)
     const html = renderizar(cliente, createElement(Resumo))
-    expect(html).toContain("CPF confirmado")
-    expect(html).toContain("Enviar documento")
-    expect(html).toContain("convidar familiares")
+    expect(html).toContain("Primeiro acesso, com CPF")
+    expect(html).toContain("Confirmar que sou militar")
     expect(html).not.toContain("Conta confirmada")
   })
 
@@ -172,8 +185,20 @@ describe("tela Você (resumo)", () => {
     cliente.setQueryData(chaveDaVerificacao(CONTA), VERIFICACAO_1_ANALISE)
     const html = renderizar(cliente, createElement(Resumo))
     expect(html).toContain("em análise")
-    expect(html).toContain("Aguarde")
-    expect(html).not.toContain("Enviar documento")
+    expect(html).toContain("Ver como está")
+    expect(html).not.toContain("Confirmar que sou militar")
+  })
+
+  it("documento recusado diz o que houve e pede outro", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
+    cliente.setQueryData(chaveDaVerificacao(CONTA), {
+      ...VERIFICACAO_1,
+      documento: "needs_replacement",
+    })
+    const html = renderizar(cliente, createElement(Resumo))
+    expect(html).toContain("Seu documento foi recusado")
+    expect(html).toContain("Enviar outro documento")
   })
 
   it("403 oferece saída real (Início) e 401 oferece Entrar", () => {

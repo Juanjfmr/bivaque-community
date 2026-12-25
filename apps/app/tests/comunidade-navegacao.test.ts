@@ -90,17 +90,22 @@ describe("lista lateral da pergunta", () => {
       state: () => ({ origem: "/comunidade?filtro=minhas&q=pediatra" }),
     })
     const filtros = lerFiltrosDaOrigem(origemDe(router))
-    expect(filtros).toEqual({ aba: "perguntas", filtro: "minhas", q: "pediatra" })
+    expect(filtros).toEqual({ aba: "perguntas", filtro: "minhas", topico: "", q: "pediatra" })
 
     await irParaFiltrosDaLista({
       navegar: navegarDe(router),
       aoLado: true,
       caminho: router.state.location.pathname,
-      novos: { ...filtros, filtro: "resolvidas", q: "clinica" },
+      novos: { ...filtros, filtro: "resolvidas", topico: "", q: "clinica" },
     })
     expect(router.state.location.pathname).toBe("/pergunta/p1")
     const atualizados = lerFiltrosDaOrigem(origemDe(router))
-    expect(atualizados).toEqual({ aba: "perguntas", filtro: "resolvidas", q: "clinica" })
+    expect(atualizados).toEqual({
+      aba: "perguntas",
+      filtro: "resolvidas",
+      topico: "",
+      q: "clinica",
+    })
 
     await abrirPergunta({
       navegar: navegarDe(router),
@@ -113,7 +118,7 @@ describe("lista lateral da pergunta", () => {
 
   it("a linha aberta é focada uma única vez ao voltar para a lista", () => {
     const escopo = "a".repeat(32)
-    const filtros = { aba: "perguntas", filtro: "ajuda", q: "pediatra" } as const
+    const filtros = { aba: "perguntas", filtro: "ajuda", topico: "", q: "pediatra" } as const
     const chave = chaveDaMemoriaDaLista(escopo, filtros)
     guardarLinhaDeOrigem(chave, "p1")
     expect(consumirLinhaDeOrigem(chave)).toBe("p1")
@@ -143,7 +148,7 @@ describe("lista lateral da pergunta", () => {
       navegar: navegarDe(router),
       aoLado: true,
       caminho: router.state.location.pathname,
-      novos: { aba: "perguntas", filtro: "minhas", q: "clinica" },
+      novos: { aba: "perguntas", filtro: "minhas", topico: "", q: "clinica" },
     })
     const estado = router.state.location.state as {
       origem?: string
@@ -161,6 +166,7 @@ describe("lista lateral da pergunta", () => {
     expect(lerFiltrosDaComunidade(buscaDe(router))).toEqual({
       aba: "perguntas",
       filtro: "minhas",
+      topico: "",
       q: "clinica",
     })
   })
@@ -182,7 +188,7 @@ describe("q sempre string no roteador real", () => {
         navegar,
         aoLado: false,
         caminho: "/comunidade",
-        novos: { aba: "perguntas", filtro: "minhas", q },
+        novos: { aba: "perguntas", filtro: "minhas", topico: "", q },
       })
       expect(typeof buscaDe(router)["q"]).toBe("string")
       expect(lerFiltrosDaComunidade(buscaDe(router)).q).toBe(q)
@@ -199,7 +205,7 @@ describe("Voltar da pergunta e de perguntar", () => {
     const router = criarRouter()
     await router.load()
     const navegar = navegarDe(router)
-    const filtrada = { aba: "perguntas", filtro: "minhas", q: "eletricista" } as const
+    const filtrada = { aba: "perguntas", filtro: "minhas", topico: "", q: "eletricista" } as const
     await irParaFiltrosDaLista({
       navegar,
       aoLado: false,

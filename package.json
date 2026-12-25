@@ -17,6 +17,7 @@
     "test:db": "supabase test db",
     "test:e2e": "playwright test --grep-invert @stateful",
     "test:e2e:stateful": "playwright test --grep @stateful --workers=1",
+    "test:visual": "node scripts/visual.mjs",
     "test:e2e:all": "pnpm test:e2e && pnpm test:e2e:stateful",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm test:unit && pnpm test:workspaces && pnpm test:privacy && pnpm test:scope",

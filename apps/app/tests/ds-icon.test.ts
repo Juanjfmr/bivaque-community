@@ -15,4 +15,12 @@ describe("Icon", () => {
     expect(saida).not.toContain('viewBox="0 -960 960 960"')
     expect(saida).toContain('<use href="')
   })
+
+  it("mede 24 px mesmo com classe de texto; só display e legenda mudam a medida", () => {
+    const classe = (className?: string) =>
+      renderToStaticMarkup(createElement(Icon, { name: "search", ...(className && { className }) }))
+    expect(classe()).toContain("size-[min(1.5rem,0.75rem+12px)]")
+    expect(classe("text-titulo-3")).toContain("size-[min(1.5rem,0.75rem+12px)]")
+    expect(classe("text-legenda")).toContain("size-[1em]")
+  })
 })

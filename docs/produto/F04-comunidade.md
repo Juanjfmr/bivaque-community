@@ -30,9 +30,11 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 
 ### Comunidade — Perguntas
 
-- **Mostra:** título "Comunidade" com o subtítulo "Famílias de <cidade>" quando a cidade da conta já foi lida (senão o texto genérico), abas Perguntas e Desapegos (a aba na URL), filtros (Precisam de ajuda, Resolvidas, Minhas), busca, cidade, perguntas paginadas e o marcador de salvar (o de cada linha diz de qual pergunta é; o carregamento aparece só no botão tocado). A busca avisa quando chega ao limite de 20 perguntas.
+- **Mostra:** título "Comunidade" com o subtítulo "Famílias de <cidade>" quando a cidade da conta já foi lida (senão o texto genérico), abas Perguntas e Desapegos (a aba na URL), assunto ("Todos os assuntos" ou um da lista fechada, em `?topico=` na URL; valor desconhecido é ignorado) e situação (Precisam de ajuda, Resolvidas, Minhas), busca, cidade, perguntas paginadas e o marcador de salvar (o de cada linha diz de qual pergunta é; o carregamento aparece só no botão tocado). A busca avisa quando chega ao limite de 20 perguntas.
 - **Ações:** trocar filtro, buscar, limpar busca, salvar ou tirar dos salvos, abrir pergunta, abrir Conversas e fazer uma pergunta.
-- **Destaque (celular):** no filtro "Precisam de ajuda", a primeira pergunta de outra pessoa sem resposta aparece num bloco "Ninguém respondeu ainda", com "Eu conheço alguém", e sai da lista abaixo. Com a lista vazia, o botão de perguntar do topo some e fica só o do meio da tela.
+- **Destaque (celular):** no filtro "Precisam de ajuda", as perguntas sem resposta passam uma a uma no mural "Ninguém respondeu ainda", com "1 de N" sobre as já carregadas. "Eu conheço alguém" abre a pergunta e "Não conheço" vai à próxima, só neste aparelho. Abaixo vêm "Já têm resposta" e "Também esperam resposta".
+- **Topo e Criar (celular):** a lupa abre a busca no próprio topo; perguntar fica no botão flutuante "Criar", com as mesmas ações do computador.
+- **Nenhuma pergunta na cidade:** sem abertas, sem resolvidas e sem perguntas da própria pessoa, a busca, os filtros e o Criar somem e ficam "Nenhuma pergunta ainda" e "Fazer a primeira pergunta". As abas continuam, pois são o caminho até os Desapegos. A tela não promete anonimato: o app mostra quem perguntou.
 - **Estados:** carregando com esqueleto, vazio com próximo passo por filtro, erro recuperável, sem conexão, sem permissão com saída pela entrada e erro de releitura avisando sem apagar a lista.
 
 ### Pergunta

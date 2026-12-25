@@ -1,6 +1,6 @@
 // Gera src/ds/icones.svg (sprite de <symbol>, um por ícone) e
 // src/ds/icones.gerados.ts (só nomes e quais têm versão cheia) a partir de
-// @material-symbols/svg-400 (rounded), pesos regular e fill, só com os nomes
+// @material-symbols/svg-700 (rounded), pesos regular e fill, só com os nomes
 // da lista fechada abaixo.
 // Rode: node scripts/gerar-icones.mjs   (o resultado é versionado)
 import { readFileSync, writeFileSync } from "node:fs"
@@ -189,7 +189,7 @@ const ARQUIVO = {
 }
 
 const require = createRequire(import.meta.url)
-const pasta = join(dirname(require.resolve("@material-symbols/svg-400/package.json")), "rounded")
+const pasta = join(dirname(require.resolve("@material-symbols/svg-700/package.json")), "rounded")
 const caminho = (nome) => {
   const svg = readFileSync(join(pasta, `${nome}.svg`), "utf8")
   const d = [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1])
@@ -222,7 +222,7 @@ const sprite = [
 const cheios = desenhos.filter(({ cheio }) => cheio !== undefined).map(({ nome }) => nome)
 
 const saida = `// GERADO por scripts/gerar-icones.mjs — não edite à mão.
-// Fonte: @material-symbols/svg-400 (rounded, Apache-2.0), viewBox 0 -960 960 960.
+// Fonte: @material-symbols/svg-700 (rounded, Apache-2.0), viewBox 0 -960 960 960.
 // O desenho mora em icones.svg: um <symbol> por nome e "<nome>-cheio" no preenchido.
 export const NOMES_ICONES = [
 ${NOMES.map((nome) => `  "${nome}",`).join("\n")}
