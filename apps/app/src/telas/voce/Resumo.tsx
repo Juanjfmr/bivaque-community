@@ -482,7 +482,7 @@ export function Resumo() {
           Quem você indicaria?
         </h2>
         <p className="text-corpo text-muted-foreground">
-          Um nome de confiança ajuda quem acabou de chegar.
+          Um nome de confiança ajuda quem acabou de chegar. O seu não aparece.
         </p>
         <Botao icone="storefront" onClick={() => void navegar({ href: "/negocios/sugerir" })}>
           Indicar um negócio
