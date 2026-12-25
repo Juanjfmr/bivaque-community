@@ -71,8 +71,8 @@ select is(public.member_profile_opens('10000000-0000-4000-8000-000000000001'), t
 
 -- ── Conta confirmada e cidade em comum ──────────────────────────────────────
 -- 001 tem nível 2 (foundation: verificado e confirmado); 002 ainda não tem nada.
-select is(public.member_profile_is_confirmed('10000000-0000-4000-8000-000000000001'), true,
-  'alvo de nível 2: conta confirmada, mesmo para leitor de nível 0');
+select is(public.member_profile_is_confirmed('10000000-0000-4000-8000-000000000001'), false,
+  'leitor de nível 0 não recebe a marca de um alvo de nível 2');
 select is(public.member_profile_shared_city('10000000-0000-4000-8000-000000000001'),
   (select city_name from public.localities where id = '00000000-0000-4000-8000-000000000001'),
   'mesma cidade: devolve o nome dela');
@@ -101,7 +101,7 @@ insert into private.family_account_links (invitation_id, holder_user_id, family_
 values ('20000000-0000-4000-8000-000000000001',
   '10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000004');
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 select is(public.member_profile_is_confirmed('10000000-0000-4000-8000-000000000004'), true,
   'familiar herda a confirmação do titular');
 

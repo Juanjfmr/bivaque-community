@@ -81,6 +81,12 @@ security definer
 set search_path = ''
 as $$
   select public.member_profile_opens(p_target_user_id)
+    -- A marca é entre contas confirmadas: quem só tem o CPF não a consulta,
+    -- para não montar uma lista de quem é confirmado na cidade.
+    and (
+      p_target_user_id = (select auth.uid())
+      or private.access_level((select auth.uid())) = 2
+    )
     and private.access_level(p_target_user_id) = 2;
 $$;
 
