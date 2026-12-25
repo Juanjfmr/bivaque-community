@@ -6,23 +6,17 @@
  * admissão fica fora: a rota exige o segundo fator, que a sessão nova não tem.
  */
 
-const PAINEL_EXATOS: ReadonlySet<string> = new Set([
-  "admissions",
-  "arrivals",
-  "business-requests",
-  "business-suggestions",
-  "guide-queue",
-  "operator-actions",
-  "reports",
-  "suspensions",
-  "support-tickets",
-])
-
-const PAINEL_COM_ID: ReadonlySet<string> = new Set([
-  "admissions",
-  "business-suggestions",
-  "reports",
-  "support-tickets",
+/** Segundo segmento de um endereço com id: a ficha ou o tipo do caso. */
+const PAINEL_AREAS: ReadonlySet<string> = new Set([
+  "membros",
+  "document",
+  "verification",
+  "support",
+  "report",
+  "business_suggestion",
+  "business_request",
+  "guide_entry",
+  "guide_correction",
 ])
 
 const SEGMENTO = /^[A-Za-z0-9_-]+$/
@@ -36,19 +30,13 @@ function temControle(valor: string): boolean {
   return false
 }
 
+/** `/painel`, `/painel/membros[/<id>]` e `/painel/<tipo>/<id>`. O documento fica de fora. */
 function painelValido(partes: readonly string[]): boolean {
-  if (partes.length === 1) return PAINEL_EXATOS.has(partes[0] ?? "")
-  if (partes.length === 2) {
-    const [raiz, id] = partes
-    return (
-      raiz !== undefined &&
-      id !== undefined &&
-      PAINEL_COM_ID.has(raiz) &&
-      id !== "document" &&
-      SEGMENTO.test(id)
-    )
-  }
-  return false
+  const [raiz, area, id] = partes
+  if (raiz !== "painel" || partes.length > 3) return false
+  if (partes.length === 1) return true
+  if (partes.length === 2) return area === "membros"
+  return PAINEL_AREAS.has(area ?? "") && SEGMENTO.test(id ?? "")
 }
 
 export function retornoAceito(valor: string | null | undefined): string | null {

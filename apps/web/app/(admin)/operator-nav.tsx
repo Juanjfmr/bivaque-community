@@ -13,24 +13,21 @@ import { usePathname } from "next/navigation"
 type NavItem = { href: string; label: string }
 
 const ITEMS: NavItem[] = [
-  { href: "/admissions", label: "Admissões" },
-  { href: "/reports", label: "Denúncias" },
-  { href: "/business-requests", label: "Pedidos sobre negócios" },
-  { href: "/business-suggestions", label: "Sugestões de negócios" },
-  { href: "/support-tickets", label: "Pedidos de ajuda" },
-  { href: "/suspensions", label: "Suspensões" },
-  { href: "/operator-actions", label: "Registro das ações" },
-  { href: "/guide-queue", label: "Guia" },
-  { href: "/arrivals", label: "Chegadas" },
+  { href: "/painel", label: "Fila" },
+  { href: "/painel/membros", label: "Membros" },
 ]
 
 export function OperatorNav() {
   const pathname = usePathname()
 
   return (
-    <ul className="flex flex-wrap gap-4 text-sm">
+    <ul className="flex flex-wrap gap-1 text-sm sm:gap-4">
       {ITEMS.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`)
+        // A fila também é o item dos casos abertos a partir dela.
+        const active =
+          item.href === "/painel"
+            ? pathname.startsWith("/painel") && !pathname.startsWith("/painel/membros")
+            : pathname.startsWith(item.href)
         return (
           <li key={item.href}>
             <Link

@@ -107,6 +107,38 @@ const nextConfig: NextConfig = {
     // o destino de retorno. Esta regra vem antes da genérica: o Next aplica a
     // primeira que casa, e a genérica descartaria a query.
     return [
+      // Painel antigo do operador (2026-12-25): tudo virou `/painel`. Cada caso mantém o id;
+      // o acesso continua decidido pelo layout do painel (operador com segundo fator).
+      {
+        source: "/admissions/document/:id",
+        destination: "/painel/documento/:id",
+        permanent: false,
+      },
+      { source: "/admissions/:id", destination: "/painel/verification/:id", permanent: false },
+      { source: "/reports/:id", destination: "/painel/report/:id", permanent: false },
+      { source: "/support-tickets/:id", destination: "/painel/support/:id", permanent: false },
+      {
+        source: "/business-suggestions/:id",
+        destination: "/painel/business_suggestion/:id",
+        permanent: false,
+      },
+      {
+        source: "/suspensions",
+        has: [{ type: "query", key: "membro", value: "(?<membro>[0-9a-fA-F-]{36})" }],
+        destination: "/painel/membros/:membro",
+        permanent: false,
+      },
+      { source: "/suspensions", destination: "/painel/membros", permanent: false },
+      ...[
+        "/admissions",
+        "/arrivals",
+        "/business-requests",
+        "/business-suggestions",
+        "/guide-queue",
+        "/operator-actions",
+        "/reports",
+        "/support-tickets",
+      ].map((source) => ({ source, destination: "/painel", permanent: false })),
       // N-2: o endereço antigo de um passo retirado cai no passo equivalente,
       // no mesmo salto, antes do rewrite que serve o app. A query segue pelo
       // Next; `retornoValido`, no app, recusa um `?redirect=` externo.

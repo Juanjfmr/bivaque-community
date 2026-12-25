@@ -62,29 +62,29 @@ describe("sanitizeAppReturn", () => {
 
   it.each([
     "/app/negocios?busca=bolo#lista",
-    "/admissions?tab=pendentes",
-    `/admissions/${ID}?aba=1`,
-    `/reports/${ID}?estado=aberto`,
-    `/support-tickets/${ID}?x=1`,
-    `/business-suggestions/${ID}?x=1`,
+    "/painel?tab=pendentes",
+    `/painel/verification/${ID}?aba=1`,
+    `/painel/report/${ID}?estado=aberto`,
+    `/painel/support/${ID}?x=1`,
+    `/painel/business_suggestion/${ID}?x=1`,
     `/groups/${ID}?origem=app`,
   ])("aceita %s quando é retorno interno da entrada", (input) => {
     expect(sanitizeAppReturn(input)).toBe(input)
   })
 
   it.each([
-    "https://exemplo.invalid/admissions",
-    "//exemplo.invalid/admissions",
-    "/\\admissions",
-    "/admissionsx",
-    "/admissions/%2e%2e/reports",
-    "/admissions//x",
+    "https://exemplo.invalid/painel",
+    "//exemplo.invalid/painel",
+    "/\\painel",
+    "/painelx",
+    "/painel/%2e%2e/reports",
+    "/painel//x",
     "/login",
     "/app/../login",
     "/app//x",
-    "/admissions\u0000",
+    "/painel\u0000",
     `/invite/${CONVITE}`,
-    `/admissions/document/${ID}`,
+    `/painel/documento/${ID}`,
     "/app/.. ",
     "",
     null,

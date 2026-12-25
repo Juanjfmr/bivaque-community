@@ -61,6 +61,12 @@ function idDoEvento(valor: unknown): string | null {
 export function renderEmail(message: OutboxMessage): RenderedEmail {
   const payload = message.payload
   switch (message.type) {
+    // Aviso ao dono do painel: genérico de propósito, sem nenhum dado pessoal.
+    case "operator_notice":
+      return {
+        subject: "Bivaque: há item novo no painel",
+        text: `Chegou algo novo para o operador decidir. Abra ${siteOrigin()}/painel`,
+      }
     case "city_digest":
       return montarEmailDoResumo(payload, siteOrigin())
     case "verification_decision":
@@ -262,7 +268,15 @@ export function renderEmail(message: OutboxMessage): RenderedEmail {
 function resendAdapter(): ChannelAdapter {
   return {
     async send(message: OutboxMessage) {
-      if (normalizarEmailDeEnvio(message.recipient) === null) {
+      // O banco não conhece o endereço do dono: a linha chega com o marcador `operator`.
+      const recipient =
+        message.type === "operator_notice"
+          ? (process.env["OPERATOR_NOTICE_EMAIL"] ?? "")
+          : message.recipient
+      if (message.type === "operator_notice" && !recipient) {
+        return { ok: false, error: "OPERATOR_NOTICE_EMAIL missing" }
+      }
+      if (normalizarEmailDeEnvio(recipient) === null) {
         return { ok: false, error: "invalid email recipient" }
       }
       const apiKey = process.env["RESEND_API_KEY"]
@@ -288,7 +302,7 @@ function resendAdapter(): ChannelAdapter {
         },
         body: JSON.stringify({
           from,
-          to: [message.recipient],
+          to: [recipient],
           subject: rendered.subject,
           text: rendered.text,
         }),

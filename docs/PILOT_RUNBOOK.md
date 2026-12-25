@@ -198,7 +198,7 @@ O **motivo da denuncia** (H-Task 2, `bd661e3`) e redigido no cliente por `scrubR
 
 ### Checklist de resolucao de denuncia
 
-- [ ] Abrir o painel `/reports` autenticado como operador (gate duplo: auth + `is_current_user_operator`).
+- [ ] Abrir o painel `/painel` (fila única) autenticado como operador (gate duplo: auth + `is_current_user_operator`).
 - [ ] A triagem mostra conteudo (trecho de 240 chars), autor (display_name), idade relativa com destaque SLA48h, e quantas denuncias abertas o mesmo alvo ja tem — o sinal mais barato de campanha coordenada (H-Task 4, `94aa2b5`).
 - [ ] Item com mais de 48h sem resolucao exige triagem imediata (ver §9 diario).
 - [ ] Classificar: conteudo proibido (discurso de odio, assedio, exposicao de dados privados) ou falsa denuncia.
@@ -230,16 +230,16 @@ on conflict (auth_user_id) do nothing;
 
 ### Suspensão e recurso — RUN-024 (07/11/2026)
 
-O painel `/suspensions` aplica e encerra suspensões. O estado vive em
+A ficha em `/painel/membros` aplica e encerra suspensões. O estado vive em
 `public.profile_suspensions`, com leitura apenas da própria pessoa e escrita pelo servidor.
 Não existe coluna de suspensão em `profiles`. O helper `public.is_account_suspended` mantém
 o veto das policies existentes e considera o prazo, sem depender do job para liberar escrita.
 
-- [ ] Abrir pelo link **Suspender esta conta** no conteúdo denunciado ou informar o UUID da conta.
+- [ ] Abrir a ficha pela busca em **Membros** (nome ou e-mail) ou usar **Suspender o autor** no caso da denúncia.
 - [ ] Registrar motivo e prazo inteiro entre 1 e 365 dias. O operador não suspende a própria conta.
-- [ ] Confirmar o aviso de sucesso e a entrada na lista. Conflito não é sucesso: atualizar a lista.
-- [ ] Para aceitar recurso, preencher **Motivo do encerramento** na conta e clicar **Encerrar suspensão**.
-- [ ] Conferir a ação em `/operator-actions`. Motivo e prazo ficam restritos à operação.
+- [ ] Confirmar o aviso de sucesso na tela. Conflito não é sucesso: recarregar a ficha.
+- [ ] Para aceitar recurso, preencher **Motivo para reativar** na ficha e clicar **Reativar conta**.
+- [ ] Conferir a ação no registro da ficha. Motivo e prazo ficam restritos à operação.
 - [ ] A pessoa recebe aviso in-app sem o motivo interno. A leitura e a Ajuda continuam disponíveis.
 - [ ] O prazo libera a escrita automaticamente. O job de cinco minutos registra o encerramento
       por prazo e emite o aviso; suspensões antigas sem prazo exigem encerramento manual.
@@ -255,16 +255,15 @@ O painel não exclui conta ou conteúdo ao suspender.
 
 Admissoes sao a porta de entrada — cada pessoa passa por verificacao de elegibilidade antes de virar membro. A fila do operador existe para os casos que a automacao nao resolve sozinha.
 
-O painel `/admissions` mostra dois conjuntos:
+A fila única em `/painel` mostra dois tipos:
 
 1. **Documentos pendentes de decisao** — usuarios que enviaram PDF como excecao (D2 Task 6). O operador aprova ou rejeita com motivo obrigatorio.
-2. **Fila de verificacao** — usuarios em `pending` ou `temporary_error` que nao enviaram documento.
+2. **Fila de verificacao** — `temporary_error` sem documento, na faixa recolhida do fim. Quem está `pending` sem documento aparece em "Cadastros em análise".
 
 ### Ações do operador
 
 | Acao | Quando | RPC chamado |
 |---|---|---|
-| **Reprocessar pending** | fila de verificacao, sem documento | `operator_reprocess_verification` |
 | **Aprovar documento** | documento pending | `decide_verification_document(p_document_id, 'approved', null, p_operator_user_id)` |
 | **Rejeitar documento** | documento pending, com motivo | `decide_verification_document(p_document_id, 'rejected', p_reason, p_operator_user_id)` |
 | **Rejeitar definitivamente** | fila sem documento, sem perspectiva | `operator_reject_pending(p_user_id, p_operator_user_id, p_reason)` |
@@ -276,10 +275,10 @@ O painel `/admissions` mostra dois conjuntos:
 
 ### Checklist de decisao de admissao
 
-- [ ] Abrir `/admissions` autenticado como operador (gate duplo).
+- [ ] Abrir `/painel` autenticado como operador, com segundo fator.
 - [ ] Verificar idade relativa — SLA48h; item alem disso exige triagem imediata.
 - [ ] Se ha documento: clicar "Aprovar" ou "Rejeitar" com motivo. A funcao exige motivo na rejeicao.
-- [ ] Se nao ha documento e ainda nao passou SLA: "Reprocessar" solicita o reprocessamento individual da pessoa selecionada.
+- [ ] Se nao ha documento e ainda nao passou SLA: aguardar. O painel nao refaz a verificacao.
 - [ ] Se nao ha documento e ja passou SLA, ou se o reconciliador nao vai resolver: "Rejeitar definitivamente" com motivo. A pessoa recebe `notifications.type='admission_rejected'` e ve o estado em `/onboarding/status`.
 - [ ] Registrar: data, operador, uuid, motivo.
 
@@ -291,13 +290,15 @@ O painel `/admissions` mostra dois conjuntos:
       e pedido de descarte na mesma transação; o e-mail continua pelo outbox.
 - [ ] O arquivo decidido é removido pelo Storage API. Documentos sem decisão vencem em sete dias e
       também entram na fila de descarte. A marca de remoção só é confirmada após o Storage responder.
-- [ ] Se aparecer descarte pendente, usar **Descartar documentos pendentes** em `/admissions`.
+      O descarte dos arquivos vencidos ou que falharam **depende do job** abaixo: sem ele, o arquivo
+      fica no Storage.
+- [ ] Se aparecer descarte pendente, usar **Tentar descartar o arquivo** na tela do caso (o job abaixo também repete).
       A decisão permanece válida; a falha de Storage não apaga a fila nem finge reverter a análise.
 - [ ] O job de cinco minutos `bivaque-document-removals` repete até 100 remoções por chamada,
       usando a ponte Vault existente do outbox (`outbox-worker-endpoint` e `outbox-worker-secret`).
       O servidor usa o mesmo `OUTBOX_WORKER_SECRET`; nenhuma chave é devolvida ao navegador.
       Sem essa configuração o job não entrega: configurar e provar no ambiente implantado.
-- [ ] Ver `/operator-actions`: quem, quando, ação, alvo, motivo e prazo, com paginação.
+- [ ] Ver o **Registro das ações** dentro do caso: quem, quando, ação, motivo e prazo.
       O histórico não contém o documento nem a identidade de quem denunciou. Só operadores o leem.
 
 As migrations do RUN-024 precisam estar aplicadas antes destes procedimentos.

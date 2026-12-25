@@ -22,6 +22,9 @@ export type PortalHealthStatus =
 
 const PORTAL_BASE_URL = "https://api.portaldatransparencia.gov.br"
 const PORTAL_PROBE_TIMEOUT_MS = 10_000
+// Consulta sem parâmetros: `/servidores` exige filtro (CPF ou órgão) e `pagina`, e sem eles
+// responde erro mesmo com chave boa.
+const PORTAL_PROBE_PATH = "/api-de-dados/situacao-imovel"
 
 /**
  * Classifica o resultado de uma requisição mínima ao Portal.
@@ -52,7 +55,7 @@ export async function probePortal(apiKey: string): Promise<PortalHealthStatus> {
   const timeoutId = setTimeout(() => controller.abort(), PORTAL_PROBE_TIMEOUT_MS)
 
   try {
-    const response = await fetch(`${PORTAL_BASE_URL}/api-de-dados/servidores`, {
+    const response = await fetch(`${PORTAL_BASE_URL}${PORTAL_PROBE_PATH}`, {
       headers: {
         "chave-api-dados": apiKey,
         Accept: "application/json",

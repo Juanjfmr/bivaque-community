@@ -4,7 +4,7 @@ import { canOperateAdmissions } from "web/lib/security/admissions-authz"
 const OPERATOR = "11111111-1111-1111-1111-111111111111"
 const MEMBER = "22222222-2222-2222-2222-222222222222"
 
-// O buraco que este teste tranca: reprocessUserAction resolvia o caller com
+// O buraco que este teste tranca: a antiga ação de reprocessar (retirada) resolvia o caller com
 // readOperatorIdFromCookies (que só diz "existe alguém logado") e chamava
 // verification_reconcile_step com service_role. O RPC não tem parâmetro de
 // caller e não consegue reconferir, então qualquer conta autenticada

@@ -18,7 +18,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => [] }) }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("web/lib/supabase/server", () => ({ createServerClient: () => ({ rpc: mock.rpc }) }))
 
-import { endSuspensionAction, suspendAccountAction } from "web/app/(admin)/suspensions/actions"
+import { endSuspensionAction, suspendAccountAction } from "web/app/(admin)/painel/acoes/suspensao"
 
 const ID = "24000000-0000-4000-8000-000000000003"
 const OP = "10000000-0000-4000-8000-000000000002"

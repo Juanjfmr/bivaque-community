@@ -17,7 +17,7 @@ vi.mock("web/lib/supabase/server", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: mock.revalidate }))
 vi.mock("next/navigation", () => ({ redirect: mock.redirect }))
 
-import { decideBusinessRequest } from "web/app/(admin)/business-requests/actions"
+import { decideBusinessRequest } from "web/app/(admin)/painel/acoes/negocio"
 
 const requestId = "92000000-0000-4000-8000-000000000001"
 const operatorId = "10000000-0000-4000-8000-000000000001"
@@ -53,15 +53,14 @@ describe("decisão operacional de pedido sobre negócio", () => {
   })
 
   it("encaminha usando a identidade autenticada e confirma a decisão na fila", async () => {
-    await expect(decideBusinessRequest(requestId, "", form("verify"))).rejects.toThrow("navigation")
+    expect(await decideBusinessRequest(requestId, "", form("verify"))).toBe("")
     expect(mock.rpc).toHaveBeenCalledWith("decide_provider_business_request", {
       p_operator_user_id: operatorId,
       p_request_id: requestId,
       p_decision: "verify",
     })
-    expect(mock.redirect).toHaveBeenCalledWith(
-      "/business-requests?estado=verifying&decisao=registrada",
-    )
+    expect(mock.revalidate).toHaveBeenCalledWith("/painel", "layout")
+    expect(mock.redirect).not.toHaveBeenCalled()
   })
 
   it("distingue falha de banco de conflito sem propagar o erro recebido", async () => {
