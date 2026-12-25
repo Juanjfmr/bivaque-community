@@ -1,38 +1,12 @@
-// RECON-011 — modelo da fila de denúncias (prancha 58).
-//
-// Duas metades num só módulo, de propósito: as funções puras (parse, filtro,
-// ordenação, rótulo curto, mapeamento da decisão) são o que o teste unitário
-// cobre sem banco; `resolveTargets` é a única porta para o service_role e
-// nunca inventa valor — consulta que falha deixa o campo nulo e registra o
-// erro, e o consumidor renderiza o estado honesto ("não encontrado").
-//
-// O `reports.target_id` é polimórfico e sem FK, então o PostgREST não resolve
-// embed aqui (mesma razão que produziu o RPC `list_open_reports`, migration
-// 20260821000035). Para a fila inteira isso custa uma consulta por tipo de
-// alvo, em lote — nunca um UUID cru na tela do operador.
+// Contexto do alvo de uma denúncia para o painel (RECON-011). `reports.target_id` é polimórfico e
+// sem FK, então há uma consulta por tipo de alvo. Consulta que falha deixa o campo nulo e registra
+// o erro: a tela mostra que o conteúdo não está disponível, nunca um valor inventado.
 
-import { log } from "../../../lib/logger"
-import { clienteDeIndicacoes } from "../../../lib/providers/app-indicacoes"
-import type { createServerClient } from "../../../lib/supabase/server"
+import { log } from "../logger"
+import { clienteDeIndicacoes } from "../providers/app-indicacoes"
+import type { createServerClient } from "../supabase/server"
 
 type ServiceClient = ReturnType<typeof createServerClient>
-
-export type Tab = "em-analise" | "concluidas"
-
-export type Ordem = "antigas" | "recentes"
-
-export const TARGET_LABELS: Record<string, string> = {
-  provider_profile: "Ficha de prestador",
-  post: "Publicação",
-  comment: "Comentário",
-  group: "Grupo",
-  message: "Mensagem privada",
-  recommendation_request: "Pedido de indicação",
-  recommendation_reply: "Resposta de indicação",
-  provider_neighbor_note: "Nota da vizinhança",
-  provider_referral_note: "Nota de indicação",
-  listing: "Anúncio",
-}
 
 /** As categorias do relato sobre um negócio (V1-005). Só `seguranca` oculta o negócio. */
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -41,81 +15,6 @@ export const CATEGORY_LABELS: Record<string, string> = {
   assedio: "Assédio",
   cobranca: "Cobrança",
   outro: "Outro",
-}
-
-export const SEM_COMUNIDADE = "__sem-comunidade__"
-
-export interface QueueFilters {
-  tab: Tab
-  tipo: string | null
-  comunidade: string | null
-  motivo: string
-  ordem: Ordem
-  pagina: number
-}
-
-export interface ReportRow {
-  id: string
-  target_type: string
-  target_id: string
-  reason: string
-  created_at: string
-  status: "open" | "resolved"
-  resolved_at: string | null
-  operator_note: string | null
-  excerpt: string | null
-  authorName: string | null
-  communityName: string | null
-  contentCreatedAt: string | null
-  openReportsOnTarget: number
-  /** Categoria do relato de negócio (V1-005); nulo nas outras denúncias. */
-  category?: string | null
-  /** Prazo de revisão de 24 h (V1-005); nulo sem prazo. Só a fila aberta o traz. */
-  reviewDueAt?: string | null
-  /** Quantas famílias distintas têm relato aberto no negócio; só o operador vê. */
-  openFamilies?: number | null
-}
-
-function firstParam(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value
-}
-
-export function parseQueueParams(params: {
-  [key: string]: string | string[] | undefined
-}): QueueFilters {
-  const tab: Tab = firstParam(params["aba"]) === "concluidas" ? "concluidas" : "em-analise"
-
-  const tipoRaw = firstParam(params["tipo"])?.trim()
-  const tipo = tipoRaw && tipoRaw.length > 0 ? tipoRaw : null
-
-  const comunidadeRaw = firstParam(params["comunidade"])?.trim()
-  const comunidade = comunidadeRaw && comunidadeRaw.length > 0 ? comunidadeRaw.slice(0, 120) : null
-
-  const motivo = (firstParam(params["motivo"]) ?? "").trim().slice(0, 120)
-
-  const ordem: Ordem = firstParam(params["ordem"]) === "recentes" ? "recentes" : "antigas"
-
-  const parsedPage = Number.parseInt(firstParam(params["pagina"]) ?? "1", 10)
-  const pagina = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1
-
-  return { tab, tipo, comunidade, motivo, ordem, pagina }
-}
-
-// Rótulo curto a partir da primeira linha real do conteúdo. Nunca gera texto
-// quando não há conteúdo: quem consome decide o estado vazio honesto.
-export function shortLabel(text: string | null | undefined, max = 48): string {
-  if (!text) return ""
-  const line = text
-    .split(/\r?\n/)
-    .map((part) => part.trim())
-    .find((part) => part.length > 0)
-  if (!line) return ""
-  return line.length > max ? `${line.slice(0, max).trimEnd()}…` : line
-}
-
-export function truncateReason(reason: string, max = 90): string {
-  const clean = reason.trim()
-  return clean.length > max ? `${clean.slice(0, max).trimEnd()}…` : clean
 }
 
 // O veredito é humano: a única tradução aceita entre a escolha da pessoa e o
@@ -128,56 +27,6 @@ export function decisionToAction(
   if (decision === "ocultar") return "hide"
   if (decision === "remover") return "remove"
   return null
-}
-
-export function applyFilters(rows: ReportRow[], filters: QueueFilters): ReportRow[] {
-  let out = rows
-
-  if (filters.tipo !== null) {
-    out = out.filter((row) => row.target_type === filters.tipo)
-  }
-  if (filters.comunidade !== null) {
-    out = out.filter((row) =>
-      filters.comunidade === SEM_COMUNIDADE
-        ? row.communityName === null
-        : row.communityName === filters.comunidade,
-    )
-  }
-  if (filters.motivo.length > 0) {
-    const needle = filters.motivo.toLocaleLowerCase("pt-BR")
-    out = out.filter((row) => row.reason.toLocaleLowerCase("pt-BR").includes(needle))
-  }
-
-  return [...out].sort((a, b) => {
-    // A prioridade da fila vem antes da data: o relato que oculta o negócio e o que tem prazo de
-    // revisão ficam na frente, pelo prazo mais curto. A ordem por data só desempata.
-    const prioridade = comparePriority(a, b)
-    if (prioridade !== 0) return prioridade
-    const delta = Date.parse(a.created_at) - Date.parse(b.created_at)
-    return filters.ordem === "recentes" ? -delta : delta
-  })
-}
-
-/** O relato aberto de segurança oculta o negócio da listagem e da busca enquanto não é decidido. */
-export function hidesTarget(row: Pick<ReportRow, "status" | "category">): boolean {
-  return row.status === "open" && row.category === "seguranca"
-}
-
-/**
- * Prioridade da fila aberta: 1) o que oculta o negócio; 2) o que tem prazo de revisão, pelo
- * prazo mais curto; 3) o resto (devolve 0 e a data desempata). Linhas concluídas não têm prazo.
- */
-export function comparePriority(a: ReportRow, b: ReportRow): number {
-  const ocultaA = hidesTarget(a)
-  const ocultaB = hidesTarget(b)
-  if (ocultaA !== ocultaB) return ocultaA ? -1 : 1
-  const prazoA = a.status === "open" && a.reviewDueAt ? Date.parse(a.reviewDueAt) : Number.NaN
-  const prazoB = b.status === "open" && b.reviewDueAt ? Date.parse(b.reviewDueAt) : Number.NaN
-  const temA = !Number.isNaN(prazoA)
-  const temB = !Number.isNaN(prazoB)
-  if (temA !== temB) return temA ? -1 : 1
-  if (temA && temB && prazoA !== prazoB) return prazoA - prazoB
-  return 0
 }
 
 /**
@@ -201,45 +50,6 @@ export function familiesLabel(count: number): string {
   return count === 1 ? "1 família" : `${count} famílias`
 }
 
-export const PAGE_SIZE = 10
-
-export interface PagedRows {
-  rows: ReportRow[]
-  total: number
-  totalPages: number
-  page: number
-  firstShown: number
-  lastShown: number
-}
-
-export function paginateRows(rows: ReportRow[], pagina: number, pageSize = PAGE_SIZE): PagedRows {
-  const total = rows.length
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const page = Math.min(pagina, totalPages)
-  const visible = rows.slice((page - 1) * pageSize, page * pageSize)
-  return {
-    rows: visible,
-    total,
-    totalPages,
-    page,
-    firstShown: total === 0 ? 0 : (page - 1) * pageSize + 1,
-    lastShown: (page - 1) * pageSize + visible.length,
-  }
-}
-
-export function countLabel(paged: PagedRows): string {
-  if (paged.totalPages === 1) {
-    return `Mostrando ${paged.total} de ${paged.total} denúncias`
-  }
-  return `Mostrando ${paged.firstShown}–${paged.lastShown} de ${paged.total} denúncias`
-}
-
-export function pageWindow(current: number, total: number): number[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-  const pages = new Set([1, total, current - 1, current, current + 1])
-  return [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b)
-}
-
 export function formatDate(iso: string | null): string {
   if (!iso) return "data indisponível"
   const date = new Date(iso)
@@ -250,12 +60,6 @@ export function formatDate(iso: string | null): string {
         timeStyle: "short",
         timeZone: "America/Sao_Paulo",
       })
-}
-
-export function isOverSla(created_at: string, nowMs: number, slaHours: number): boolean {
-  const at = Date.parse(created_at)
-  if (Number.isNaN(at)) return false
-  return nowMs - at > slaHours * 60 * 60 * 1000
 }
 
 export interface TargetRef {
@@ -295,7 +99,7 @@ function noteFailure(context: string, error: { message: string } | null): void {
   if (error) {
     // Registrar e seguir com o que existe: um tipo de alvo indisponível não
     // pode virar valor inventado nem derrubar a fila inteira.
-    log.error("fila de denúncias: consulta de alvo falhou", { context, error: error.message })
+    log.error("denúncia: consulta de alvo falhou", { context, error: error.message })
   }
 }
 

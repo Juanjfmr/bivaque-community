@@ -65,31 +65,6 @@ beforeEach(() => {
   rpcs({})
 })
 
-describe.each([
-  ["fila", () => FilaPage()],
-  [
-    "caso",
-    () =>
-      CasoPage({
-        params: Promise.resolve({ kind: "report", id: ID }),
-        searchParams: Promise.resolve({}),
-      }),
-  ],
-])("%s sem operador aal2", (_nome, render) => {
-  it("não lê dado nenhum com aal1", async () => {
-    mock.aal.mockResolvedValue({ data: { currentLevel: "aal1" }, error: null })
-    expect(await render()).toBeNull()
-    expect(mock.rpc).not.toHaveBeenCalled()
-    expect(mock.from).not.toHaveBeenCalled()
-  })
-  it("não lê dado nenhum para quem não é operador", async () => {
-    mock.rpc.mockResolvedValue({ data: false, error: null })
-    expect(await render()).toBeNull()
-    expect(mock.rpc.mock.calls).toEqual([["is_current_user_operator", { p_user_id: ID }]])
-    expect(mock.from).not.toHaveBeenCalled()
-  })
-})
-
 describe("fila", () => {
   it("vazia diz que não há nada", async () => {
     expect(renderToStaticMarkup((await FilaPage()) as never)).toContain("Nada esperando por você")

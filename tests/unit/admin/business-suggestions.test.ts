@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest"
-import { decidirSugestao } from "web/app/(admin)/business-suggestions/[id]/actions"
+import { decidirSugestao } from "web/app/(admin)/painel/acoes/sugestao"
 
 const mock = vi.hoisted(() => ({
   rpc: vi.fn(),

@@ -1,8 +1,8 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { requireOperatorId } from "../../../lib/admin/operator"
-import { createServerClient as createServiceClient } from "../../../lib/supabase/server"
+import { requireOperatorId } from "../../../../lib/admin/operator"
+import { createServerClient as createServiceClient } from "../../../../lib/supabase/server"
 
 // RECON-030 — R39: a curadoria decide a sugestão. Nada aqui publica sozinho:
 // a função de banco registra a versão publicada anterior em

@@ -1,8 +1,8 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { requireOperatorId, UUID_RE } from "../../../lib/admin/operator"
-import { createServerClient } from "../../../lib/supabase/server"
+import { requireOperatorId, UUID_RE } from "../../../../lib/admin/operator"
+import { createServerClient } from "../../../../lib/supabase/server"
 
 /** Aprova ou recusa uma sugestão pendente do Guia. */
 export async function decideGuideEntry(

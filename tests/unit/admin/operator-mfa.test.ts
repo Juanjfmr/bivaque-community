@@ -19,14 +19,14 @@ import {
   purgeDocumentsAction,
   rejectPendingUserAction,
   reprocessUserAction,
-} from "web/app/(admin)/admissions/actions"
-import { decideBusinessRequest } from "web/app/(admin)/business-requests/actions"
+} from "web/app/(admin)/painel/acoes/admissoes"
+import { decideBusinessRequest } from "web/app/(admin)/painel/acoes/negocio"
 import {
   applyCorrectionAction,
   rejectCorrectionAction,
-} from "web/app/(admin)/guide-queue/correction-actions"
-import { resolveReport } from "web/app/(admin)/reports/actions"
-import { endSuspensionAction, suspendAccountAction } from "web/app/(admin)/suspensions/actions"
+} from "web/app/(admin)/painel/acoes/guia-correcao"
+import { resolveReport } from "web/app/(admin)/painel/acoes/denuncias"
+import { endSuspensionAction, suspendAccountAction } from "web/app/(admin)/painel/acoes/suspensao"
 import { requireOperatorId, requireOperatorPendingMfa } from "web/lib/admin/operator"
 
 const client = { rpc: mock.rpc } as unknown as Parameters<typeof requireOperatorId>[0]

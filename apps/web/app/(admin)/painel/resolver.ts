@@ -6,16 +6,16 @@ import {
   purgeDocumentsAction,
   rejectPendingUserAction,
   reprocessUserAction,
-} from "../admissions/actions"
-import { decideBusinessRequest } from "../business-requests/actions"
-import { decidirSugestao } from "../business-suggestions/[id]/actions"
-import { applyCorrectionAction, rejectCorrectionAction } from "../guide-queue/correction-actions"
-import { decideGuideEntry } from "../guide-queue/entry-actions"
-import { resolveReport } from "../reports/actions"
-import { responderChamado } from "../support-tickets/[id]/actions"
+} from "./acoes/admissoes"
+import { responderChamado } from "./acoes/ajuda"
+import { resolveReport } from "./acoes/denuncias"
+import { applyCorrectionAction, rejectCorrectionAction } from "./acoes/guia-correcao"
+import { decideGuideEntry } from "./acoes/guia-item"
+import { decideBusinessRequest } from "./acoes/negocio"
+import { decidirSugestao } from "./acoes/sugestao"
 // Uma ação por caso: o formulário diz qual (`acao`) e aqui se chama a Server Action do fluxo,
 // que reconfere operador e segundo fator. O resultado fica na própria tela.
-import { endSuspensionAction, suspendAccountAction } from "../suspensions/actions"
+import { endSuspensionAction, suspendAccountAction } from "./acoes/suspensao"
 
 export type Resultado = {
   status: "parado" | "ok" | "erro"

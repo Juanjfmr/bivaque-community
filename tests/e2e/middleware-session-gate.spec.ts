@@ -8,9 +8,9 @@ const BASE_URL = process.env["APP_URL"] ?? "http://127.0.0.1:3000"
 // O redirect de configuração (`apps/web/next.config.ts`) roda antes do proxy e
 // antes do filesystem. Toda a subárvore /onboarding* é inalcançável por HTTP;
 // nesses casos a resposta é do redirect de configuração, não do portão. A
-// decisão do proxy é observada em rotas não interceptadas (/admissions, /prestadorx).
+// decisão do proxy é observada em rotas não interceptadas (/painel, /prestadorx).
 //
-// TROCA-005: a operação /admissions segue atrás do portão; prestadores são
+// TROCA-005: a operação /painel segue atrás do portão; prestadores são
 // confinados ao destino do app /app/meu-negocio.
 //
 // `fetch` nativo com `redirect: "manual"` em vez de `maxRedirects: 0` do
@@ -42,20 +42,20 @@ const VERIFICADO_SEM_CIDADE = "verified-no-membership@bivaque.example.invalid"
 const PENDENTE = "admissao-1@bivaque.example.invalid"
 
 test.describe("anônimo", () => {
-  test("GET /admissions é recusado pelo proxy e termina na entrada do app", async ({ browser }) => {
+  test("GET /painel é recusado pelo proxy e termina na entrada do app", async ({ browser }) => {
     const context = await browser.newContext()
     await context.addCookies([
       { name: "bivaque-consent-version", value: CURRENT_CONSENT, domain: "127.0.0.1", path: "/" },
     ])
 
-    const recusa = await pedir("/admissions")
+    const recusa = await pedir("/painel")
     expect(recusa.status).toBe(307)
     const destino = localizacao(recusa)
     expect(destino.pathname).toBe("/app/entrar")
-    expect(destino.searchParams.get("redirect")).toBe("/admissions")
+    expect(destino.searchParams.get("redirect")).toBe("/painel")
 
     const page = await context.newPage()
-    await page.goto("/admissions")
+    await page.goto("/painel")
 
     // O proxy leva direto à entrada do app, preservando o destino pedido.
     await expect(page).toHaveURL(/\/app\/entrar(?:\?|$)/)
@@ -101,7 +101,7 @@ test.describe("pré-admissão", () => {
     // Ambos passam pelo mesmo ramo kind === null; a entrada do app resolve o estado.
     for (const email of [VERIFICADO_SEM_CIDADE, PENDENTE]) {
       const { context, cookie } = await abrirSessao(browser, email)
-      const resposta = await pedir("/admissions", cookie)
+      const resposta = await pedir("/painel", cookie)
       expect(resposta.status, email).toBe(307)
       expect(localizacao(resposta).pathname, email).toBe("/app/entrar")
       await context.close()
@@ -111,7 +111,7 @@ test.describe("pré-admissão", () => {
   test("prestador é confinado à área do negócio no app", async ({ browser }) => {
     const { context, cookie } = await abrirSessao(browser, "prestador-seed@bivaque.example.invalid")
 
-    for (const caminho of ["/admissions", "/prestadorx"]) {
+    for (const caminho of ["/painel", "/prestadorx"]) {
       const resposta = await pedir(caminho, cookie)
       expect(resposta.status, caminho).toBe(307)
       expect(localizacao(resposta).pathname, caminho).toBe("/app/meu-negocio")

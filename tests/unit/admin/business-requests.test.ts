@@ -17,7 +17,7 @@ vi.mock("web/lib/supabase/server", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: mock.revalidate }))
 vi.mock("next/navigation", () => ({ redirect: mock.redirect }))
 
-import { decideBusinessRequest } from "web/app/(admin)/business-requests/actions"
+import { decideBusinessRequest } from "web/app/(admin)/painel/acoes/negocio"
 
 const requestId = "92000000-0000-4000-8000-000000000001"
 const operatorId = "10000000-0000-4000-8000-000000000001"

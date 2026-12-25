@@ -1,10 +1,10 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { requireOperatorId } from "../../../lib/admin/operator"
-import { applyReportDecision, type ResolveResult } from "../../../lib/reports/operator-decision"
-import { createServerClient } from "../../../lib/supabase/server"
-import { decisionToAction } from "./targets"
+import { requireOperatorId } from "../../../../lib/admin/operator"
+import { decisionToAction } from "../../../../lib/admin/report-targets"
+import { applyReportDecision, type ResolveResult } from "../../../../lib/reports/operator-decision"
+import { createServerClient } from "../../../../lib/supabase/server"
 
 export async function resolveReport(
   reportId: string,

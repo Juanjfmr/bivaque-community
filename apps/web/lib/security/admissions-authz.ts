@@ -2,7 +2,7 @@
 //
 // Por que esta decisão mora aqui, e não no gate da rota: uma Server Action é um
 // endpoint POST próprio e **não passa pelo layout**. `reprocessUserAction` em
-// `(admin)/admissions/actions.ts` confiava no comentário "o gate do
+// `(admin)/painel/acoes/admissoes.ts` confiava no comentário "o gate do
 // (admin)/layout garante que o caller é operador" — falso — e então chamava
 // `verification_reconcile_step` com `service_role`. Esse RPC não tem parâmetro
 // de caller (`p_user_id` é o alvo, não quem pede) e é `security definer` com

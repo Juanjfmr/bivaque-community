@@ -28,7 +28,7 @@ import {
   purgeDocumentsAction,
   rejectPendingUserAction,
   reprocessUserAction,
-} from "web/app/(admin)/admissions/actions"
+} from "web/app/(admin)/painel/acoes/admissoes"
 
 const ID = "10000000-0000-4000-8000-000000000001"
 

@@ -3,11 +3,16 @@
 import { scrubReportReason } from "@bivaque/domain"
 import { UUID_RE } from "../../../lib/admin/operator"
 import { carregarHistorico, type EventoDoCaso, type TipoDoCaso } from "../../../lib/admin/painel"
+import {
+  CATEGORY_LABELS,
+  deadlineLabel,
+  familiesLabel,
+  resolveTargets,
+} from "../../../lib/admin/report-targets"
 import { loadGuideCorrectionQueue } from "../../../lib/guide/guide-article"
 import { BUCKET_FOTOS_DAS_SUGESTOES } from "../../../lib/providers/sugestoes-negocio"
 import type { createServerClient } from "../../../lib/supabase/server"
 import { rotuloDoAssuntoDeAjuda } from "../../../lib/support/topicos"
-import { CATEGORY_LABELS, deadlineLabel, familiesLabel, resolveTargets } from "../reports/targets"
 import {
   ALVOS_DE_DENUNCIA,
   CATEGORIAS_DO_GUIA,

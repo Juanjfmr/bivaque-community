@@ -21,27 +21,28 @@ vi.mock("web/lib/supabase/server", () => ({
   createServerClient: () => ({ rpc: mock.rpc, from: mock.from }),
 }))
 
-import AdmissionPage from "web/app/(admin)/admissions/[id]/page"
-import AdmissionsPage from "web/app/(admin)/admissions/page"
-import ArrivalsPage from "web/app/(admin)/arrivals/page"
-import BusinessPage from "web/app/(admin)/business-requests/page"
-import GuidePage from "web/app/(admin)/guide-queue/page"
-import OperatorActionsPage from "web/app/(admin)/operator-actions/page"
-import ReportPage from "web/app/(admin)/reports/[id]/page"
-import ReportsPage from "web/app/(admin)/reports/page"
-import SuspensionsPage from "web/app/(admin)/suspensions/page"
+import CasoPage from "web/app/(admin)/painel/[kind]/[id]/page"
+import FichaPage from "web/app/(admin)/painel/membros/[userId]/page"
+import MembrosPage from "web/app/(admin)/painel/membros/page"
+import FilaPage from "web/app/(admin)/painel/page"
 
 const ID = "10000000-0000-4000-8000-000000000001"
+const caso = (kind: string) => () =>
+  CasoPage({ params: Promise.resolve({ kind, id: ID }), searchParams: Promise.resolve({}) })
 const pages = [
-  ["guia", () => GuidePage()],
-  ["suspensões", () => SuspensionsPage({ searchParams: Promise.resolve({}) })],
-  ["negócios", () => BusinessPage({ searchParams: Promise.resolve({}) })],
-  ["registro", () => OperatorActionsPage({ searchParams: Promise.resolve({}) })],
-  ["admissões", () => AdmissionsPage({ searchParams: Promise.resolve({}) })],
-  ["admissão", () => AdmissionPage({ params: Promise.resolve({ id: ID }) })],
-  ["denúncias", () => ReportsPage({ searchParams: Promise.resolve({}) })],
-  ["denúncia", () => ReportPage({ params: Promise.resolve({ id: ID }) })],
-  ["chegadas", () => ArrivalsPage()],
+  ["fila", () => FilaPage()],
+  ["membros", () => MembrosPage({ searchParams: Promise.resolve({ q: "abc" }) })],
+  ["ficha", () => FichaPage({ params: Promise.resolve({ userId: ID }) })],
+  ...[
+    "document",
+    "verification",
+    "support",
+    "report",
+    "business_suggestion",
+    "business_request",
+    "guide_entry",
+    "guide_correction",
+  ].map((kind) => [`caso ${kind}`, caso(kind)] as const),
 ] as const
 
 beforeEach(() => {

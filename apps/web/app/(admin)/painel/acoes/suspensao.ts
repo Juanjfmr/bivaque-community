@@ -2,9 +2,9 @@
 
 import { scrubReportReason } from "@bivaque/domain"
 import { revalidatePath } from "next/cache"
-import { requireOperatorId, UUID_RE } from "../../../lib/admin/operator"
-import { log } from "../../../lib/logger"
-import { createServerClient } from "../../../lib/supabase/server"
+import { requireOperatorId, UUID_RE } from "../../../../lib/admin/operator"
+import { log } from "../../../../lib/logger"
+import { createServerClient } from "../../../../lib/supabase/server"
 
 type Result = { ok: boolean; error?: string }
 

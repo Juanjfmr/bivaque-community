@@ -1,7 +1,7 @@
 // Onda H Task 6 — decisao de admissao pelo operator (E2E).
 //
 // O spec prova o ciclo do operator na fila de admissoes (H-Task 6):
-//   entrada (login operador) -> observacao (o painel /admissions renderiza fila
+//   entrada (login operador) -> observacao (o painel /painel renderiza a fila
 //   + documentos pelo caminho real: server component com cliente service_role
 //   e gate proprio de operador).
 //
@@ -97,38 +97,20 @@ async function callRpcAsOperator(fn: string): Promise<{ status: number; body: un
 }
 
 test.describe("admission flow: operator decide via painel", () => {
-  test("painel /admissions renderiza fila + documentos", async ({ page }) => {
+  test("painel /painel renderiza a fila única", async ({ page }) => {
     // Given um operador autenticado
     await signInOperator(page)
-    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.setViewportSize({ width: 390, height: 844 })
 
-    // When ele abre o painel de admissoes (grupo (admin) nao aparece na URL)
-    await page.goto("/admissions", { waitUntil: "load" })
+    // When ele abre o painel (grupo (admin) nao aparece na URL)
+    await page.goto("/painel", { waitUntil: "load" })
 
-    // Then o titulo esta visivel, com os diacriticos que o DS-035 exige
-    // (a versao anterior deste teste procurava "Fila de admissao" sem acento,
-    // e a tela agora escreve o portugues certo).
-    await expect(page.getByRole("heading", { name: "Fila de admissões" })).toBeVisible({
+    // Then a fila chegou: titulo visivel e sem o aviso de falha de leitura
+    await expect(page.getByRole("heading", { level: 1, name: "Fila" })).toBeVisible({
       timeout: 5000,
     })
-
-    // And os dois conjuntos (fila + documentos) chegaram.
-    //
-    // A RECON-010 unificou as duas secoes separadas numa fila so, entao os
-    // titulos "Documentos aguardando" e "Fila de verificacao" deixaram de
-    // existir — eles marcavam secoes que hoje sao uma. O que aquelas
-    // asercoes provavam era que as duas consultas rodaram; isto aqui prova o
-    // mesmo de forma mais direta: a pagina le o error de list_verification_queue
-    // E de list_verification_documents e, se QUALQUER um falhar, troca a fila
-    // inteira por esta copy. A ausencia dela e a prova de que os dois
-    // conjuntos chegaram sem erro.
-    await expect(
-      page.getByText("Não foi possível carregar a fila de admissões agora."),
-    ).toHaveCount(0)
-
-    // And a superficie da fila esta montada (abas de situacao).
-    await expect(page.getByRole("link", { name: "Pendentes" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Concluídas" })).toBeVisible()
+    await expect(page.getByText("A fila não respondeu agora.")).toHaveCount(0)
+    await expect(page.getByRole("link", { name: "Membros" })).toBeVisible()
   })
 
   test("list_verification_queue nega REST direta do operador (contrato service_role)", async () => {

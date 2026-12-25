@@ -2,10 +2,10 @@
 
 import { scrubReportReason } from "@bivaque/domain"
 import { revalidatePath } from "next/cache"
-import { removeReviewedDocuments } from "../../../lib/admin/document-removals"
-import { requireOperatorId, UUID_RE } from "../../../lib/admin/operator"
-import { log } from "../../../lib/logger"
-import { createServerClient as createServiceClient } from "../../../lib/supabase/server"
+import { removeReviewedDocuments } from "../../../../lib/admin/document-removals"
+import { requireOperatorId, UUID_RE } from "../../../../lib/admin/operator"
+import { log } from "../../../../lib/logger"
+import { createServerClient as createServiceClient } from "../../../../lib/supabase/server"
 
 function admissionError(code: string): string {
   if (code === "42501") return "forbidden"
