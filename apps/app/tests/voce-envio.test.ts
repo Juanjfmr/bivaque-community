@@ -238,7 +238,7 @@ describe("Força e OM, bloqueios e sessão", () => {
           new Response(
             JSON.stringify({
               erro: "dados-invalidos",
-              mensagem: "Confira a Força Armada e a OM informadas.",
+              mensagem: "Confira a Força Armada e a unidade informadas.",
             }),
             { status: 400 },
           ),
@@ -251,7 +251,7 @@ describe("Força e OM, bloqueios e sessão", () => {
     })
     expect(resultado).toEqual({
       tipo: "falha",
-      mensagem: "Confira a Força Armada e a OM informadas.",
+      mensagem: "Confira a Força Armada e a unidade informadas.",
     })
   })
 

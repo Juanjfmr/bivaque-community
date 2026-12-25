@@ -30,9 +30,9 @@ export function semChaveSemValor(campos: CamposDeAfilicao): CamposDeAfilicao {
 
 export function validarOm(valor: string): string | null {
   const texto = valor.trim()
-  if (texto.length > LIMITE_DA_OM) return `Use até ${LIMITE_DA_OM} caracteres na OM.`
-  if (detectCpf(texto)) return "A OM não pode conter um CPF."
-  if (detectCep(texto)) return "A OM não pode conter um CEP."
+  if (texto.length > LIMITE_DA_OM) return `Use até ${LIMITE_DA_OM} caracteres na unidade.`
+  if (detectCpf(texto)) return "A unidade não pode conter um CPF."
+  if (detectCep(texto)) return "A unidade não pode conter um CEP."
   return null
 }
 

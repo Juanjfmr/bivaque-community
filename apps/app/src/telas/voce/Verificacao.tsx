@@ -33,6 +33,9 @@ export function Verificacao() {
   const [erroCpf, setErroCpf] = useState("")
   const [erroDocumento, setErroDocumento] = useState("")
   const [mensagem, setMensagem] = useState("")
+  const [codigoEnviado, setCodigoEnviado] = useState(false)
+  const [documentoAberto, setDocumentoAberto] = useState(false)
+  const tituloDoDocumento = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
     montado.current = true
@@ -40,6 +43,11 @@ export function Verificacao() {
       montado.current = false
     }
   }, [])
+
+  /* o link some ao abrir o cartão: o foco vai para o título dele */
+  useEffect(() => {
+    if (documentoAberto) tituloDoDocumento.current?.focus()
+  }, [documentoAberto])
 
   const tela = telaDaLeitura(consulta)
   if (tela === "carregando") {
@@ -155,6 +163,9 @@ export function Verificacao() {
 
   const podeCpf = situacao.acao === "cpf"
   const podeDocumento = situacao.acao === "cpf" || situacao.acao === "documento"
+  /* uma ação por vez: esperando o código, o documento vira só um link; envio em curso ou com erro fica */
+  const documentoRecolhido =
+    codigoEnviado && !documentoAberto && ocupado !== "documento" && erroDocumento === ""
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
@@ -230,10 +241,24 @@ export function Verificacao() {
           aoRecusarCodigo={() =>
             void cliente.invalidateQueries({ queryKey: chaveDaVerificacao(escopo) })
           }
+          aoMudarDePasso={(noCodigo) => {
+            setCodigoEnviado(noCodigo)
+            setDocumentoAberto(false)
+          }}
         />
       )}
 
-      {podeDocumento && (
+      {podeDocumento && documentoRecolhido && (
+        <Botao
+          variante="texto"
+          className="justify-self-center"
+          onClick={() => setDocumentoAberto(true)}
+        >
+          Prefiro enviar um documento
+        </Botao>
+      )}
+
+      {podeDocumento && !documentoRecolhido && (
         <form
           noValidate
           className="grid gap-4 rounded-folha bg-card p-4"
@@ -242,7 +267,7 @@ export function Verificacao() {
             void enviarDocumento()
           }}
         >
-          <h2 className="disp text-titulo-3">
+          <h2 ref={tituloDoDocumento} tabIndex={-1} className="disp text-titulo-3 outline-hidden">
             {nivel === 1 && consulta.data.documento === "needs_replacement"
               ? "Enviar outro documento"
               : "Enviar documento"}

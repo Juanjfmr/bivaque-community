@@ -21,7 +21,7 @@ import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
 
 /**
- * Força e OM (`/voce?opcao=forca-om`): o dono declara e escolhe, em duas chaves
+ * Força e unidade (OM) (`/voce?opcao=forca-om`): o dono declara e escolhe, em duas chaves
  * independentes, o que aparece no perfil dele. Quem pode ver é decidido no servidor.
  */
 export function ForcaOm() {
@@ -59,7 +59,7 @@ export function ForcaOm() {
   if (tela === "sem-permissao") {
     return (
       <SemPermissaoDaSecao
-        titulo="Não foi possível abrir a Força e a OM"
+        titulo="Não foi possível abrir a Força e a unidade"
         erro={consulta.error}
         acao="afiliacao"
       />
@@ -71,7 +71,7 @@ export function ForcaOm() {
   if (tela === "erro") {
     return (
       <FalhaDaSecao
-        titulo="Não carregou a Força e a OM"
+        titulo="Não carregou a Força e a unidade"
         erro={consulta.error}
         acao="afiliacao"
         tentar={() => void consulta.refetch()}
@@ -81,9 +81,9 @@ export function ForcaOm() {
   if (tela === "indisponivel") {
     return (
       <div className="mx-auto grid w-full max-w-2xl gap-2 px-4 pt-2 pb-4">
-        <h1 className="disp text-titulo-2">Força e OM</h1>
+        <h1 className="disp text-titulo-2">Força e unidade</h1>
         <p className="text-corpo text-muted-foreground">
-          A Força e a OM não estão disponíveis para esta conta.
+          A Força e a unidade não estão disponíveis para esta conta.
         </p>
       </div>
     )
@@ -91,7 +91,7 @@ export function ForcaOm() {
   if (consulta.data === undefined) {
     return (
       <FalhaDaSecao
-        titulo="Não carregou a Força e a OM"
+        titulo="Não carregou a Força e a unidade"
         erro={consulta.error}
         acao="afiliacao"
         tentar={() => void consulta.refetch()}
@@ -138,12 +138,9 @@ export function ForcaOm() {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
-      <h1 className="disp text-titulo-2">Força e OM</h1>
+      <h1 className="disp text-titulo-2">Força e unidade</h1>
       <p className="rounded-folha bg-card p-4 text-corpo wrap-break-word">
-        Sua Força e sua OM (a organização militar onde você serve) só aparecem se você ligar.
-        Ligadas, elas aparecem só no seu perfil, para quem tem a conta confirmada (por e-mail
-        funcional ou documento) e é da mesma cidade. Se houver bloqueio entre vocês, a pessoa não
-        vê.
+        Só aparece se você quiser. Quem vê: membros da sua cidade com a conta confirmada.
       </p>
       <form
         noValidate
@@ -178,7 +175,7 @@ export function ForcaOm() {
         />
         <Campo
           id="afiliacao-om"
-          rotulo="OM"
+          rotulo="Unidade (OM)"
           opcional
           contador={`${campos.om.length}/80`}
           erro={mostrarErroOm ?? undefined}
@@ -196,8 +193,8 @@ export function ForcaOm() {
         </Campo>
         <ChaveDeExibicao
           id="afiliacao-om-visivel"
-          titulo="Mostrar minha OM no perfil"
-          falta={campos.om.trim() === "" ? "Preencha a OM para poder mostrar." : null}
+          titulo="Mostrar minha unidade (OM) no perfil"
+          falta={campos.om.trim() === "" ? "Preencha a unidade para poder mostrar." : null}
           ligada={campos.omVisivel}
           gravada={base.omVisivel}
           disabled={salvando}
@@ -206,7 +203,7 @@ export function ForcaOm() {
         <ErroDoCampo>{erro}</ErroDoCampo>
         {salvo && (
           <p role="status" className="text-corpo font-semibold text-ok">
-            Força e OM salvas.
+            Força e unidade salvas.
           </p>
         )}
         <Botao
@@ -251,7 +248,7 @@ function ChaveDeExibicao({
             ? `Toque em Salvar para ${ligada ? "começar a mostrar" : "deixar de mostrar"}.`
             : (falta ??
               (ligada
-                ? "Ligada: quem tem a conta confirmada e é da sua cidade vê."
+                ? "Ligada: membros da sua cidade com a conta confirmada veem."
                 : "Desligada: só você vê."))}
         </span>
       </div>

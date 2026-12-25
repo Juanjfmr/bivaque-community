@@ -122,6 +122,8 @@ describe("tela de verificação", () => {
     expect(html1).toContain("Enviar documento")
     expect(html1).toContain("E-mail funcional")
     expect(html1).toContain("Enviar código")
+    expect(html1).toContain("O endereço não aparece para outros membros.")
+    expect(html1).not.toContain("Prefiro enviar um documento")
     expect(html1).not.toContain("Confirmar pelo CPF")
   })
 
@@ -295,7 +297,7 @@ describe("tela de pessoas bloqueadas", () => {
   })
 })
 
-describe("tela de Força e OM", () => {
+describe("tela de Força e unidade", () => {
   const chaves = (html: string) =>
     [...html.matchAll(/<[^>]*role="switch"[^>]*>/g)].map(([tag]) => ({
       nome: /aria-label="([^"]*)"/.exec(tag)?.[1],
@@ -312,18 +314,17 @@ describe("tela de Força e OM", () => {
       omVisible: false,
     })
     const html = renderizar(cliente, createElement(ForcaOm))
-    expect(html).toContain("só aparecem se você ligar")
-    expect(html).toContain("só no seu perfil")
+    expect(html).toContain("Força e unidade")
+    expect(html).toContain("Unidade (OM)")
     expect(html).toContain(
-      "conta confirmada (por e-mail funcional ou documento) e é da mesma cidade",
+      "Só aparece se você quiser. Quem vê: membros da sua cidade com a conta confirmada.",
     )
-    expect(html).toContain("bloqueio")
     expect(html).not.toContain("Outras pessoas não têm acesso")
     expect(html).toContain("1º Distrito Naval")
     expect(html).toContain("Salvar")
     expect(chaves(html)).toEqual([
       { nome: "Mostrar minha Força no perfil", ligada: false, desabilitada: false },
-      { nome: "Mostrar minha OM no perfil", ligada: false, desabilitada: false },
+      { nome: "Mostrar minha unidade (OM) no perfil", ligada: false, desabilitada: false },
     ])
   })
 
@@ -338,9 +339,9 @@ describe("tela de Força e OM", () => {
     const html = renderizar(cliente, createElement(ForcaOm))
     expect(chaves(html)).toEqual([
       { nome: "Mostrar minha Força no perfil", ligada: true, desabilitada: false },
-      { nome: "Mostrar minha OM no perfil", ligada: false, desabilitada: true },
+      { nome: "Mostrar minha unidade (OM) no perfil", ligada: false, desabilitada: true },
     ])
-    expect(html).toContain("Preencha a OM para poder mostrar.")
+    expect(html).toContain("Preencha a unidade para poder mostrar.")
   })
 
   it("quando o cliente não traz a afiliação, não inventa valores nem formulário", () => {
@@ -356,7 +357,7 @@ describe("tela de Força e OM", () => {
     const cliente = clienteDeTela()
     falhar(cliente, chaveDaAfiliacao(CONTA), new FalhaDaApi("indisponivel", 503))
     const html = renderizar(cliente, createElement(ForcaOm))
-    expect(html).toContain("Não carregou a Força e a OM")
+    expect(html).toContain("Não carregou a Força e a unidade")
     expect(html).toContain("Tentar de novo")
     expect(html).not.toContain("não estão disponíveis para esta conta")
   })

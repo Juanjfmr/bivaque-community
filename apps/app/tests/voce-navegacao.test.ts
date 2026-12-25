@@ -17,7 +17,7 @@ describe("opções da área Você", () => {
       "Preferências de avisos": "/voce?opcao=avisos",
       Família: "/voce?opcao=familia",
       "Pessoas bloqueadas": "/bloqueados",
-      "Força e OM": "/voce?opcao=forca-om",
+      "Força e unidade": "/voce?opcao=forca-om",
       "Conta e privacidade": "/voce?opcao=conta",
       Ajuda: "/voce?opcao=ajuda",
     })

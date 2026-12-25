@@ -70,9 +70,9 @@ describe("Força e OM", () => {
     expect(validarOm("")).toBeNull()
     expect(validarOm("1º Distrito Naval")).toBeNull()
     expect(validarOm("a".repeat(80))).toBeNull()
-    expect(validarOm("a".repeat(81))).toBe("Use até 80 caracteres na OM.")
-    expect(validarOm("CPF 529.982.247-25")).toBe("A OM não pode conter um CPF.")
-    expect(validarOm("CEP 69050-000")).toBe("A OM não pode conter um CEP.")
+    expect(validarOm("a".repeat(81))).toBe("Use até 80 caracteres na unidade.")
+    expect(validarOm("CPF 529.982.247-25")).toBe("A unidade não pode conter um CPF.")
+    expect(validarOm("CEP 69050-000")).toBe("A unidade não pode conter um CEP.")
   })
 
   it("o corpo leva as duas chaves, uma independente da outra", () => {

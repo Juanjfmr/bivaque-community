@@ -157,7 +157,7 @@ describe("tela Você (resumo)", () => {
       "Guia da cidade",
       "Preferências de avisos",
       "Pessoas bloqueadas",
-      "Força e OM",
+      "Força e unidade",
       "Ajuda",
       "Sair da conta",
       "Excluir conta",

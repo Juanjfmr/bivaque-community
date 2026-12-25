@@ -15,11 +15,14 @@ export function EmailFuncional({
   escopo,
   aoConfirmar,
   aoRecusarCodigo,
+  aoMudarDePasso,
 }: {
   escopo: string
   aoConfirmar: (mensagem: string) => void
   /** O servidor recusou o código: relê a situação, que pode ter mudado em outra tela. */
   aoRecusarCodigo: () => void
+  /** Com o código enviado, a tela deixa só esta ação à vista. */
+  aoMudarDePasso: (noCodigo: boolean) => void
 }) {
   const guarda = useRef(
     criarGuardaDeEnvio(chaveDeEnvio(escopo, "verificacao", "email-funcional")),
@@ -72,6 +75,7 @@ export function EmailFuncional({
       setCodigo("")
       if (passo === "codigo") setAviso("Enviamos outro código.")
       setPasso("codigo")
+      aoMudarDePasso(true)
     } else if (pedido.estado === "limite") {
       esperar(pedido.reenviarEm)
       setErro(pedido.mensagem)
@@ -116,7 +120,7 @@ export function EmailFuncional({
       <p className="text-corpo-p text-muted-foreground wrap-anywhere">
         {noCodigo
           ? `Enviamos seis números para ${email.trim()}. O código vale 10 minutos.`
-          : "E-mail funcional é o que a sua Força fornece. Enviamos um código para ele e a conta é liberada na hora. O endereço não aparece para ninguém."}
+          : "E-mail funcional é o que a sua Força fornece. Enviamos um código para ele e a conta é liberada na hora. O endereço não aparece para outros membros."}
       </p>
       {noCodigo ? (
         <CodigoOTP
@@ -180,6 +184,7 @@ export function EmailFuncional({
             disabled={ocupado}
             onClick={() => {
               setPasso("email")
+              aoMudarDePasso(false)
               setCodigo("")
               setErro("")
               setAviso("")
