@@ -56,7 +56,12 @@ export async function requireOperatorPendingMfa(client: ReturnType<typeof create
     const { data: factors, error: factorError } = await auth.mfa.listFactors()
     if (factorError || !factors) return null
     const factor = factors.totp.find((item) => item.status === "verified")
-    return { factorId: factor?.id ?? null }
+    // Cadastro começado e não confirmado: a chave já pode estar no autenticador da
+    // pessoa. Oferecer o código dela evita gerar outra chave a cada recarga.
+    const started = factors.all?.find(
+      (item) => item.factor_type === "totp" && item.status === "unverified",
+    )
+    return { factorId: factor?.id ?? null, startedFactorId: factor ? null : (started?.id ?? null) }
   } catch {
     return null
   }
