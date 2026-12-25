@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { tituloDaPagina } from "@/src/navegacao/titulo"
-import { parseSearchDaUrl } from "@/src/negocios/parseSearch"
+import { parseSearchDaUrl, stringifySearchDaUrl } from "@/src/negocios/parseSearch"
 import { AvisoSemConexao } from "@/src/telas/AvisoSemConexao"
 import { Carregando } from "@/src/telas/Carregando"
 import { ErroDaTela } from "@/src/telas/ErroDaTela"
@@ -280,6 +280,7 @@ export const roteador = createRouter({
     ...rotasDeDesenvolvimento,
   ]),
   parseSearch: parseSearchDaUrl,
+  stringifySearch: stringifySearchDaUrl,
   scrollRestoration: false,
   // Prefetch por intenção (V4 §1.2): ao tocar ou passar o mouse num link, o
   // código e o loader da rota começam a carregar. As telas novas entram com
