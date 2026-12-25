@@ -22,6 +22,12 @@ function sementeDe(id: string): number {
   return [...id].reduce((soma, letra) => (soma * 31 + letra.charCodeAt(0)) >>> 0, 7)
 }
 
+/** O par de cores do negócio (fundo e letra), o mesmo em todas as telas. */
+export function coresDoNome(id: string): { backgroundColor: string; color: string } {
+  const tom = (sementeDe(id) % TONS) + 1
+  return { backgroundColor: `var(--bv-nome-${tom})`, color: `var(--bv-sobre-nome-${tom})` }
+}
+
 /** Negócio sem foto: as iniciais dele sobre a forma da categoria, sempre na mesma cor. */
 export function ArteNome({
   id,
@@ -29,6 +35,7 @@ export function ArteNome({
   forma = "biscoito12",
   icone,
   mini = false,
+  cartaz = false,
   className,
 }: {
   id: string
@@ -37,15 +44,34 @@ export function ArteNome({
   icone?: NomeIcone | undefined
   /** até 64 px: só as iniciais, no centro */
   mini?: boolean
+  /** abertura da página do negócio: iniciais enormes sobre a forma */
+  cartaz?: boolean
   className?: string
 }) {
   const semente = sementeDe(id)
-  const tom = (semente % TONS) + 1
+  if (cartaz) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cn("relative isolate block size-full overflow-hidden", className)}
+        style={coresDoNome(id)}
+      >
+        <Forma
+          nome={forma}
+          className="absolute -top-[18%] -right-[22%] aspect-square w-[92%] opacity-16"
+        />
+        <b className="disp absolute top-[15%] left-3 text-[calc(184px-3rem)] leading-none font-extrabold tracking-tighter">
+          {iniciaisDoNegocio(nome)}
+        </b>
+        {icone && <Icon name={icone} className="absolute top-[34%] right-8 text-titulo-1" />}
+      </span>
+    )
+  }
   return (
     <span
       aria-hidden="true"
       className={cn("relative isolate block size-full overflow-hidden", className)}
-      style={{ backgroundColor: `var(--bv-nome-${tom})`, color: `var(--bv-sobre-nome-${tom})` }}
+      style={coresDoNome(id)}
     >
       <span
         className="absolute inset-0"

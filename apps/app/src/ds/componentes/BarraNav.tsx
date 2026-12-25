@@ -44,7 +44,7 @@ export function BarraNav({
     <nav
       ref={barra}
       aria-label="Navegação principal"
-      className="fixed inset-x-0 bottom-0 z-30 grid min-h-20 auto-cols-fr grid-flow-col bg-barra px-2 pt-3 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--bv-linha)]"
+      className="fixed inset-x-0 bottom-0 z-30 grid in-data-barra-acao:invisible min-h-20 auto-cols-fr grid-flow-col bg-barra px-2 pt-3 pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--bv-linha)]"
     >
       {abas.map((a) => {
         const on = a.id === atual

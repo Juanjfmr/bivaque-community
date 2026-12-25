@@ -377,7 +377,7 @@ function Conteudo() {
       <ds.ListaDeslizavel onAcao={nada}>
         <ds.LinhaAjuste icone="bookmark" titulo="Deslize para remover" onClick={nada} />
       </ds.ListaDeslizavel>
-      <ds.CapaNegocio nome="Frio Norte" altura={220} semFoto={<ds.ArteNegocio ilustracao="casa" />}>
+      <ds.CapaNegocio nome="Frio Norte" altura={336} arte={{ id: "frio", icone: "mode_fan" }}>
         <ds.Selo tipo="dono" />
       </ds.CapaNegocio>
       <ds.Galeria fotos={fotos} altura={180} aoAbrir={setVisor} />

@@ -53,6 +53,17 @@ export type InicioDaCidade = Readonly<{
   bairro: string | null
   chegada: ChegadaDoInicio | null
 }>
+/** Saúde ou escola da lista oficial: o lugar não confirmou nada, nem o telefone. */
+export type LugarDaBusca = Readonly<{
+  id: string
+  area: "health" | "school"
+  nome: string
+  tipo: string
+  faz: readonly string[]
+  bairro: string | null
+  telefone: string | null
+  fonte: string
+}>
 export type BuscaDaCidade = Readonly<{
   cidade: string
   perguntas: PerguntaDoInicio[]
@@ -60,6 +71,7 @@ export type BuscaDaCidade = Readonly<{
   anuncios: AnuncioDoInicio[]
   negocios: NegocioDoInicio[]
   guia: ItemDoInicio[]
+  locais: LugarDaBusca[]
 }>
 
 type Linha = Record<string, unknown>
@@ -191,6 +203,22 @@ export async function lerInicio(
   }
 }
 
+const lugar = (l: Linha): LugarDaBusca => {
+  const area = l["kind"]
+  if (area !== "health" && area !== "school") return invalido()
+  const faz = l["specialties"]
+  return {
+    id: exigirTexto(l, "id"),
+    area,
+    nome: exigirTexto(l, "name"),
+    tipo: exigirTexto(l, "service_type"),
+    faz: Array.isArray(faz) ? faz.filter((item) => typeof item === "string") : [],
+    bairro: textoOuNulo(l, "neighborhood"),
+    telefone: textoOuNulo(l, "phone"),
+    fonte: exigirTexto(l, "source"),
+  }
+}
+
 export async function buscarNaCidade(
   termo: string,
   opcoes: { signal?: AbortSignal; topico?: string | undefined } = {},
@@ -207,5 +235,7 @@ export async function buscarNaCidade(
     anuncios: lista(corpo, "anuncios", anuncio),
     negocios: lista(corpo, "negocios", negocio),
     guia: lista(corpo, "guia", guia),
+    // Bloco novo: servidor antigo não manda o campo, e a busca segue sem ele.
+    locais: corpo["locais"] === undefined ? [] : lista(corpo, "locais", lugar),
   }
 }

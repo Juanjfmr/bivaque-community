@@ -73,19 +73,5 @@ export function registrarRecente(
   return proximos
 }
 
-/** Apaga um termo dos recentes; devolve a lista que ficou. */
-export function apagarRecente(
-  termo: string,
-  armazenamento: Storage | null = padrao(),
-  escopo = "",
-): string[] {
-  const limpo = termo.trim()
-  const restantes = lerRecentes(armazenamento, escopo).filter(
-    (antigo) => !mesmoTermo(antigo, limpo),
-  )
-  gravar(armazenamento, escopo, restantes)
-  return restantes
-}
-
 /** Apaga todos os recentes da conta neste aparelho. */
 export { limparRecentes } from "./recentes-limpeza"

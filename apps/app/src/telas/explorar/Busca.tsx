@@ -1,43 +1,108 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { rotaPorNome } from "@/lib/navegacao/rotas"
 import { useBusca } from "@/src/busca/consulta"
+import { criarFluxoDaBusca, type FluxoDaBusca, termoEmTela } from "@/src/busca/fluxo"
 import {
-  criarFluxoDaBusca,
-  type FluxoDaBusca,
-  focoAposApagar,
-  termoEmTela,
-} from "@/src/busca/fluxo"
+  contagemDoBloco,
+  LIMITE_POR_BLOCO,
+  lugaresAntesDosNegocios,
+  termosDaBusca,
+} from "@/src/busca/locais"
 import { termoAceito, termoDaUrl } from "@/src/busca/termo-url"
 import {
+  AreaToque,
+  ArteNome,
   Botao,
   BotaoIcone,
   CampoBusca,
-  Chip,
   contar,
   Esqueleto,
   Estado,
-  LinhaAjuste,
+  Etiqueta,
+  FotoDesapego,
+  Icon,
+  LinhaNegocio,
+  LinhaTarefa,
   Lista,
+  marcar,
+  type NomeIcone,
+  Pilulas,
   TEXTOS,
-  TituloSecao,
 } from "@/src/ds"
 import { descricaoDoAnuncio } from "@/src/inicio/apresentacao"
-import { iconeDaCategoria, rotuloDaCategoria } from "@/src/inicio/categorias"
+import { formaDaCategoria, iconeDaCategoria, rotuloDaCategoria } from "@/src/inicio/categorias"
 import { destinoDeVoltaDaBusca } from "@/src/navegacao/voltar"
+import { buscaDoRoteador, FILTROS_DE_NEGOCIOS_VAZIOS } from "@/src/negocios/filtros"
+import { destinoDaSugestao } from "@/src/negocios/navegacao"
+import { irParaPerguntar } from "@/src/perguntas/navegacao"
+import { guardarRascunhoPerguntar, lerRascunhoPerguntar } from "@/src/perguntas/rascunho"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { BLOCOS_COM_TELA } from "./blocos-sem-tela"
+import { LugaresDaBusca } from "./LugaresDaBusca"
 import { useIrPara } from "./navegacao"
 
 const ID_DO_CAMPO = "busca-campo"
-const idDoApagar = (indice: number) => `busca-apagar-${indice}`
+const NEGOCIOS_NA_ENTRADA = 6
+const LUGARES_NA_ENTRADA = 3
 
-function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
+const TIPOS = ["negocios", "lugares", "perguntas", "desapegos", "grupos", "guia"] as const
+type TipoDeResultado = (typeof TIPOS)[number]
+const NOMES: Readonly<Record<TipoDeResultado, string>> = {
+  negocios: "Negócios",
+  lugares: "Saúde e escolas",
+  perguntas: "Perguntas",
+  desapegos: "Desapegos",
+  grupos: "Grupos",
+  guia: "Guia",
+}
+
+const SUGESTOES: readonly (readonly [NomeIcone, string, string])[] = [
+  ["electrical_services", "Eletricista", "Tomada, chuveiro, disjuntor"],
+  ["local_shipping", "Frete", "Levar móveis e mudança"],
+  ["stethoscope", "Pediatra", "Médicos, hospitais e postos"],
+  ["school", "Creche", "Escolas públicas e particulares"],
+  ["bakery_dining", "Bolo", "Aniversário e encomendas"],
+  ["checkroom", "Costura", "Barra, ajuste e conserto"],
+  ["directions_bus", "Condução escolar", "Levar e buscar na escola"],
+  ["chair", "Sofá", "Entre os desapegos da cidade"],
+]
+
+function Bloco({ titulo, n, children }: { titulo: string; n: number; children: ReactNode }) {
   return (
-    <section aria-label={titulo}>
-      <TituloSecao titulo={titulo} />
+    <section aria-label={titulo} className="pt-4">
+      <div className="flex items-center gap-2 px-4 pb-1">
+        <h2 className="text-rotulo tracking-wide text-muted-foreground uppercase">{titulo}</h2>
+        <Etiqueta>{contagemDoBloco(n)}</Etiqueta>
+      </div>
       {children}
     </section>
+  )
+}
+
+/** Uma linha de resultado: ícone ou foto, o título com o termo marcado e o detalhe. */
+function Resultado({
+  inicio,
+  titulo,
+  detalhe,
+  onClick,
+}: {
+  inicio: ReactNode
+  titulo: ReactNode
+  detalhe: string | null
+  onClick: () => void
+}) {
+  return (
+    <AreaToque onClick={onClick} className="flex items-start gap-3 px-4 py-3">
+      {inicio}
+      <span className="min-w-0 flex-1 wrap-break-word">
+        <b className="block text-corpo leading-5 font-semibold">{titulo}</b>
+        {detalhe !== null && (
+          <span className="num mt-1 block text-rotulo text-muted-foreground">{detalhe}</span>
+        )}
+      </span>
+    </AreaToque>
   )
 }
 
@@ -45,6 +110,7 @@ export function Busca() {
   const localizacao = useLocation()
   const navegar = useNavigate()
   const ir = useIrPara()
+  const caixa = useRef<HTMLDivElement>(null)
   const navegarRef = useRef(navegar)
   navegarRef.current = navegar
 
@@ -60,7 +126,8 @@ export function Busca() {
   }
   const fluxo = fluxoRef.current
   const estado = useSyncExternalStore(fluxo.inscrever, fluxo.obterEstado, fluxo.obterEstado)
-  const [focoPendente, setFocoPendente] = useState<string | null>(null)
+  /* o filtro vale só para o termo em que foi tocado: termo novo volta para Tudo */
+  const [filtro, setFiltro] = useState<{ termo: string; tipo: TipoDeResultado } | null>(null)
 
   useEffect(() => () => fluxo.destruir(), [fluxo])
 
@@ -68,52 +135,81 @@ export function Busca() {
     fluxo.sincronizarUrl(termoDaUrl(localizacao.searchStr))
   }, [fluxo, localizacao.searchStr])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: refoca depois que a lista de recentes muda no DOM
-  useEffect(() => {
-    if (focoPendente === null) return
-    setFocoPendente(null)
-    if (typeof document !== "undefined") document.getElementById(focoPendente)?.focus()
-  }, [focoPendente, estado.recentes])
-
   const consulta = useBusca(estado.termo)
   const termoVisivel = termoEmTela(estado.texto, estado.termo)
   const aceito = termoAceito(estado.texto) ?? ""
   const dados = consulta.data
-  const vazioNaBusca =
-    dados !== undefined &&
-    dados.negocios.length === 0 &&
-    dados.perguntas.length === 0 &&
-    dados.anuncios.length === 0 &&
-    !(BLOCOS_COM_TELA.grupo && dados.grupos.length > 0) &&
-    !(BLOCOS_COM_TELA.guia && dados.guia.length > 0)
-  const fraseDaBusca = BLOCOS_COM_TELA.guia
-    ? BLOCOS_COM_TELA.grupo
-      ? "Busque negócios, perguntas, desapegos, grupos e o guia da cidade."
-      : "Busque negócios, perguntas, desapegos e o guia da cidade."
-    : BLOCOS_COM_TELA.grupo
-      ? "Busque negócios, perguntas, desapegos e grupos."
-      : "Busque negócios, perguntas e desapegos."
+  const contagem: Readonly<Record<TipoDeResultado, number>> = {
+    negocios: dados?.negocios.length ?? 0,
+    lugares: dados?.locais.length ?? 0,
+    perguntas: dados?.perguntas.length ?? 0,
+    desapegos: dados?.anuncios.length ?? 0,
+    grupos: BLOCOS_COM_TELA.grupo ? (dados?.grupos.length ?? 0) : 0,
+    guia: BLOCOS_COM_TELA.guia ? (dados?.guia.length ?? 0) : 0,
+  }
+  const comItens = TIPOS.filter((tipo) => contagem[tipo] > 0)
+  const ativo =
+    filtro !== null && filtro.termo === termoVisivel && contagem[filtro.tipo] > 0
+      ? filtro.tipo
+      : null
+  const mostra = (tipo: TipoDeResultado) => contagem[tipo] > 0 && (ativo === null || ativo === tipo)
+  const visiveis = comItens.filter(mostra)
+  const total = visiveis.reduce((soma, tipo) => soma + contagem[tipo], 0)
+  const cortada = visiveis.some((tipo) => contagem[tipo] >= LIMITE_POR_BLOCO)
+  const destaque = termosDaBusca(termoVisivel)
 
   const voltar = () => {
     const origem = (localizacao.state as { origem?: unknown }).origem
     void navegar({ href: destinoDeVoltaDaBusca(origem) })
   }
-
-  const apagar = (recente: string) => {
-    const indice = estado.recentes.indexOf(recente)
-    setFocoPendente(
-      focoAposApagar(indice, estado.recentes.length) === "proximo"
-        ? idDoApagar(indice)
-        : ID_DO_CAMPO,
+  /* a busca vira o título da pergunta; quem já tem rascunho continua de onde parou */
+  const perguntar = (titulo: string) => {
+    const escopo = escopoDaConta()
+    const rascunho = lerRascunhoPerguntar(escopo)
+    if (rascunho.titulo === "" && rascunho.texto === "") {
+      guardarRascunhoPerguntar(escopo, { ...rascunho, titulo })
+    }
+    fluxo.abrirResultado(() => void irParaPerguntar({ navegar, origem: "/busca" }))
+  }
+  const sugerir = () => {
+    const destino = destinoDaSugestao()
+    if (destino !== null) void navegar({ to: destino })
+  }
+  const verNegocios = () => {
+    const destino = rotaPorNome("negocios")?.caminho
+    if (destino === undefined) return
+    fluxo.abrirResultado(
+      () =>
+        void navegar({
+          to: destino,
+          search: buscaDoRoteador({ ...FILTROS_DE_NEGOCIOS_VAZIOS, q: termoVisivel }),
+        }),
     )
-    fluxo.apagarRecente(recente)
   }
 
+  const lugares =
+    dados !== undefined && mostra("lugares") ? (
+      <LugaresDaBusca
+        lugares={dados.locais}
+        termo={termoVisivel}
+        cidade={dados.cidade}
+        max={ativo === "lugares" ? LIMITE_POR_BLOCO : LUGARES_NA_ENTRADA}
+        aoVerTodos={() => {
+          setFiltro({ termo: termoVisivel, tipo: "lugares" })
+          caixa.current?.scrollIntoView({ block: "start" })
+        }}
+        aoAbrir={() => fluxo.abrirResultado(() => {})}
+        perguntar={perguntar}
+      />
+    ) : null
+  const lugaresAntes =
+    dados !== undefined && lugaresAntesDosNegocios(termoVisivel, dados.locais, contagem.negocios)
+
   return (
-    <div className="-mx-4 min-w-0">
+    <div ref={caixa} className="-mx-4 -mt-6 min-w-0">
       <div className="mx-auto w-full max-w-3xl">
         <h1 className="sr-only">Busca</h1>
-        <header className="vidro sticky top-0 z-20 flex items-center gap-2 px-2 py-2">
+        <header className="sticky top-0 z-20 flex min-h-16 items-center gap-1 bg-background px-2 py-2 shadow-[0_1px_0_var(--bv-linha)]">
           <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={voltar} />
           <CampoBusca
             id={ID_DO_CAMPO}
@@ -131,41 +227,57 @@ export function Busca() {
 
         {estado.texto.trim() === "" && (
           <div className="px-4 pt-4">
-            {estado.recentes.length > 0 ? (
-              <section aria-label="Buscas recentes">
+            {estado.recentes.length > 0 && (
+              <section aria-label="Buscas recentes" className="pb-4">
                 <div className="flex items-center justify-between pb-2">
                   <h2 className="text-corpo-p font-semibold text-muted-foreground">Recentes</h2>
                   <Botao
                     variante="texto"
-                    tamanho="p"
+                    className="px-3"
                     onClick={() => {
-                      setFocoPendente(ID_DO_CAMPO)
                       fluxo.limparRecentes()
+                      document.getElementById(ID_DO_CAMPO)?.focus()
                     }}
                   >
-                    Limpar
+                    {TEXTOS.acoes.limpar}
                   </Botao>
                 </div>
                 <ul className="flex flex-wrap gap-2">
-                  {estado.recentes.map((recente, indice) => (
-                    <li key={recente} className="flex items-center gap-1">
-                      <Chip icone="history" onClick={() => fluxo.abrirRecente(recente)}>
-                        {recente}
-                      </Chip>
-                      <BotaoIcone
-                        id={idDoApagar(indice)}
-                        icone="close"
-                        rotulo={`Apagar busca ${recente}`}
-                        className="text-muted-foreground"
-                        onClick={() => apagar(recente)}
-                      />
+                  {estado.recentes.map((recente) => (
+                    <li key={recente} className="max-w-full">
+                      <AreaToque
+                        onClick={() => fluxo.abrirRecente(recente)}
+                        className="inline-flex w-auto max-w-full items-center gap-1 rounded-pilula bg-card px-4 text-corpo-p shadow-[inset_0_0_0_1px_var(--bv-linha)]"
+                      >
+                        <Icon
+                          name="history"
+                          className="flex-none text-subtitulo text-muted-foreground"
+                        />
+                        <span className="truncate">{recente}</span>
+                      </AreaToque>
                     </li>
                   ))}
                 </ul>
               </section>
-            ) : (
-              <p className="text-corpo-p text-muted-foreground">{fraseDaBusca}</p>
             )}
+            <section aria-label="Comece por aqui">
+              <h2 className="pb-1 text-corpo-p font-semibold text-muted-foreground">
+                Comece por aqui
+              </h2>
+              <Lista variante="soltas" className="mx-0">
+                {SUGESTOES.map(([icone, titulo, texto]) => (
+                  <div key={titulo}>
+                    <LinhaTarefa
+                      compacta
+                      icone={icone}
+                      titulo={titulo}
+                      texto={texto}
+                      onClick={() => fluxo.abrirRecente(titulo)}
+                    />
+                  </div>
+                ))}
+              </Lista>
+            </section>
           </div>
         )}
 
@@ -186,106 +298,165 @@ export function Busca() {
           <ErroDeLeitura erro={consulta.error} tentar={() => void consulta.refetch()} />
         )}
 
-        {termoVisivel !== "" && consulta.isSuccess && vazioNaBusca && (
+        {termoVisivel !== "" && consulta.isSuccess && comItens.length === 0 && (
           <Estado
             tipo="vazio"
             ilustracao="busca"
             titulo={TEXTOS.estados.semResultadoBusca(termoVisivel)}
-            descricao="Tente outra palavra ou veja os negócios da cidade."
-            acao="Ver negócios"
-            onAcao={() => ir("negocios")}
-            className="mx-auto max-w-2xl"
+            descricao={TEXTOS.estados.semResultadoDetalhe}
+            acao="Perguntar à cidade"
+            onAcao={() => perguntar(termoVisivel)}
+            acaoSecundaria={
+              <Botao variante="texto" onClick={sugerir}>
+                Sugerir um negócio novo
+              </Botao>
+            }
+            className="mx-auto max-w-2xl pt-12"
           />
         )}
 
-        {dados !== undefined && termoVisivel !== "" && !vazioNaBusca && (
-          <>
-            {dados.negocios.length > 0 && (
-              <Bloco titulo="Negócios">
-                <Lista variante="linhas">
-                  {dados.negocios.map((negocio) => (
-                    <LinhaAjuste
-                      key={negocio.id}
-                      icone={iconeDaCategoria(negocio.categoria)}
-                      titulo={negocio.nome}
-                      desc={rotuloDaCategoria(negocio.categoria)}
-                      onClick={() => fluxo.abrirResultado(() => ir("negocio", { id: negocio.id }))}
-                    />
+        {dados !== undefined && termoVisivel !== "" && comItens.length > 0 && (
+          <div className="pb-6">
+            <p role="status" className="num px-4 pt-3 pb-1 text-corpo-p text-muted-foreground">
+              {cortada ? `Mostrando ${total} resultados` : contar(total, "resultado", "resultados")}
+            </p>
+            {comItens.length > 1 && (
+              <Pilulas
+                rotulo="Tipo de resultado"
+                ops={[
+                  ["tudo", "Tudo"],
+                  ...comItens.map((tipo): [string, string] => [
+                    tipo,
+                    `${NOMES[tipo]} ${contagemDoBloco(contagem[tipo])}`,
+                  ]),
+                ]}
+                valor={ativo ?? "tudo"}
+                onChange={(valor) => {
+                  const tipo = TIPOS.find((item) => item === valor)
+                  setFiltro(tipo === undefined ? null : { termo: termoVisivel, tipo })
+                }}
+              />
+            )}
+
+            {lugaresAntes && lugares}
+
+            {mostra("negocios") && (
+              <Bloco titulo="Negócios" n={contagem.negocios}>
+                <Lista variante="soltas">
+                  {dados.negocios.slice(0, NEGOCIOS_NA_ENTRADA).map((negocio) => (
+                    <div key={negocio.id}>
+                      <LinhaNegocio
+                        negocio={{
+                          nome: negocio.nome,
+                          tipo: rotuloDaCategoria(negocio.categoria),
+                          /* a busca não manda o bairro: fica a cidade, que é certa */
+                          bairro: dados.cidade,
+                        }}
+                        semFoto={
+                          <ArteNome
+                            id={negocio.id}
+                            nome={negocio.nome}
+                            forma={formaDaCategoria(negocio.categoria)}
+                            icone={iconeDaCategoria(negocio.categoria)}
+                          />
+                        }
+                        destaque={destaque}
+                        aoAbrir={() =>
+                          fluxo.abrirResultado(() => ir("negocio", { id: negocio.id }))
+                        }
+                      />
+                    </div>
                   ))}
                 </Lista>
+                {contagem.negocios > NEGOCIOS_NA_ENTRADA && (
+                  <Botao variante="texto" className="mx-4 mt-1 px-2" onClick={verNegocios}>
+                    {contagem.negocios >= LIMITE_POR_BLOCO
+                      ? "Ver mais negócios"
+                      : `Ver os ${contagem.negocios} negócios`}
+                  </Botao>
+                )}
               </Bloco>
             )}
 
-            {dados.perguntas.length > 0 && (
-              <Bloco titulo="Perguntas">
-                <Lista variante="linhas">
-                  {dados.perguntas.map((pergunta) => (
-                    <LinhaAjuste
-                      key={pergunta.id}
-                      icone="forum"
-                      titulo={pergunta.title}
-                      desc={
-                        pergunta.respostas > 0
-                          ? contar(pergunta.respostas, "resposta", "respostas")
-                          : "Sem resposta ainda"
-                      }
-                      onClick={() =>
-                        fluxo.abrirResultado(() => ir("pergunta", { id: pergunta.id }))
-                      }
-                    />
-                  ))}
-                </Lista>
+            {!lugaresAntes && lugares}
+
+            {mostra("perguntas") && (
+              <Bloco titulo="Perguntas" n={contagem.perguntas}>
+                {dados.perguntas.map((pergunta) => (
+                  <Resultado
+                    key={pergunta.id}
+                    inicio={<Icon name="forum" className="mt-0.5 text-titulo-2 text-primary" />}
+                    titulo={marcar(pergunta.title, destaque)}
+                    detalhe={
+                      pergunta.respostas > 0
+                        ? contar(pergunta.respostas, "resposta", "respostas")
+                        : TEXTOS.estados.semResposta
+                    }
+                    onClick={() => fluxo.abrirResultado(() => ir("pergunta", { id: pergunta.id }))}
+                  />
+                ))}
               </Bloco>
             )}
 
-            {dados.anuncios.length > 0 && (
-              <Bloco titulo="Desapegos">
-                <Lista variante="linhas">
-                  {dados.anuncios.map((anuncio) => (
-                    <LinhaAjuste
-                      key={anuncio.id}
-                      icone="sell"
-                      titulo={anuncio.title}
-                      desc={descricaoDoAnuncio(anuncio)}
-                      onClick={() => fluxo.abrirResultado(() => ir("anuncio", { id: anuncio.id }))}
-                    />
-                  ))}
-                </Lista>
+            {mostra("desapegos") && (
+              <Bloco titulo="Desapegos" n={contagem.desapegos}>
+                {dados.anuncios.map((anuncio) => (
+                  <Resultado
+                    key={anuncio.id}
+                    inicio={
+                      <span className="size-14 flex-none overflow-hidden rounded-medio bg-muted">
+                        <FotoDesapego fotos={anuncio.foto === null ? [] : [anuncio.foto]} />
+                      </span>
+                    }
+                    titulo={marcar(anuncio.title, destaque)}
+                    detalhe={descricaoDoAnuncio(anuncio)}
+                    onClick={() => fluxo.abrirResultado(() => ir("anuncio", { id: anuncio.id }))}
+                  />
+                ))}
               </Bloco>
             )}
 
-            {BLOCOS_COM_TELA.grupo && dados.grupos.length > 0 && (
-              <Bloco titulo="Grupos">
-                <Lista variante="linhas">
-                  {dados.grupos.map((grupo) => (
-                    <LinhaAjuste
-                      key={grupo.id}
-                      icone="group"
-                      titulo={grupo.nome}
-                      desc={contar(grupo.membros, "membro", "membros")}
-                      onClick={() => fluxo.abrirResultado(() => ir("grupo", { id: grupo.id }))}
-                    />
-                  ))}
-                </Lista>
+            {mostra("grupos") && (
+              <Bloco titulo="Grupos" n={contagem.grupos}>
+                {dados.grupos.map((grupo) => (
+                  <Resultado
+                    key={grupo.id}
+                    inicio={<Icon name="group" className="mt-0.5 text-titulo-2 text-primary" />}
+                    titulo={marcar(grupo.nome, destaque)}
+                    detalhe={contar(grupo.membros, "membro", "membros")}
+                    onClick={() => fluxo.abrirResultado(() => ir("grupo", { id: grupo.id }))}
+                  />
+                ))}
               </Bloco>
             )}
 
-            {BLOCOS_COM_TELA.guia && dados.guia.length > 0 && (
-              <Bloco titulo="Guia">
-                <Lista variante="linhas">
-                  {dados.guia.map((item) => (
-                    <LinhaAjuste
-                      key={item.id}
-                      icone="menu_book"
-                      titulo={item.title}
-                      {...(item.detalhe !== null ? { desc: item.detalhe } : {})}
-                      onClick={() => fluxo.abrirResultado(() => ir("verbete", { id: item.id }))}
-                    />
-                  ))}
-                </Lista>
+            {mostra("guia") && (
+              <Bloco titulo="Guia" n={contagem.guia}>
+                {dados.guia.map((item) => (
+                  <Resultado
+                    key={item.id}
+                    inicio={<Icon name="menu_book" className="mt-0.5 text-titulo-2 text-primary" />}
+                    titulo={marcar(item.title, destaque)}
+                    detalhe={item.detalhe}
+                    onClick={() => fluxo.abrirResultado(() => ir("verbete", { id: item.id }))}
+                  />
+                ))}
               </Bloco>
             )}
-          </>
+
+            <section
+              aria-label="Não era isso?"
+              className="mx-4 mt-8 rounded-folha bg-secondary p-4 text-secondary-foreground"
+            >
+              <h2 className="disp text-titulo-3">Não era isso?</h2>
+              <p className="mt-0.5 text-corpo-p">
+                Pergunte às famílias. Sua busca já vira a pergunta.
+              </p>
+              <Botao icone="forum" className="mt-3" onClick={() => perguntar(termoVisivel)}>
+                Perguntar
+              </Botao>
+            </section>
+          </div>
         )}
       </div>
     </div>

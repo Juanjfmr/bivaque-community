@@ -10,6 +10,7 @@ const vazio: BuscaDaCidade = {
   anuncios: [],
   negocios: [],
   guia: [],
+  locais: [],
 }
 
 describe("chave da Busca", () => {
