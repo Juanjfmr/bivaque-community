@@ -8,11 +8,12 @@
 // escrita ficam em `app/api/app/voce/afiliacao/route.ts` — desde o RUN-172 é a
 // única porta; a action da tela web saiu com ela.
 //
-// Mora em `lib/profile` desde RUN-170 (16/11). No caminho do app a visibilidade
-// não existe: `is_visible` é sempre false (ADR-20261116). O que o toggle
-// abaixo descreve é a tela web aposentada; as constantes e a metade de
-// visibilidade de `normalizeAffiliation`/`isAffiliationUntouched` seguem
-// exportadas sem chamador, à espera da faxina.
+// Mora em `lib/profile` desde RUN-170 (16/11). Desde a decisão do dono de
+// 25/12/2026 ("Duas chaves, no perfil"), a visibilidade voltou a ser usada no
+// caminho do app por dois toggles independentes (`armedForceVisible` e
+// `omVisible`), desligados por padrão; só o campo ligado sai no perfil. As
+// constantes e as metades de visibilidade de `normalizeAffiliation`/
+// `isAffiliationUntouched` valem para esse contrato.
 //
 // D2: SOMENTE Força Armada (Marinha, Exército, Aeronáutica) e OM (texto
 // curto). Nenhum outro campo entra — o check do banco é a fronteira, não a

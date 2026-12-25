@@ -81,7 +81,6 @@ Nenhum card.
 
 ### HOLD
 
-- **BLOCK-AFFILIATION — Afiliação militar declarada**: Força Armada e OM opcionais autodeclaradas foram autorizadas pelo responsável em 07/09 e o contrato técnico foi aprovado em 17/09 na ADR-20260908-perfil-campos-opcionais (D2: somente esses dois campos). Dependências abertas: nenhuma.
 - **BLOCK-ASAAS — Marketplace pago / Asaas**: Alcance pago é entitlement separado e não pode alterar ranking orgânico; Vitrine Core continua independente deste bloqueio. Dependências abertas: nenhuma.
 
 ## repo
@@ -134,6 +133,6 @@ Nenhum card.
 
 - **Rede de segurança do RUN-188**: ao perder a sessão fora do "Sair", chamar `sairDoAparelho()` (`apps/app/lib/dados/push.ts`) para apagar a inscrição de push do aparelho (ADR-20261107-push-no-aparelho, item 2). A lógica morava na Casca.tsx removida; a função segue em `lib/dados/push.ts`.
 - **Guarda da entrada**: recriar "o caminho real da entrada não importa o servidor simulado" (antigo `tests/scope/entrada-sem-simulado.test.mjs`).
-- **BLOCK-AFFILIATION na interface**: recriar a checagem de interface (Força e OM nunca visíveis a outros membros) nos E2E da nova interface.
+- **BLOCK-AFFILIATION na interface**: recriar a checagem de interface (Força e OM só no perfil, se o dono ligar, para leitor nível 2; nunca em lista, pergunta, resposta ou anúncio) nos E2E da nova interface.
 - **Portão de sessão da casca**: `/app/*` sem sessão encaminha para a entrada com `?redirect=` (antes provado em `tests/e2e/account-deletion-ui.spec.ts`, depois da exclusão de conta).
 - **Painel do operador no Design System (Base UI)**: ao terminar, a catraca (`tests/scope/catraca-do-legado.test.mjs`) chega a zero e HeroUI e lucide-react saem.
