@@ -26,6 +26,7 @@ import {
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
+import { perfilDoAutor } from "@/src/perguntas/acoes"
 import { useCidadeSemPerguntas, usePerguntas, usePerguntasSalvas } from "@/src/perguntas/consulta"
 import {
   avisaComDados,
@@ -46,6 +47,7 @@ import {
   guardarLinhaDeOrigem,
   seletorDaLinha,
 } from "@/src/perguntas/origem"
+import { abrirPerfil } from "@/src/perguntas/perfil"
 import { estadoDaSalva } from "@/src/perguntas/salvar"
 import { useAlternarSalvaPergunta } from "@/src/perguntas/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
@@ -200,11 +202,13 @@ export function ListaDePerguntas({
     : []
   const posicaoDoDestaque = esperando.length === 0 ? 0 : vez % esperando.length
   const destaque = esperando[posicaoDoDestaque] ?? null
-  const autorDoDestaque = destaque?.autor ?? ""
+  const perfilDoDestaque = destaque === null ? null : perfilDoAutor(destaque)
   const detalheDoDestaque =
     destaque === null
       ? ""
-      : [autorDoDestaque, haQuanto(destaque.criadaEm)].filter((parte) => parte !== "").join(", ")
+      : [perfilDoDestaque === null ? destaque.autor : "", haQuanto(destaque.criadaEm)]
+          .filter((parte) => parte !== "")
+          .join(", ")
 
   const irPara = (novos: typeof filtros) => {
     irParaFiltrosDaLista({
@@ -507,6 +511,15 @@ export function ListaDePerguntas({
                   rotulo="Ninguém respondeu ainda"
                   titulo={destaque.titulo}
                   detalhe={detalheDoDestaque}
+                  autor={
+                    perfilDoDestaque === null
+                      ? undefined
+                      : {
+                          nome: destaque.autor,
+                          onAbrir: () =>
+                            void abrirPerfil({ navegar, id: perfilDoDestaque, origem }),
+                        }
+                  }
                   posicao={
                     esperando.length > 1
                       ? {

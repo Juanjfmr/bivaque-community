@@ -12,7 +12,12 @@ import {
   Menu,
   useAvisos,
 } from "@/src/ds"
-import { acoesDoMenuDaResposta, nomeDoAutor, rotuloDaAcao } from "@/src/perguntas/acoes"
+import {
+  acoesDoMenuDaResposta,
+  nomeDoAutor,
+  perfilDoAutor,
+  rotuloDaAcao,
+} from "@/src/perguntas/acoes"
 import { chaveDeEnvio, criarGuardaDeEnvio, textoDepoisDoEnvio } from "@/src/perguntas/envio"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
 import { problemaDaResposta } from "@/src/perguntas/formulario"
@@ -33,6 +38,7 @@ export function Resposta({
   aoMarcarResolvida,
   aoDenunciar,
   avisada,
+  aoAbrirPerfil,
 }: {
   perguntaId: string
   resposta: RespostaDaConversa
@@ -42,6 +48,7 @@ export function Resposta({
   aoMarcarResolvida: () => void
   aoDenunciar: () => void
   avisada: boolean
+  aoAbrirPerfil: (id: string) => void
 }) {
   const cliente = useQueryClient()
   const escopo = escopoDaConta()
@@ -89,6 +96,7 @@ export function Resposta({
 
   const recarregar = () => void cliente.invalidateQueries({ queryKey: ["perguntas", escopo] })
 
+  const perfil = perfilDoAutor(resposta)
   const problema = problemaDaResposta(texto)
   const salvar = () => {
     if (problema !== null || guarda.ocupado()) return
@@ -129,6 +137,7 @@ export function Resposta({
     <div className="min-w-0">
       <CartaoResposta
         quem={nomeDoAutor(resposta.autor, resposta.propria)}
+        onQuem={perfil === null ? undefined : () => aoAbrirPerfil(perfil)}
         ha={horaDaCaixa(resposta.criadaEm)}
         txt={resposta.corpo}
         uteis={0}

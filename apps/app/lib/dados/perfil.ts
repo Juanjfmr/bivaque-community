@@ -5,8 +5,10 @@ import { FalhaDaApi, ler } from "../api/cliente"
  * `/api/app/membros/<id>` e traduz o corpo para o que a tela desenha.
  *
  * O servidor devolve identidade e atividade — nome, bio, publicações e eventos
- * que o LEITOR pode ver. Afiliação, cidade, contadores e selos do alvo não
- * existem neste contrato (BLOCK-AFFILIATION e o contrato do perfil da web).
+ * que o LEITOR pode ver — e a Força/OM que o dono ligou para exibir. Quem pode
+ * ver a afiliação é decidido no servidor: `null` é "não mostrar", sem dizer por
+ * quê. Ela só existe nesta leitura e só a tela de perfil a desenha
+ * (BLOCK-AFFILIATION). Cidade, contadores e selos do alvo não existem aqui.
  */
 
 export type PublicacaoDoPerfil = Readonly<{
@@ -21,12 +23,19 @@ export type EventoDoPerfil = Readonly<{
   comecaEm: string
 }>
 
+/** Só o que o servidor liberou para este leitor; `null` não se explica na tela. */
+export type AfiliacaoDoPerfil = Readonly<{
+  armedForce: string | null
+  om: string | null
+}>
+
 export type PerfilDeMembro = Readonly<{
   id: string
   nome: string
   bio: string
   publicacoes: readonly PublicacaoDoPerfil[]
   eventos: readonly EventoDoPerfil[]
+  afiliacao: AfiliacaoDoPerfil
 }>
 
 type Corpo = Record<string, unknown>
@@ -45,6 +54,10 @@ function texto(valor: unknown): string {
   return valor
 }
 
+function textoOuNulo(valor: unknown): string | null {
+  return valor === null ? null : texto(valor)
+}
+
 function lista<T>(valor: unknown, converter: (item: Corpo) => T): readonly T[] {
   if (!Array.isArray(valor)) throw foraDoContrato()
   return valor.map((item) => converter(exigirRegistro(item)))
@@ -58,6 +71,7 @@ export async function lerPerfilDeMembro(
   const corpo = exigirRegistro(
     (await ler(`/api/app/membros/${encodeURIComponent(id)}`, opcoes))["membro"],
   )
+  const afiliacao = exigirRegistro(corpo["afiliacao"])
   return {
     id: texto(corpo["id"]),
     nome: texto(corpo["nome"]),
@@ -72,5 +86,9 @@ export async function lerPerfilDeMembro(
       titulo: texto(linha["titulo"]),
       comecaEm: texto(linha["comecaEm"]),
     })),
+    afiliacao: {
+      armedForce: textoOuNulo(afiliacao["armedForce"]),
+      om: textoOuNulo(afiliacao["om"]),
+    },
   }
 }
