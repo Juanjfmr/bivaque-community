@@ -34,6 +34,9 @@ export function dadosParaProvisionar(progresso: Progresso): EntradaDoProvisionam
   return {
     ibgeCode: progresso.cidadeIbge ?? "",
     displayName: [progresso.nome?.nome, progresso.nome?.sobrenome].filter(Boolean).join(" "),
+    ...(progresso.bairro && progresso.momento === "morando"
+      ? { neighborhood: progresso.bairro }
+      : {}),
     ...(progresso.momento ? { moment: MOMENTOS[progresso.momento] } : {}),
     ...(progresso.dataChegada ? { arrivalDate: progresso.dataChegada } : {}),
     ...(progresso.dataSaida ? { departureDate: progresso.dataSaida } : {}),

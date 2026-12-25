@@ -349,3 +349,22 @@ describe("progresso recusado no PUT", () => {
     expect(JSON.stringify({ grupos }).length).toBeGreaterThan(LIMITE_DO_ESTADO)
   })
 })
+
+describe("bairro no rascunho", () => {
+  const comBairro = (bairro: unknown) =>
+    validarProgresso({ versao: VERSAO_DO_FLUXO, etapa: "cidade", estado: { bairro } })
+
+  it("guarda o nome limpo", () => {
+    expect(comBairro("  Parque  10 ")).toMatchObject({
+      ok: true,
+      progresso: { estado: { bairro: "Parque 10" } },
+    })
+  })
+
+  it.each(["69078-000", "529.982.247-25", "", "x".repeat(81), 10, null])(
+    "recusa CEP, CPF e valor fora da forma (%s)",
+    (bairro) => {
+      expect(comBairro(bairro)).toEqual({ ok: false, motivo: "estado-invalido" })
+    },
+  )
+})

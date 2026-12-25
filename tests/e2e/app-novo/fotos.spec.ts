@@ -774,8 +774,8 @@ test("visitante sem conta: convite nas abas e telas de entrada", async ({ page }
   const passos = [
     ["52a-entrar-onde", "Em que cidade você mora?", "Começar"],
     ["52b-entrar-precisa", "Do que você precisa hoje?", "Manaus"],
-    ["52c-entrar-mora", "Você já mora na cidade?", "Conserto em casa"],
-    ["52d-entrar-resposta", "Isso aparece com a sua conta", "Já moro na cidade"],
+    ["52c-entrar-mora", "Em que bairro você mora?", "Conserto em casa"],
+    ["52d-entrar-resposta", "Isso aparece com a sua conta", "São Lázaro"],
     ["52e-entrar-participar", "Crie sua conta", "Criar conta"],
     ["52f-entrar-conta", "Crie sua conta ou entre", "CPF"],
   ] as const
@@ -845,7 +845,7 @@ test("entrada: passos de /entrar/$estado alcançáveis com conta nova", async ({
     testInfo,
     falhas,
     "60-entrar-momento",
-    "Você já mora na cidade?",
+    "Em que bairro você mora?",
     async () => {
       await page.goto("/app/entrar/momento")
     },

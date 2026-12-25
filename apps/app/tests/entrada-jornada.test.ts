@@ -211,4 +211,15 @@ describe("respostas recuperáveis", () => {
       destination_ibge_code: "2507507",
     })
   })
+  it("manda o bairro só de quem já mora na cidade", () => {
+    const base = { ...progressoInicial(), cidadeIbge: "2611606", bairro: "Boa Viagem" }
+    expect(dadosParaProvisionar({ ...base, momento: "morando" })).toMatchObject({
+      neighborhood: "Boa Viagem",
+    })
+    expect(dadosParaProvisionar({ ...base, momento: "chegando" })).not.toHaveProperty(
+      "neighborhood",
+    )
+    expect(paraServidor(base).estado).toMatchObject({ bairro: "Boa Viagem" })
+    expect(paraServidor({ ...base, bairro: null }).estado).not.toHaveProperty("bairro")
+  })
 })

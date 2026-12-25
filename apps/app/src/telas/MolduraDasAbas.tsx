@@ -2,7 +2,7 @@ import { useIsFetching } from "@tanstack/react-query"
 import { Outlet, useLocation, useNavigate, useRouterState } from "@tanstack/react-router"
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef } from "react"
 import { rotaPorNome } from "@/lib/navegacao/rotas"
-import { type AcaoDoCriar, BarraNav, MenuLateral, ProvedorDeAvisos, useDisposicao } from "@/src/ds"
+import { type AcaoDoCriar, BarraNav, ProvedorDeAvisos, useDisposicao } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import {
   ABAS_PRINCIPAIS,
@@ -27,6 +27,11 @@ import { rotaDaGuarda } from "@/src/sessao/guarda"
 import { GuardaDeAba } from "./GuardaDeAba"
 
 /* a marca carrega em separado: não pesa na abertura do app */
+// Só o computador tem o menu lateral: o celular não paga por ele na abertura.
+const MenuLateral = lazy(() =>
+  import("@/src/ds/componentes/MenuLateral").then((modulo) => ({ default: modulo.MenuLateral })),
+)
+
 const Marca = lazy(() =>
   import("@/src/ds/componentes/Selo").then((modulo) => ({ default: modulo.SeloB })),
 )
@@ -150,22 +155,24 @@ export function MolduraDasAbas() {
     <ProvedorDeAvisos>
       <div className={cn("h-full", disposicao.nivel >= 1 && "pl-[var(--bv-largura-menu,6rem)]")}>
         {disposicao.nivel >= 1 && (
-          <MenuLateral
-            abas={ABAS_PRINCIPAIS.map((item) => ({
-              id: item.aba,
-              icone: item.icone,
-              rotulo: item.rotulo,
-            }))}
-            atual={abaAtual}
-            aoTrocar={aoTrocar}
-            marca={
-              <Suspense fallback={<span className="block size-10" aria-hidden="true" />}>
-                <Marca className="size-10" />
-              </Suspense>
-            }
-            nome="Bivaque"
-            acoes={acoesDeCriar}
-          />
+          <Suspense fallback={null}>
+            <MenuLateral
+              abas={ABAS_PRINCIPAIS.map((item) => ({
+                id: item.aba,
+                icone: item.icone,
+                rotulo: item.rotulo,
+              }))}
+              atual={abaAtual}
+              aoTrocar={aoTrocar}
+              marca={
+                <Suspense fallback={<span className="block size-10" aria-hidden="true" />}>
+                  <Marca className="size-10" />
+                </Suspense>
+              }
+              nome="Bivaque"
+              acoes={acoesDeCriar}
+            />
+          </Suspense>
         )}
         <main
           ref={area}

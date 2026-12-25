@@ -5,7 +5,7 @@ import type { Progresso } from "./estrutura/fluxo"
 
 /**
  * O que a pessoa responde antes de criar a conta (F01 R10): a cidade, o que ela
- * precisa, se já mora lá e como vai participar.
+ * precisa, o bairro ou a mudança e como vai participar.
  *
  * Fica só nesta aba (`sessionStorage`), para sobreviver à ida ao Google, e some
  * quando a entrada termina, quando a pessoa sai da conta ou quando outra conta
@@ -23,6 +23,8 @@ const VAZIAS = {
   cidade: "",
   uf: "",
   cidadeIbge: "",
+  /** opcional: vazio é "Prefiro não dizer" */
+  bairro: "",
   momento: "",
   dataChegada: "",
   dataSaida: "",
@@ -77,7 +79,10 @@ export function mudancasDasRespostas(respostas: RespostasIniciais): Partial<Prog
   return {
     ...via,
     ...(escolha.ok
-      ? escolha.mudancas
+      ? {
+          ...escolha.mudancas,
+          bairro: respostas.momento === "morando" && respostas.bairro ? respostas.bairro : null,
+        }
       : { cidade: respostas.cidade, cidadeIbge: respostas.cidadeIbge }),
   }
 }

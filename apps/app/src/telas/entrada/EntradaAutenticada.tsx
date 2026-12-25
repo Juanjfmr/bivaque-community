@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import { Botao, ErroDoCampo, Esqueleto, GrupoEscolha, LinhaEscolha } from "@/src/ds"
 import { paraServidor } from "@/src/entrada/estado"
 import type { Progresso } from "@/src/entrada/estrutura/fluxo"
@@ -17,6 +17,11 @@ import { MolduraDaEntrada } from "./MolduraDaEntrada"
 import { useAcaoDaEntrada } from "./useAcaoDaEntrada"
 import { VinculoMilitar } from "./VinculoMilitar"
 
+// O mesmo formulário de Você: só entra para quem pediu o e-mail militar na tela do CPF.
+const EmailFuncional = lazy(() =>
+  import("../voce/EmailFuncional").then((modulo) => ({ default: modulo.EmailFuncional })),
+)
+
 export function EntradaAutenticada({
   escopo,
   progresso,
@@ -33,6 +38,8 @@ export function EntradaAutenticada({
   sair: () => void
 }) {
   const [rever, setRever] = useState<"vinculo" | "documento" | "cpf" | "confirmado" | null>(null)
+  /** pediu o e-mail militar: ele vem logo depois do CPF, que o servidor exige antes */
+  const [comEmail, setComEmail] = useState(false)
   const [pronto, setPronto] = useState(false)
   const [nomeFamiliar, setNomeFamiliar] = useState(progresso.nome?.nome ?? "")
   const acao = useAcaoDaEntrada(conectado)
@@ -162,7 +169,9 @@ export function EntradaAutenticada({
           />
         </GrupoEscolha>
         <ErroDoCampo>{acao.erro}</ErroDoCampo>
-        <p className="text-corpo-p text-muted-foreground">Sua unidade militar nunca aparece.</p>
+        <p className="text-corpo-p text-muted-foreground">
+          Sua unidade militar só aparece se você quiser.
+        </p>
       </MolduraDaEntrada>
     )
 
@@ -187,10 +196,33 @@ export function EntradaAutenticada({
         passo={tela}
         conectado={conectado}
         verificacao={progresso.verificacao}
+        comEmail={comEmail}
+        pedirEmail={() => setComEmail(true)}
         ir={setRever}
         atualizar={atualizar}
         sair={sair}
       />
+    )
+
+  if (comEmail && progresso.verificacao === "confirmada")
+    return (
+      <MolduraDaEntrada
+        passo="email-militar"
+        titulo="CPF conferido. Falta o e-mail militar"
+        descricao="Ele libera tudo de uma vez. Se preferir, faça depois em Você."
+      >
+        <Suspense fallback={<Esqueleto variante="cartao" />}>
+          <EmailFuncional
+            escopo={escopo}
+            aoConfirmar={() => setComEmail(false)}
+            aoRecusarCodigo={() => undefined}
+            aoMudarDePasso={() => undefined}
+          />
+        </Suspense>
+        <Botao cheio variante="texto" onClick={() => setComEmail(false)}>
+          Agora não
+        </Botao>
+      </MolduraDaEntrada>
     )
 
   return (

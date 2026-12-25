@@ -3,7 +3,7 @@ import {
   Botao,
   CampoBusca,
   CartaoObjeto,
-  Forma,
+  Escudo,
   GrupoEscolha,
   Icon,
   LinhaEscolha,
@@ -166,7 +166,7 @@ export function PassoResposta({
 
 const GARANTIAS: readonly (readonly [NomeIcone, string])[] = [
   ["groups", "Só famílias militares participam"],
-  ["lock", "Sua unidade militar nunca aparece"],
+  ["lock", "Sua unidade militar só aparece se você quiser"],
 ]
 
 /** Como a pessoa vai confirmar que é de família militar. A conta por e-mail vem em seguida. */
@@ -187,14 +187,7 @@ export function PassoParticipar({
       centro
       ajuda
       antes={
-        <span className="relative mx-auto mb-2 grid size-20 place-items-center [@media(max-height:739px)]:size-16">
-          <Forma nome="biscoito12" className="absolute inset-0 text-ceu" />
-          <Icon
-            name="verified_user"
-            fill
-            className="relative text-display text-ceu-foreground [@media(max-height:739px)]:text-titulo-1"
-          />
-        </span>
+        <Escudo className="mx-auto -mt-1 mb-2 size-24 [@media(max-height:739px)]:-mt-3 [@media(max-height:739px)]:mb-1 [@media(max-height:739px)]:size-16" />
       }
       titulo="Crie sua conta"
       descricao="Escolha como confirmar. Antes, mandamos um código para o seu e-mail."

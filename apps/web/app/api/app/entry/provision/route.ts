@@ -12,6 +12,7 @@ import {
 import { log } from "../../../../../lib/logger"
 import { validateProvisionInput } from "../../../../../lib/onboarding/provision-validation"
 import { provisionMember } from "../../../../../lib/onboarding/verifyAndProvision"
+import { normalizarBairro } from "../../../../../lib/profile/bairro"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -27,6 +28,10 @@ export const dynamic = "force-dynamic"
 // na mesma transação do vínculo (ADR-20261102): vale para esta rota, para a da web
 // e para o convite familiar, e uma falha não deixa a entrada concluída com o
 // rascunho para trás.
+//
+// O bairro é opcional e entra depois do vínculo, pelo cliente da SESSÃO: a policy
+// do perfil só deixa a própria pessoa gravar, e ele nasce com "Mostrar meu bairro"
+// desligado. Uma falha aqui não desfaz a entrada nem a segura.
 
 const CORPO_MAXIMO = 8 * 1024
 
@@ -55,6 +60,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       typeof corpo["destination_ibge_code"] === "string" ? corpo["destination_ibge_code"] : "",
   })
   if (!validacao.ok) return responder(request, { erro: validacao.error }, 400)
+  const bairro = normalizarBairro(corpo["neighborhood"])
+  if (corpo["neighborhood"] !== undefined && bairro === null)
+    return responder(request, { erro: "bairro-invalido" }, 400)
 
   const { data: aceitou, error: consentError } = await cliente.rpc("has_accepted_consent", {
     p_user_id: userId,
@@ -119,6 +127,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
               destinationLocalityId: destinoId,
             },
     })
+
+    if (bairro !== null && validacao.moment === "resident") {
+      const { error: bairroError } = await sessao.sessao.cliente
+        .from("profiles")
+        .update({ neighborhood: bairro, show_neighborhood: false })
+        .eq("user_id", userId)
+      if (bairroError)
+        log.error("provision: neighborhood write failed", { code: bairroError.code, userId })
+    }
 
     return responder(request, resultado, 200)
   } catch (erro: unknown) {
