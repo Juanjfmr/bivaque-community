@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router"
-import { Avatar, Botao, Esqueleto, LinhaAjuste, Lista, useDisposicao } from "@/src/ds"
+import { Avatar, Botao, CenaRua, Esqueleto, LinhaAjuste, Lista, useDisposicao } from "@/src/ds"
 import {
   useAvatarDaConta,
   useBairroDaConta,
@@ -157,6 +157,7 @@ export function Resumo() {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pt-2 pb-4">
+      {umaColuna && <CenaRua viva={false} className="-mx-4 -mt-8 -mb-2 h-36" />}
       <header className="flex flex-wrap items-center gap-4">
         <Avatar
           {...(foto === undefined ? {} : { foto })}
@@ -186,6 +187,18 @@ export function Resumo() {
       </header>
 
       <BlocoDeVerificacao />
+
+      <section aria-labelledby="titulo-indicaria" className="grid justify-items-start gap-2">
+        <h2 id="titulo-indicaria" className="disp text-titulo-3">
+          Quem você indicaria?
+        </h2>
+        <p className="text-corpo text-muted-foreground">
+          Um nome de confiança ajuda quem acabou de chegar.
+        </p>
+        <Botao icone="storefront" onClick={() => void navegar({ href: "/negocios/sugerir" })}>
+          Indicar um negócio
+        </Botao>
+      </section>
 
       <section aria-labelledby="titulo-atalhos" className="grid gap-2">
         <h2 id="titulo-atalhos" className="disp text-titulo-3">

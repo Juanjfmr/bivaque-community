@@ -1,12 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { InicioDaCidade } from "@/lib/dados/inicio"
 import { type Lente, opcoesDeLente } from "@/lib/lentes"
 import { rotuloDoPreco } from "@/src/desapegos/anuncio"
 import {
-  AtalhoIcone,
+  AtalhoObjeto,
   Botao,
   BotaoIcone,
+  BotaoPerfil,
   CampoBuscaBotao,
   CartaoDesapego,
   CartaoDestaque,
@@ -15,7 +17,6 @@ import {
   CenaRua,
   contar,
   Esqueleto,
-  Estado,
   Icon,
   LinhaAjuste,
   Lista,
@@ -39,13 +40,19 @@ import {
   tituloDosDesapegos,
   vazioDosDesapegos,
 } from "@/src/inicio/apresentacao"
-import { EXPLORAR } from "@/src/inicio/categorias"
+import { ATALHOS, type Atalho } from "@/src/inicio/atalhos"
 import { bairroConfirmado, erroDoInicio, juntarInicio, useInicio } from "@/src/inicio/consulta"
-import { inicioVazio, vazioDoInicio } from "@/src/inicio/vazio"
+import { inicioVazio } from "@/src/inicio/vazio"
+import { destinoDaSugestao } from "@/src/negocios/navegacao"
+import { irParaPerguntar } from "@/src/perguntas/navegacao"
+import { guardarRascunhoPerguntar, lerRascunhoPerguntar } from "@/src/perguntas/rascunho"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
+import { usePerfilDaConta } from "@/src/voce/consulta"
+import { iniciaisDoNome } from "@/src/voce/formato"
 import { BLOCOS_COM_TELA } from "./blocos-sem-tela"
-import { useAbrirBusca, useAbrirGrupoDeNegocios, useIrPara } from "./navegacao"
+import { ComecoDaCidade } from "./ComecoDaCidade"
+import { useAbrirBusca, useIrPara } from "./navegacao"
 
 /* a marca carrega em separado: não pesa na abertura do app */
 const Marca = lazy(() =>
@@ -106,6 +113,10 @@ function Perguntas({ dados, ir }: { dados: InicioDaCidade; ir: ReturnType<typeof
   )
 }
 
+function saudacaoDaHora(hora = new Date().getHours()): string {
+  return hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite"
+}
+
 export function Explorar() {
   const [lente, setLente] = useState<Lente>("cidade")
   const [compacto, setCompacto] = useState(false)
@@ -119,8 +130,9 @@ export function Explorar() {
   const dados = consulta.data === undefined ? null : juntarInicio(consulta.data.pages)
   const bairro = dados !== null ? dados.bairro : bairroConfirmado(cliente, escopo)
   const abrirBusca = useAbrirBusca()
-  const abrirGrupo = useAbrirGrupoDeNegocios()
   const ir = useIrPara()
+  const navegar = useNavigate()
+  const nome = usePerfilDaConta().data?.perfil.nome?.trim() ?? ""
 
   useEffect(() => {
     const relogio = window.setInterval(() => setLuz(luzDaHora()), 60_000)
@@ -158,6 +170,23 @@ export function Explorar() {
   const pilulasSoltas = mostrarSeletorDeLente(opcoes.length > 1, vazio, dados !== null, erroGeral)
 
   const abrirBuscaDaCidade = () => abrirBusca("")
+  const saudacao = nome === "" ? saudacaoDaHora() : `${saudacaoDaHora()}, ${nome.split(/\s+/)[0]}`
+  /* sem o rascunho de outra pergunta por cima: quem já escreveu continua de onde parou */
+  const perguntar = (titulo = "") => {
+    const rascunho = lerRascunhoPerguntar(escopo)
+    if (titulo !== "" && rascunho.titulo === "" && rascunho.texto === "") {
+      guardarRascunhoPerguntar(escopo, { ...rascunho, titulo })
+    }
+    void irParaPerguntar({ navegar, origem: "/" })
+  }
+  const indicar = () => {
+    const destino = destinoDaSugestao()
+    if (destino !== null) void navegar({ to: destino })
+  }
+  const tocarAtalho = (atalho: Atalho) => {
+    if (vazio) perguntar(atalho.pergunta)
+    else void navegar({ href: atalho.destino })
+  }
 
   const blocoPerguntas = dados !== null && !vazio ? <Perguntas dados={dados} ir={ir} /> : null
   const blocoNegocios =
@@ -294,7 +323,7 @@ export function Explorar() {
     ) : null
 
   return (
-    <div ref={raiz} className="-mx-4 min-w-0">
+    <div ref={raiz} className={cn("-mx-4 min-w-0", umaColuna && "-mt-6")}>
       <header className="sticky top-0 z-30 h-0">
         {compacto && (
           <div className="vidro flex min-h-16 items-center gap-1 pr-1 pl-4 shadow-[0_1px_0_var(--bv-linha)]">
@@ -308,48 +337,69 @@ export function Explorar() {
         )}
       </header>
 
-      <div className="relative overflow-hidden rounded-b-folha">
+      <div className="relative overflow-hidden">
         <CenaRua luz={luz} viva={!compacto} className="absolute inset-0 size-full" />
+        {vazio && luz === "dia" && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-64 bg-linear-to-b from-ceu via-ceu/80 to-transparent"
+          />
+        )}
         <div
           className={cn(
             "relative flex flex-col",
-            umaColuna ? "min-h-[220px] px-4 pt-6 pb-12" : "min-h-[160px] px-6 pt-4 pb-10",
+            umaColuna ? "px-4 pt-4 pb-12" : "px-6 pt-4 pb-10",
+            vazio ? "min-h-[300px]" : umaColuna ? "min-h-[180px]" : "min-h-[160px]",
           )}
         >
-          <div className="flex min-w-0 items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             {/* no computador a marca já está no menu lateral; na coluna estreita ela quebraria o nome */}
             {umaColuna && disposicao.marcaNoTopo && (
               <Suspense
                 fallback={
                   <span
-                    className={cn("mt-1 size-10 flex-none sm:mt-2", compacto && "invisible")}
+                    className={cn("size-12 flex-none", compacto && "invisible")}
                     aria-hidden="true"
                   />
                 }
               >
                 <Marca
                   className={cn(
-                    "mt-1 size-10 flex-none rounded-full ring-2 ring-ceu sm:mt-2",
+                    "size-12 flex-none rounded-full ring-2 ring-ceu",
                     compacto && "invisible",
                   )}
                 />
               </Suspense>
             )}
-            <h1
-              className={cn(
-                "disp min-w-0 flex-1 pt-2 text-balance text-titulo-1 leading-9 font-extrabold wrap-break-word sm:text-display sm:leading-10",
-                luz === "dia" ? "text-ceu-foreground" : "text-noite-foreground",
-              )}
-            >
-              {cidade || "Explorar"}
+            <h1 className="flex min-h-12 min-w-0 items-center gap-2 rounded-pilula bg-background px-4 text-corpo font-semibold text-foreground">
+              <Icon name="location_on" className="text-titulo-3 text-primary" />
+              <span className="min-w-0 wrap-break-word">{cidade || "Explorar"}</span>
             </h1>
+            <span className="flex-1" />
             <BotaoIcone
-              variante="sobreFoto"
+              variante="vidro"
               icone="notifications"
               rotulo="Avisos"
               onClick={() => ir("avisos")}
             />
+            <BotaoPerfil
+              {...(nome === "" ? {} : { iniciais: iniciaisDoNome(nome) })}
+              onClick={() => ir("voce")}
+            />
           </div>
+          {vazio && (
+            <div
+              className={cn(
+                "min-w-0 pt-6",
+                luz === "dia" ? "text-ceu-foreground" : "text-noite-foreground",
+              )}
+            >
+              <p className="text-corpo font-semibold">{saudacao}</p>
+              <p className="disp text-display leading-10 font-extrabold wrap-break-word">
+                {cidade}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -360,30 +410,40 @@ export function Explorar() {
         )}
       >
         <section aria-labelledby="titulo-preciso" className="min-w-0">
+          {dados !== null && !vazio && (
+            <p className="flex flex-wrap justify-between gap-x-3 text-corpo-p text-muted-foreground">
+              <span>{saudacao}</span>
+              {bairro !== null && <span className="font-semibold text-foreground">{bairro}</span>}
+            </p>
+          )}
           <h2 id="titulo-preciso" className="disp text-titulo-2">
             Do que você precisa hoje?
           </h2>
           <CampoBuscaBotao
-            texto="Escreva, como “chaveiro”"
-            rotulo={cidade ? `Buscar em ${cidade}` : "Buscar na cidade"}
-            onClick={abrirBuscaDaCidade}
+            texto={vazio ? "Escreva sua pergunta" : "Escreva, como “chaveiro”"}
+            rotulo={
+              vazio ? "Escrever uma pergunta" : cidade ? `Buscar em ${cidade}` : "Buscar na cidade"
+            }
+            onClick={vazio ? () => perguntar() : abrirBuscaDaCidade}
             className="mt-3"
           />
-          <div
-            className={
-              umaColuna
-                ? "grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-x-2 gap-y-3 pt-6 sm:grid-cols-5"
-                : "grid grid-cols-10 gap-x-2 gap-y-3 pt-6"
-            }
-          >
-            {EXPLORAR.map((grupo) => (
-              <AtalhoIcone
-                key={grupo.id}
-                icone={grupo.icone}
-                titulo={grupo.rotulo}
-                onClick={() => abrirGrupo(grupo.id)}
-              />
-            ))}
+          <div className="@container pt-4">
+            <fieldset
+              aria-label="Do que você precisa hoje?"
+              className={cn(
+                "m-0 grid min-w-0 grid-cols-2 gap-3 border-0 p-0 @min-[14rem]:grid-cols-4",
+                !umaColuna && "@min-[40rem]:grid-cols-8",
+              )}
+            >
+              {ATALHOS.map((atalho) => (
+                <AtalhoObjeto
+                  key={atalho.id}
+                  imagem={atalho.imagem}
+                  titulo={atalho.rotulo}
+                  onClick={() => tocarAtalho(atalho)}
+                />
+              ))}
+            </fieldset>
           </div>
         </section>
       </div>
@@ -434,15 +494,9 @@ export function Explorar() {
         )}
 
         {dados !== null && vazio && (
-          <Estado
-            tipo="vazio"
-            ilustracao="busca"
-            titulo={vazioDoInicio(dados.cidade).titulo}
-            descricao={vazioDoInicio(dados.cidade).texto}
-            acao="Buscar na cidade"
-            onAcao={abrirBuscaDaCidade}
-            className={cn("mx-auto max-w-2xl", !umaColuna && "col-span-2")}
-          />
+          <div className={cn("min-w-0", !umaColuna && "col-span-2")}>
+            <ComecoDaCidade cidade={dados.cidade} perguntar={() => perguntar()} indicar={indicar} />
+          </div>
         )}
 
         {dados !== null && !vazio ? (
