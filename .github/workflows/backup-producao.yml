@@ -148,6 +148,10 @@ jobs:
                  cat "$dir/data.sql" "$dir/migracoes-data.sql"; } |
                local_psql --single-transaction -f - >"$RUNNER_TEMP/saida" 2>&1; then
             grep -oE ':[0-9]+: (ERROR|FATAL):  [0-9A-Z]{5}' "$RUNNER_TEMP/saida" | head -n5 || true
+            # Só o começo de um comando de estrutura, nunca linha de dados.
+            n=$(grep -oE ':[0-9]+: (ERROR|FATAL)' "$RUNNER_TEMP/saida" | head -n1 | cut -d: -f2 || true)
+            cat "$dir/roles.sql" "$dir/schema.sql" "$dir/politicas.sql" "$dir/migracoes-schema.sql" |
+              awk -v n="${n:-0}" 'NR == n && $1 ~ /^(ALTER|CREATE|GRANT|REVOKE|SET|RESET|COMMENT)$/ { print "comando:", $1, $2, $3, $4, $5 }'
             echo "::error::restauracao: falhou"; exit 1
           fi
           echo "restauracao: passou"
