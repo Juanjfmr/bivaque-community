@@ -26,6 +26,7 @@ function conversa(id: string, salva: boolean): PerguntaDaConversa {
       cidade: "Manaus",
       grupo: null,
       salva,
+      seguem: 0,
     },
     respostas: [],
   }

@@ -43,6 +43,7 @@ function conversa(id: string, salva: boolean): PerguntaDaConversa {
       cidade: "Manaus",
       grupo: null,
       salva,
+      seguem: 0,
     },
     respostas: [],
   }
@@ -93,7 +94,16 @@ describe("rascunho de resposta por conta e pergunta", () => {
         createElement(
           QueryClientProvider,
           { client: cliente },
-          createElement(ProvedorDeAvisos, null, createElement(ComporResposta, { perguntaId: id })),
+          createElement(
+            ProvedorDeAvisos,
+            null,
+            createElement(ComporResposta, {
+              perguntaId: id,
+              negocio: null,
+              aoMudarNegocio: () => {},
+              aoIndicar: () => {},
+            }),
+          ),
         ),
       )
     expect(renderizar("p1")).toContain("texto digitado em A")

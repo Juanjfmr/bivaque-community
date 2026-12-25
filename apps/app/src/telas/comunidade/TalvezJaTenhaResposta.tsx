@@ -8,7 +8,7 @@ import { AreaToque, FotoDesapego, Icon } from "@/src/ds"
 import { abrirPergunta } from "@/src/perguntas/navegacao"
 import { coisaDoTexto, ehPedido, falaDe, servicoDaPergunta } from "@/src/perguntas/sugestoes"
 import { useTextoParado } from "@/src/perguntas/useTextoParado"
-import { LinhaDoNegocio } from "./LinhaDoNegocio"
+import { LinhaParaChamar } from "./LinhaDoNegocio"
 
 function Linha({
   aoAbrir,
@@ -94,7 +94,7 @@ export function TalvezJaTenhaResposta({ texto }: { texto: string }) {
           </Linha>
         ))}
         {negocios.map((negocio) => (
-          <LinhaDoNegocio key={negocio.id} negocio={negocio} />
+          <LinhaParaChamar key={negocio.id} negocio={negocio} />
         ))}
       </div>
     </section>

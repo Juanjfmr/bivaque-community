@@ -45,7 +45,7 @@ import { formaDaCategoria, iconeDaCategoria, rotuloDaCategoria } from "@/src/ini
 import { bairroConfirmado, erroDoInicio, juntarInicio, useInicio } from "@/src/inicio/consulta"
 import { inicioVazio } from "@/src/inicio/vazio"
 import { destinoDaSugestao } from "@/src/negocios/navegacao"
-import { irParaPerguntar } from "@/src/perguntas/navegacao"
+import { abrirJaIndicando, irParaPerguntar } from "@/src/perguntas/navegacao"
 import { guardarRascunhoPerguntar, lerRascunhoPerguntar } from "@/src/perguntas/rascunho"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { CriarFlutuante } from "@/src/telas/CriarFlutuante"
@@ -88,7 +88,10 @@ function Perguntas({
             : undefined
         }
         onOutra={() => setVez(atual + 1)}
-        onConheco={abrir}
+        onConheco={() => {
+          abrirJaIndicando(destaque.id)
+          abrir()
+        }}
         onVer={abrir}
       />
       <div className="px-4 pt-6">

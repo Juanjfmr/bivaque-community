@@ -2,7 +2,7 @@
 jornada: F04
 titulo: Comunidade e perguntas
 status: rascunho
-conferido_em: 2026-12-23
+conferido_em: 2026-12-25
 ---
 
 # F04 — Comunidade e perguntas
@@ -28,6 +28,8 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - **R12.** O nome de quem perguntou e de quem respondeu abre o perfil (`/perfil/$id`, F10 R15), em botão próprio de ao menos 44 px, separado do toque que abre a pergunta. Vale na conversa e no mural da Comunidade, os lugares que mostram o nome. Fica como texto o conteúdo próprio ("Você"), o nome ausente ("Alguém da cidade"), a autoria sem id e a resposta removida. Voltar do perfil retorna à pergunta ou à lista com o mesmo recorte. Força e OM nunca aparecem aqui.
 
 - **R12.** O nome de quem pergunta e de quem responde aparece (decisão do dono). Nenhuma tela promete que o nome não aparece: Perguntar diz "Seu nome aparece com a pergunta" e a caixa de resposta diz "Seu nome aparece na resposta". O texto compartilhado leva só o título e o link, sem o nome.
+- **R13.** Uma resposta pode citar um negócio da cidade, escolhido por quem responde e gravado junto com ela; não se troca depois de publicada. Não podem citar: o dono e a família dele, e a família cuja indicação daquele negócio a moderação retirou. Negócio removido, de outra cidade ou com relato de segurança aberto também não pode ser citado, e a recusa (403) pede para tirar o negócio, com o texto mantido. A citação segue a resposta: some com ela, com a remoção pela moderação e com o bloqueio de quem respondeu. Se quem lê bloqueou o dono, ou o negócio saiu do ar, o cartão diz "Este negócio não está mais disponível.", sem nome. O cartão nunca traz telefone: "Mandar no WhatsApp" envia o nome, o tipo e o link do negócio, e o contato continua só na página do negócio, para quem pode vê-lo (F07 R1). Citar conta como indicação na ficha, com a união por família da F07 R2.
+- **R14.** O servidor informa quantas famílias seguem a pergunta (R7), só o número: nunca quem, nem para a autoria. A família de quem perguntou e contas em exclusão não contam. Quem não lê a pergunta não recebe a contagem. O número não muda com bloqueios de quem lê, para não revelar que a pessoa bloqueada segue. Se a contagem falhar, a pergunta abre sem ela.
 
 ## Telas e estados
 
@@ -35,7 +37,7 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 
 - **Mostra:** título "Comunidade" com o subtítulo "Famílias de <cidade>" quando a cidade da conta já foi lida (senão o texto genérico), abas Perguntas e Desapegos (a aba na URL), assunto ("Todos os assuntos" ou um da lista fechada, em `?topico=` na URL; valor desconhecido é ignorado) e situação (Precisam de ajuda, Resolvidas, Minhas), busca, cidade, perguntas paginadas e o marcador de salvar (o de cada linha diz de qual pergunta é; o carregamento aparece só no botão tocado). A busca avisa quando chega ao limite de 20 perguntas.
 - **Ações:** trocar filtro, buscar, limpar busca, salvar ou tirar dos salvos, abrir pergunta, abrir Conversas e fazer uma pergunta.
-- **Destaque (celular):** no filtro "Precisam de ajuda", as perguntas sem resposta passam uma a uma no mural "Ninguém respondeu ainda", com "1 de N" sobre as já carregadas. "Eu conheço alguém" abre a pergunta e "Não conheço" vai à próxima, só neste aparelho. Abaixo vêm "Já têm resposta" e "Também esperam resposta".
+- **Destaque (celular):** no filtro "Precisam de ajuda", as perguntas sem resposta passam uma a uma no mural "Ninguém respondeu ainda", com "1 de N" sobre as já carregadas. "Eu conheço alguém" abre a pergunta e "Não conheço" vai à próxima, só neste aparelho. "Eu conheço alguém" já abre a pergunta na escolha do negócio. Com mais de uma família seguindo, o cartão diz "N famílias querem saber.". Abaixo vêm "Já têm resposta" e "Também esperam resposta".
 - **Topo e Criar (celular):** a lupa abre a busca no próprio topo; perguntar fica no botão flutuante "Criar", com as mesmas ações do computador.
 - **Nenhuma pergunta na cidade:** sem abertas, sem resolvidas e sem perguntas da própria pessoa, a busca, os filtros e o Criar somem e ficam "Nenhuma pergunta ainda" e "Fazer a primeira pergunta". As abas continuam, pois são o caminho até os Desapegos. A tela não promete anonimato: o app mostra quem perguntou.
 - **Estados:** carregando com esqueleto, vazio com próximo passo por filtro, erro recuperável, sem conexão, sem permissão com saída pela entrada e erro de releitura avisando sem apagar a lista.
@@ -44,8 +46,10 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 
 - **Mostra:** barra com Voltar que ganha o título quando ele sai da tela ao rolar, "assunto · Resolvida", grupo de origem (quando houver), título, detalhes, autoria e hora, respostas com marca de editada e de resolução (a própria com fundo de destaque) e a caixa de resposta presa embaixo.
 - **Seguir:** o sino na barra é o mesmo registro de salvar (R7) e quem segue recebe aviso de resposta. Não aparece na própria pergunta, a não ser que ela já esteja salva.
+- **Quem segue:** ao lado da hora, "N segue" ou "N seguem" quando há alguém (R14).
+- **Indicar um negócio:** acima do campo de resposta. Abre "Quem você indica?", com os do assunto, os que a pessoa salvou e os outros, e a busca; se não houver, leva a sugerir um negócio. O escolhido aparece acima do campo e dá para tirar. Só com o negócio, a resposta sai como "Indico este negócio.". Na resposta, o cartão abre a página do negócio e tem "Mandar no WhatsApp" (R13).
 - **Responder:** a caixa começa com uma linha e cresce com o texto; Enter envia e Shift+Enter quebra a linha. A linha de apoio diz que o nome aparece, pede mais texto abaixo de 5 caracteres e conta perto de 2000. Depois de enviar, a tela desce até a resposta nova.
-- **Sem resposta:** quem perguntou vê "As famílias de <cidade> já podem responder", "Enviar para alguém" e até três negócios que falam do serviço pedido, que abrem a página do negócio. Os outros veem "Ninguém respondeu ainda" e "Enviar para quem sabe". A tela não promete que a equipe procura um nome nem que alguém foi avisado.
+- **Sem resposta:** quem perguntou vê "As famílias de <cidade> já podem responder", "Enviar para alguém" e até três negócios que falam do serviço pedido, que abrem a página do negócio e, quando ele tem celular visível para a pessoa, "Chamar" no WhatsApp. Os outros veem "Ninguém respondeu ainda", "Enviar para quem sabe" e "Já usou algum destes?", que põe o negócio na resposta. A tela não promete que a equipe procura um nome nem que alguém foi avisado.
 - **Resolver:** com resposta de outra pessoa, quem perguntou vê "Alguma resposta resolveu?" ("Ainda não" fica guardado neste aparelho e sai com a conta). Marcar como resolvida e reabrir também ficam no menu, e o aviso tem Desfazer.
 - **Ações:** seguir, compartilhar, responder, editar e excluir o que é próprio, gerenciar em Você, marcar a resposta que resolveu, resolver sem resposta, reabrir e denunciar o que é de outra pessoa. No computador a lista fica ao lado a partir de 62,5 rem (a medida em rem faz a letra maior voltar a uma coluna); no celular é tela cheia com Voltar que preserva a lista, os filtros e a rolagem. A lista lateral troca a pergunta aberta com as setas (usando `replace`), Esc fecha, o item aberto fica com `aria-current` e cada coluna guarda a própria rolagem; cruzar o corte preserva a rolagem nos dois sentidos. Setas e Esc não descartam texto em edição de resposta, resposta em escrita ou formulário alterado no detalhe; trocar pela seta mantém o foco na linha da lista e clicar ou Enter leva ao título. Com a lista ao lado, Fechar e Esc voltam à lista da mesma seção; no celular o Voltar não muda. Voltar usa o histórico quando a origem é interna e vai direto à lista quando não é, ou à origem atualizada quando o filtro mudou na lateral; excluir usa `replace` e limpa o cache; o foco vai à linha de origem ao voltar (inclusive quando a pergunta foi aberta por um resultado da busca) e ao título ao abrir a pergunta.
 - **Estados:** carregando, não encontrada (404), sem permissão (403), erro com tentar de novo, sem conexão, pergunta sem resposta e resposta removida pela moderação. Com dado em cache, só 401/403/404 trocam a tela; outra falha mantém a conversa e avisa com tentativa.
@@ -53,7 +57,7 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 ### Perguntar
 
 - **Mostra:** no celular, uma folha por cima da Comunidade; no computador, uma página. Campo da pergunta com começos prontos ("Alguém indica…", "Procuro…"), detalhes atrás de "Adicionar detalhes" e, depois de escrever, o assunto da lista fechada já sugerido pelo texto.
-- **Talvez já tenha resposta:** um cartão com uma pergunta parecida que já tem resposta e até dois negócios que falam do serviço. Texto que começa com "Procuro" vira pedido ("Publicar pedido") e mostra até dois desapegos parecidos. Serviço não reconhecido não traz negócio.
+- **Talvez já tenha resposta:** um cartão com uma pergunta parecida que já tem resposta e até dois negócios que falam do serviço, com "Chamar" no WhatsApp quando o celular é visível para a pessoa. Texto que começa com "Procuro" vira pedido ("Publicar pedido") e mostra até dois desapegos parecidos. Serviço não reconhecido não traz negócio.
 - **Ações:** publicar, abrir uma sugestão e fechar; o rascunho continua ao voltar.
 - **Estados:** rascunho restaurado por conta, envio em curso, falha com texto preservado e publicação levando à pergunta nova.
 
@@ -66,6 +70,9 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - 403 mostra sem permissão com saída, 404 mostra pergunta não encontrada e falta de conexão (inclusive consulta pausada sem dado) mostra o estado próprio com "Tentar de novo".
 - A autoria vê editar e excluir na pergunta e na resposta; outra conta vê só denunciar. O caso negativo prova que a outra conta não recebe editar nem excluir.
 - Tocar no nome de outra pessoa abre o perfil dela e Voltar retorna à mesma pergunta; tocar no título continua abrindo a pergunta; o próprio nome e autoria sem id não são botões.
+- Citar um negócio na resposta mostra o cartão à outra conta, sem telefone na resposta da API nem no link do WhatsApp; dono, família com indicação retirada, negócio de outra cidade ou removido são recusados.
+- Seguir por outra família aumenta o número; seguir na família de quem perguntou não muda; quem não lê a pergunta não recebe número.
+- Negócio sem celular visível para a pessoa não mostra "Chamar".
 - Rascunho salvo na conta A não aparece na conta B do mesmo aparelho.
 - Salvar mantém uma trava por conta e pergunta, cancela leituras em voo antes da alteração otimista, não inventa salvas não carregadas e invalida ao terminar; o botão de cada linha identifica a pergunta e só o botão tocado mostra carregamento.
 - A cadeia lista filtrada, Perguntar, pergunta parecida, Voltar, Voltar preserva os filtros; excluir sai com `replace` e remove o cache.
@@ -75,7 +82,8 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 
 ## Fora do escopo
 
-- Citar negócio na resposta, voto útil e fila sem conexão: o servidor não oferece essas capacidades para perguntas.
+- Voto "Útil" na resposta: vedado pela D4 do ADR-20260909 (sem reação em resposta de recomendação). Só entra com nova decisão do dono.
+- Fila sem conexão: o servidor não oferece essa capacidade para perguntas.
 - Desapegos: especificação própria em [F06 — Desapegos](F06-desapegos.md).
 - Link do verbete no Guia: rota de outro lote; fica como texto até existir.
 - Perguntas fixas, mural de espera e "Apareceu para você": sem leitura no servidor de perguntas.

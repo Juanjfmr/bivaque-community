@@ -22,6 +22,7 @@ import { chaveDeEnvio, criarGuardaDeEnvio, textoDepoisDoEnvio } from "@/src/perg
 import { mensagemDaFalha } from "@/src/perguntas/estado"
 import { problemaDaResposta } from "@/src/perguntas/formulario"
 import { escopoDaConta } from "@/src/sessao/cache"
+import { NegocioCitado } from "./NegocioCitado"
 
 const ICONE_DA_ACAO = {
   editar: "edit",
@@ -143,6 +144,11 @@ export function Resposta({
         uteis={0}
         {...(resposta.propria ? { className: "bg-secondary/55" } : {})}
         menu={menu}
+        citacao={
+          resposta.negocio === null || editando ? undefined : (
+            <NegocioCitado negocio={resposta.negocio} />
+          )
+        }
       >
         {editando ? (
           <div className="mt-2 grid gap-3">

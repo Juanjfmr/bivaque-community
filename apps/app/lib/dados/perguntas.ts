@@ -27,6 +27,8 @@ export type PerguntaDaLista = Readonly<{
   propria: boolean
   resolvida: boolean
   respostas: number
+  /** Famílias que seguem a pergunta; só vem na que ainda não tem resposta. */
+  seguem: number
   /** Origem dupla (RUN-178): o grupo em que a pergunta também foi feita. */
   grupo: GrupoDaPergunta | null
 }>
@@ -55,7 +57,12 @@ export type RespostaDaConversa = Readonly<{
   editada: boolean
   /** O verbete do Guia que nasceu desta resposta, quando a moderação aprovou. */
   verbete: VerbeteDaResposta | null
+  /** O negócio que a resposta indica. */
+  negocio: NegocioDaResposta | null
 }>
+
+/** `id` nulo: o negócio saiu do ar ou não está disponível para quem lê. */
+export type NegocioDaResposta = Readonly<{ id: string | null; nome: string; categoria: string }>
 
 /** O que a resposta virou no Guia: só o id e o título, como a tela antiga lê. */
 export type VerbeteDaResposta = Readonly<{ id: string; nome: string }>
@@ -80,6 +87,8 @@ export type PerguntaDaConversa = Readonly<{
     grupo: GrupoDaPergunta | null
     /** Seguindo respostas: a pessoa salvou a pergunta (`recommendation_saves`). */
     salva: boolean
+    /** Quantas famílias seguem; só o número, nunca quem. */
+    seguem: number
   }>
   respostas: readonly RespostaDaConversa[]
   /** "Resumo do Bivaque": texto da equipe, não é resposta de membro. */
@@ -154,6 +163,11 @@ function exigirNumero(corpo: Corpo, chave: string): number {
   return valor
 }
 
+/** Contagem de apoio: ausente ou torta é zero, e a tela só não a mostra. */
+function contagem(valor: unknown): number {
+  return typeof valor === "number" && Number.isInteger(valor) && valor > 0 ? valor : 0
+}
+
 function assunto(valor: unknown): string {
   return typeof valor === "string" ? (ASSUNTOS[valor] ?? "") : ""
 }
@@ -177,6 +191,7 @@ function lerPergunta(linha: unknown): PerguntaDaLista {
     propria: pergunta["propria"] === true,
     resolvida: pergunta["resolvida"] === true,
     respostas: exigirNumero(pergunta, "respostas"),
+    seguem: contagem(pergunta["seguem"]),
     grupo: grupoDaPergunta(pergunta["grupo"]),
   }
 }
@@ -193,6 +208,17 @@ function lerResposta(linha: unknown): RespostaDaConversa {
     removida: resposta["removida"] === true,
     editada: resposta["editada"] === true,
     verbete: lerVerbete(resposta["verbete"]),
+    negocio: lerNegocioDaResposta(resposta["negocio"]),
+  }
+}
+
+function lerNegocioDaResposta(valor: unknown): NegocioDaResposta | null {
+  if (valor === null || valor === undefined) return null
+  const negocio = exigirRegistro(valor)
+  return {
+    id: texto(negocio["id"]),
+    nome: texto(negocio["nome"]) ?? "",
+    categoria: texto(negocio["categoria"]) ?? "",
   }
 }
 
@@ -270,6 +296,7 @@ export async function buscarPergunta(
       cidade: texto(pergunta["cidade"]) ?? "",
       grupo: grupoDaPergunta(pergunta["grupo"]),
       salva: pergunta["salva"] === true,
+      seguem: contagem(pergunta["seguem"]),
     },
     respostas: respostas.map(lerResposta),
     resumo: texto(corpo["resumo"]),
@@ -319,12 +346,15 @@ export async function lerPerguntasSalvas(
 export async function responderPergunta(
   id: string,
   textoDaResposta: string,
-  opcoes: { signal?: AbortSignal } = {},
+  opcoes: { signal?: AbortSignal; negocioId?: string | undefined } = {},
 ): Promise<RespostaDaConversa> {
   const corpo = await enviar(
     "POST",
     `/api/app/perguntas/${encodeURIComponent(id)}/respostas`,
-    { texto: textoDaResposta },
+    {
+      texto: textoDaResposta,
+      ...(opcoes.negocioId === undefined ? {} : { negocioId: opcoes.negocioId }),
+    },
     opcoes,
   )
   const gravada = exigirRegistro(corpo["resposta"])
@@ -341,6 +371,7 @@ export async function responderPergunta(
     // marca nem link, e presumi-los seria afirmar o que o banco não disse.
     editada: false,
     verbete: null,
+    negocio: null,
   }
 }
 

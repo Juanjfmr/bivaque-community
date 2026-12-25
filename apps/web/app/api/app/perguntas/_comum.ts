@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
+import { log } from "../../../../lib/logger"
 
 /**
  * O que as rotas de perguntas compartilham entre si.
@@ -28,6 +29,52 @@ export async function nomesDeAutores(
 }
 
 /**
+ * Quantas famílias seguem cada pergunta: só o número, nunca quem. É um detalhe
+ * da tela, então falha de leitura vira ausência e a pergunta continua valendo.
+ */
+export async function contarQuemSegue(
+  client: SupabaseClient<Database>,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, number>> {
+  if (ids.length === 0) return new Map()
+  const { data, error } = await client.rpc("count_question_followers", { p_request_ids: [...ids] })
+  if (error) {
+    log.error("app_pergunta_followers_failed", { error: error.message })
+    return new Map()
+  }
+  return new Map((data ?? []).map((linha) => [linha.request_id, linha.total]))
+}
+
+/** Negócio citado numa resposta; `id` nulo é o que não está mais disponível para quem lê. */
+export type NegocioCitado = Readonly<{ id: string | null; nome: string; categoria: string }>
+
+/**
+ * Os negócios citados na conversa, por resposta. O banco decide o que esta
+ * pessoa pode ver e nunca devolve telefone: o contato fica na página do negócio.
+ */
+export async function negociosCitados(
+  client: SupabaseClient<Database>,
+  perguntaId: string,
+): Promise<ReadonlyMap<string, NegocioCitado>> {
+  const { data, error } = await client.rpc("list_reply_businesses", { p_request_id: perguntaId })
+  if (error) {
+    log.error("app_pergunta_businesses_failed", { error: error.message })
+    return new Map()
+  }
+  return new Map(
+    (data ?? []).map((linha) => [
+      linha.reply_id,
+      // O tipo gerado não diz que o negócio indisponível volta nulo.
+      {
+        id: linha.provider_id ?? null,
+        nome: linha.display_name ?? "",
+        categoria: linha.category ?? "",
+      },
+    ]),
+  )
+}
+
+/**
  * A pergunta como a tela a recebe. UMA função, para todos os caminhos que
  * devolvem uma pergunta — lista da cidade, detalhe e criação em grupo — porque
  * a origem dupla (RUN-178) acrescentou `grupo` ao formato e um caminho que
@@ -49,6 +96,7 @@ export function apresentarPergunta(
   linha: LinhaDePergunta,
   nomes: ReadonlyMap<string, string>,
   userId: string,
+  seguem = 0,
 ) {
   return {
     id: linha.id,
@@ -57,6 +105,7 @@ export function apresentarPergunta(
     criadaEm: linha.created_at,
     resolvida: linha.is_resolved === true,
     respostas: linha.reply_count,
+    seguem,
     propria: linha.author_id !== "" && linha.author_id === userId,
     autor: nomes.get(linha.author_id) ?? "",
     autorId: linha.author_id,

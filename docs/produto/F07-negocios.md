@@ -14,7 +14,7 @@ Membros encontram uma ficha no diretório da cidade e podem salvar ou consultar 
 ## Regras
 
 - **R1.** O servidor resolve a sessão e a cidade. A lista não inclui telefones. O detalhe respeita a autorização do servidor.
-- **R2.** A ficha conta famílias distintas com indicação direta ativa, conforme o ADR 0001. A contagem exclui a carga inicial e as contas apagadas ou com exclusão pedida. Quando houver marcação de negócio em resposta, a união por família contará cada família uma vez. Pagamento e indicações não alteram a ordem. A API pagina por ID e o app ordena os resumos por nome.
+- **R2.** A ficha conta famílias distintas com indicação direta ativa, conforme o ADR 0001. A contagem exclui a carga inicial e as contas apagadas ou com exclusão pedida. O negócio citado em resposta (F04 R13) também conta, e a união por família conta cada família uma vez; citação em pergunta de grupo, que não tem cidade, não conta. Pagamento e indicações não alteram a ordem. A API pagina por ID e o app ordena os resumos por nome.
 - **R3.** O segmento da ficha comunitária é um filtro de descoberta. Só descrições com fato validado complementam o segmento na prévia. Não comprova serviço específico, entrega ou sede.
 - **R4.** Assumir ou remover gera solicitação para análise, conforme ADR-20261130. A interface não muda o proprietário.
 
