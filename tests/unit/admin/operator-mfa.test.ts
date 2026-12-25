@@ -75,7 +75,10 @@ it("recusa erro de autenticação antes de MFA", async () => {
 })
 it("pendência sem fator libera somente cadastro", async () => {
   mock.aal.mockResolvedValue({ data: { currentLevel: "aal1" }, error: null })
-  expect(await requireOperatorPendingMfa(client)).toEqual({ factorId: null })
+  expect(await requireOperatorPendingMfa(client)).toEqual({
+    factorId: null,
+    startedFactorId: null,
+  })
   expect(await requireOperatorId(client)).toBeNull()
 })
 it("pendência seleciona somente TOTP verificado", async () => {
@@ -89,7 +92,45 @@ it("pendência seleciona somente TOTP verificado", async () => {
     },
     error: null,
   })
-  expect(await requireOperatorPendingMfa(client)).toEqual({ factorId: "verified" })
+  expect(await requireOperatorPendingMfa(client)).toEqual({
+    factorId: "verified",
+    startedFactorId: null,
+  })
+})
+it("cadastro começado volta como começado, nunca como verificado", async () => {
+  mock.aal.mockResolvedValue({ data: { currentLevel: "aal1" }, error: null })
+  mock.factors.mockResolvedValue({
+    data: {
+      totp: [],
+      all: [
+        { id: "chave-de-acesso", factor_type: "webauthn", status: "unverified" },
+        { id: "comecado", factor_type: "totp", status: "unverified" },
+      ],
+    },
+    error: null,
+  })
+  expect(await requireOperatorPendingMfa(client)).toEqual({
+    factorId: null,
+    startedFactorId: "comecado",
+  })
+  expect(await requireOperatorId(client)).toBeNull()
+})
+it("fator verificado vence um cadastro começado", async () => {
+  mock.aal.mockResolvedValue({ data: { currentLevel: "aal1" }, error: null })
+  mock.factors.mockResolvedValue({
+    data: {
+      totp: [{ id: "verified", factor_type: "totp", status: "verified" }],
+      all: [
+        { id: "comecado", factor_type: "totp", status: "unverified" },
+        { id: "verified", factor_type: "totp", status: "verified" },
+      ],
+    },
+    error: null,
+  })
+  expect(await requireOperatorPendingMfa(client)).toEqual({
+    factorId: "verified",
+    startedFactorId: null,
+  })
 })
 it("falha ao listar fatores não vira cadastro novo", async () => {
   mock.aal.mockResolvedValue({ data: { currentLevel: "aal1" }, error: null })
