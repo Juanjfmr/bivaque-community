@@ -138,7 +138,6 @@ export function Entrar() {
         redirect={redirect}
         erroGoogle={erroGoogle}
         conectado={conectado}
-        verNegocios={() => void navegar({ href: "/negocios" })}
       />,
     )
   }

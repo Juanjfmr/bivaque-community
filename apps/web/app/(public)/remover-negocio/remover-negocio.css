@@ -1,0 +1,148 @@
+/* Página de remoção de negócio. Só vale dentro de .remover-negocio; cor, fonte e
+   raio vêm dos tokens do Design System. */
+@import "@bivaque/tokens/index.css";
+
+.bv-entry:has(.remover-negocio) {
+  min-height: 100svh;
+  background: var(--bv-fundo);
+  color: var(--bv-texto);
+  font-family: var(--bv-fonte);
+}
+
+.bv-entry:has(.remover-negocio) .en-top {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: calc(36rem + 32px);
+  margin: 0 auto;
+  padding: 24px 16px 0;
+}
+
+.bv-entry:has(.remover-negocio) .en-brand {
+  font-size: var(--bv-text-subtitulo);
+  line-height: var(--bv-leading-subtitulo);
+  font-weight: 700;
+}
+
+.remover-negocio {
+  color-scheme: only light;
+  box-sizing: border-box;
+  padding: 24px 16px 48px;
+  background: var(--bv-fundo);
+  color: var(--bv-texto);
+  font-family: var(--bv-fonte);
+  font-size: var(--bv-text-corpo);
+  line-height: var(--bv-leading-corpo);
+}
+
+.remover-negocio * {
+  box-sizing: border-box;
+}
+
+.remover-negocio .en-form {
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.remover-negocio .en-h1 {
+  margin: 0 0 12px;
+  font-size: var(--bv-text-titulo-1);
+  line-height: var(--bv-leading-titulo-1);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.remover-negocio .en-lead {
+  margin: 0 0 24px;
+  max-width: 60ch;
+  color: var(--bv-texto-suave);
+  font-size: var(--bv-text-corpo-g);
+  line-height: var(--bv-leading-corpo-g);
+}
+
+.remover-negocio form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.remover-negocio label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--bv-text-corpo-p);
+  line-height: var(--bv-leading-corpo-p);
+  font-weight: 600;
+}
+
+.remover-negocio input,
+.remover-negocio textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--bv-contorno);
+  border-radius: var(--bv-raio-medio);
+  background: var(--bv-superficie-elevada);
+  color: var(--bv-texto);
+  font-family: var(--bv-fonte);
+  font-size: var(--bv-text-corpo);
+  line-height: var(--bv-leading-corpo);
+}
+
+.remover-negocio input:focus-visible,
+.remover-negocio textarea:focus-visible,
+.remover-negocio button:focus-visible,
+.remover-negocio a:focus-visible {
+  outline: 3px solid var(--bv-foco);
+  outline-offset: 2px;
+}
+
+.remover-negocio button[type="submit"] {
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1px solid var(--bv-primaria);
+  border-radius: var(--bv-raio-pilula);
+  background: var(--bv-primaria);
+  color: var(--bv-sobre-primaria);
+  font-family: var(--bv-fonte);
+  font-size: var(--bv-text-corpo);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.remover-negocio button[type="submit"]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.remover-negocio [role="alert"] {
+  margin: 0;
+  color: var(--bv-perigo);
+  font-size: var(--bv-text-corpo-p);
+  line-height: var(--bv-leading-corpo-p);
+}
+
+.remover-negocio [role="alert"]:empty {
+  display: none;
+}
+
+.remover-negocio a {
+  color: var(--bv-primaria);
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 48rem) {
+  .bv-entry:has(.remover-negocio) .en-top {
+    max-width: calc(36rem + 48px);
+    padding: 48px 24px 0;
+  }
+
+  .remover-negocio {
+    padding: 48px 24px 72px;
+  }
+}
