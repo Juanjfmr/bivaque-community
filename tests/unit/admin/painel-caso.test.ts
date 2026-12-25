@@ -20,8 +20,10 @@ vi.mock("web/lib/supabase/server", () => ({
 
 import CasoPage from "web/app/(admin)/painel/[kind]/[id]/page"
 import { AcoesDoCaso } from "web/app/(admin)/painel/acoes-do-caso"
+import FichaPage from "web/app/(admin)/painel/membros/[userId]/page"
+import MembrosPage from "web/app/(admin)/painel/membros/page"
 import FilaPage from "web/app/(admin)/painel/page"
-import { resolverCaso } from "web/app/(admin)/painel/resolver"
+import { mudarSuspensao, resolverCaso } from "web/app/(admin)/painel/resolver"
 import { destinoDoRegistro } from "web/app/(admin)/painel/resolvidos"
 import { prazo, textosDaFila } from "web/app/(admin)/painel/rotulos"
 
@@ -36,7 +38,7 @@ function consulta(resultado: { data: unknown; error: unknown }) {
     maybeSingle: async () => resultado,
     single: async () => resultado,
   }
-  for (const m of ["select", "eq", "not", "in", "order", "limit", "update"]) q[m] = () => q
+  for (const m of ["select", "eq", "not", "in", "or", "order", "limit", "update"]) q[m] = () => q
   return q
 }
 const rpcs = (mapa: Record<string, unknown>) =>
@@ -217,4 +219,65 @@ describe("resolverCaso", () => {
       expect(mock.rpc.mock.calls.every(([n]) => n === "is_current_user_operator")).toBe(true)
     },
   )
+})
+
+describe("membros", () => {
+  const ficha = {
+    user_id: ID,
+    display_name: "Pessoa Teste",
+    joined_at: "2026-11-01T10:00:00Z",
+    city: null,
+    verification: null,
+    signup: { step: "vinculo", consent_accepted: true, has_city: false, has_profile: false },
+    suspension: null,
+    deletion: null,
+    reports: { received: 1, made: 0 },
+    content: { posts: 0, comments: 0, questions: 0, replies: 0, listings: 0, events: 0, groups: 0 },
+    family: [],
+    history_target_ids: [ID],
+  }
+  const abrirFicha = async () =>
+    renderToStaticMarkup((await FichaPage({ params: Promise.resolve({ userId: ID }) })) as never)
+
+  it("ficha mostra o passo do cadastro e suspende sem pedir ID", async () => {
+    rpcs({ operator_read_member: ficha })
+    const html = await abrirFicha()
+    expect(html).toContain("Parou em: Comprovando o vínculo")
+    expect(html).toContain("Suspender conta")
+    expect(html).not.toContain('name="userId"')
+  })
+  it("conta suspensa oferece reativar", async () => {
+    rpcs({
+      operator_read_member: {
+        ...ficha,
+        suspension: { since: "2026-12-01T10:00:00Z", expires_at: null },
+      },
+    })
+    expect(await abrirFicha()).toContain("Reativar conta")
+  })
+  it("busca curta não consulta; busca vazia diz que não achou", async () => {
+    const buscar = async (q: string) =>
+      renderToStaticMarkup((await MembrosPage({ searchParams: Promise.resolve({ q }) })) as never)
+    expect(await buscar("ab")).toContain("pelo menos 3 letras")
+    expect(mock.rpc).not.toHaveBeenCalledWith("operator_search_members", expect.anything())
+    expect(await buscar("abc")).toContain("Ninguém encontrado")
+  })
+  it("não lê ficha nem lista para quem não é operador", async () => {
+    mock.rpc.mockResolvedValue({ data: false, error: null })
+    expect(await FichaPage({ params: Promise.resolve({ userId: ID }) })).toBeNull()
+    expect(await MembrosPage({ searchParams: Promise.resolve({ q: "abc" }) })).toBeNull()
+    expect(mock.from).not.toHaveBeenCalled()
+    expect(mock.rpc.mock.calls.every(([n]) => n === "is_current_user_operator")).toBe(true)
+  })
+  it("reativa pela ficha", async () => {
+    rpcs({})
+    const f = new FormData()
+    f.set("acao", "reativar")
+    f.set("motivo", "Revisto")
+    expect((await mudarSuspensao(ID, parado, f)).status).toBe("ok")
+    expect(mock.rpc).toHaveBeenCalledWith(
+      "operator_end_suspension",
+      expect.objectContaining({ p_user_id: ID }),
+    )
+  })
 })

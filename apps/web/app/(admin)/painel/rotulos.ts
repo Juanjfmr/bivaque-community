@@ -123,3 +123,36 @@ export function prazo(
     vencido: false,
   }
 }
+
+export const PASSOS_DO_CADASTRO: Record<string, string> = {
+  conta: "Criando a conta",
+  porta: "Criando a conta",
+  email: "Criando a conta",
+  codigo: "Criando a conta",
+  aceite: "Criando a conta",
+  vinculo: "Comprovando o vínculo",
+  cpf: "Comprovando o vínculo",
+  nome: "Comprovando o vínculo",
+  verificacao: "Comprovando o vínculo",
+  documento: "Enviando o documento",
+  cidade: "Escolhendo a cidade",
+  "previa-cidade": "Escolhendo a cidade",
+  grupos: "Escolhendo grupos",
+  interesses: "Escolhendo grupos",
+  combinado: "Escolhendo grupos",
+  "sugestoes-grupos": "Escolhendo grupos",
+}
+
+export function passoDoCadastro(signup: {
+  step: string | null
+  consent_accepted: boolean
+  has_city: boolean
+  has_profile: boolean
+}): string {
+  if (signup.step && PASSOS_DO_CADASTRO[signup.step]) {
+    return `Parou em: ${PASSOS_DO_CADASTRO[signup.step]}`
+  }
+  if (signup.has_city && signup.has_profile) return "Concluído"
+  if (!signup.consent_accepted) return "Não aceitou os termos ainda"
+  return "Aceitou os termos; falta cidade ou perfil"
+}

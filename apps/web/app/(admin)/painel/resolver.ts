@@ -15,7 +15,7 @@ import { resolveReport } from "../reports/actions"
 import { responderChamado } from "../support-tickets/[id]/actions"
 // Uma ação por caso: o formulário diz qual (`acao`) e aqui se chama a Server Action do fluxo,
 // que reconfere operador e segundo fator. O resultado fica na própria tela.
-import { suspendAccountAction } from "../suspensions/actions"
+import { endSuspensionAction, suspendAccountAction } from "../suspensions/actions"
 
 export type Resultado = {
   status: "parado" | "ok" | "erro"
@@ -137,4 +137,19 @@ export async function resolverCaso(
     return { status: r.status === "ok" ? "ok" : "erro", mensagem: r.message }
   }
   return falha("invalid-decision")
+}
+
+/** Suspender ou reativar pela ficha; a conta vem da página, nunca digitada. */
+export async function mudarSuspensao(
+  userId: string,
+  _anterior: Resultado,
+  form: FormData,
+): Promise<Resultado> {
+  const motivo = String(form.get("motivo") ?? "")
+  if (String(form.get("acao")) === "reativar") {
+    const r = await endSuspensionAction(userId, motivo)
+    return r.ok ? ok("Conta reativada. A pessoa recebeu um aviso.") : falha(r.error)
+  }
+  const r = await suspendAccountAction(userId, motivo, Number(form.get("days")))
+  return r.ok ? ok("Conta suspensa. A pessoa recebeu um aviso.") : falha(r.error)
 }
