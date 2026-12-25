@@ -140,9 +140,10 @@ export function ForcaOm() {
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
       <h1 className="disp text-titulo-2">Força e OM</h1>
       <p className="rounded-folha bg-card p-4 text-corpo wrap-break-word">
-        Sua Força e sua OM (a organização militar onde você serve) só aparecem se você ligar. Ligadas, elas aparecem só no seu perfil, para
-        quem tem a conta confirmada (por e-mail funcional ou documento) e é da mesma cidade. Se houver bloqueio entre vocês, a pessoa
-        não vê.
+        Sua Força e sua OM (a organização militar onde você serve) só aparecem se você ligar.
+        Ligadas, elas aparecem só no seu perfil, para quem tem a conta confirmada (por e-mail
+        funcional ou documento) e é da mesma cidade. Se houver bloqueio entre vocês, a pessoa não
+        vê.
       </p>
       <form
         noValidate

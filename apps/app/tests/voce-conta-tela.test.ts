@@ -314,7 +314,9 @@ describe("tela de Força e OM", () => {
     const html = renderizar(cliente, createElement(ForcaOm))
     expect(html).toContain("só aparecem se você ligar")
     expect(html).toContain("só no seu perfil")
-    expect(html).toContain("conta confirmada e é da mesma cidade")
+    expect(html).toContain(
+      "conta confirmada (por e-mail funcional ou documento) e é da mesma cidade",
+    )
     expect(html).toContain("bloqueio")
     expect(html).not.toContain("Outras pessoas não têm acesso")
     expect(html).toContain("1º Distrito Naval")
