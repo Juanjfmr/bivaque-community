@@ -9,7 +9,7 @@ export function BotaoPerfil({ iniciais, onClick }: { iniciais?: string; onClick:
       onClick={onClick}
       className="toque grid size-12 flex-none place-items-center rounded-pilula"
     >
-      <Avatar {...(iniciais === undefined ? {} : { iniciais })} />
+      <Avatar tamanho="p" {...(iniciais === undefined ? {} : { iniciais })} />
     </button>
   )
 }

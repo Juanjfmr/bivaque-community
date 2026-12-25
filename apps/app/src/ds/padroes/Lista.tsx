@@ -8,7 +8,8 @@ export function Lista({
   className,
 }: {
   children: ReactNode
-  variante?: "cartoes" | "linhas" | "blocos"
+  /** `soltas`: linhas direto no fundo, sem o bloco em volta */
+  variante?: "cartoes" | "linhas" | "blocos" | "soltas"
   className?: string
 }) {
   return (
@@ -16,7 +17,7 @@ export function Lista({
       className={cn(
         variante === "cartoes"
           ? "flex flex-col gap-2 px-4"
-          : "mx-4 divide-y divide-linha rounded-folha bg-card",
+          : cn("mx-4 divide-y divide-linha", variante !== "soltas" && "rounded-folha bg-card"),
         className,
       )}
     >

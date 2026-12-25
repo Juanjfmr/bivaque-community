@@ -1,5 +1,5 @@
 // GERADO por scripts/gerar-icones.mjs — não edite à mão.
-// Fonte: @material-symbols/svg-400 (rounded, Apache-2.0), viewBox 0 -960 960 960.
+// Fonte: @material-symbols/svg-700 (rounded, Apache-2.0), viewBox 0 -960 960 960.
 // O desenho mora em icones.svg: um <symbol> por nome e "<nome>-cheio" no preenchido.
 export const NOMES_ICONES = [
   "ac_unit",

@@ -5,6 +5,15 @@ import { cn } from "../cn"
 export const MenuRaiz = Base.Root
 export const MenuGatilho = Base.Trigger
 
+/** Escurece a tela atrás do menu do botão Criar. */
+export function MenuFundo() {
+  return (
+    <Base.Portal>
+      <Base.Backdrop className="fixed inset-0 z-40 bg-veu" />
+    </Base.Portal>
+  )
+}
+
 /** Caixa do menu: nasce do gatilho e devolve o foco a ele. */
 export function MenuCaixa({
   children,

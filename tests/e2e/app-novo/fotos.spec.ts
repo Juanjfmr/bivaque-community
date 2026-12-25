@@ -204,7 +204,9 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
 
     // Negócio salvo: a Climatiza Manaus só aparece para membro da Vila Ajuricaba.
     await page.goto("/app/negocios")
-    await expect(page.getByRole("heading", { name: "Negócios", level: 1 })).toBeVisible()
+    await expect(
+      page.getByRole("heading", { name: /Negócios|Veja o trabalho/, level: 1 }),
+    ).toBeVisible()
     await page
       .getByRole("button", { name: /Climatiza Manaus/ })
       .first()
@@ -365,10 +367,17 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     await fotografar(page, testInfo, falhas, "09-perguntar", "Fazer uma pergunta", async () => {
       await page.goto("/app/perguntar")
     })
-    await fotografar(page, testInfo, falhas, "10-negocios", "Negócios", async () => {
-      await page.goto("/app/negocios")
-      await expect(page.getByRole("button", { name: /Climatiza Manaus/ }).first()).toBeVisible()
-    })
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "10-negocios",
+      /Negócios|Veja o trabalho/,
+      async () => {
+        await page.goto("/app/negocios")
+        await expect(page.getByRole("button", { name: /Climatiza Manaus/ }).first()).toBeVisible()
+      },
+    )
     await fotografar(page, testInfo, falhas, "11-negocio-ficha", "Climatiza Manaus", async () => {
       await page.goto(`/app/negocio/${negocioId}`)
       await expect(page.getByRole("button", { name: "Remover dos salvos" }).first()).toBeVisible()

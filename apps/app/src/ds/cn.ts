@@ -38,6 +38,8 @@ const GRUPOS: [string, RegExp][] = [
   ["mr", /^-?mr-/],
   ["mb", /^-?mb-/],
   ["ml", /^-?ml-/],
+  ["gap-x", /^gap-x-/],
+  ["gap-y", /^gap-y-/],
   ["gap", /^gap-/],
 ]
 
@@ -50,6 +52,7 @@ const COBRE: Record<string, string[]> = {
   mx: ["ml", "mr"],
   my: ["mt", "mb"],
   lado: ["largura", "altura"],
+  gap: ["gap-x", "gap-y"],
 }
 
 function separar(classe: string): [string, string] {

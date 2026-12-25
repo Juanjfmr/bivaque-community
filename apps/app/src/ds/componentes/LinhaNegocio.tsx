@@ -19,6 +19,8 @@ export type PropsLinhaNegocio = {
   /** termos buscados, para marcar no nome e no tipo */
   destaque?: string[]
   semFoto?: ReactNode
+  /** miniatura menor, como na aba Negócios */
+  compacta?: boolean
   aoAbrir: () => void
   aoAlternarSalvo: () => void
 }
@@ -32,6 +34,7 @@ export function LinhaNegocio({
   atual = false,
   destaque,
   semFoto,
+  compacta = false,
   aoAbrir,
   aoAlternarSalvo,
 }: PropsLinhaNegocio) {
@@ -48,9 +51,9 @@ export function LinhaNegocio({
             }}
             onPointerEnter={aquecer}
             onPointerDown={aquecer}
-            className={`toque flex min-w-0 flex-[1_1_12rem] flex-wrap items-start gap-3 rounded-grande py-4 text-left ${atual ? "bg-ceu" : ""}`}
+            className={`toque flex min-w-0 flex-[1_1_12rem] flex-wrap gap-3 rounded-grande text-left ${compacta ? "items-center py-3" : "items-start py-4"} ${atual ? "bg-ceu" : ""}`}
           >
-            <Miniatura negocio={negocio} semFoto={semFoto} />
+            <Miniatura negocio={negocio} semFoto={semFoto} tamanho={compacta ? 56 : 88} />
             <span className="block min-w-0 flex-[1_1_7rem] pt-0.5 wrap-break-word">
               <b className="block text-corpo font-semibold text-foreground">
                 {marcar(negocio.nome, destaque)}
@@ -64,7 +67,11 @@ export function LinhaNegocio({
               <LinhaDeFatos status={status} atributos={atributos} />
               {indicacoes && (
                 <span className="mt-1 flex flex-wrap items-center gap-1 text-corpo-p font-medium text-foreground">
-                  <SeloB forma="sol" className="size-5 flex-none" />
+                  {compacta ? (
+                    <Icon name="thumb_up" fill className="text-corpo text-primary" />
+                  ) : (
+                    <SeloB forma="sol" className="size-5 flex-none" />
+                  )}
                   {indicacoes.rotulo}
                   {indicacoes.voce && (
                     <span className="ml-0.5 inline-flex min-h-5 max-w-full flex-wrap items-center gap-0.5 rounded-pilula bg-secondary pr-2 pl-1 text-legenda font-semibold text-secondary-foreground">
