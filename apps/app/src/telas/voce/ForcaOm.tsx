@@ -171,6 +171,7 @@ export function ForcaOm() {
           titulo="Mostrar minha Força no perfil"
           falta={campos.forca === SEM_FORCA ? "Escolha a Força para poder mostrar." : null}
           ligada={campos.forcaVisivel}
+          gravada={base.forcaVisivel}
           disabled={salvando}
           mudar={(forcaVisivel) => alterar({ forcaVisivel })}
         />
@@ -197,6 +198,7 @@ export function ForcaOm() {
           titulo="Mostrar minha OM no perfil"
           falta={campos.om.trim() === "" ? "Preencha a OM para poder mostrar." : null}
           ligada={campos.omVisivel}
+          gravada={base.omVisivel}
           disabled={salvando}
           mudar={(omVisivel) => alterar({ omVisivel })}
         />
@@ -225,6 +227,7 @@ function ChaveDeExibicao({
   titulo,
   falta,
   ligada,
+  gravada,
   disabled,
   mudar,
 }: {
@@ -233,6 +236,8 @@ function ChaveDeExibicao({
   /** O que falta preencher para a chave valer; `null` quando já pode ligar. */
   falta: string | null
   ligada: boolean
+  /** Como está no servidor: a mudança só vale depois de salvar. */
+  gravada: boolean
   disabled: boolean
   mudar: (ligada: boolean) => void
 }) {
@@ -241,10 +246,12 @@ function ChaveDeExibicao({
       <div className="min-w-0 flex-1 wrap-break-word">
         <b className="block text-corpo font-semibold">{titulo}</b>
         <span id={`${id}-ajuda`} className="block text-corpo-p text-muted-foreground">
-          {falta ??
-            (ligada
-              ? "Ligada: quem tem a conta confirmada e é da sua cidade vê."
-              : "Desligada: só você vê.")}
+          {ligada !== gravada
+            ? `Toque em Salvar para ${ligada ? "começar a mostrar" : "deixar de mostrar"}.`
+            : (falta ??
+              (ligada
+                ? "Ligada: quem tem a conta confirmada e é da sua cidade vê."
+                : "Desligada: só você vê."))}
         </span>
       </div>
       <Interruptor
