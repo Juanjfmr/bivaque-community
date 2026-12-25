@@ -62,6 +62,9 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          # Lidas pelo psql.
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGSSLMODE: require
         run: |
           set -euo pipefail
           umask 077
@@ -95,7 +98,7 @@ jobs:
            order by 1;
           SQL
           producao() {
-            PGPASSWORD="$SUPABASE_DB_PASSWORD" PGSSLMODE=require psql "$(cat supabase/.temp/pooler-url)" \
+            psql "$(cat supabase/.temp/pooler-url)" \
               -X -q -At -F ' ' -v ON_ERROR_STOP=1 --single-transaction \
               -c 'set transaction read only' -f "$1" >"$2" 2>"$RUNNER_TEMP/saida" ||
               { echo "::error::$3: falhou"; exit 1; }
