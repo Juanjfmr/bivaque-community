@@ -27,7 +27,7 @@ function ForcaEOm({ afiliacao }: { afiliacao: PerfilDeMembro["afiliacao"] }) {
   const forca = FORCAS_ARMADAS.find((item) => item.id === afiliacao.armedForce)?.rotulo ?? ""
   const itens = [
     ["Força", forca],
-    ["OM", (afiliacao.om ?? "").trim()],
+    ["OM (organização militar)", (afiliacao.om ?? "").trim()],
   ].filter(([, valor]) => valor !== "")
   if (itens.length === 0) return null
   return (

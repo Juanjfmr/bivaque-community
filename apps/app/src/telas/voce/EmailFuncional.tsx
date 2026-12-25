@@ -116,7 +116,7 @@ export function EmailFuncional({
       <p className="text-corpo-p text-muted-foreground wrap-anywhere">
         {noCodigo
           ? `Enviamos seis números para ${email.trim()}. O código vale 10 minutos.`
-          : "Enviamos um código para o seu e-mail da Força e a conta é liberada na hora. O endereço não aparece para ninguém."}
+          : "E-mail funcional é o que a sua Força fornece. Enviamos um código para ele e a conta é liberada na hora. O endereço não aparece para ninguém."}
       </p>
       {noCodigo ? (
         <CodigoOTP
