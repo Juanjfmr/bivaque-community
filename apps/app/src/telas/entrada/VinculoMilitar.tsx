@@ -1,10 +1,10 @@
 import { useState } from "react"
-import { Botao, Campo, CampoArquivo, Entrada, ErroDoCampo, Icon } from "@/src/ds"
+import { Botao, Campo, CampoArquivo, Entrada, ErroDoCampo } from "@/src/ds"
 import { mascararCpf, type Verificacao } from "@/src/entrada/estrutura/fluxo"
 import { confirmarCpf } from "@/src/entrada/jornada"
 import { mensagemDaFalha, mensagemDoCpf } from "@/src/entrada/respostas"
 import { enviarDocumento, FalhaDaEntrada } from "@/src/entrada/servidor"
-import { MolduraDaEntrada } from "./MolduraDaEntrada"
+import { Garantia, MolduraDaEntrada } from "./MolduraDaEntrada"
 import { useAcaoDaEntrada } from "./useAcaoDaEntrada"
 
 export function VinculoMilitar({
@@ -30,7 +30,6 @@ export function VinculoMilitar({
       verificacao === "consultando",
   )
   const acao = useAcaoDaEntrada(conectado)
-  const progresso = { atual: 3, total: 5 }
 
   function voltar(destino: "vinculo" | "cpf") {
     setCpf("")
@@ -51,7 +50,6 @@ export function VinculoMilitar({
             ? "Não foi possível conferir a situação do seu vínculo agora."
             : "Recebemos seu documento. Você pode sair e voltar depois para acompanhar a análise."
         }
-        progresso={progresso}
       >
         <ErroDoCampo>{acao.erro}</ErroDoCampo>
         <Botao
@@ -80,7 +78,6 @@ export function VinculoMilitar({
         ajuda
         titulo="Envie seu documento"
         descricao="Escolha um documento que comprove seu vínculo militar."
-        progresso={progresso}
         {...(!acao.ocupado ? { voltar: () => voltar("cpf") } : {})}
       >
         <form
@@ -144,7 +141,6 @@ export function VinculoMilitar({
       ajuda
       titulo="Qual é seu CPF?"
       descricao="Conferimos no Portal da Transparência se você é militar."
-      progresso={progresso}
       {...(!acao.ocupado ? { voltar: () => voltar("vinculo") } : {})}
     >
       <form
@@ -177,6 +173,7 @@ export function VinculoMilitar({
             autoComplete="off"
             enterKeyHint="send"
             placeholder="000.000.000-00"
+            className="num"
             value={cpf}
             disabled={acao.ocupado}
             onChange={(evento) => {
@@ -209,9 +206,7 @@ export function VinculoMilitar({
         >
           Confirmar CPF
         </Botao>
-        <p className="flex items-center gap-2 text-corpo-p text-muted-foreground">
-          <Icon name="lock" className="text-primary" /> Não guardamos seu CPF
-        </p>
+        <Garantia>Não guardamos seu CPF.</Garantia>
       </form>
     </MolduraDaEntrada>
   )

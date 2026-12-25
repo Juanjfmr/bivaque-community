@@ -1,9 +1,10 @@
 import { Capacitor } from "@capacitor/core"
 import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate } from "@tanstack/react-router"
-import { lazy, type ReactElement, Suspense, useEffect, useState } from "react"
+import { lazy, type ReactElement, Suspense, useEffect, useRef, useState } from "react"
 import { Botao, ErroDoCampo, Esqueleto, Estado } from "@/src/ds"
 import { mensagemDaFalha } from "@/src/entrada/respostas"
+import { encerrarRespostas, esquecerRespostas } from "@/src/entrada/respostas-iniciais"
 import { retornoValido } from "@/src/entrada/retorno"
 import { FalhaDaEntrada } from "@/src/entrada/servidor"
 import { navegacaoDoRetorno } from "@/src/sessao/entrada-destinos"
@@ -14,6 +15,7 @@ import { ErroDeLeitura } from "./ErroDeLeitura"
 import { Conta } from "./entrada/Conta"
 import { EntradaAutenticada } from "./entrada/EntradaAutenticada"
 import { MolduraDaEntrada } from "./entrada/MolduraDaEntrada"
+import { PalcoDaEntrada } from "./entrada/PalcoDaEntrada"
 
 // A folha da entrada entra sob demanda; depois de aberta uma vez, fica montada
 // acima da troca de estado da tela para não ser desmontada no meio do envio.
@@ -22,6 +24,15 @@ const AjudaDaEntrada = lazy(() =>
 )
 
 export function Entrar() {
+  return (
+    <PalcoDaEntrada>
+      <PassoDaEntrada />
+    </PalcoDaEntrada>
+  )
+}
+
+/** Qual tela da entrada aparece agora, pelo que a sessão diz. */
+export function PassoDaEntrada() {
   const sessao = useSessao()
   const localizacao = useLocation()
   const navegar = useNavigate()
@@ -37,21 +48,26 @@ export function Entrar() {
   const dados = sessao.data
   const atualizar = () => sessao.refetch({ throwOnError: true })
   const estado = dados?.estado
+  const escopo = dados?.estado === "conta" ? dados.escopo : ""
+  const abriu = useRef(false)
   const naEntrada =
     localizacao.pathname === "/entrar" || localizacao.pathname.startsWith("/entrar/")
 
   useEffect(() => {
-    if (!naEntrada || estado !== "conta") return
+    if (!naEntrada || estado !== "conta" || abriu.current) return
+    abriu.current = true
+    // O pedido feito antes da conta abre o app já na resposta; um retorno na URL vale mais.
+    const pedido = encerrarRespostas(escopo)
     if (retorno.completa) window.location.replace(retorno.href)
-    else void navegar({ href: retorno.href, replace: true })
-  }, [naEntrada, estado, retorno.completa, retorno.href, navegar])
+    else void navegar({ href: redirect === null && pedido ? pedido : retorno.href, replace: true })
+  }, [naEntrada, estado, escopo, redirect, retorno.completa, retorno.href, navegar])
 
-  async function sair(negocios = false) {
+  async function sair() {
     setSaindo(true)
     setErroAoSair("")
     try {
       await sairDaContaNoApp(cliente)
-      if (negocios) await navegar({ href: "/negocios", replace: true })
+      esquecerRespostas()
     } catch (falha) {
       setErroAoSair(mensagemDaFalha(falha, "Não foi possível sair da conta. Tente de novo."))
     } finally {
@@ -159,13 +175,14 @@ export function Entrar() {
   return comFolha(
     <EntradaAutenticada
       key={dados.escopo}
+      escopo={dados.escopo}
       progresso={dados.progresso}
       conectado={conectado}
       atualizar={atualizar}
       concluir={async () => {
         await atualizar()
       }}
-      sair={(negocios) => void sair(negocios)}
+      sair={() => void sair()}
     />,
   )
 }

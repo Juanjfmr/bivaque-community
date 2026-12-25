@@ -2,10 +2,33 @@ import { Browser } from "@capacitor/browser"
 import { Capacitor } from "@capacitor/core"
 import { useEffect, useRef, useState } from "react"
 import { Botao, Campo, CodigoOTP, Entrada, ErroDoCampo } from "@/src/ds"
-import { mascararEmail } from "@/src/entrada/estrutura/fluxo"
 import { mensagemDoCodigo } from "@/src/entrada/respostas"
+import {
+  esquecerRespostas,
+  guardarRespostas,
+  lerRespostas,
+  type ViaEscolhida,
+} from "@/src/entrada/respostas-iniciais"
 import { enviarCodigo, iniciarGoogle, verificarCodigo } from "@/src/entrada/servidor"
-import { MolduraDaEntrada } from "./MolduraDaEntrada"
+import { AberturaDaEntrada, Garantia, MolduraDaEntrada } from "./MolduraDaEntrada"
+import { PassoCidade } from "./PassoCidade"
+import { PassoMomento } from "./PassoMomento"
+import { PassoParticipar, PassoPrecisa, PassoResposta, PedidoDaPessoa } from "./PassosDoVisitante"
+import { PedirChave } from "./PedirChave"
+
+const EMAIL_MILITAR = /^[^@\s]+@(?:[a-z\d-]+\.)+mil\.br$/i
+
+/** As perguntas vêm antes da conta; o servidor só entra em cena no código do e-mail ou no Google. */
+type Passo =
+  | "abertura"
+  | "cidade"
+  | "precisa"
+  | "momento"
+  | "resposta"
+  | "participar"
+  | "pedir"
+  | "email"
+  | "codigo"
 
 const ERRO_GOOGLE = "Não foi possível entrar com o Google. Tente de novo."
 
@@ -18,7 +41,10 @@ export function Conta({
   erroGoogle: boolean
   conectado: boolean
 }) {
-  const [passo, setPasso] = useState(erroGoogle ? "email" : "abertura")
+  const [passo, setPasso] = useState<Passo>(erroGoogle ? "email" : "abertura")
+  const [respostas, setRespostas] = useState(lerRespostas)
+  /** "Já tenho conta": só entra, sem perguntas */
+  const [voltando, setVoltando] = useState(false)
   const [email, setEmail] = useState("")
   const [codigo, setCodigo] = useState("")
   const [erro, setErro] = useState("")
@@ -31,6 +57,7 @@ export function Conta({
   const [agora, setAgora] = useState(Date.now)
   const segundos = Math.max(0, Math.ceil((espera - agora) / 1000))
   const bloqueado = agora < bloqueio
+  const militar = respostas.via === "militar"
 
   useEffect(() => {
     if (agora >= Math.max(espera, bloqueio)) return
@@ -55,7 +82,24 @@ export function Conta({
     }
   }, [aguardandoGoogle])
 
-  function ir(destino: string) {
+  function responder(mudancas: Parameters<typeof guardarRespostas>[0], destino: Passo) {
+    setRespostas(guardarRespostas(mudancas))
+    ir(destino)
+  }
+
+  function escolherVia(via: Exclude<ViaEscolhida, "">) {
+    responder({ via }, "email")
+  }
+
+  /** Quem já tem conta não leva respostas de uma entrada que não vai fazer. */
+  function entrar() {
+    esquecerRespostas()
+    setRespostas(lerRespostas())
+    setVoltando(true)
+    ir("email")
+  }
+
+  function ir(destino: Passo) {
     setCodigo("")
     setErro("")
     setPasso(destino)
@@ -85,6 +129,10 @@ export function Conta({
 
   function pedirCodigo() {
     if (bloqueado || (passo === "codigo" && segundos > 0)) return
+    if (militar && !EMAIL_MILITAR.test(email.trim())) {
+      setErro("Use um e-mail que termina em .mil.br.")
+      return
+    }
     void agir(async () => {
       const resultado = await enviarCodigo(email.trim())
       if (resultado.estado === "enviado") {
@@ -97,10 +145,11 @@ export function Conta({
     })
   }
 
-  function conferir() {
-    if (codigo.length !== 6 || bloqueado) return
+  /** O sexto número já confere, sem precisar de botão. */
+  function conferir(numeros: string) {
+    if (numeros.length !== 6 || bloqueado) return
     void agir(async () => {
-      const envio = verificarCodigo(email.trim(), codigo)
+      const envio = verificarCodigo(email.trim(), numeros)
       setCodigo("")
       const resultado = await envio
       if (resultado.estado === "limite") esperar(resultado.reenviarEm, true)
@@ -123,94 +172,199 @@ export function Conta({
     })
   }
 
-  if (passo === "abertura") {
+  if (passo === "abertura")
+    return (
+      <AberturaDaEntrada
+        comecar={() => {
+          setVoltando(false)
+          ir("cidade")
+        }}
+        entrar={entrar}
+      />
+    )
+
+  if (passo === "cidade")
+    return (
+      <PassoCidade
+        conectado={conectado}
+        barra={1}
+        voltar={() => ir("abertura")}
+        escolher={({ nome, uf, ibgeCode }) =>
+          responder({ cidade: nome, uf, cidadeIbge: ibgeCode, momento: "" }, "precisa")
+        }
+      />
+    )
+
+  if (passo === "precisa")
+    return (
+      <PassoPrecisa
+        cidade={respostas.cidade}
+        voltar={() => ir("cidade")}
+        seguir={(precisa) => responder({ precisa }, "momento")}
+      />
+    )
+
+  if (passo === "momento")
+    return (
+      <PassoMomento
+        cidade={respostas.cidade}
+        cidadeIbge={respostas.cidadeIbge}
+        inicial={respostas}
+        antes={<PedidoDaPessoa precisa={respostas.precisa} />}
+        barra={3}
+        voltar={() => ir("precisa")}
+        concluir={({ momento, dataChegada, dataSaida, destinoIbge }) =>
+          responder(
+            {
+              momento: momento ?? "",
+              dataChegada: dataChegada ?? "",
+              dataSaida: dataSaida ?? "",
+              destinoIbge: destinoIbge ?? "",
+            },
+            respostas.precisa === "" ? "participar" : "resposta",
+          )
+        }
+      />
+    )
+
+  if (passo === "resposta")
+    return (
+      <PassoResposta
+        precisa={respostas.precisa}
+        cidade={respostas.cidade}
+        criar={() => ir("participar")}
+        entrar={entrar}
+        voltar={() => ir("momento")}
+      />
+    )
+
+  if (passo === "participar")
+    return (
+      <PassoParticipar
+        escolher={escolherVia}
+        pedir={() => ir("pedir")}
+        entrar={entrar}
+        voltar={() => ir(respostas.precisa === "" ? "momento" : "resposta")}
+      />
+    )
+
+  if (passo === "pedir")
+    return (
+      <PedirChave
+        conectado={conectado}
+        tenho={() => escolherVia("familiar")}
+        voltar={() => ir("participar")}
+      />
+    )
+
+  if (passo === "codigo")
     return (
       <MolduraDaEntrada
-        passo={passo}
-        cenaAlta
+        passo="codigo"
         ajuda
-        titulo="Gente de confiança, perto de casa."
-        descricao="O Bivaque aproxima famílias militares que moram na mesma cidade."
+        titulo="Digite o código"
+        descricao={
+          <>
+            Mandamos seis números para{" "}
+            <b className="font-semibold text-foreground wrap-anywhere">{email.trim()}</b>
+          </>
+        }
+        voltar={ocupado ? undefined : () => ir("email")}
       >
-        <Botao cheio tamanho="g" onClick={() => ir("email")}>
-          Começar
-        </Botao>
-      </MolduraDaEntrada>
-    )
-  }
-
-  const noCodigo = passo === "codigo"
-  return (
-    <MolduraDaEntrada
-      passo={passo}
-      ajuda
-      titulo={noCodigo ? "Digite o código" : "Crie sua conta ou entre"}
-      descricao={
-        noCodigo
-          ? `Enviamos seis números para ${mascararEmail(email)}.`
-          : "Use seu e-mail ou a sua conta do Google."
-      }
-      progresso={{ atual: 1, total: 5 }}
-      {...(!ocupado ? { voltar: () => ir(noCodigo ? "email" : "abertura") } : {})}
-    >
-      <form
-        className="grid gap-4"
-        onSubmit={(evento) => {
-          evento.preventDefault()
-          if (noCodigo) conferir()
-          else pedirCodigo()
-        }}
-      >
-        {noCodigo ? (
+        <form
+          onSubmit={(evento) => {
+            evento.preventDefault()
+            conferir(codigo)
+          }}
+        >
           <CodigoOTP
             valor={codigo}
             alterar={(valor) => {
               setCodigo(valor)
               setErro("")
+              conferir(valor)
             }}
             erro={erro}
             autoFocus={false}
-            disabled={ocupado}
+            disabled={ocupado || !conectado}
           />
-        ) : (
-          <Campo id="entrada-email" rotulo="E-mail" erro={erro}>
-            <Entrada
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(evento) => {
-                setEmail(evento.target.value)
-                setErro("")
-              }}
-              disabled={ocupado}
-            />
-          </Campo>
-        )}
-        <Botao
-          type="submit"
-          cheio
-          tamanho="g"
-          carregando={ocupado}
-          disabled={!conectado || bloqueado || (noCodigo ? codigo.length !== 6 : !email.trim())}
-        >
-          {noCodigo ? "Confirmar código" : "Mandar código"}
-        </Botao>
-      </form>
-      {noCodigo ? (
+        </form>
+        <p role="status" className="text-center text-corpo-p text-muted-foreground empty:hidden">
+          {ocupado && "Conferindo…"}
+        </p>
         <div className="flex flex-wrap justify-between gap-2">
           <Botao variante="texto" disabled={ocupado} onClick={() => ir("email")}>
             Trocar e-mail
           </Botao>
           <Botao
             variante="texto"
+            className="num"
             disabled={!conectado || ocupado || segundos > 0}
             onClick={pedirCodigo}
           >
             {segundos > 0 ? `Reenviar em ${segundos} s` : "Reenviar código"}
           </Botao>
         </div>
-      ) : (
+      </MolduraDaEntrada>
+    )
+
+  const textos = militar
+    ? {
+        titulo: "Qual é seu e-mail militar?",
+        descricao: "É o que termina em .mil.br. Mandamos um código para ele.",
+      }
+    : voltando
+      ? {
+          titulo: "Bom ver você de novo",
+          descricao: "Use o mesmo e-mail ou a conta do Google com que você entrou.",
+        }
+      : {
+          titulo: "Crie sua conta ou entre",
+          descricao: "Use seu e-mail ou a sua conta do Google.",
+        }
+  return (
+    <MolduraDaEntrada
+      passo="email"
+      ajuda
+      {...textos}
+      voltar={ocupado ? undefined : () => ir(respostas.via === "" ? "abertura" : "participar")}
+    >
+      <form
+        noValidate
+        className="grid gap-4"
+        onSubmit={(evento) => {
+          evento.preventDefault()
+          pedirCodigo()
+        }}
+      >
+        <Campo id="entrada-email" rotulo={militar ? "E-mail institucional" : "E-mail"} erro={erro}>
+          <Entrada
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            enterKeyHint="send"
+            required
+            value={email}
+            {...(militar ? { placeholder: "nome@unidade.mil.br" } : {})}
+            onChange={(evento) => {
+              setEmail(evento.target.value)
+              setErro("")
+            }}
+            disabled={ocupado}
+          />
+        </Campo>
+        <Botao
+          type="submit"
+          cheio
+          tamanho="g"
+          carregando={ocupado}
+          disabled={!conectado || bloqueado || !email.trim()}
+        >
+          Mandar código
+        </Botao>
+      </form>
+      {!militar && (
         <>
           <Botao
             cheio
@@ -223,6 +377,7 @@ export function Conta({
           <ErroDoCampo>{google}</ErroDoCampo>
         </>
       )}
+      <Garantia>As outras famílias não veem seu e-mail.</Garantia>
     </MolduraDaEntrada>
   )
 }

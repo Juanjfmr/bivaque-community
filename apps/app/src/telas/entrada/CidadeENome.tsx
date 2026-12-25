@@ -1,22 +1,15 @@
 import { useState } from "react"
-import { Avatar, Botao, Campo, Entrada, ErroDoCampo, Selecao } from "@/src/ds"
-import { type CampoDaCidade, montarEscolhaDaCidade } from "@/src/entrada/cidade-canonica-regras"
-import type { Momento, Progresso } from "@/src/entrada/estrutura/fluxo"
+import { Botao } from "@/src/ds"
+import { montarEscolhaDaCidade } from "@/src/entrada/cidade-canonica-regras"
+import type { Progresso } from "@/src/entrada/estrutura/fluxo"
 import { mensagemDoProvisionamento } from "@/src/entrada/respostas"
-import { CatalogoDeCidades, type Municipio } from "./CatalogoDeCidades"
 import { MolduraDaEntrada } from "./MolduraDaEntrada"
+import { PassoCidade } from "./PassoCidade"
+import { PassoMomento } from "./PassoMomento"
+import { PassoNome } from "./PassoNome"
 import { useAcaoDaEntrada } from "./useAcaoDaEntrada"
 
-const MOMENTOS = [
-  ["chegando", "Estou chegando"],
-  ["morando", "Moro aqui"],
-  ["saindo", "Estou saindo"],
-] as const
-
-function municipioSalvo(ibgeCode: string | null, nome = ""): Municipio | null {
-  return ibgeCode ? { id: "", nome, uf: "", ibgeCode } : null
-}
-
+/** Com o vínculo confirmado, só aparece o que a pessoa ainda não respondeu antes da conta. */
 export function CidadeENome({
   passo,
   conectado,
@@ -26,7 +19,7 @@ export function CidadeENome({
   confirmado,
   voltarVinculo,
 }: {
-  passo: "cidade" | "nome" | "momento"
+  passo: "cidade" | "momento" | "nome"
   conectado: boolean
   progresso: Progresso
   salvar: (mudancas: Partial<Progresso>) => Promise<void>
@@ -34,40 +27,18 @@ export function CidadeENome({
   confirmado: boolean
   voltarVinculo: (rever: boolean) => void
 }) {
-  const [rever, setRever] = useState<"cidade" | "nome" | null>(null)
-  const tela = rever ?? passo
-  const [cidade, setCidade] = useState(() =>
-    municipioSalvo(progresso.cidadeIbge, progresso.cidade ?? ""),
-  )
+  const [rever, setRever] = useState<"cidade" | "momento" | null>(null)
   const [nome, setNome] = useState(() =>
     [progresso.nome?.nome, progresso.nome?.sobrenome].filter(Boolean).join(" "),
   )
-  const [momento, setMomento] = useState<Momento | "">(progresso.momento ?? "")
-  const [chegada, setChegada] = useState(progresso.dataChegada ?? "")
-  const [saida, setSaida] = useState(progresso.dataSaida ?? "")
-  const [destino, setDestino] = useState(() => municipioSalvo(progresso.destinoIbge))
-  const [campo, setCampo] = useState<CampoDaCidade | null>(null)
   const acao = useAcaoDaEntrada(conectado)
-  const andamento = { atual: tela === "momento" ? 5 : 4, total: 5 }
+  const tela = rever ?? passo
+  const cidade = progresso.cidade ?? ""
 
-  function reverPasso(p: "cidade" | "nome" | null) {
+  function reverPasso(proximo: typeof rever) {
     acao.setErro("")
-    setCampo(null)
-    setRever(p)
+    setRever(proximo)
   }
-
-  const voltar = !acao.ocupado
-    ? {
-        voltar: () => {
-          if (tela === "cidade") {
-            if (rever === "cidade") reverPasso(null)
-            else voltarVinculo(true)
-          } else {
-            reverPasso(tela === "momento" ? "nome" : "cidade")
-          }
-        },
-      }
-    : {}
 
   if (confirmado)
     return (
@@ -75,7 +46,6 @@ export function CidadeENome({
         passo="confirmado"
         titulo="Vínculo confirmado"
         descricao="Agora você pode escolher a cidade que quer acompanhar."
-        progresso={{ atual: 3, total: 5 }}
       >
         <Botao cheio tamanho="g" onClick={() => voltarVinculo(false)}>
           Escolher cidade
@@ -85,211 +55,82 @@ export function CidadeENome({
 
   if (tela === "cidade")
     return (
-      <MolduraDaEntrada
-        passo={tela}
-        titulo="Qual é sua cidade?"
-        descricao="Escolha o município que você quer acompanhar."
-        progresso={andamento}
-        {...voltar}
-      >
-        <CatalogoDeCidades
-          id="entrada-cidade"
-          rotulo="Cidade"
-          escolhido={cidade}
-          disabled={acao.ocupado}
-          escolher={setCidade}
-        />
-        <ErroDoCampo>{acao.erro}</ErroDoCampo>
-        <Botao
-          cheio
-          tamanho="g"
-          carregando={acao.ocupado}
-          disabled={acao.bloqueado || !cidade}
-          onClick={() => {
-            if (!cidade) return
-            void acao.agir(async () => {
-              await salvar({ cidade: cidade.nome, cidadeIbge: cidade.ibgeCode })
-              setRever(passo === "momento" ? "nome" : null)
-            })
-          }}
-        >
-          Continuar
-        </Botao>
-      </MolduraDaEntrada>
+      <PassoCidade
+        conectado={conectado}
+        ocupado={acao.ocupado}
+        erro={acao.erro}
+        voltar={() => {
+          acao.setErro("")
+          voltarVinculo(true)
+        }}
+        escolher={(escolhida) =>
+          void acao.agir(async () => {
+            await salvar({ cidade: escolhida.nome, cidadeIbge: escolhida.ibgeCode })
+            setRever(null)
+          })
+        }
+      />
     )
 
-  if (tela === "nome")
+  if (tela === "momento")
     return (
-      <MolduraDaEntrada
-        passo={tela}
-        titulo="Como podemos chamar você?"
-        descricao="É assim que as outras famílias veem você."
-        progresso={andamento}
-        {...voltar}
-      >
-        <div className="flex min-w-0 items-center gap-4 rounded-folha bg-noite p-4 text-noite-foreground">
-          <Avatar
-            iniciais={nome
-              .trim()
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((parte) => parte[0] ?? "")
-              .join("")
-              .toUpperCase()}
-            tamanho="g"
-          />
-          <span className="min-w-0 wrap-anywhere font-semibold">
-            {nome.trim() || "Seu nome"}
-            {cidade?.nome && <span className="block text-corpo-p font-normal">{cidade.nome}</span>}
-          </span>
-        </div>
-        <form
-          className="grid gap-4"
-          onSubmit={(evento) => {
-            evento.preventDefault()
-            if (nome.trim().length < 2) return
-            void acao.agir(async () => {
-              await salvar({ nome: { nome: nome.trim(), sobrenome: "" } })
-              setRever(null)
-            })
-          }}
-        >
-          <Campo
-            id="entrada-nome"
-            rotulo="Nome ou apelido"
-            ajuda="Prefira um apelido ou só o primeiro nome."
-            erro={acao.erro}
-          >
-            <Entrada
-              autoComplete="given-name"
-              value={nome}
-              maxLength={80}
-              disabled={acao.ocupado}
-              onChange={(evento) => {
-                setNome(evento.target.value)
-                acao.setErro("")
-              }}
-            />
-          </Campo>
-          <Botao
-            type="submit"
-            cheio
-            tamanho="g"
-            carregando={acao.ocupado}
-            disabled={acao.bloqueado || nome.trim().length < 2}
-          >
-            Continuar
-          </Botao>
-        </form>
-      </MolduraDaEntrada>
+      <PassoMomento
+        cidade={cidade}
+        cidadeIbge={progresso.cidadeIbge ?? ""}
+        inicial={{
+          dataChegada: progresso.dataChegada ?? "",
+          dataSaida: progresso.dataSaida ?? "",
+        }}
+        ocupado={acao.ocupado}
+        bloqueado={acao.bloqueado}
+        erro={acao.erro}
+        voltar={() => reverPasso("cidade")}
+        concluir={(mudancas) =>
+          void acao.agir(async () => {
+            // o nome da cidade pode faltar num rascunho antigo; o código é o que vale
+            await salvar({ ...mudancas, cidade: progresso.cidade })
+            setRever(null)
+          })
+        }
+      />
     )
 
   return (
-    <MolduraDaEntrada
-      passo={tela}
-      titulo="Qual é seu momento na cidade?"
-      descricao="Assim, o Bivaque acompanha a sua mudança."
-      progresso={andamento}
-      {...voltar}
-    >
-      <form
-        className="grid gap-4"
-        onSubmit={(evento) => {
-          evento.preventDefault()
-          setCampo(null)
-          const escolha = montarEscolhaDaCidade({
-            uf: cidade ? cidade.uf || null : "",
-            cidadeIbge: cidade?.ibgeCode ?? "",
-            cidadeNome: cidade?.nome ?? "",
-            momento,
-            dataChegada: chegada,
-            dataSaida: saida,
-            destinoIbge: destino?.ibgeCode ?? "",
-          })
-          if (!escolha.ok) {
-            setCampo(escolha.campo)
-            if (escolha.campo === "dataChegada") document.getElementById("entrada-chegada")?.focus()
-            if (escolha.campo === "dataSaida") document.getElementById("entrada-saida")?.focus()
-            acao.setErro(escolha.texto)
-            return
-          }
-          void acao.agir(() => finalizar(escolha.mudancas), mensagemDoProvisionamento)
-        }}
-      >
-        <Campo
-          id="entrada-momento"
-          rotulo="Momento"
-          erro={campo === "momento" ? acao.erro : undefined}
-        >
-          <Selecao
-            value={momento}
-            disabled={acao.ocupado}
-            onChange={(evento) => {
-              const escolhido = MOMENTOS.find(([v]) => v === evento.target.value)
-              setMomento(escolhido?.[0] ?? "")
-              acao.setErro("")
-            }}
-          >
-            <option value="">Escolha seu momento</option>
-            {MOMENTOS.map(([valor, rotulo]) => (
-              <option key={valor} value={valor}>
-                {rotulo}
-              </option>
-            ))}
-          </Selecao>
-        </Campo>
-        {momento === "chegando" && (
-          <Campo
-            id="entrada-chegada"
-            rotulo="Data da chegada"
-            erro={campo === "dataChegada" ? acao.erro : undefined}
-          >
-            <Entrada
-              type="date"
-              value={chegada}
-              disabled={acao.ocupado}
-              onChange={(evento) => {
-                setChegada(evento.target.value)
-                acao.setErro("")
-              }}
-            />
-          </Campo>
-        )}
-        {momento === "saindo" && (
-          <>
-            <Campo
-              id="entrada-saida"
-              rotulo="Data da saída"
-              erro={campo === "dataSaida" ? acao.erro : undefined}
-            >
-              <Entrada
-                type="date"
-                value={saida}
-                disabled={acao.ocupado}
-                onChange={(evento) => {
-                  setSaida(evento.target.value)
-                  acao.setErro("")
-                }}
-              />
-            </Campo>
-            <CatalogoDeCidades
-              id="entrada-destino"
-              rotulo="Cidade de destino"
-              escolhido={destino}
-              disabled={acao.ocupado}
-              erro={campo === "destinoIbge" ? acao.erro : undefined}
-              escolher={(cidade) => {
-                setDestino(cidade)
-                acao.setErro("")
-              }}
-            />
-          </>
-        )}
-        {campo === null && <ErroDoCampo>{acao.erro}</ErroDoCampo>}
-        <Botao type="submit" cheio tamanho="g" carregando={acao.ocupado} disabled={acao.bloqueado}>
-          Concluir entrada
-        </Botao>
-      </form>
-    </MolduraDaEntrada>
+    <PassoNome
+      nome={nome}
+      mudar={(valor) => {
+        setNome(valor)
+        acao.setErro("")
+      }}
+      descricao="Seu vínculo está confirmado. Como podemos chamar você?"
+      situacao="Vínculo confirmado"
+      lugar={progresso.cidade}
+      acao="Entrar no Bivaque"
+      ocupado={acao.ocupado}
+      bloqueado={acao.bloqueado}
+      erro={acao.erro}
+      voltar={() => reverPasso("momento")}
+      enviar={() => {
+        // um rascunho retomado dias depois pode ter uma data que já passou
+        const escolha = montarEscolhaDaCidade({
+          uf: null,
+          cidadeIbge: progresso.cidadeIbge ?? "",
+          cidadeNome: cidade || "Cidade escolhida",
+          momento: progresso.momento ?? "",
+          dataChegada: progresso.dataChegada ?? "",
+          dataSaida: progresso.dataSaida ?? "",
+          destinoIbge: progresso.destinoIbge ?? "",
+        })
+        if (!escolha.ok) {
+          setRever("momento")
+          acao.setErro(escolha.texto)
+          return
+        }
+        void acao.agir(
+          () => finalizar({ nome: { nome: nome.trim(), sobrenome: "" } }),
+          mensagemDoProvisionamento,
+        )
+      }}
+    />
   )
 }
