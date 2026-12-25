@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest"
-import { classifyPortalProbe } from "web/lib/portal/probe"
+import { describe, expect, it, vi } from "vitest"
+import { classifyPortalProbe, probePortal } from "web/lib/portal/probe"
 
 describe("classifyPortalProbe", () => {
   it("returns ok for a 2xx response with an array body", () => {
@@ -63,5 +63,17 @@ describe("classifyPortalProbe", () => {
 
     // Then it reports schema_drift
     expect(status).toBe("schema_drift")
+  })
+})
+
+describe("probePortal", () => {
+  it("consulta um endpoint sem parâmetros, com a chave no cabeçalho", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("[]", { status: 200 }))
+    vi.stubGlobal("fetch", fetchMock)
+    expect(await probePortal("chave-sintetica")).toBe("ok")
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "https://api.portaldatransparencia.gov.br/api-de-dados/situacao-imovel",
+    )
+    vi.unstubAllGlobals()
   })
 })
