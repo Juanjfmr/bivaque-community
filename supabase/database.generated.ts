@@ -4009,6 +4009,19 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      operator_case_history: {
+        Args: { p_operator_id: string; p_target_ids: string[] }
+        Returns: {
+          action: string
+          actor_email: string
+          created_at: string
+          expires_at: string
+          id: string
+          reason: string
+          target_id: string
+          target_type: string
+        }[]
+      }
       operator_decide_provider_suggestion: {
         Args: {
           p_category?: Database["public"]["Enums"]["provider_category"]
@@ -4066,6 +4079,24 @@ export type Database = {
           id: string
         }[]
       }
+      operator_queue: {
+        Args: { p_limit?: number; p_operator_id: string }
+        Returns: {
+          created_at: string
+          detail: string
+          due_at: string
+          id: string
+          kind: string
+          member_id: string
+          priority: number
+          title: string
+          total: number
+        }[]
+      }
+      operator_read_member: {
+        Args: { p_operator_id: string; p_user_id: string }
+        Returns: Json
+      }
       operator_read_provider_suggestion: {
         Args: { p_operator_id: string; p_suggestion_id: string }
         Returns: {
@@ -4105,6 +4136,16 @@ export type Database = {
       operator_reprocess_verification: {
         Args: { p_operator_user_id: string; p_user_id: string }
         Returns: undefined
+      }
+      operator_search_members: {
+        Args: { p_operator_id: string; p_query: string }
+        Returns: {
+          city_name: string
+          display_name: string
+          state_code: string
+          suspended: boolean
+          user_id: string
+        }[]
       }
       operator_suspend_account: {
         Args: {
