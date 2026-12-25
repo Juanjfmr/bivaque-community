@@ -1,7 +1,8 @@
-import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query"
+import { InfiniteQueryObserver, QueryClient, QueryObserver } from "@tanstack/react-query"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { FalhaDaApi } from "@/lib/api/cliente"
-import { dadosDaSugestao, tentarSugerir } from "@/src/negocios/sugestao"
+import type { ConsultaDeCidade } from "@/lib/dados/cidade"
+import { cidadeParaSugerir, dadosDaSugestao, tentarSugerir } from "@/src/negocios/sugestao"
 import {
   chaveDasSugestoes,
   invalidarSugestoes,
@@ -265,5 +266,43 @@ describe("consulta das próprias sugestões", () => {
     } finally {
       cancelar()
     }
+  })
+})
+
+describe("cidade do envio", () => {
+  const LIDA = { cidade: { id: CIDADE, nome: "Manaus", uf: "AM" } } as ConsultaDeCidade
+  const observar = (queryFn: () => Promise<ConsultaDeCidade>) => {
+    const observador = new QueryObserver(new QueryClient(), {
+      queryKey: ["cidade"],
+      queryFn,
+      retry: false,
+    })
+    return { observador, parar: observador.subscribe(() => {}) }
+  }
+
+  it("enviar antes de a cidade chegar espera a leitura em curso, sem pedir de novo", async () => {
+    let chegar: ((cidade: ConsultaDeCidade) => void) | undefined
+    const ler = vi.fn(
+      () =>
+        new Promise<ConsultaDeCidade>((resolve) => {
+          chegar = resolve
+        }),
+    )
+    const { observador, parar } = observar(ler)
+    const cidade = cidadeParaSugerir(observador.getCurrentResult())
+    await vi.waitFor(() => expect(chegar).toBeDefined())
+    chegar?.(LIDA)
+    await expect(cidade).resolves.toBe(CIDADE)
+    expect(ler).toHaveBeenCalledTimes(1)
+    parar()
+  })
+
+  it("leitura recusada ou sem conexão não vira cidade", async () => {
+    const { observador, parar } = observar(() => Promise.reject(new FalhaDaApi("limite", 503)))
+    await expect(cidadeParaSugerir(observador.getCurrentResult())).resolves.toBeNull()
+    parar()
+    const refetch = vi.fn()
+    await expect(cidadeParaSugerir({ fetchStatus: "paused", refetch })).resolves.toBeNull()
+    expect(refetch).not.toHaveBeenCalled()
   })
 })

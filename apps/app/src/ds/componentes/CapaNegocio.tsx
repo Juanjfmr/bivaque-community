@@ -40,17 +40,20 @@ export function CapaNegocio({
           />
         ) : (
           <div
-            className="relative h-(--altura)"
+            className="relative h-full min-h-(--altura)"
             style={{ "--altura": `${altura}px` } as CSSProperties}
           >
-            <ArteNome {...arte} nome={nome} cartaz />
+            <ArteNome {...arte} nome={nome} cartaz className="absolute inset-0" />
           </div>
         )}
       </div>
       <div
         className={cn(
-          "pointer-events-none relative z-2 min-w-0 self-end px-4 pb-6 before:block before:h-28 before:content-[''] [grid-area:1/1]",
-          comFotos && "bg-linear-to-t from-noite via-noite/75 to-transparent",
+          "pointer-events-none relative z-2 min-w-0 self-end px-4 pb-6 before:block before:content-[''] [grid-area:1/1]",
+          /* no cartaz, o respiro passa das iniciais: nome comprido aumenta a capa, não encosta nelas */
+          comFotos
+            ? "bg-linear-to-t from-noite via-noite/75 to-transparent before:h-28"
+            : "before:h-46",
         )}
         /* sobre o cartaz, a letra é a do par de cores do negócio: contraste garantido sem véu */
         style={comFotos ? undefined : { color: coresDoNome(arte.id).color }}

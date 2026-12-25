@@ -51,6 +51,8 @@ test("criar a página do negócio, telefone privado e público, e a visibilidade
     await daCidade.page.goto(`/app/negocio/${negocioId}`)
     await expect(daCidade.page.getByRole("heading", { name: nome, level: 1 })).toBeVisible()
     await expect(daCidade.page.getByText("Este negócio ainda não informou telefone.")).toBeVisible()
+    await expect(daCidade.page.getByRole("button", { name: "Sem telefone" })).toBeDisabled()
+    await expect(daCidade.page.getByRole("button", { name: "Chamar no WhatsApp" })).toHaveCount(0)
     const privada = (await lerCorpoDaApi(daCidade.page, `/api/app/negocios/${negocioId}`)) as {
       negocio: { telefone: string | null }
     }
@@ -66,7 +68,20 @@ test("criar a página do negócio, telefone privado e público, e a visibilidade
 
     await daCidade.page.reload()
     await expect(daCidade.page.getByRole("heading", { name: nome, level: 1 })).toBeVisible()
-    await expect(daCidade.page.getByText(telefone, { exact: true })).toBeVisible()
+    // Com um número só, a ficha não o escreve (F07): o contato sai pelo botão e pelo menu.
+    await expect(daCidade.page.getByText("Este negócio ainda não informou telefone.")).toHaveCount(
+      0,
+    )
+    await daCidade.context.route("https://wa.me/**", (rota) =>
+      rota.fulfill({ contentType: "text/html", body: "conversa simulada" }),
+    )
+    const conversa = daCidade.context.waitForEvent("request", {
+      predicate: (pedido) => new URL(pedido.url()).hostname === "wa.me",
+    })
+    await daCidade.page.getByRole("button", { name: "Chamar no WhatsApp" }).click()
+    expect(new URL((await conversa).url()).pathname, "o botão chama o número publicado").toBe(
+      `/55${digitos}`,
+    )
     const publica = (await lerCorpoDaApi(daCidade.page, `/api/app/negocios/${negocioId}`)) as {
       negocio: { telefone: string | null }
     }
