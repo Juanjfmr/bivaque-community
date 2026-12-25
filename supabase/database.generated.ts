@@ -1466,6 +1466,68 @@ export type Database = {
           },
         ]
       }
+      local_services: {
+        Row: {
+          address: string | null
+          created_at: string
+          has_childcare: boolean
+          id: string
+          kind: string
+          locality_id: string
+          name: string
+          neighborhood: string | null
+          phone: string | null
+          search_text: string
+          service_type: string
+          source: string
+          source_date: string
+          source_key: string
+          specialties: string[]
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          has_childcare?: boolean
+          id?: string
+          kind: string
+          locality_id: string
+          name: string
+          neighborhood?: string | null
+          phone?: string | null
+          search_text: string
+          service_type: string
+          source: string
+          source_date: string
+          source_key: string
+          specialties?: string[]
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          has_childcare?: boolean
+          id?: string
+          kind?: string
+          locality_id?: string
+          name?: string
+          neighborhood?: string | null
+          phone?: string | null
+          search_text?: string
+          service_type?: string
+          source?: string
+          source_date?: string
+          source_key?: string
+          specialties?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "local_services_locality_id_fkey"
+            columns: ["locality_id"]
+            isOneToOne: false
+            referencedRelation: "localities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       localities: {
         Row: {
           admission_mode: Database["public"]["Enums"]["locality_admission_mode"]

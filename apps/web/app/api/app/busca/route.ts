@@ -6,6 +6,7 @@ import {
 } from "../../../../lib/indications/indications"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
+import { palavrasDoTermo } from "../../../../lib/search/locais"
 import { padraoDoTermo, resolveTerm, termoBuscavel } from "../../../../lib/search/params"
 
 export const runtime = "nodejs"
@@ -31,7 +32,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const cidade = await cidadeDaSessao(client, auth.sessao.usuario.id)
     if (cidade === null) return responder(request, { erro: "sem-cidade" }, 403)
     const padrao = padraoDoTermo(termo)
-    const [perguntas, grupos, anuncios, negocios, guia] = await Promise.all([
+    let consultaDeLocais = client
+      .from("local_services")
+      .select("id,kind,name,service_type,specialties,neighborhood,address,phone,source")
+      .eq("locality_id", cidade.id)
+    for (const palavra of palavrasDoTermo(termo)) {
+      consultaDeLocais = consultaDeLocais.ilike("search_text", padraoDoTermo(palavra))
+    }
+    const [perguntas, grupos, anuncios, negocios, guia, locais] = await Promise.all([
       client.rpc("list_indications", {
         p_locality_id: cidade.id,
         p_query: termo,
@@ -63,8 +71,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         .ilike("name", padrao)
         .order("name")
         .limit(LIMITE),
+      consultaDeLocais.order("name").limit(LIMITE),
     ])
-    if ([perguntas, grupos, anuncios, negocios, guia].some((resultado) => resultado.error)) {
+    if (
+      [perguntas, grupos, anuncios, negocios, guia, locais].some((resultado) => resultado.error)
+    ) {
       throw new Error("leitura indisponível")
     }
     const gruposDaCidade = grupos.data ?? []
@@ -95,6 +106,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           category: linha.category,
         })),
         guia: guia.data ?? [],
+        locais: locais.data ?? [],
       },
       200,
     )

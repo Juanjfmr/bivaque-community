@@ -1,0 +1,39 @@
+-- Saúde e escolas da cidade, de bases públicas (CNES e Catálogo de Escolas do
+-- INEP). Aparecem só na busca do app. Não é o Guia (curado, com artigo e
+-- sugestão) nem Negócios (ficha com dono): é referência em volume, escrita só
+-- pela carga (service_role) e lida pelos membros da cidade.
+
+create table public.local_services (
+  id uuid primary key default gen_random_uuid(),
+  locality_id uuid not null references public.localities (id) on delete restrict,
+  source_key text not null check (char_length(source_key) between 3 and 40),
+  kind text not null check (kind in ('health', 'school')),
+  name text not null check (char_length(name) between 2 and 120),
+  service_type text not null check (char_length(service_type) between 2 and 60),
+  specialties text[] not null default '{}',
+  neighborhood text check (char_length(neighborhood) <= 80),
+  address text check (char_length(address) <= 200),
+  phone text check (phone ~ '^[0-9]{8,13}$'),
+  has_childcare boolean not null default false,
+  source text not null check (char_length(source) between 2 and 160),
+  source_date date not null,
+  -- Minúsculas e sem acento, montado pela carga; é o único alvo da busca.
+  search_text text not null check (char_length(search_text) between 2 and 4000),
+  created_at timestamptz not null default now(),
+  unique (locality_id, source_key)
+);
+
+create index local_services_locality_name_idx on public.local_services (locality_id, name);
+
+alter table public.local_services enable row level security;
+alter table public.local_services force row level security;
+
+revoke all on table public.local_services from anon, authenticated;
+grant select on table public.local_services to authenticated;
+grant all on table public.local_services to service_role;
+
+create policy local_services_select_locality_member
+on public.local_services
+for select
+to authenticated
+using (private.is_locality_member(locality_id));

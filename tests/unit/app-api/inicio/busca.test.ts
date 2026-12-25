@@ -114,12 +114,12 @@ describe("busca do app", () => {
     autenticar("", true)
     expect((await buscar("casa")).status).toBe(403)
   })
-  it("devolve os cinco tipos na cidade da sessão, só com os campos que a tela usa", async () => {
+  it("devolve os seis tipos na cidade da sessão, só com os campos que a tela usa", async () => {
     const { filtros, selects } = autenticar()
     const resposta = await buscar("casa")
     expect(resposta.status).toBe(200)
     const corpo = await resposta.json()
-    for (const tipo of ["perguntas", "grupos", "anuncios", "negocios", "guia"])
+    for (const tipo of ["perguntas", "grupos", "anuncios", "negocios", "guia", "locais"])
       expect(corpo[tipo]).toHaveLength(1)
     expect(corpo.perguntas[0]).toEqual({
       id: "list_indications",
@@ -149,6 +149,16 @@ describe("busca do app", () => {
     expect(padroes).toContainEqual(["groups", "name", esperado])
     expect(padroes).toContainEqual(["listings", "title", esperado])
     expect(padroes).toContainEqual(["arrival_guide_entries", "name", esperado])
+  })
+  it("procura saúde e escolas na cidade, palavra por palavra e sem acento", async () => {
+    const { filtros, padroes } = autenticar()
+    expect((await buscar("Pediatra  São José")).status).toBe(200)
+    expect(filtros).toContainEqual(["local_services", "locality_id", "cidade-atual"])
+    expect(padroes.filter(([tabela]) => tabela === "local_services")).toEqual([
+      ["local_services", "search_text", "%pediatra%"],
+      ["local_services", "search_text", "%sao%"],
+      ["local_services", "search_text", "%jose%"],
+    ])
   })
   it("não esconde falha de leitura nem expõe o banco", async () => {
     autenticar("groups")
