@@ -7,9 +7,24 @@ import {
   mudarResolucao,
   type PerguntaDaConversa,
 } from "@/lib/dados/perguntas"
-import { horaDaCaixa } from "@/lib/texto"
-import { Botao, BotaoNome, Confirmacao, Etiqueta, Menu, useAvisos } from "@/src/ds"
+import { haQuanto } from "@/lib/ha-quanto"
+import { caminhoComParametros } from "@/lib/navegacao/rotas"
+import {
+  BarraVoltar,
+  Botao,
+  BotaoNome,
+  Confirmacao,
+  Etiqueta,
+  Icon,
+  type ItemMenu,
+  Menu,
+  Pedido,
+  useAvisos,
+  usePassou,
+} from "@/src/ds"
+import { cn } from "@/src/ds/cn"
 import { LinkDeTexto } from "@/src/ds/componentes/LinkDeTexto"
+import { compartilharTexto, textoComLink } from "@/src/navegacao/compartilhar"
 import {
   acoesDoMenuDaPergunta,
   motivoDaDenuncia,
@@ -27,11 +42,13 @@ import { abrirPerfil, caminhoDaPergunta } from "@/src/perguntas/perfil"
 import { useAlternarSalvaPergunta } from "@/src/perguntas/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { FolhaDenunciar } from "@/src/telas/FolhaDeDenuncia"
+import { dispensar, foiDispensado } from "@/src/voce/dispensados"
 import { BotaoContatosDoResumo } from "./BotaoContatosDoResumo"
-import { BotaoSalvarDaPergunta } from "./BotaoSalvarDaPergunta"
+import { BotaoSeguir } from "./BotaoSeguir"
 import { ComporResposta } from "./ComporResposta"
 import { FolhaEditarPergunta } from "./FolhasDaPergunta"
 import { Resposta } from "./Resposta"
+import { SemResposta } from "./SemResposta"
 
 const ICONE_DA_ACAO = {
   editar: "edit",
@@ -42,7 +59,18 @@ const ICONE_DA_ACAO = {
 type Ocupacao = "resolver" | "excluir" | "denunciar" | null
 
 /** A conversa da pergunta: o texto, as respostas, a resolução e o que é da pessoa. */
-export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem: unknown }) {
+export function Conversa({
+  dados,
+  origem,
+  voltar,
+  emColuna,
+}: {
+  dados: PerguntaDaConversa
+  origem: unknown
+  voltar: () => void
+  /** a lista está ao lado: a barra fecha em vez de voltar */
+  emColuna: boolean
+}) {
   const pergunta = dados.pergunta
   const respostas = dados.respostas
   const cliente = useQueryClient()
@@ -62,6 +90,9 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
   const [denunciando, setDenunciando] = useState<Readonly<{ respostaId?: string }> | null>(null)
   const [avisadas, setAvisadas] = useState<ReadonlySet<string>>(new Set())
+  const [aindaNao, setAindaNao] = useState(() => foiDispensado(escopo, pergunta.id))
+  const [fimDoTitulo, rolado] = usePassou(true)
+  const fim = useRef<HTMLDivElement>(null)
   const alternarSalva = useAlternarSalvaPergunta()
 
   const recarregar = () => void cliente.invalidateQueries({ queryKey: ["perguntas", escopo] })
@@ -77,6 +108,7 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
           recarregar()
           avisar({
             texto: acao === "reabrir" ? "Pergunta reaberta." : "Pergunta marcada como resolvida.",
+            ...(acao === "reabrir" ? {} : { desfazer: () => resolver("reabrir") }),
           })
         } else if (resultado.tipo === "falha") {
           avisar({ texto: mensagemDaFalha(resultado.falha, "resolver"), tipo: "erro" })
@@ -130,8 +162,7 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
       })
   }
 
-  const quando = `${horaDaCaixa(pergunta.criadaEm)}${pergunta.editada ? " · Editada" : ""}`
-  const acoes = acoesDoMenuDaPergunta(pergunta)
+  const quando = `${haQuanto(pergunta.criadaEm)}${pergunta.editada ? " · Editada" : ""}`
   const perfil = perfilDoAutor(pergunta)
   const irAoPerfil = (id: string) =>
     void abrirPerfil({
@@ -139,71 +170,108 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
       id,
       origem: caminhoDaPergunta(pergunta.id),
     })
+  const enviarParaAlguem = () => {
+    const caminho = caminhoComParametros("pergunta", { id: pergunta.id })
+    if (caminho === null) return
+    void compartilharTexto(pergunta.titulo, textoComLink(pergunta.titulo, caminho), avisar)
+  }
+
   const resolvendo = ocupacao === "resolver"
+  const deOutros = respostas.some((resposta) => !resposta.propria && !resposta.removida)
+  const itens: ItemMenu[] = [
+    { icone: "share", rotulo: "Compartilhar", aoEscolher: enviarParaAlguem },
+    ...(podeReabrir(pergunta)
+      ? [
+          {
+            icone: "undo" as const,
+            rotulo: "Reabrir pergunta",
+            desativado: resolvendo,
+            aoEscolher: () => resolver("reabrir"),
+          },
+        ]
+      : []),
+    ...(podeResolverSemResposta(pergunta)
+      ? [
+          {
+            icone: "done_all" as const,
+            rotulo: "Marcar como resolvida",
+            desativado: resolvendo,
+            aoEscolher: () => resolver("resolver"),
+          },
+        ]
+      : []),
+    ...acoesDoMenuDaPergunta(pergunta).map((acao) => ({
+      icone: ICONE_DA_ACAO[acao],
+      rotulo: rotuloDaAcao(acao, "pergunta"),
+      aoEscolher: () => {
+        if (acao === "editar") setEditando(true)
+        else if (acao === "excluir") setConfirmandoExclusao(true)
+        else setDenunciando({})
+      },
+    })),
+  ]
 
   return (
-    <div className="min-w-0 pb-4">
-      <div className="px-4 pt-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              {pergunta.assunto !== "" && (
-                <span className="text-corpo-p font-semibold text-primary">{pergunta.assunto}</span>
-              )}
-              {pergunta.resolvida && (
-                <Etiqueta tom="sucesso" icone="check_circle">
-                  Resolvida
-                </Etiqueta>
-              )}
-              {pergunta.grupo !== null && (
-                <Etiqueta tom="primaria" icone="group">
-                  No grupo {pergunta.grupo.nome}
-                </Etiqueta>
-              )}
-            </div>
-            <h1 className="disp mt-1 text-titulo-2 leading-8 wrap-break-word outline-hidden">
-              {pergunta.titulo}
-            </h1>
-            {pergunta.corpo !== "" && (
-              <p className="mt-2 max-w-[62ch] text-corpo leading-6 whitespace-pre-wrap wrap-break-word">
-                {pergunta.corpo}
-              </p>
-            )}
-            {perfil === null ? (
-              <p className="mt-2 text-rotulo text-muted-foreground">
-                {nomeDoAutor(pergunta.autor, pergunta.propria)} · {quando}
-              </p>
-            ) : (
-              <p className="flex flex-wrap items-center gap-x-2 text-rotulo text-muted-foreground">
-                <BotaoNome nome={pergunta.autor} onClick={() => irAoPerfil(perfil)} />
-                <span>{quando}</span>
-              </p>
-            )}
-          </div>
-          <div className="flex flex-none items-center gap-1">
-            <BotaoSalvarDaPergunta
-              titulo={pergunta.titulo}
-              salva={pergunta.salva}
-              salvando={alternarSalva.salvando(pergunta.id)}
-              aoAlternar={() => alternarSalva.alternar(pergunta.id, pergunta.salva)}
-            />
-            {acoes.length > 0 && (
-              <Menu
-                rotulo="Opções da pergunta"
-                avisado={avisadas.has("pergunta")}
-                itens={acoes.map((acao) => ({
-                  icone: ICONE_DA_ACAO[acao],
-                  rotulo: rotuloDaAcao(acao, "pergunta"),
-                  aoEscolher: () => {
-                    if (acao === "editar") setEditando(true)
-                    else if (acao === "excluir") setConfirmandoExclusao(true)
-                    else setDenunciando({})
-                  },
-                }))}
+    <div className={cn("flex min-w-0 flex-col", emColuna ? "min-h-full" : "min-h-dvh")}>
+      <BarraVoltar
+        titulo={pergunta.titulo}
+        rolado={rolado}
+        icone={emColuna ? "close" : "arrow_back"}
+        rotulo={emColuna ? "Fechar a pergunta" : "Voltar para as perguntas"}
+        onVoltar={voltar}
+        direita={
+          <>
+            {/* quem perguntou já recebe as respostas; o salvo antigo continua dando para tirar */}
+            {(!pergunta.propria || pergunta.salva) && (
+              <BotaoSeguir
+                titulo={pergunta.titulo}
+                seguindo={pergunta.salva}
+                salvando={alternarSalva.salvando(pergunta.id)}
+                aoAlternar={() => alternarSalva.alternar(pergunta.id, pergunta.salva)}
               />
             )}
-          </div>
-        </div>
+            <Menu rotulo="Opções da pergunta" avisado={avisadas.has("pergunta")} itens={itens} />
+          </>
+        }
+      />
+      <div className="px-4">
+        <p className="flex flex-wrap items-center gap-2 text-corpo-p font-semibold text-primary empty:hidden">
+          {[pergunta.assunto, pergunta.resolvida ? "Resolvida" : ""].filter(Boolean).join(" · ")}
+          {pergunta.grupo !== null && (
+            <Etiqueta tom="primaria" icone="group">
+              No grupo {pergunta.grupo.nome}
+            </Etiqueta>
+          )}
+        </p>
+        <h1 className="disp mt-1 text-titulo-2 leading-8 wrap-break-word outline-hidden">
+          {pergunta.titulo}
+        </h1>
+        <span ref={fimDoTitulo} aria-hidden="true" className="block h-px" />
+        {pergunta.corpo !== "" && (
+          <p className="mt-2 max-w-[62ch] text-corpo leading-6 whitespace-pre-wrap wrap-break-word">
+            {pergunta.corpo}
+          </p>
+        )}
+        {perfil === null ? (
+          <p className="mt-2 text-rotulo text-muted-foreground">
+            {nomeDoAutor(pergunta.autor, pergunta.propria)} · {quando}
+          </p>
+        ) : (
+          <p className="flex flex-wrap items-center gap-x-2 text-rotulo text-muted-foreground">
+            <BotaoNome nome={pergunta.autor} onClick={() => irAoPerfil(perfil)} />
+            <span>{quando}</span>
+          </p>
+        )}
+        {pergunta.propria && (
+          <Botao
+            variante="tonal"
+            icone="edit"
+            className="mt-2"
+            onClick={() => void router.navigate({ href: "/voce?opcao=contribuicoes" })}
+          >
+            Gerenciar pergunta
+          </Botao>
+        )}
       </div>
 
       {dados.resumo && (
@@ -223,19 +291,6 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
             {dados.resumoNegocios && <BotaoContatosDoResumo {...dados.resumoNegocios} />}
           </div>
         </section>
-      )}
-
-      {podeReabrir(pergunta) && (
-        <div className="px-4 pt-3">
-          <Botao
-            variante="tonal"
-            icone="undo"
-            carregando={resolvendo}
-            onClick={() => resolver("reabrir")}
-          >
-            Reabrir pergunta
-          </Botao>
-        </div>
       )}
 
       {respostas.length > 0 ? (
@@ -259,43 +314,49 @@ export function Conversa({ dados, origem }: { dados: PerguntaDaConversa; origem:
               />
             ))}
           </div>
-          {podeResolverSemResposta(pergunta) && (
-            <div className="px-4 pt-3">
-              <Botao
-                variante="texto"
-                icone="done_all"
-                carregando={resolvendo}
-                onClick={() => resolver("resolver")}
-              >
-                Resolvi sem resposta
-              </Botao>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="px-4 pt-6">
-          <h2 className="disp text-titulo-3 font-semibold">Ninguém respondeu ainda</h2>
-          {pergunta.propria && (
-            <p className="mt-1 text-corpo text-muted-foreground">
-              Sua pergunta está publicada para as famílias da cidade.
+          {pergunta.propria && pergunta.resolvida && (
+            <p className="flex items-center gap-2 px-4 pt-6 text-corpo font-semibold text-primary">
+              <Icon name="check_circle" fill />
+              <span>Resolvida</span>
             </p>
           )}
-          {podeResolverSemResposta(pergunta) && (
-            <div className="pt-3">
-              <Botao
-                variante="texto"
-                icone="done_all"
-                carregando={resolvendo}
-                onClick={() => resolver("resolver")}
-              >
-                Resolvi sem resposta
-              </Botao>
-            </div>
-          )}
-        </div>
+          <Pedido
+            visivel={podeResolverSemResposta(pergunta) && deOutros && !aindaNao}
+            className="mx-4 mt-6"
+            icone="done_all"
+            titulo="Alguma resposta resolveu?"
+            texto="Quem tiver a mesma dúvida vai achar a solução mais rápido."
+            acao="Resolveu"
+            depois="Ainda não"
+            onAcao={() => resolver("resolver")}
+            onDepois={() => {
+              dispensar(escopo, pergunta.id)
+              setAindaNao(true)
+            }}
+          />
+        </>
+      ) : (
+        <SemResposta
+          propria={pergunta.propria}
+          cidade={pergunta.cidade}
+          texto={`${pergunta.titulo} ${pergunta.corpo}`}
+          enviar={enviarParaAlguem}
+        />
       )}
 
-      <ComporResposta perguntaId={pergunta.id} />
+      <div ref={fim} className="min-h-5 flex-1" />
+      <ComporResposta
+        perguntaId={pergunta.id}
+        aoEnviar={() => {
+          const calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          // Dois quadros: a resposta nova entra na lista antes de a tela descer até ela.
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() =>
+              fim.current?.scrollIntoView({ behavior: calmo ? "auto" : "smooth" }),
+            ),
+          )
+        }}
+      />
 
       <FolhaEditarPergunta
         aberta={editando}

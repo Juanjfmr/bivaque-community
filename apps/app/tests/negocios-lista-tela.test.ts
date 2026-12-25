@@ -57,6 +57,7 @@ function pagina(partes: Partial<ListaDaApi> = {}): ListaDaApi {
     ],
     cidade: "Cidade Nova",
     proximo: null,
+    comFotos: 0,
     ...partes,
   }
 }
@@ -187,6 +188,15 @@ describe("lista: recusa de acesso vence o cache", () => {
     expect(html).not.toContain("Climatiza")
     expect(html).not.toContain("Remover dos salvos")
     expect(html).not.toContain("Ver mais")
+  })
+
+  it("mostra quantos têm foto, e esconde a contagem com recorte feito no aparelho", () => {
+    const paginas = () => [
+      pagina({ negocios: [resumo({ id: "n1", nome: "Climatiza" })], comFotos: 1 }),
+    ]
+    expect(renderizar(clienteComPaginas(paginas()))).toContain("1 com fotos")
+    tela.localizacao.search = { q: "clima" }
+    expect(renderizar(clienteComPaginas(paginas()))).not.toContain("com fotos")
   })
 
   it("401 vence o cache com a frase de sessão vencida", () => {

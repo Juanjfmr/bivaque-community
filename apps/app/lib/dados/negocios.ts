@@ -24,14 +24,16 @@ export type Negocio = ResumoDoNegocio &
     horario: string | null
     /** Bairros que o negócio atende, já normalizados pelo banco. */
     bairros: readonly string[]
-    foto: string | null
-    fotoDescricao: string | null
+    /** As fotos do trabalho, na ordem da ficha, com URL assinada curta. */
+    fotos: readonly Readonly<{ url: string; descricao: string | null }>[]
   }>
 export type ListaDeNegocios = Readonly<{
   negocios: readonly ResumoDoNegocio[]
   categorias: readonly Readonly<{ id: string; nome: string }>[]
   cidade: string
   proximo: string | null
+  /** Quantos negócios do recorte (cidade e categoria) têm foto. */
+  comFotos: number
 }>
 export type SituacaoDoPedido = "open" | "in_conversation" | "closed" | "cancelled"
 /** De que lado a pessoa está no pedido: quem pediu, ou quem recebeu. */
@@ -253,6 +255,7 @@ export async function lerNegocios(
     }),
     cidade: texto(corpo, "cidade"),
     proximo: opcional(corpo, "proximo"),
+    comFotos: typeof corpo["comFotos"] === "number" ? corpo["comFotos"] : 0,
   }
 }
 
@@ -274,8 +277,10 @@ export async function buscarNegocio(
     telefone: opcional(corpo, "telefone"),
     telefoneSecundario: opcional(corpo, "telefoneSecundario"),
     podePedir: corpo["podePedir"],
-    foto: opcional(corpo, "foto"),
-    fotoDescricao: opcional(corpo, "fotoDescricao"),
+    fotos: lista(corpo, "fotos").map((valor) => {
+      const foto = registro(valor)
+      return { url: texto(foto, "url"), descricao: opcional(foto, "descricao") }
+    }),
     servicos: lista(corpo, "servicos").map(servicoDe),
     horario: opcional(corpo, "horario"),
     bairros: bairrosDe(corpo),

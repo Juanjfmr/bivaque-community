@@ -1,52 +1,58 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { publicarPergunta } from "@/lib/dados/criar"
 import { TOPICOS_DAS_PERGUNTAS } from "@/lib/dados/perguntas"
-import { useBusca } from "@/src/busca/consulta"
-import { termoAceito } from "@/src/busca/termo-url"
 import {
   AreaDeTexto,
   Botao,
   BotaoIcone,
   Campo,
-  contar,
-  Esqueleto,
+  Chip,
+  Folha,
+  FolhaCabecalho,
   Formulario,
-  LinhaAjuste,
-  Lista,
   Pilulas,
   RodapeFormulario,
   TEXTOS,
-  TituloSecao,
   useAvisos,
   useDisposicao,
 } from "@/src/ds"
-import { cn } from "@/src/ds/cn"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
-import { mensagemDaFalha, pausadaSemDado } from "@/src/perguntas/estado"
-import { dadosDaPergunta, errosDoFormularioDaPergunta } from "@/src/perguntas/formulario"
-import { abrirPergunta, aposPublicarPergunta, voltarDaTela } from "@/src/perguntas/navegacao"
+import { mensagemDaFalha } from "@/src/perguntas/estado"
+import {
+  dadosDaPergunta,
+  errosDoFormularioDaPergunta,
+  MINIMO_DA_PERGUNTA,
+} from "@/src/perguntas/formulario"
+import { aposPublicarPergunta, voltarDaTela } from "@/src/perguntas/navegacao"
 import {
   acompanharApagamentoDoRascunhoPerguntar,
   apagarRascunhoPerguntar,
   guardarRascunhoPerguntar,
   lerRascunhoPerguntar,
 } from "@/src/perguntas/rascunho"
+import { assuntoSugerido, COMECOS_DA_PERGUNTA, ehPedido } from "@/src/perguntas/sugestoes"
 import { escopoDaConta } from "@/src/sessao/cache"
-import { SemConexao } from "./Estados"
+import { Comunidade } from "@/src/telas/Comunidade"
+import { useBairroDaConta } from "@/src/voce/consulta"
+import { TalvezJaTenhaResposta } from "./TalvezJaTenhaResposta"
 
 function topicosValidos(): readonly string[] {
   return TOPICOS_DAS_PERGUNTAS.map((topico) => topico.id)
 }
 
 /** Perguntar à cidade: título (8 a 300), detalhes (até 60), assunto e rascunho por conta. */
-function FormularioDaPergunta({ origem }: { origem: unknown }) {
+function FormularioDaPergunta({
+  origem,
+  cabecalho,
+}: {
+  origem: unknown
+  cabecalho: (titulo: string, descricao: string) => ReactNode
+}) {
   const navegar = useNavigate()
   const cliente = useQueryClient()
   const avisar = useAvisos()
-  const disposicao = useDisposicao()
-  const emColuna = !disposicao.umaColuna
   const escopo = escopoDaConta()
   const guarda = useRef(criarGuardaDeEnvio(chaveDeEnvio(escopo, "publicar"))).current
   const montado = useRef(true)
@@ -61,8 +67,9 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
   const [titulo, setTitulo] = useState(inicial.titulo)
   const [texto, setTexto] = useState(inicial.texto)
   const [topico, setTopico] = useState(() =>
-    topicosValidos().includes(inicial.topico) ? inicial.topico : "outros",
+    topicosValidos().includes(inicial.topico) ? inicial.topico : "",
   )
+  const [detalhar, setDetalhar] = useState(inicial.texto !== "")
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState("")
   const ultimoRascunho = useRef(inicial)
@@ -77,7 +84,7 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
         ultimoRascunho.current = { titulo: "", texto: "", topico: "" }
         setTitulo("")
         setTexto("")
-        setTopico("outros")
+        setTopico("")
         return
       }
     }
@@ -91,42 +98,31 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
         const salvo = ultimoRascunho.current
         setTitulo((atual) => (atual === salvo.titulo ? "" : atual))
         setTexto((atual) => (atual === salvo.texto ? "" : atual))
-        setTopico((atual) => (atual === salvo.topico ? "outros" : atual))
+        setTopico((atual) => (atual === salvo.topico ? "" : atual))
       }),
     [escopo],
   )
 
-  const aceito = termoAceito(titulo) ?? ""
-  const [termo, setTermo] = useState(aceito)
-  useEffect(() => {
-    if (aceito === "") {
-      setTermo("")
-      return
-    }
-    const relogio = window.setTimeout(() => setTermo(aceito), 350)
-    return () => window.clearTimeout(relogio)
-  }, [aceito])
-  const busca = useBusca(termo)
-  const parecidas = busca.data?.perguntas.slice(0, 3) ?? []
-  const consultaEmDia = termo !== "" && termo === aceito
-  const parecidasPausada = consultaEmDia && pausadaSemDado(busca)
-  const parecidasCarregando =
-    aceito !== "" && !parecidasPausada && (!consultaEmDia || busca.isPending)
-  const parecidasComErro = consultaEmDia && !parecidasPausada && busca.isError
-  const parecidasProntas = consultaEmDia && busca.isSuccess && parecidas.length > 0
-  const mostrarParecidas =
-    aceito !== "" &&
-    (parecidasCarregando || parecidasComErro || parecidasProntas || parecidasPausada)
-
-  const erros = errosDoFormularioDaPergunta({ titulo, texto, topico })
-  const bloqueado = titulo.trim() === "" || erros.titulo !== undefined || erros.texto !== undefined
-  const motivo =
-    titulo.trim() === ""
-      ? "Escreva o que você quer perguntar às famílias."
+  const conta = useBairroDaConta()
+  const cidade = conta.data?.cidade ?? ""
+  const campo = useRef<HTMLDivElement>(null)
+  // Assunto vazio é o app sugerindo pelo texto; a escolha da pessoa vale mais.
+  const assunto = topico || assuntoSugerido(titulo) || "outros"
+  const procura = ehPedido(titulo)
+  const erros = errosDoFormularioDaPergunta({ titulo, texto, topico: assunto })
+  const vazia = titulo.trim() === ""
+  const bloqueado = vazia || erros.titulo !== undefined || erros.texto !== undefined
+  const motivo = vazia
+    ? ""
+    : titulo.trim().length < MINIMO_DA_PERGUNTA
+      ? "Conte um pouco mais para as famílias entenderem."
       : (erros.titulo ?? erros.texto ?? "")
 
-  const abrirPerguntaParecida = (id: string) => {
-    void abrirPergunta({ navegar, id, origem: "/perguntar" })
+  const comecar = (comeco: string) => {
+    setTitulo(comeco)
+    const area = campo.current?.querySelector("textarea")
+    area?.focus()
+    requestAnimationFrame(() => area?.setSelectionRange(comeco.length, comeco.length))
   }
 
   const enviar = () => {
@@ -135,13 +131,13 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
     setErro("")
     setEnviando(true)
     void guarda
-      .executar(() => publicarPergunta(dadosDaPergunta({ titulo, texto, topico })))
+      .executar(() => publicarPergunta(dadosDaPergunta({ titulo, texto, topico: assunto })))
       .then((resultado) => {
         setEnviando(false)
         if (resultado.tipo === "enviado") {
           apagarRascunhoPerguntar(escopo, undefined, rascunhoEnviado)
           void cliente.invalidateQueries({ queryKey: ["perguntas", escopo] })
-          avisar({ texto: "Pergunta publicada." })
+          avisar({ texto: procura ? "Pedido publicado." : "Pergunta publicada." })
           void aposPublicarPergunta({
             navegar,
             id: resultado.valor,
@@ -159,100 +155,92 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
       onSubmit={enviar}
       rodape={
         <RodapeFormulario
-          rotulo={TEXTOS.acoes.publicarPergunta}
+          rotulo={procura ? "Publicar pedido" : TEXTOS.acoes.publicarPergunta}
           motivo={motivo}
           bloqueado={bloqueado}
           enviando={enviando}
         />
       }
     >
-      <div className={cn("grid gap-4 px-4 pt-2", emColuna && "mx-auto w-full max-w-2xl")}>
-        <p className="text-corpo text-muted-foreground">
-          As famílias da cidade respondem. Quem responde aparece com o nome público.
-        </p>
+      {cabecalho(
+        procura ? "Dizer o que você procura" : "Fazer uma pergunta",
+        `As famílias ${cidade === "" ? "da cidade" : `de ${cidade}`} respondem. Seu nome aparece com a pergunta.`,
+      )}
+      <div className="flex flex-col gap-4 px-6 pt-2" ref={campo}>
         <Campo
           id="perguntar-titulo"
-          rotulo="Sua pergunta"
-          erro={titulo.trim() === "" ? undefined : erros.titulo}
-          contador={titulo !== "" ? `${titulo.length}/300` : undefined}
+          rotulo={procura ? "O que você procura" : "Sua pergunta"}
+          ajuda={vazia ? undefined : "Rascunho salvo"}
+          contador={titulo.length > 240 ? `${titulo.length} de 300` : undefined}
         >
           <AreaDeTexto
             autoFocus
             value={titulo}
             maxLength={300}
+            enterKeyHint="next"
             onChange={(ev) => setTitulo(ev.target.value)}
-            placeholder="Ex.: eletricista que atende no sábado?"
-            className="min-h-24"
+            placeholder="Ex.: alguém indica eletricista que atenda no sábado?"
+            className="min-h-24 resize-none"
           />
         </Campo>
 
-        {mostrarParecidas && (
-          <section aria-label="Perguntas parecidas">
-            <TituloSecao titulo="Talvez já tenha resposta" />
-            {parecidasCarregando && <Esqueleto variante="linha" />}
-            {parecidasPausada && (
-              <SemConexao tentar={() => void busca.refetch()} className="mt-2" />
-            )}
-            {parecidasComErro && (
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <p role="alert" className="text-corpo-p text-muted-foreground">
-                  Não foi possível buscar perguntas parecidas.
-                </p>
-                <Botao variante="texto" tamanho="p" onClick={() => void busca.refetch()}>
-                  {TEXTOS.acoes.tentarDeNovo}
-                </Botao>
-              </div>
-            )}
-            {parecidasProntas && (
-              <Lista variante="linhas">
-                {parecidas.map((pergunta) => (
-                  <LinhaAjuste
-                    key={pergunta.id}
-                    icone="forum"
-                    titulo={pergunta.title}
-                    desc={
-                      pergunta.respostas > 0
-                        ? contar(pergunta.respostas, "resposta", "respostas")
-                        : "Sem resposta ainda"
-                    }
-                    onClick={() => abrirPerguntaParecida(pergunta.id)}
-                  />
-                ))}
-              </Lista>
-            )}
-          </section>
+        {titulo === "" && (
+          // biome-ignore lint/a11y/useSemanticElements: atalhos de texto, não campos de um conjunto
+          <div
+            role="group"
+            aria-label="Começar a pergunta"
+            className="sem-barra -mx-6 flex gap-2 overflow-x-auto px-6 py-1"
+          >
+            {COMECOS_DA_PERGUNTA.map((comeco) => (
+              <Chip key={comeco} claro onClick={() => comecar(comeco)}>
+                {comeco.trim()}…
+              </Chip>
+            ))}
+          </div>
         )}
 
-        <Campo
-          id="perguntar-detalhes"
-          rotulo="Detalhes"
-          opcional
-          ajuda="Até 60 caracteres."
-          erro={erros.texto}
-          contador={texto !== "" ? `${texto.length}/60` : undefined}
-        >
-          <AreaDeTexto
-            value={texto}
-            maxLength={60}
-            onChange={(ev) => setTexto(ev.target.value)}
-            placeholder="Bairro, dia ou o que já tentou"
-            className="min-h-20"
-          />
-        </Campo>
+        <TalvezJaTenhaResposta texto={titulo} />
 
-        <fieldset className="min-w-0">
-          <legend className="mb-2 text-corpo-p font-semibold">Assunto</legend>
-          <Pilulas
-            ops={TOPICOS_DAS_PERGUNTAS.map((topicoDaLista) => [
-              topicoDaLista.id,
-              topicoDaLista.rotulo,
-            ])}
-            valor={topico}
-            onChange={setTopico}
-            rotulo="Assunto"
-            className="-mx-4 flex-wrap"
-          />
-        </fieldset>
+        {detalhar ? (
+          <Campo
+            id="perguntar-detalhes"
+            rotulo="Detalhes"
+            opcional
+            erro={erros.texto}
+            contador={texto !== "" ? `${texto.length} de 60` : undefined}
+          >
+            <AreaDeTexto
+              autoFocus={inicial.texto === ""}
+              value={texto}
+              maxLength={60}
+              onChange={(ev) => setTexto(ev.target.value)}
+              placeholder="Dia, bairro ou o que já tentou"
+              className="min-h-20 resize-none"
+            />
+          </Campo>
+        ) : (
+          <Botao
+            variante="texto"
+            icone="add"
+            className="-ml-3 self-start"
+            onClick={() => setDetalhar(true)}
+          >
+            Adicionar detalhes
+          </Botao>
+        )}
+
+        {!vazia && (
+          <fieldset className="min-w-0">
+            <legend className="mb-2 text-corpo-p font-semibold">Assunto</legend>
+            <Pilulas
+              ops={TOPICOS_DAS_PERGUNTAS.map((opcao) => [opcao.id, opcao.rotulo])}
+              valor={assunto}
+              onChange={setTopico}
+              rotulo="Assunto"
+              className="-mx-6 px-6"
+            />
+          </fieldset>
+        )}
 
         {erro !== "" && (
           <p role="alert" className="text-corpo-p text-fechado">
@@ -264,27 +252,47 @@ function FormularioDaPergunta({ origem }: { origem: unknown }) {
   )
 }
 
+/**
+ * Perguntar (`/perguntar`): no celular é uma folha por cima da Comunidade; no
+ * computador é uma página. Fechar volta para onde a pessoa estava.
+ */
 export function Perguntar() {
   const localizacao = useLocation()
   const router = useRouter()
   const disposicao = useDisposicao()
   const origem = (localizacao.state as { origem?: unknown }).origem
+  const voltar = () => void voltarDaTela(router, origem)
+  if (disposicao.umaColuna) {
+    return (
+      <>
+        <div inert>
+          <Comunidade />
+        </div>
+        <Folha aberta onFechar={voltar}>
+          <FormularioDaPergunta
+            origem={origem}
+            cabecalho={(titulo, descricao) => (
+              <FolhaCabecalho titulo={titulo} descricao={descricao} />
+            )}
+          />
+        </Folha>
+      </>
+    )
+  }
   return (
-    <div className="-mx-4 min-w-0">
-      <header
-        className={cn(
-          "flex items-center gap-2 px-2 py-2",
-          !disposicao.umaColuna && "mx-auto w-full max-w-2xl",
+    <div className="mx-auto w-full max-w-2xl min-w-0">
+      <FormularioDaPergunta
+        origem={origem}
+        cabecalho={(titulo, descricao) => (
+          <header className="flex items-start gap-2 py-2">
+            <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={voltar} />
+            <div className="min-w-0 flex-1 pt-2">
+              <h1 className="disp text-titulo-2">{titulo}</h1>
+              <p className="text-corpo-p text-muted-foreground">{descricao}</p>
+            </div>
+          </header>
         )}
-      >
-        <BotaoIcone
-          icone="arrow_back"
-          rotulo="Voltar"
-          onClick={() => void voltarDaTela(router, origem)}
-        />
-        <h1 className="disp min-w-0 flex-1 text-titulo-2">Fazer uma pergunta</h1>
-      </header>
-      <FormularioDaPergunta origem={origem} />
+      />
     </div>
   )
 }

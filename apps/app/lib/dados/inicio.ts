@@ -33,6 +33,8 @@ export type AnuncioDoInicio = Readonly<{
   foto: string | null
 }>
 export type NegocioDoInicio = Readonly<{ id: string; nome: string; categoria: string }>
+export type NegocioDaBusca = NegocioDoInicio &
+  Readonly<{ bairro: string | null; indicacoes: number }>
 export type GrupoDoInicio = Readonly<{ id: string; nome: string; membros: number }>
 export type ItemDoInicio = Readonly<{ id: string; title: string; detalhe: string | null }>
 
@@ -69,7 +71,7 @@ export type BuscaDaCidade = Readonly<{
   perguntas: PerguntaDoInicio[]
   grupos: GrupoDoInicio[]
   anuncios: AnuncioDoInicio[]
-  negocios: NegocioDoInicio[]
+  negocios: NegocioDaBusca[]
   guia: ItemDoInicio[]
   locais: LugarDaBusca[]
 }>
@@ -129,6 +131,12 @@ const negocio = (l: Linha): NegocioDoInicio => ({
   id: exigirTexto(l, "id"),
   nome: exigirTexto(l, "display_name"),
   categoria: textoOuNulo(l, "category") ?? "",
+})
+// Servidor antigo não manda bairro nem indicações: a linha segue sem eles.
+const negocioDaBusca = (l: Linha): NegocioDaBusca => ({
+  ...negocio(l),
+  bairro: textoOuNulo(l, "neighborhood"),
+  indicacoes: numeroOuNulo(l, "referrals") ?? 0,
 })
 const grupo = (l: Linha): GrupoDoInicio => ({
   id: exigirTexto(l, "id"),
@@ -233,7 +241,7 @@ export async function buscarNaCidade(
     perguntas: lista(corpo, "perguntas", pergunta),
     grupos: lista(corpo, "grupos", grupo),
     anuncios: lista(corpo, "anuncios", anuncio),
-    negocios: lista(corpo, "negocios", negocio),
+    negocios: lista(corpo, "negocios", negocioDaBusca),
     guia: lista(corpo, "guia", guia),
     // Bloco novo: servidor antigo não manda o campo, e a busca segue sem ele.
     locais: corpo["locais"] === undefined ? [] : lista(corpo, "locais", lugar),

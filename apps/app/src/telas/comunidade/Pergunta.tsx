@@ -1,7 +1,7 @@
 import { useLocation, useParams, useRouter } from "@tanstack/react-router"
 import { useEffect, useRef } from "react"
 import {
-  BotaoIcone,
+  BarraVoltar,
   classeDaLista,
   Esqueleto,
   Estado,
@@ -55,6 +55,7 @@ export function Pergunta() {
     titulo.focus({ preventScroll: true })
   }, [idAberto])
 
+  const mostraConversa = id !== "" && tela === "dados" && consulta.data !== undefined
   let conteudo = (
     <div className="mx-auto w-full max-w-2xl px-4 pt-2">
       <Esqueleto variante="titulo" className="mb-2" />
@@ -112,7 +113,13 @@ export function Pergunta() {
             className="px-4 pt-3"
           />
         )}
-        <Conversa key={consulta.data.pergunta.id} dados={consulta.data} origem={origem} />
+        <Conversa
+          key={consulta.data.pergunta.id}
+          dados={consulta.data}
+          origem={origem}
+          voltar={voltar}
+          emColuna={emColuna}
+        />
       </>
     )
   }
@@ -120,7 +127,12 @@ export function Pergunta() {
   return (
     <div
       ref={caixa}
-      className={emColuna ? "flex h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "-mx-4 min-w-0"}
+      className={
+        emColuna
+          ? "flex h-full min-h-0 gap-6 px-6 pt-4 pb-6"
+          : /* a caixa de responder encosta embaixo: a folga da navegação sai da conta */
+            "-mx-4 -mt-6 -mb-[calc(var(--bv-altura-barra,5rem)+1rem)] min-w-0"
+      }
     >
       {emColuna && (
         <aside
@@ -131,23 +143,19 @@ export function Pergunta() {
         </aside>
       )}
       <Lado aberto className="min-w-0">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <header
-            className={cn("flex flex-none items-center gap-2", emColuna ? "pb-2" : "px-2 py-2")}
-          >
-            <BotaoIcone
+        <div
+          ref={rolagem.ref}
+          onScroll={rolagem.onScroll}
+          className={cn("min-w-0", emColuna && "min-h-0 flex-1 overflow-y-auto")}
+        >
+          {!mostraConversa && (
+            <BarraVoltar
               icone={emColuna ? "close" : "arrow_back"}
               rotulo={emColuna ? "Fechar a pergunta" : "Voltar para as perguntas"}
-              onClick={voltar}
+              onVoltar={voltar}
             />
-          </header>
-          <div
-            ref={rolagem.ref}
-            onScroll={rolagem.onScroll}
-            className={cn("min-w-0", emColuna && "min-h-0 flex-1 overflow-y-auto")}
-          >
-            {conteudo}
-          </div>
+          )}
+          {conteudo}
         </div>
       </Lado>
     </div>

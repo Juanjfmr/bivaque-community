@@ -225,7 +225,10 @@ export async function publicarPergunta(page: Page, titulo: string, detalhes = ""
   }
   await page.waitForURL(/\/app\/perguntar/)
   await page.getByLabel("Sua pergunta").fill(titulo)
-  if (detalhes !== "") await page.getByLabel("Detalhes").fill(detalhes)
+  if (detalhes !== "") {
+    await page.getByRole("button", { name: "Adicionar detalhes" }).click()
+    await page.getByLabel("Detalhes").fill(detalhes)
+  }
   await page.getByRole("button", { name: "Publicar pergunta" }).click()
   await page.waitForURL(/\/app\/pergunta\/[0-9a-f-]+/)
   await expect(page.getByRole("heading", { name: titulo })).toBeVisible()
@@ -239,8 +242,9 @@ export async function responderPergunta(
 ): Promise<void> {
   await page.goto(`/app/pergunta/${perguntaId}`)
   await page.getByLabel("Sua resposta").fill(resposta)
-  await page.getByRole("button", { name: "Responder" }).click()
-  await expect(page.getByText(resposta, { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Enviar resposta" }).click()
+  // No cartão, não no campo: o texto digitado já casaria antes de o envio terminar.
+  await expect(page.getByRole("article").getByText(resposta, { exact: true })).toBeVisible()
 }
 
 export type OpcoesDoAnuncio = Readonly<{
@@ -257,12 +261,13 @@ export async function criarAnuncio(page: Page, opcoes: OpcoesDoAnuncio): Promise
   await expect(page.getByRole("heading", { name: "Anunciar um desapego" })).toBeVisible()
   if (opcoes.comFoto ?? true) await escolherFotoSintetica(page)
   await page.getByLabel("O que é").fill(opcoes.titulo)
-  await page.getByLabel("Categoria").selectOption("casa_moveis")
-  await page.getByLabel("Condição").selectOption("used")
-  await page.getByLabel("Preço (R$)").fill(opcoes.preco ?? "450")
+  await page.getByLabel("Preço em reais").fill(opcoes.preco ?? "450")
   await page.getByLabel("Descrição").fill(opcoes.descricao ?? textoUnico("Item sintético"))
-  await page.getByLabel("Bairro").fill(opcoes.bairro ?? "Centro")
-  const publicar = page.getByRole("button", { name: "Publicar anúncio" })
+  // Condição "Usado" já vem escolhida; bairro e categoria ficam atrás de "Mudar".
+  await page.getByRole("button", { name: /Mudar$/ }).click()
+  await page.getByLabel("Bairro da retirada").fill(opcoes.bairro ?? "Centro")
+  await page.getByRole("button", { name: "Casa e móveis", exact: true }).click()
+  const publicar = page.getByRole("button", { name: "Publicar", exact: true })
   await expect(publicar).toBeEnabled({ timeout: 15_000 })
   await publicar.click()
   await page.waitForURL(/\/app\/anuncio\/[0-9a-f-]+/)

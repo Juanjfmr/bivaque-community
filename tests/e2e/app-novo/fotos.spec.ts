@@ -253,13 +253,13 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
         resposta.ok(),
     )
     await page
-      .getByRole("button", { name: `Salvar pergunta: ${tituloPerguntaB}`, exact: true })
+      .getByRole("button", { name: `Seguir a pergunta: ${tituloPerguntaB}`, exact: true })
       .first()
       .click()
     await salvarPergunta
     await expect(
       page
-        .getByRole("button", { name: `Remover dos salvos: ${tituloPerguntaB}`, exact: true })
+        .getByRole("button", { name: `Seguindo a pergunta: ${tituloPerguntaB}`, exact: true })
         .first(),
     ).toBeVisible()
 
@@ -412,7 +412,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     )
     await fotografar(page, testInfo, falhas, "15-anuncio", tituloAnuncio, async () => {
       await page.goto(`/app/anuncio/${anuncioId}`)
-      await expect(page.getByRole("heading", { name: "Seu anúncio" })).toBeVisible()
+      await expect(page.getByText("Seu anúncio", { exact: true })).toBeVisible()
       // A foto enviada precisa abrir de verdade, não só a ilustração de reserva.
       const foto = page.locator("img").and(page.getByAltText(tituloAnuncio)).first()
       await expect
@@ -440,7 +440,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       "Denunciar para a moderação",
       async () => {
         await page.goto(`/app/anuncio/${anuncioB}`)
-        await page.getByRole("button", { name: "Denunciar anúncio" }).click()
+        await page.getByRole("button", { name: "Algo está estranho? Avise a gente" }).click()
         await expect(page.locator("[data-folha]")).toBeVisible()
       },
     )

@@ -7,6 +7,7 @@ import {
   consultaNegocios,
   resumoDoNegocio,
 } from "../../../../../lib/providers/app-negocios"
+import { fotosDaGaleria } from "../../../../../lib/providers/app-negocios-fotos"
 import { ehUuid } from "../../eventos/_comum"
 import { detalhesDaFicha, servicosComPreco } from "../../negocio/_ficha"
 
@@ -31,12 +32,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
     const [servicos, detalhes, fotos, contatos, favorito, indicacoes] = await Promise.all([
       servicosComPreco(client, id),
       detalhesDaFicha(client, id),
-      client
-        .from("provider_portfolio_photos")
-        .select("photo_path,caption")
-        .eq("provider_id", id)
-        .order("position")
-        .limit(1),
+      fotosDaGaleria(client, id),
       client.rpc("get_provider_contact_phones", { p_provider_id: id }),
       client
         .from("provider_favorites")
@@ -46,18 +42,8 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
         .maybeSingle(),
       contarIndicacoes(client, [id]),
     ])
-    if (fotos.error) throw fotos.error
     if (contatos.error) throw contatos.error
     if (favorito.error) throw favorito.error
-    const primeiraFoto = fotos.data?.[0]
-    let foto: string | null = null
-    if (primeiraFoto !== undefined) {
-      const assinada = await client.storage
-        .from("provider-photos")
-        .createSignedUrl(primeiraFoto.photo_path, 300)
-      if (assinada.error || !assinada.data?.signedUrl) throw new Error("Mídia indisponível")
-      foto = assinada.data.signedUrl
-    }
     return responder(
       request,
       {
@@ -75,8 +61,10 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
           servicos,
           horario: detalhes.horario,
           bairros: detalhes.bairros,
-          foto,
-          fotoDescricao: primeiraFoto?.caption ?? null,
+          fotos,
+          // Cliente aberto antes da galeria ainda lê só a capa.
+          foto: fotos[0]?.url ?? null,
+          fotoDescricao: fotos[0]?.descricao ?? null,
         },
       },
       200,

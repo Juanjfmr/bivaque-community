@@ -113,22 +113,25 @@ beforeEach(() => {
 })
 
 describe("anúncio: denúncia só para quem não é o dono", () => {
-  it("quem não é o dono vê a ação discreta de denunciar", () => {
+  it("quem não é o dono vê o cuidado com golpe e a ação de avisar a moderação", () => {
     const html = renderizar(clienteCom(anuncio({ meu: false })))
     expect(html).toContain("Estante de madeira")
-    expect(html).toContain("Denunciar anúncio")
+    expect(html).toContain("Veja antes de pagar")
+    expect(html).toContain("Algo está estranho? Avise a gente")
   })
 
   it("o dono não vê a ação", () => {
     const html = renderizar(clienteCom(anuncio({ meu: true })))
     expect(html).toContain("Seu anúncio")
-    expect(html).not.toContain("Denunciar anúncio")
+    expect(html).toContain("Entregue só com o dinheiro na conta")
+    expect(html).toContain("Gerenciar")
+    expect(html).not.toContain("Avise a gente")
   })
 
   it("anúncio encerrado para terceiro não oferece denúncia", () => {
     const html = renderizar(clienteCom(anuncio({ meu: false, status: "sold" })))
     expect(html).toContain("Este item já foi vendido")
-    expect(html).not.toContain("Denunciar anúncio")
+    expect(html).not.toContain("Avise a gente")
   })
 
   it("anúncio ocultado (404) some para terceiro com saída para a lista", () => {
@@ -137,6 +140,6 @@ describe("anúncio: denúncia só para quem não é o dono", () => {
     )
     expect(html).toContain("Anúncio não encontrado")
     expect(html).toContain("Ver desapegos")
-    expect(html).not.toContain("Denunciar anúncio")
+    expect(html).not.toContain("Avise a gente")
   })
 })

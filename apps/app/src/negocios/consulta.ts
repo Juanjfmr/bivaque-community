@@ -46,6 +46,7 @@ export function juntarNegocios(paginas: readonly ListaDeNegocios[]): ListaDeNego
     negocios: ordenarPorNome(negocios),
     categorias: primeira.categorias,
     cidade: primeira.cidade,
+    comFotos: primeira.comFotos,
     proximo: todas ? ultima.proximo : primeira.proximo,
   }
 }

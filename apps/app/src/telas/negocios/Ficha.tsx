@@ -19,9 +19,12 @@ import {
   TEXTOS,
   useAvisos,
   useDisposicao,
+  usePassou,
   useRolagemGuardada,
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
+import { criarReleituraUnica } from "@/src/meu-negocio/acoes"
+import { compartilharTexto } from "@/src/navegacao/compartilhar"
 import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
 import { useNegocio } from "@/src/negocios/consulta"
 import { type ContatoDaFicha, contatosDaFicha, linkDoWhatsApp } from "@/src/negocios/contato"
@@ -154,7 +157,10 @@ function FichaDoNegocio({
   abrirOutro,
   entrar,
   cuidar,
+  aoFalharImagem,
 }: {
+  /** as fotos carregam ao passar; URL vencida relê a ficha uma vez */
+  aoFalharImagem: () => void
   negocio: Negocio
   voltar: () => void
   abrirOutro: (id: string) => void
@@ -167,9 +173,8 @@ function FichaDoNegocio({
   const visitante = sessao.data?.estado === "visitante"
   const [folha, setFolha] = useState<FolhaAberta>(null)
   const [indicando, setIndicando] = useState<FolhaDaIndicacaoAberta>(null)
-  const [solido, setSolido] = useState(false)
+  const [fimDaCapa, solido] = usePassou()
   const caixa = useRef<HTMLDivElement>(null)
-  const fimDaCapa = useRef<HTMLSpanElement>(null)
   const mensagem = useMensagem(negocio)
   const dona = ehDonaDaFicha(negocio)
   // Visitante sem conta nunca vê nem disca o contato: a ficha fica só com os dados públicos.
@@ -190,17 +195,6 @@ function FichaDoNegocio({
     titulo.focus({ preventScroll: true })
   }, [negocio.id])
 
-  useEffect(() => {
-    const alvo = fimDaCapa.current
-    if (alvo === null || typeof IntersectionObserver === "undefined") return
-    const observador = new IntersectionObserver(([entrada]) => {
-      if (entrada === undefined) return
-      setSolido(!entrada.isIntersecting && entrada.boundingClientRect.top < window.innerHeight / 2)
-    })
-    observador.observe(alvo)
-    return () => observador.disconnect()
-  }, [])
-
   const chamar = (contato: ContatoDaFicha) => {
     const link =
       contato.tipo === "whatsapp"
@@ -217,18 +211,7 @@ function FichaDoNegocio({
       avisar({ texto: `${falhou} ${texto}`, tipo: "erro" })
     }
   }
-  const compartilhar = async () => {
-    const texto = textoParaCompartilhar(negocio)
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: negocio.nome, text: texto })
-        return
-      } catch (erro) {
-        if (erro instanceof DOMException && erro.name === "AbortError") return
-      }
-    }
-    await copiar(texto, "Copiado. Cole na conversa.", "Copie e cole na conversa:")
-  }
+  const compartilhar = () => compartilharTexto(negocio.nome, textoParaCompartilhar(negocio), avisar)
   const acoes = acoesDaFicha(negocio)
   const itens: ItemMenu[] = [
     { icone: "share", rotulo: "Compartilhar", aoEscolher: () => void compartilhar() },
@@ -261,7 +244,7 @@ function FichaDoNegocio({
         itens={itens}
       />
       <div className="relative">
-        <CapaDaFicha negocio={negocio} />
+        <CapaDaFicha negocio={negocio} aoFalharImagem={aoFalharImagem} />
         {/* passou daqui, os botões do topo viram barra */}
         <span ref={fimDaCapa} aria-hidden="true" className="absolute bottom-18 left-0 size-px" />
       </div>
@@ -432,6 +415,9 @@ export function Ficha() {
   const rolagem = useRolagemGuardada(`negocio:${id}`, localizacao.pathname)
   const valido = ehIdDeNegocio(id)
   const consulta = useNegocio(id)
+  const reler = useRef(consulta.refetch)
+  reler.current = consulta.refetch
+  const aoFalharImagem = useRef(criarReleituraUnica(() => void reler.current())).current
   const voltarDireto = () => {
     const caminho = caminhoComParametros("negocios")
     if (caminho !== null) {
@@ -512,6 +498,7 @@ export function Ficha() {
     conteudo = (
       <FichaDoNegocio
         key={tela.negocio.id}
+        aoFalharImagem={aoFalharImagem}
         negocio={tela.negocio}
         voltar={voltar}
         abrirOutro={(outro) => irPara("negocio", { id: outro })}

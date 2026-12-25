@@ -50,35 +50,36 @@ export function temColunasProprias(caminho: string): boolean {
   return TELAS_DE_COLUNA.some((padrao) => padrao.test(caminho))
 }
 
-/** O botão Criar: só o que já tem tela no app. O texto aparece no celular. */
+export type NomeDeCriar = Extract<
+  NomeDeRota,
+  "perguntar" | "sugerir-negocio" | "anunciar" | "meu-negocio"
+>
+
+/** O botão Criar: só o que já tem tela no app. O texto de apoio, só do celular, mora em
+ *  CriarNoCelular: aqui ele pesaria na abertura. */
 export const ACOES_DE_CRIAR: readonly {
-  nome: NomeDeRota
+  nome: NomeDeCriar
   rotulo: string
-  texto: string
   icone: NomeIcone
 }[] = [
   {
     nome: "perguntar",
     rotulo: "Fazer uma pergunta",
-    texto: "As famílias da cidade respondem",
     icone: "forum",
   },
   {
     nome: "sugerir-negocio",
     rotulo: "Sugerir um negócio",
-    texto: "Alguém que você chamaria de novo",
     icone: "thumb_up",
   },
   {
     nome: "anunciar",
     rotulo: "Anunciar um desapego",
-    texto: "Venda ou doe o que não usa mais",
     icone: "sell",
   },
   {
     nome: "meu-negocio",
     rotulo: "Cuidar do meu negócio",
-    texto: "Apareça quando alguém precisar",
     icone: "storefront",
   },
 ]

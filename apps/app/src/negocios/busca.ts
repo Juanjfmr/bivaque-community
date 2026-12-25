@@ -73,3 +73,16 @@ export function corresponde(n: ResumoDoNegocio, busca: string) {
       filtros.every((t) => palavras.some((p) => p === t || (t.length >= 4 && p.startsWith(t)))))
   )
 }
+
+/**
+ * O "N com fotos" ao lado do total. A contagem é do servidor, sobre a cidade e a categoria:
+ * com recorte feito só no aparelho (busca, salvos, grupo) ela não vale e some. Com páginas
+ * por vir, o total à esquerda é parcial, então o texto diz que a contagem é de todos.
+ */
+export function textoComFotos(
+  comFotos: number,
+  opcoes: Readonly<{ temMais: boolean; recorteLocal: boolean }>,
+): string {
+  if (comFotos <= 0 || opcoes.recorteLocal) return ""
+  return opcoes.temMais ? `. ${comFotos} com fotos ao todo` : `, ${comFotos} com fotos`
+}

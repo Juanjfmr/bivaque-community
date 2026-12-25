@@ -28,6 +28,7 @@ function pagina(salvo: boolean): ListaDeNegocios {
     categorias: [{ id: "assistencia_tecnica", nome: "Assistência técnica" }],
     cidade: "Cidade Nova",
     proximo: null,
+    comFotos: 0,
   }
 }
 
@@ -44,8 +45,7 @@ function negocio(salvo: boolean): Negocio {
     servicos: [],
     horario: null,
     bairros: [],
-    foto: null,
-    fotoDescricao: null,
+    fotos: [],
   }
 }
 

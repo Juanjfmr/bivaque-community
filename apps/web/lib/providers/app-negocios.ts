@@ -51,3 +51,22 @@ export function resumoDoNegocio(perfil: Perfil, indicacoes: number) {
     indicacoes,
   }
 }
+
+/**
+ * O bairro da linha de resultado. `neighborhoods_served` é onde o negócio atende: só com um
+ * único bairro dá para dizer "o bairro dele"; com vários, a linha fica na cidade.
+ */
+export async function bairrosDosNegocios(client: Cliente, ids: readonly string[]) {
+  const bairros = new Map<string, string>()
+  if (ids.length === 0) return bairros
+  const { data, error } = await client
+    .from("provider_profiles")
+    .select("id,neighborhoods_served")
+    .in("id", [...ids])
+  if (error) throw error
+  for (const linha of data ?? []) {
+    const [bairro, outro] = linha.neighborhoods_served ?? []
+    if (bairro !== undefined && outro === undefined) bairros.set(linha.id, bairro)
+  }
+  return bairros
+}
