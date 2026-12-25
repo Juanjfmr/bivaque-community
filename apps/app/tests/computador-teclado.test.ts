@@ -288,6 +288,19 @@ describe("mudança em formulário no detalhe", () => {
     expect(temMudancaNoDetalhe(doc([igual]))).toBe(false)
   })
 
+  it("rascunho persistido no detalhe não segura setas nem Esc; outro formulário continua segurando", () => {
+    const campo = (tagName: string, valor: string, persistido = false) => ({
+      tagName,
+      value: valor,
+      defaultValue: "",
+      hasAttribute: (nome: string) => persistido && nome === "data-rascunho-persistido",
+    })
+    const rascunho = campo("TEXTAREA", "Oi, ainda tem?", true)
+    expect(temMudancaNoDetalhe(documentoComCampos([rascunho]))).toBe(false)
+    const formulario = campo("TEXTAREA", "Resposta alterada")
+    expect(temMudancaNoDetalhe(documentoComCampos([rascunho, formulario]))).toBe(true)
+  })
+
   it("formulário vazio ou sem alteração não segura Esc e seta (negativo)", () => {
     expect(temMudancaNoDetalhe(documentoComCampos([]))).toBe(false)
     expect(temMudancaNoDetalhe(documentoComCampos([{ tagName: "TEXTAREA", value: "   " }]))).toBe(
