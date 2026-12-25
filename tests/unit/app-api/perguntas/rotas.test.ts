@@ -187,7 +187,19 @@ function mockClient(options: Options = {}) {
         return { data: options.autores ?? [{ id: ID, author_id: USER }], count: null, error: null }
       }
       if (table === "question_summaries") {
-        return { data: options.resumo ? { body: options.resumo } : null, count: null, error: null }
+        return {
+          data: options.resumo
+            ? {
+                body: options.resumo,
+                source_name: null,
+                source_url: null,
+                business_category: null,
+                business_term: null,
+              }
+            : null,
+          count: null,
+          error: null,
+        }
       }
       if (table === "recommendation_saves") {
         if (operation === "insert" || operation === "delete") {
@@ -762,6 +774,13 @@ describe("rotas de perguntas do app", () => {
       expect((await json(await detalhe(req("GET"), context)))["resumo"]).toBe("Resumo de teste")
       authenticate(mockClient())
       expect((await json(await detalhe(req("GET"), context)))["resumo"]).toBeNull()
+    })
+
+    it("o resumo leva a fonte; sem recorte de Negócios não há atalho", async () => {
+      authenticate(mockClient({ resumo: "Resumo de teste" }))
+      const corpo = await json(await detalhe(req("GET"), context))
+      expect(corpo["resumoFonte"]).toBeNull()
+      expect(corpo["resumoNegocios"] ?? null).toBeNull()
     })
 
     it("falha só no resumo não derruba a conversa", async () => {
