@@ -3897,6 +3897,10 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: undefined
       }
+      member_profile_opens: {
+        Args: { p_target_user_id: string }
+        Returns: boolean
+      }
       moving_plan_set_month: { Args: { p_month: string }; Returns: undefined }
       moving_plan_set_step: {
         Args: { p_state: string; p_step: string }

@@ -15,7 +15,7 @@ const headers = { origin: "http://localhost:3000", "x-bivaque-app": "bivaque-spa
 const context = { params: Promise.resolve({ id: ALVO }) }
 
 type Opcoes = {
-  visivel?: boolean
+  visivel?: boolean | null
   bio?: string | null
   publicacoes?: unknown[]
   eventos?: unknown[]
@@ -28,7 +28,7 @@ function mockClient(opcoes: Opcoes = {}) {
   const chamadas: Array<{ nome: string; args: Record<string, unknown> }> = []
   const tabelas: string[] = []
   const falhaDaRpc: Readonly<Record<string, string>> = {
-    visibilidade: "profile_is_visible_to_viewer",
+    visibilidade: "member_profile_opens",
     bio: "get_profile_bio",
     publicacoes: "profile_posts_for",
     eventos: "profile_events_for",
@@ -39,8 +39,8 @@ function mockClient(opcoes: Opcoes = {}) {
     if (opcoes.falha !== undefined && falhaDaRpc[opcoes.falha] === nome) {
       return { data: null, error: { message: "segredo do banco" } }
     }
-    if (nome === "profile_is_visible_to_viewer")
-      return { data: opcoes.visivel ?? true, error: null }
+    if (nome === "member_profile_opens")
+      return { data: opcoes.visivel === undefined ? true : opcoes.visivel, error: null }
     if (nome === "get_profile_bio")
       return { data: opcoes.bio === undefined ? "Apresentação pública" : opcoes.bio, error: null }
     if (nome === "profile_posts_for") return { data: opcoes.publicacoes ?? [], error: null }
@@ -177,8 +177,8 @@ describe("GET /api/app/membros/[id]", () => {
         expect(chamada.args["p_user_id"]).toBe(ALVO)
         continue
       }
-      if (chamada.nome === "profile_affiliations_for") {
-        // A RPC da afiliação lê o auth.uid() da sessão: só o alvo vai no argumento.
+      if (chamada.nome === "profile_affiliations_for" || chamada.nome === "member_profile_opens") {
+        // Estas RPCs leem o auth.uid() da sessão: só o alvo vai no argumento.
         expect(chamada.args).toEqual({ p_target_user_id: ALVO })
         continue
       }
@@ -186,7 +186,7 @@ describe("GET /api/app/membros/[id]", () => {
       expect(chamada.args["p_target_user_id"], chamada.nome).toBe(ALVO)
     }
     expect(mock.chamadas.map((chamada) => chamada.nome)).toEqual([
-      "profile_is_visible_to_viewer",
+      "member_profile_opens",
       "get_profile_bio",
       "profile_posts_for",
       "profile_events_for",
@@ -194,16 +194,21 @@ describe("GET /api/app/membros/[id]", () => {
     ])
   })
 
-  it("alvo de outra cidade é 404 e não lê o perfil nem a afiliação", async () => {
-    const mock = mockClient({ visivel: false })
-    authenticate(mock)
+  // Outra cidade, bloqueio e suspensão chegam à rota como o mesmo `false`; quem
+  // prova cada motivo é o pgTAP (member-profile-opens.sql).
+  it.each([false, null])(
+    "perfil que não abre (%s) é o mesmo 404 e não lê mais nada",
+    async (visivel) => {
+      const mock = mockClient({ visivel })
+      authenticate(mock)
 
-    const resposta = await perfilDeMembro(req(), context)
-    expect(resposta.status).toBe(404)
-    expect(await json(resposta)).toEqual({ erro: "membro-nao-encontrado" })
-    expect(mock.tabelas).toEqual([])
-    expect(mock.chamadas.map((chamada) => chamada.nome)).toEqual(["profile_is_visible_to_viewer"])
-  })
+      const resposta = await perfilDeMembro(req(), context)
+      expect(resposta.status).toBe(404)
+      expect(await json(resposta)).toEqual({ erro: "membro-nao-encontrado" })
+      expect(mock.tabelas).toEqual([])
+      expect(mock.chamadas.map((chamada) => chamada.nome)).toEqual(["member_profile_opens"])
+    },
+  )
 
   it("não devolve cidade, contadores nem selos do alvo; afiliação só dentro de membro.afiliacao", async () => {
     const mock = mockClient({
