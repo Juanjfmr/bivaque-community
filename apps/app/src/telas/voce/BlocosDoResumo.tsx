@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { caminhoComParametros } from "@/lib/navegacao/rotas"
 import { rotuloDaSituacao, rotuloDoPreco } from "@/src/desapegos/anuncio"
 import {
+  AreaToque,
   Botao,
   contar,
   Esqueleto,
@@ -175,13 +176,12 @@ export function Publicado({ className }: { className?: string }) {
       ) : (
         <div className="divide-y divide-linha">
           {itens.slice(0, NO_RESUMO).map((item) => (
-            <button
+            <AreaToque
               key={item.id}
-              type="button"
               onClick={() => {
                 if (item.caminho !== null) ir(item.caminho)
               }}
-              className="toque flex w-full items-center gap-3 py-3 text-left"
+              className="flex items-center gap-3 py-3"
             >
               <span className="grid size-14 flex-none place-items-center overflow-hidden rounded-grande bg-secondary">
                 {item.visual}
@@ -193,7 +193,7 @@ export function Publicado({ className }: { className?: string }) {
                 <span className="block text-corpo-p text-muted-foreground">{item.detalhe}</span>
               </span>
               <Icon name="chevron_right" className="flex-none text-muted-foreground" />
-            </button>
+            </AreaToque>
           ))}
         </div>
       )}

@@ -22,6 +22,7 @@ import { comAvisosLidos, gruposDosAvisos } from "@/src/avisos/lista"
 import { mensagemDaFalha } from "@/src/conversas/estado"
 import { CAMINHO_DAS_CONVERSAS } from "@/src/conversas/navegacao"
 import {
+  AreaToque,
   Botao,
   BotaoIcone,
   Esqueleto,
@@ -115,13 +116,9 @@ function CartaoDeAviso({
       {destino === null ? (
         <div className={classe}>{conteudo}</div>
       ) : (
-        <button
-          type="button"
-          className={cn("toque rounded-folha", classe)}
-          onClick={() => aoAbrir(aviso)}
-        >
+        <AreaToque className={cn("rounded-folha", classe)} onClick={() => aoAbrir(aviso)}>
           {conteudo}
-        </button>
+        </AreaToque>
       )}
       <BotaoIcone
         icone="check"
@@ -159,10 +156,10 @@ function LinhaJaLida({
       {destino === null ? (
         <div className={classe}>{conteudo}</div>
       ) : (
-        <button type="button" className={cn("toque", classe)} onClick={() => aoAbrir(aviso)}>
+        <AreaToque className={classe} onClick={() => aoAbrir(aviso)}>
           {conteudo}
           <Icon name="chevron_right" className="flex-none text-muted-foreground" />
-        </button>
+        </AreaToque>
       )}
     </div>
   )

@@ -33,13 +33,7 @@ export function CartaoDoNegocioSalvo({ negocio }: { negocio: ResumoDoNegocio }) 
     <CartaoSalvo
       imagem={
         negocio.foto !== undefined ? (
-          <img
-            src={negocio.foto}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="size-full object-cover"
-          />
+          <FotoDesapego fotos={[negocio.foto]} ilustracao={false} />
         ) : (
           <ArteNome
             id={negocio.id}

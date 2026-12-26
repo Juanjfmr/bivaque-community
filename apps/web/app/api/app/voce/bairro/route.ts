@@ -8,6 +8,7 @@ import {
 } from "../../../../../lib/app-api/rota-do-app"
 import { log } from "../../../../../lib/logger"
 import { normalizarBairro } from "../../../../../lib/profile/bairro"
+import { ibgeDaCidade } from "../_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -28,18 +29,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
   // O código do IBGE da cidade atual só abre a lista de bairros do formulário;
   // sem ele a pessoa ainda escreve o bairro, então a falha não derruba a leitura.
-  const cidade = await auth.sessao.cliente
-    .from("locality_memberships")
-    .select("localities(ibge_code)")
-    .eq("user_id", auth.sessao.usuario.id)
-    .eq("kind", "current")
-    .limit(1)
-    .maybeSingle()
+  const cidadeIbge = await ibgeDaCidade(auth.sessao.cliente, auth.sessao.usuario.id).catch(
+    () => null,
+  )
   return responder(
     request,
     {
       bairro: normalizarBairro(data),
-      cidadeIbge: cidade.data?.localities?.ibge_code ?? null,
+      cidadeIbge,
     },
     200,
   )
