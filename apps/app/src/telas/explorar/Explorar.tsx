@@ -5,6 +5,7 @@ import type { InicioDaCidade } from "@/lib/dados/inicio"
 import { type Lente, opcoesDeLente } from "@/lib/lentes"
 import { rotuloDoPreco } from "@/src/desapegos/anuncio"
 import {
+  AreaToque,
   ArteNome,
   AtalhoObjeto,
   Botao,
@@ -59,6 +60,11 @@ import { useAbrirBusca, useIrPara } from "./navegacao"
 /* a marca carrega em separado: não pesa na abertura do app */
 const Marca = lazy(() =>
   import("@/src/ds/componentes/Selo").then((modulo) => ({ default: modulo.SeloB })),
+)
+
+/* a folha só carrega quando a pessoa toca na cidade */
+const FolhaDaCidade = lazy(() =>
+  import("@/src/telas/cidade/FolhaDaCidade").then((modulo) => ({ default: modulo.FolhaDaCidade })),
 )
 
 function Perguntas({
@@ -127,6 +133,7 @@ function saudacaoDaHora(hora = new Date().getHours()): string {
 export function Explorar() {
   const [lente, setLente] = useState<Lente>("cidade")
   const [compacto, setCompacto] = useState(false)
+  const [folhaDaCidade, setFolhaDaCidade] = useState<"nunca" | "aberta" | "fechada">("nunca")
   const [luz, setLuz] = useState<LuzRua>(() => luzDaHora())
   const raiz = useRef<HTMLDivElement>(null)
   const vazioRef = useRef(false)
@@ -412,9 +419,23 @@ export function Explorar() {
                 />
               </Suspense>
             )}
-            <h1 className="flex min-h-12 min-w-0 items-center gap-2 rounded-pilula bg-background px-4 text-corpo-p font-semibold text-foreground">
-              <Icon name="location_on" className="text-titulo-3 text-primary" />
-              <span className="min-w-0 wrap-break-word">{cidade || "Explorar"}</span>
+            <h1 className="min-w-0 text-corpo-p font-semibold text-foreground">
+              {cidade === "" ? (
+                <span className="flex min-h-12 items-center rounded-pilula bg-background px-4">
+                  Explorar
+                </span>
+              ) : (
+                <AreaToque
+                  aria-haspopup="dialog"
+                  onClick={() => setFolhaDaCidade("aberta")}
+                  className="flex min-w-0 items-center gap-1 rounded-pilula bg-background pr-2 pl-4"
+                >
+                  <Icon name="location_on" className="text-titulo-3 text-primary" />
+                  <span className="min-w-0 wrap-break-word">{cidade}</span>
+                  <span className="sr-only">. Trocar</span>
+                  <Icon name="arrow_drop_down" className="text-titulo-3" />
+                </AreaToque>
+              )}
             </h1>
             <span className="flex-1" />
             <BotaoIcone
@@ -571,6 +592,14 @@ export function Explorar() {
         ) : null}
       </div>
       {dados !== null && !vazio && <CriarFlutuante discreto />}
+      {folhaDaCidade !== "nunca" && (
+        <Suspense>
+          <FolhaDaCidade
+            aberta={folhaDaCidade === "aberta"}
+            onFechar={() => setFolhaDaCidade("fechada")}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

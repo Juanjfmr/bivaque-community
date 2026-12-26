@@ -32,6 +32,10 @@ pedir a exclusão com o prazo que o servidor informa. Só o próprio dono vê es
 - **R13.** A partir de 62,5 rem (com a fonte raiz em conta), as telas do Você e de suas opções (inclusive Salvos e Pessoas bloqueadas) mostram as seções à esquerda e a opção aberta ao lado pelo `?opcao=`, inclusive Ajuda, cada coluna com a própria rolagem; sem opção, a área ao lado mostra o resumo. A opção aberta fica marcada com `aria-current`. Setas trocam de opção com o foco no body ou na coluna das seções; Esc fecha e nenhum dos dois descarta rascunho de formulário aberto no detalhe; cruzar a medida de coluna preserva o rascunho. No celular, a raiz mostra o resumo e a lista de opções e cada opção aberta por `?opcao=` é tela própria com Voltar. O atalho de Conversas não mostra contagem: a casca não recebe número de não lidas. Carregando, vazio com próximo passo, erro com tentar de novo, sem conexão e sem permissão têm estado próprio; no 401 a saída é Entrar e no 403 é Ir para o Início, nunca a mesma tela.
 - **R14.** A raiz do Você, as opções abertas por `?opcao=`, Salvos, Pessoas bloqueadas, Excluir conta e Minha Mudança (`/mudanca`, F12) entram sob demanda, fora do JS inicial; o JS inicial fica dentro do teto de 120 kB gzip (`apps/app/scripts/orcamento.mjs`).
 - **R15.** O perfil de outra pessoa (`/perfil/$id`) abre só pelo nome de quem perguntou ou respondeu (F04) e é só leitura: nome, apresentação, cidade, conta confirmada (só quem também tem a conta confirmada a vê), encontros que ela organiza e publicações que o servidor deixa este leitor ver (`GET /api/app/membros/[id]`). Força e OM de outra pessoa aparecem apenas nesta tela, cada uma somente quando o servidor a devolve; quando não vem, a tela não mostra o campo nem diz o motivo. A cidade é a que os dois têm em comum, nunca outra cidade da pessoa (quem está de mudança tem duas). "Conta confirmada" vem do servidor como sim ou não (nível 2; o familiar herda do titular) e só quando o perfil abre; quando é não, a tela não diz nada. Nível, método de confirmação, CPF e posto nunca são devolvidos. Força e OM não vão para lista, resposta, URL, histórico nem armazenamento, e saem da memória ao fechar a tela: abrir de novo sempre relê. Perfil inexistente, de outra cidade, com bloqueio entre os dois (em qualquer sentido), de conta suspensa enquanto durar a suspensão ou com exclusão pedida é 404 igual ("Perfil indisponível"), sem dizer o motivo; o próprio dono suspenso ou com bloqueios continua vendo o seu e, numa releitura, tira da tela o que já tinha vindo. A tela entra sob demanda.
+- **R16.** Sua cidade (`/voce?opcao=cidade`; `/voce?mudar=<id>` abre com o destino escolhido) mostra a cidade da conta e registra a mudança (`POST /api/app/voce/cidade`). A cidade nova vale na hora em todas as abas; a antiga fica com prazo, de hoje a 180 dias (30 por padrão), conferido na rota e no banco. O pedido passa por confirmação, porque não se desfaz pelo app.
+- **R17.** Uma mudança por vez: com saída registrada, a tela não oferece outra troca nem o caminho de volta, e indica a Ajuda. O registro são os dois vínculos da conta: para onde foi e desde quando, de onde saiu e até quando.
+- **R18.** Até o prazo a pessoa ainda responde na cidade antiga; publicar pelo app já é na nova. Depois do prazo a rotina diária `bivaque-locality-origins-degrade` deixa a antiga só para leitura: pergunta, resposta, desapego e grupo novos são recusados pelo banco. O que ela já publicou continua lá e ainda pode ser editado ou encerrado. Grupos e vila da cidade antiga não acompanham a pessoa, e nenhuma vila da nova é concedida. A página do negócio do membro vai junto (F07).
+- **R19.** A mudança apaga o bairro do perfil e desliga a exibição dele, porque ele é da cidade antiga. Nível, bloqueios, suspensão e pedido de exclusão não mudam: conta suspensa ou com exclusão pedida não muda de cidade.
 
 ## Telas e estados
 
@@ -84,6 +88,12 @@ pedir a exclusão com o prazo que o servidor informa. Só o próprio dono vê es
 - **Ações:** convidar por e-mail, cancelar convite com confirmação.
 - **Estados:** carregando, erro, sem conexão, sem permissão, validação do e-mail, envio em curso, falha com e-mail preservado, sucesso, confirmação aberta/fechada.
 
+### Sua cidade (`/voce?opcao=cidade`)
+
+- **Mostra:** a cidade da conta; sem mudança registrada, a escolha da cidade nova, o prazo na antiga e o que muda; com mudança registrada, de onde saiu, até quando responde lá ou que já é só leitura.
+- **Ações:** buscar a cidade por nome ou estado, trocar a escolha, mudar com confirmação; depois, falar com a gente e ver a cidade antiga.
+- **Estados:** carregando, erro, sem conexão, sem permissão, prazo fora da janela, mudando, falha que mantém a escolha, sucesso que abre o Explorar da cidade nova.
+
 ### Pessoas bloqueadas (`/bloqueados`)
 
 - **Mostra:** nome ou “Pessoa bloqueada”, data do bloqueio quando há e o botão desbloquear; vazio com volta ao Você.
@@ -133,6 +143,7 @@ pedir a exclusão com o prazo que o servidor informa. Só o próprio dono vê es
 - Salvos lista pergunta, desapego, negócio e referência do Guia do usuário; negócio não salvo não aparece; vazio só depois de ler todas as páginas e oferece o destino de cada seção; falha sem itens na página seguinte mostra erro com tentativa.
 - Preferências gravam tipos, resumo e canais pelo PATCH e mostram o estado gravado; 503 devolve falha e reverte; canais e tipos sem linha gravada saem como padrões.
 - Família mostra vínculo real, permite convite por e-mail e cancelamento com confirmação; 409 e 403 trazem a frase certa; 503 mantém o e-mail; quem não pode convidar não vê o formulário.
+- Mudar de cidade: destino igual à atual, prazo no passado ou acima de 180 dias, conta suspensa e segunda mudança são recusados; quem não mudou não lê nem publica na outra cidade; depois do prazo a cidade antiga abre para leitura e recusa publicação; nada lido na antiga fica no cache.
 - Bloqueados mostram o nome ou “Pessoa bloqueada” e desbloqueiam; 403 e sem conexão têm estado próprio.
 - Força e OM só leem a própria afiliação e dizem quem pode ver o que for ligado; OM com CPF/CEP é recusada; vazio apaga; 404 não mostra valores nem formulário; as duas chaves de exibição nascem desligadas e omitir a visibilidade no PUT nunca liga nada.
 - Força e OM aparecem somente no perfil de outra pessoa, e só o campo que o dono ligou: leitor nível 2 da mesma cidade lê; nível 1, outra cidade, bloqueio nos dois sentidos, leitor ou alvo suspenso e exclusão de conta pedida não leem; a tabela continua sem leitura de terceiros e a RPC não executa para anon.
@@ -146,7 +157,7 @@ pedir a exclusão com o prazo que o servidor informa. Só o próprio dono vê es
 
 ## Fora do escopo
 
-- Mudança de cidade e edição do CEP no perfil: o formulário de transferência e a localização por CEP continuam fora desta entrega.
+- Edição do CEP no perfil. Desfazer a mudança de cidade ou mudar de novo pelo app: hoje é pela Ajuda (ADR-20261116).
 - Minha Mudança tem tela própria em `/mudanca` (F12) e abre pela opção "Minha mudança". Meu negócio também tem tela própria em `/meu-negocio` (F07).
 - Itens ocultados: há leitura e remoção no servidor, mas a tela própria não entrou nesta entrega.
 - Troca de e-mail, senha e recuperação de conta: fora do lançamento pelo ADR-20261117.

@@ -74,7 +74,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const mensagem = moveErrorMessage(error)
       if (error.code === "23505")
         return responder(request, { erro: "mudanca-em-andamento", mensagem }, 409)
-      if (error.code === "23514")
+      if (error.code === "23514" || error.code === "22023")
         return responder(request, { erro: "dados-invalidos", mensagem }, 400)
       if (error.code === "28000" || error.code === "42501")
         return responder(request, { erro: "sessao-expirada", mensagem }, 401)

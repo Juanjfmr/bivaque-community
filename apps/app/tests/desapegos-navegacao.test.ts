@@ -97,6 +97,7 @@ describe("origem e Voltar", () => {
       "/anuncio/abc",
       "/anuncio/abc/editar",
       "/anuncio/abc?x=1",
+      "/cidade/abc",
     ]) {
       expect(origemInterna(origem)).toBe(true)
       expect(destinoDeVolta(origem, LISTA_DE_DESAPEGOS)).toBe(origem)
@@ -108,6 +109,7 @@ describe("origem e Voltar", () => {
       "//exemplo.test/anuncio/a",
       "/negocios",
       "/comunidadex",
+      "/cidade/abc/outra",
       "/anuncio/abc/outra",
       "javascript:alert(1)",
     ]) {

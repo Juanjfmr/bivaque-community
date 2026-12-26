@@ -1,15 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query"
-import { useEffect, useRef, useState } from "react"
-import { lerMunicipiosDaUf } from "@/lib/dados/cidade"
 import { Botao, CampoBusca, ErroDoCampo, GrupoEscolha, LinhaEscolha } from "@/src/ds"
-import { acharCidades, carregarCidadesDoBrasil } from "@/src/entrada/cidades"
-import {
-  type CidadeConhecida,
-  CONHECIDAS,
-  nomeDoEstado,
-  simplificar,
-} from "@/src/entrada/cidades-conhecidas"
-import { mensagemDaFalha } from "@/src/entrada/respostas"
+import { type CidadeConhecida, nomeDoEstado } from "@/src/entrada/cidades-conhecidas"
+import { useBuscaDeCidade } from "@/src/entrada/useBuscaDeCidade"
 import { CatalogoDeCidades, type Municipio } from "./CatalogoDeCidades"
 import { Chega, MolduraDaEntrada } from "./MolduraDaEntrada"
 
@@ -31,58 +22,11 @@ export function PassoCidade({
   barra?: 1
   voltar?: (() => void) | undefined
 }) {
-  const cliente = useQueryClient()
-  const [texto, setTexto] = useState("")
-  const [cidades, setCidades] = useState(CONHECIDAS)
-  const [porEstado, setPorEstado] = useState(false)
-  const [abrindo, setAbrindo] = useState(false)
-  const [falha, setFalha] = useState("")
-  const emCurso = useRef(false)
-  const digitado = texto.trim()
-  const buscando = digitado.length > 1 && !porEstado
-  const achadas = buscando ? acharCidades(digitado, cidades) : []
+  const busca = useBuscaDeCidade({ escolher, parado: ocupado || !conectado })
+  const { digitado, porEstado, buscando, achadas, parado, abrir } = busca
   const eManaus = ({ nome, uf }: CidadeConhecida) => nome === MANAUS.nome && uf === MANAUS.uf
   const comManaus = !buscando || achadas.some(eManaus)
   const outras = achadas.filter((cidade) => !eManaus(cidade))
-  const parado = ocupado || abrindo || !conectado
-
-  // A lista do Brasil só vem quando a pessoa começa a escrever; sem ela, valem as conhecidas.
-  const escrevendo = digitado !== ""
-  useEffect(() => {
-    if (!escrevendo) return
-    let vale = true
-    void carregarCidadesDoBrasil()
-      .then((lista) => vale && setCidades(lista))
-      .catch(() => undefined)
-    return () => {
-      vale = false
-    }
-  }, [escrevendo])
-
-  /** O nome vira o município do catálogo: o código IBGE é o do servidor. */
-  async function abrir(cidade: CidadeConhecida) {
-    if (emCurso.current || parado) return
-    emCurso.current = true
-    setAbrindo(true)
-    setFalha("")
-    try {
-      const municipios = await cliente.fetchQuery({
-        queryKey: ["entrada", "municipios", cidade.uf],
-        queryFn: ({ signal }) => lerMunicipiosDaUf(cidade.uf, { signal }),
-        staleTime: Number.POSITIVE_INFINITY,
-        retry: false,
-      })
-      const achado = municipios.find(({ nome }) => simplificar(nome) === simplificar(cidade.nome))
-      if (achado === undefined)
-        setFalha("Não achamos essa cidade no catálogo. Escolha pelo estado.")
-      else escolher({ ...achado, uf: cidade.uf })
-    } catch (motivo) {
-      setFalha(mensagemDaFalha(motivo, "Não foi possível abrir essa cidade agora. Tente de novo."))
-    } finally {
-      emCurso.current = false
-      setAbrindo(false)
-    }
-  }
 
   return (
     <MolduraDaEntrada
@@ -100,16 +44,13 @@ export function PassoCidade({
         }}
       >
         <CampoBusca
-          valor={texto}
-          onChange={(valor) => {
-            setTexto(valor)
-            setFalha("")
-          }}
+          valor={busca.texto}
+          onChange={busca.escrever}
           placeholder="Escreva sua cidade"
           rotulo="Escreva sua cidade"
         />
       </form>
-      <ErroDoCampo>{falha || erro}</ErroDoCampo>
+      <ErroDoCampo>{busca.falha || erro}</ErroDoCampo>
       {porEstado ? (
         <CatalogoDeCidades
           id="entrada-cidade"
@@ -154,7 +95,7 @@ export function PassoCidade({
           )}
         </>
       )}
-      <Botao variante="texto" cheio onClick={() => setPorEstado(!porEstado)}>
+      <Botao variante="texto" cheio onClick={() => busca.trocarModo()}>
         {porEstado ? "Voltar para a busca" : "Escolher pelo estado"}
       </Botao>
       {!buscando && !porEstado && (

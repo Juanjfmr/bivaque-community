@@ -11,6 +11,7 @@ describe("opções da área Você", () => {
       "Editar perfil": "/voce?opcao=editar",
       "Minhas contribuições": "/voce?opcao=contribuicoes",
       Salvos: "/salvos",
+      "Sua cidade": "/voce?opcao=cidade",
       "Guia da cidade": "/guia",
       "Minha mudança": "/mudanca",
       "Meu negócio": "/meu-negocio",
@@ -31,6 +32,8 @@ describe("opções da área Você", () => {
     expect(opcaoDaUrl("/voce", "?opcao=verificacao")).toBe("verificacao")
     expect(opcaoDaUrl("/voce", "?opcao=ajuda")).toBe("ajuda")
     expect(opcaoDaUrl("/voce", "?opcao=inventada")).toBeNull()
+    expect(opcaoDaUrl("/voce", "?mudar=abc")).toBe("cidade")
+    expect(opcaoDaUrl("/voce", "?opcao=editar&mudar=abc")).toBe("editar")
     expect(opcaoDaUrl("/salvos", "")).toBe("salvos")
     expect(opcaoDaUrl("/bloqueados", "")).toBe("bloqueados")
     expect(opcaoDaUrl("/outra", "?opcao=editar")).toBeNull()

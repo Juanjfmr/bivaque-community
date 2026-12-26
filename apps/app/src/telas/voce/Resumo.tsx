@@ -59,11 +59,13 @@ const EM_OUTRO_LUGAR = ["editar", "contribuicoes", "salvos", "meu-negocio", "mud
 function ResumoNoCelular({
   nome,
   foto,
+  cidade,
   local,
   saida,
 }: {
   nome: string
   foto: string | undefined
+  cidade: string
   local: string
   saida: string | null
 }) {
@@ -203,6 +205,7 @@ function ResumoNoCelular({
                 key={opcao.id}
                 icone={opcao.icone}
                 titulo={opcao.titulo}
+                {...(opcao.id === "cidade" && cidade !== "" ? { desc: cidade } : {})}
                 onClick={ir(opcao.href)}
               />
             ))}
@@ -353,6 +356,7 @@ export function Resumo() {
       <ResumoNoCelular
         nome={nome}
         foto={foto}
+        cidade={cidade}
         local={local}
         saida={
           perfil.outbound === null
