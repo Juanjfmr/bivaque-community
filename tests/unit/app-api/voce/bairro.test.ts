@@ -14,13 +14,24 @@ const rpc = vi.fn()
 const update = vi.fn()
 const eq = vi.fn()
 const select = vi.fn()
+const cidade = vi.fn()
+const vinculo = {
+  select: () => vinculo,
+  eq: (...filtro: unknown[]) => {
+    filtrosDoVinculo.push(filtro)
+    return vinculo
+  },
+  limit: () => vinculo,
+  maybeSingle: cidade,
+}
+const filtrosDoVinculo: unknown[][] = []
 
 function entrar() {
   vi.mocked(resolverSessaoDaRequisicao).mockResolvedValue({
     estado: "autenticada",
     via: "cookie",
     usuario: { id: PESSOA, email: "ana@example.invalid" },
-    cliente: { rpc, from: () => ({ update }) },
+    cliente: { rpc, from: (tabela: string) => (tabela === "profiles" ? { update } : vinculo) },
     cabecalhos: {},
   } as never)
 }
@@ -43,6 +54,8 @@ beforeEach(() => {
   vi.stubEnv("BIVAQUE_APP_ORIGINS", "")
   entrar()
   rpc.mockResolvedValue({ data: "Centro", error: null })
+  filtrosDoVinculo.length = 0
+  cidade.mockResolvedValue({ data: { localities: { ibge_code: "1302603" } }, error: null })
   update.mockReturnValue({ eq })
   eq.mockReturnValue({ select })
   select.mockResolvedValue({ data: [{ user_id: PESSOA }], error: null })
@@ -52,8 +65,19 @@ describe("/api/app/voce/bairro", () => {
   it("lê só o bairro da própria pessoa", async () => {
     const resposta = await GET(pedido())
     expect(resposta.status).toBe(200)
-    expect(await resposta.json()).toEqual({ bairro: "Centro" })
+    expect(await resposta.json()).toEqual({ bairro: "Centro", cidadeIbge: "1302603" })
     expect(rpc).toHaveBeenCalledWith("get_profile_neighborhood", { p_user_id: PESSOA })
+    expect(filtrosDoVinculo).toEqual([
+      ["user_id", PESSOA],
+      ["kind", "current"],
+    ])
+  })
+
+  it("sem o código da cidade ainda devolve o bairro", async () => {
+    cidade.mockResolvedValueOnce({ data: null, error: { code: "XX000" } })
+    const resposta = await GET(pedido())
+    expect(resposta.status).toBe(200)
+    expect(await resposta.json()).toEqual({ bairro: "Centro", cidadeIbge: null })
   })
 
   it("muda o bairro e o mantém fora do perfil público", async () => {

@@ -8,6 +8,7 @@ export type AcaoQueFalha =
   | "editar"
   | "situacao"
   | "renovar"
+  | "excluir"
   | "salvar"
   | "interesse"
 
@@ -18,6 +19,7 @@ const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
   editar: "Não foi possível salvar a alteração. Seu texto continua aqui.",
   situacao: "Não foi possível mudar a situação do anúncio. Tente de novo.",
   renovar: "Não foi possível renovar o anúncio. Tente de novo.",
+  excluir: "Não foi possível excluir o anúncio. Tente de novo.",
   salvar: "Não foi possível salvar o anúncio. Tente de novo.",
   interesse: "Não foi possível abrir a conversa. Tente de novo.",
 }
@@ -49,6 +51,7 @@ export function mensagemDaFalha(falha: unknown, acao: AcaoQueFalha): string {
   if (falha.codigo === "recusado") {
     if (acao === "interesse") return "Não foi possível abrir a conversa com esta conta."
     if (acao === "situacao") return "Só quem anunciou pode mudar a situação deste anúncio."
+    if (acao === "excluir") return "Só quem anunciou pode excluir este anúncio."
     return "Sua conta não pode fazer isso agora."
   }
   return PADRAO[acao]

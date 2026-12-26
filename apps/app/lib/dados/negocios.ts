@@ -240,10 +240,18 @@ function fotosDe(corpo: Corpo): readonly FotoDaFicha[] {
 }
 
 export async function lerNegocios(
-  opcoes: { signal?: AbortSignal; categoria?: string; depois?: string; lote?: boolean } = {},
+  opcoes: {
+    signal?: AbortSignal
+    categoria?: string
+    depois?: string
+    lote?: boolean
+    /** Só os que a própria pessoa guardou; a resposta traz `salvo`. */
+    salvos?: boolean
+  } = {},
 ): Promise<ListaDeNegocios> {
   const busca = new URLSearchParams()
   if (opcoes.lote) busca.set("lote", "1")
+  if (opcoes.salvos) busca.set("salvos", "1")
   if (opcoes.categoria) busca.set("categoria", opcoes.categoria)
   if (opcoes.depois) busca.set("depois", opcoes.depois)
   const corpo = await ler(`/api/app/negocios${busca.size === 0 ? "" : `?${busca}`}`, opcoes)

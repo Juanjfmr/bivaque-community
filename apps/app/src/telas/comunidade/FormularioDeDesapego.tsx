@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useRef, useState } from "react"
-import type { FotoDaEdicao, FotoDoDono } from "@/lib/dados/mercado"
+import { excluirAnuncio, type FotoDaEdicao, type FotoDoDono } from "@/lib/dados/mercado"
 import { rotuloDeData } from "@/lib/formato"
 import { useBusca } from "@/src/busca/consulta"
 import { termoAceito } from "@/src/busca/termo-url"
@@ -48,6 +48,7 @@ import {
   rascunhoIgual,
   salvarRascunhoDaEdicao,
 } from "@/src/desapegos/rascunho"
+import { esquecerAnuncio, relerDesapegos } from "@/src/desapegos/situacao"
 import { camposComPadroes, faltaNoDesapego, PRAZOS, RETIRADAS } from "@/src/desapegos/sugestoes"
 import {
   AreaDeTexto,
@@ -65,6 +66,7 @@ import {
   TEXTOS,
   useAvisos,
 } from "@/src/ds"
+import { desfazerPublicacao } from "@/src/navegacao/desfazer-publicacao"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { coisaDoTexto, falaDe } from "@/src/perguntas/sugestoes"
 import { useTextoParado } from "@/src/perguntas/useTextoParado"
@@ -262,12 +264,34 @@ export function FormularioDeDesapego({
     }
     chaveRef.current = null
     enviadoRef.current = null
-    void cliente.invalidateQueries({ queryKey: ["desapegos", escopo] })
+    void relerDesapegos(cliente, escopo)
     if (!montado.current) return
     setEnviando(false)
     if (camposIguais(camposRef.current, camposEnviados)) setCampos(CAMPOS_DO_DESAPEGO_VAZIOS)
     if (fotosIguais(fotosRef.current, fotosEnviadas)) setFotos([])
-    avisar({ texto: editando ? "Anúncio atualizado." : "Desapego publicado." })
+    avisar(
+      editando
+        ? { texto: "Anúncio atualizado." }
+        : {
+            texto: "Desapego publicado.",
+            desfazer: () =>
+              void desfazerPublicacao({
+                excluir: () => excluirAnuncio(idPublicado),
+                sair: async () => {
+                  if (router.state.location.pathname === caminhoDoAnuncio(idPublicado)) {
+                    await router.navigate({
+                      href: destinoDeVolta(origem, LISTA_DE_DESAPEGOS),
+                      replace: true,
+                    })
+                  }
+                  esquecerAnuncio(cliente, escopo, idPublicado)
+                },
+                avisar,
+                desfeito: "Desapego retirado.",
+                mensagem: (falha) => mensagemDaFalha(falha, "excluir"),
+              }),
+          },
+    )
     if (editando && id !== undefined) {
       void aposEditarDesapego({ router, navegar, id, origem, aindaNaTela: montado.current })
     } else {

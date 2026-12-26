@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { type QueryClient, useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import {
   buscarPergunta,
   type FiltroDePerguntas,
@@ -21,6 +21,14 @@ export function chaveDaPergunta(escopo: string, id: string) {
 
 export function chaveDasSalvas(escopo: string) {
   return ["perguntas", escopo, "salvas"] as const
+}
+
+/** Relê as perguntas da Comunidade e as da própria pessoa em Você. */
+export async function relerPerguntas(cliente: QueryClient, escopo: string): Promise<void> {
+  await Promise.all([
+    cliente.invalidateQueries({ queryKey: ["perguntas", escopo] }),
+    cliente.invalidateQueries({ queryKey: ["voce", escopo, "minhas-perguntas"] }),
+  ])
 }
 
 export function usePerguntas(filtro: FiltroDePerguntas, habilitada = true, topico = "") {

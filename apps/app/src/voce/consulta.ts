@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { lerEstadoDasPreferencias } from "@/lib/dados/avisos"
+import { type IndicacaoDaConta, lerMinhasIndicacoes } from "@/lib/dados/indicacoes"
 import { type InicioDaCidade, lerInicio } from "@/lib/dados/inicio"
 import {
   type AnuncioDaLista,
@@ -27,7 +28,14 @@ import {
   type PaginaDeSugestoes,
   type SugestaoDeNegocio,
 } from "@/lib/dados/sugestoes-negocio"
-import { lerAfilicao, lerAvatar, lerBloqueados, lerFamilia, lerPerfil } from "@/lib/dados/voce"
+import {
+  lerAfilicao,
+  lerAvatar,
+  lerBairro,
+  lerBloqueados,
+  lerFamilia,
+  lerPerfil,
+} from "@/lib/dados/voce"
 import { lerVerificacao } from "@/src/entrada/servidor"
 import { inicioConfirmado } from "@/src/inicio/consulta"
 import { escopoDaConta } from "@/src/sessao/cache"
@@ -49,6 +57,13 @@ export function chaveDoAvatar(escopo: string) {
 }
 export function chaveDoBairro(escopo: string) {
   return ["voce", escopo, "bairro"] as const
+}
+/** O bairro para editar, com o código da cidade; o de cima vem do Início. */
+export function chaveDoBairroDoPerfil(escopo: string) {
+  return ["voce", escopo, "bairro-do-perfil"] as const
+}
+export function chaveDasMinhasIndicacoes(escopo: string) {
+  return ["voce", escopo, "minhas-indicacoes"] as const
 }
 export function chaveDasPreferencias(escopo: string) {
   return ["voce", escopo, "preferencias"] as const
@@ -166,6 +181,16 @@ export function useBairroDaConta() {
   })
 }
 
+export function useBairroDoPerfil() {
+  const escopo = escopoDaConta()
+  return useQuery({
+    queryKey: chaveDoBairroDoPerfil(escopo),
+    queryFn: ({ signal }) => lerBairro({ signal }),
+    retry: false,
+    staleTime: 60_000,
+  })
+}
+
 export function usePreferenciasDeAviso() {
   const escopo = escopoDaConta()
   return useQuery({
@@ -241,6 +266,16 @@ export function negociosSalvosDaConta(paginas: readonly ListaDeNegocios[]): Resu
   return juntarPorId(paginas.map((pagina) => pagina.negocios)).filter(
     (negocio) => negocio.salvo === true,
   )
+}
+
+export function useMinhasIndicacoes() {
+  const escopo = escopoDaConta()
+  return useQuery({
+    queryKey: chaveDasMinhasIndicacoes(escopo),
+    queryFn: ({ signal }): Promise<readonly IndicacaoDaConta[]> => lerMinhasIndicacoes({ signal }),
+    retry: false,
+    staleTime: 30_000,
+  })
 }
 
 export function useMinhasPerguntas() {
@@ -337,7 +372,7 @@ export function useNegociosSalvosDaConta() {
       queryFn: ({ signal, pageParam }) =>
         lerNegocios({
           signal,
-          lote: true,
+          salvos: true,
           ...(pageParam === null ? {} : { depois: pageParam }),
         }),
       initialPageParam: null as string | null,

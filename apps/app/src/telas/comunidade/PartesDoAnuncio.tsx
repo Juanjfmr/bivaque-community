@@ -146,6 +146,7 @@ export function FolhaGerenciarAnuncio({
   ocupada,
   editar,
   executar,
+  excluir,
 }: {
   aberta: boolean
   onFechar: () => void
@@ -153,6 +154,7 @@ export function FolhaGerenciarAnuncio({
   ocupada: boolean
   editar: () => void
   executar: (acao: AcaoDoSituacao) => void
+  excluir: () => void
 }) {
   return (
     <Folha aberta={aberta} onFechar={onFechar}>
@@ -175,6 +177,13 @@ export function FolhaGerenciarAnuncio({
               onClick={() => executar(acao)}
             />
           ))}
+          <LinhaEscolha
+            icone="delete"
+            titulo="Excluir anúncio"
+            descricao="Sai para todo mundo, com as fotos."
+            disabled={ocupada}
+            onClick={excluir}
+          />
         </div>
       </div>
     </Folha>

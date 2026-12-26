@@ -9,6 +9,10 @@ export type Indicacao = Readonly<{
 
 export type MinhaIndicacao = Indicacao & Readonly<{ mostrarBairro: boolean; notaOcultada: boolean }>
 
+/** Uma indicação da própria pessoa, com o negócio dela, para Minhas contribuições. */
+export type IndicacaoDaConta = MinhaIndicacao &
+  Readonly<{ negocioId: string; negocio: string; categoriaNome: string }>
+
 export type PaginaDeIndicacoes = Readonly<{
   total: number
   situacao: "nenhuma" | "minha" | "outra-da-familia"
@@ -98,6 +102,25 @@ export async function lerIndicacoes(
     indicacoes: indicacoes.map(indicacaoDe),
     proximo: textoOpcional(proximo),
   }
+}
+
+/** As indicações da própria sessão, da mais nova para a mais antiga. */
+export async function lerMinhasIndicacoes(
+  opcoes: Opcoes = {},
+): Promise<readonly IndicacaoDaConta[]> {
+  const { indicacoes } = await ler("/api/app/voce/indicacoes", opcoes)
+  if (!Array.isArray(indicacoes)) return foraDoContrato()
+  return indicacoes.map((valor) => {
+    const { negocioId, negocio, categoriaNome } = objeto(valor)
+    if (
+      typeof negocioId !== "string" ||
+      negocioId === "" ||
+      typeof negocio !== "string" ||
+      typeof categoriaNome !== "string"
+    )
+      return foraDoContrato()
+    return { ...minhaIndicacaoDe(valor), negocioId, negocio, categoriaNome }
+  })
 }
 
 export async function indicarNegocio(

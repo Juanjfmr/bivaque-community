@@ -166,6 +166,8 @@ export async function aposExcluirPergunta({
     cliente.removeQueries({ queryKey: chaveDaPergunta(escopo, perguntaId) })
     cliente.removeQueries({ queryKey: ["perguntas", escopo, "lista"] })
     cliente.removeQueries({ queryKey: chaveDasSalvas(escopo) })
+    void cliente.invalidateQueries({ queryKey: ["voce", escopo, "minhas-perguntas"] })
+    void cliente.invalidateQueries({ queryKey: ["voce", escopo, "perguntas-salvas"] })
   }
 }
 

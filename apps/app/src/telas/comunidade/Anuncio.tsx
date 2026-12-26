@@ -2,7 +2,12 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate, useParams, useRouter } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { enviarDenuncia } from "@/lib/dados/denuncias"
-import { type AnuncioDetalhado, abrirInteresse, mudarSituacao } from "@/lib/dados/mercado"
+import {
+  type AnuncioDetalhado,
+  abrirInteresse,
+  excluirAnuncio,
+  mudarSituacao,
+} from "@/lib/dados/mercado"
 import { haQuanto } from "@/lib/ha-quanto"
 import { caminhoComParametros } from "@/lib/navegacao/rotas"
 import { caminhoDaConversa } from "@/src/conversas/navegacao"
@@ -28,13 +33,14 @@ import {
 } from "@/src/desapegos/denuncia"
 import { acaoDePermissao, mensagemDaFalha, telaDaLeitura } from "@/src/desapegos/estado"
 import { abrirEdicaoDoAnuncio, LISTA_DE_DESAPEGOS, voltarDaTela } from "@/src/desapegos/navegacao"
-import { atualizarSituacaoNoCache } from "@/src/desapegos/situacao"
+import { atualizarSituacaoNoCache, esquecerAnuncio, relerDesapegos } from "@/src/desapegos/situacao"
 import { useAlternarSalvoDoAnuncio } from "@/src/desapegos/useSalvar"
 import {
   BarraAcao,
   BarraVoltar,
   Botao,
   BotaoCoracao,
+  Confirmacao,
   classeDaLista,
   Esqueleto,
   Estado,
@@ -106,7 +112,8 @@ function DetalheDoAnuncio({
   const montado = useRef(true)
   const [fimDaFoto, rolado] = usePassou(true)
   const [gerenciando, setGerenciando] = useState(false)
-  const [ocupada, setOcupada] = useState<AcaoDoSituacao | null>(null)
+  const [ocupada, setOcupada] = useState<AcaoDoSituacao | "excluir" | null>(null)
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
   const [pedindo, setPedindo] = useState(false)
   const [denunciando, setDenunciando] = useState(false)
   const [enviandoDenuncia, setEnviandoDenuncia] = useState(false)
@@ -170,10 +177,27 @@ function DetalheDoAnuncio({
         setOcupada(null)
         if (resultado.tipo === "enviado") {
           atualizarSituacaoNoCache(cliente, escopo, anuncio.id, resultado.valor, anuncio.precoCents)
-          void cliente.invalidateQueries({ queryKey: ["desapegos", escopo] })
+          void relerDesapegos(cliente, escopo)
           avisar({ texto: textoDaAcaoConcluida(acao, anuncio.precoCents) })
         } else if (resultado.tipo === "falha") {
           avisar({ texto: mensagemDaFalha(resultado.falha, "situacao"), tipo: "erro" })
+        }
+      })
+  }
+
+  const excluir = () => {
+    if (guardaSituacao.ocupado()) return
+    setOcupada("excluir")
+    void guardaSituacao
+      .executar(() => excluirAnuncio(anuncio.id))
+      .then((resultado) => {
+        if (montado.current) setOcupada(null)
+        if (resultado.tipo === "enviado") {
+          avisar({ texto: "Desapego excluído." })
+          if (montado.current) voltar()
+          esquecerAnuncio(cliente, escopo, anuncio.id)
+        } else if (resultado.tipo === "falha") {
+          avisar({ texto: mensagemDaFalha(resultado.falha, "excluir"), tipo: "erro" })
         }
       })
   }
@@ -368,8 +392,20 @@ function DetalheDoAnuncio({
             setGerenciando(false)
             executarSituacao(acao)
           }}
+          excluir={() => {
+            setGerenciando(false)
+            setConfirmandoExclusao(true)
+          }}
         />
       )}
+      <Confirmacao
+        aberta={confirmandoExclusao}
+        alterar={setConfirmandoExclusao}
+        titulo="Excluir este desapego?"
+        detalhe="O anúncio e as fotos saem para todo mundo. Essa ação não pode ser desfeita."
+        aceitar="Excluir"
+        executar={excluir}
+      />
       {!anuncio.meu && (
         <FolhaDenunciar
           aberta={denunciando}

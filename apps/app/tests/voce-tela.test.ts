@@ -3,6 +3,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { FalhaDaApi } from "@/lib/api/cliente"
+import { ProvedorDeAvisos } from "@/src/ds"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
 import { Contribuicoes } from "@/src/telas/voce/Contribuicoes"
@@ -10,6 +11,7 @@ import { EditarPerfil } from "@/src/telas/voce/EditarPerfil"
 import { Resumo } from "@/src/telas/voce/Resumo"
 import { Salvos } from "@/src/telas/voce/Salvos"
 import {
+  chaveDasMinhasIndicacoes,
   chaveDasMinhasPerguntas,
   chaveDasMinhasSugestoes,
   chaveDasPerguntasSalvas,
@@ -84,7 +86,13 @@ function clienteDeTela(nivel: 0 | 1 | 2 = 1): QueryClient {
 }
 
 function renderizar(cliente: QueryClient, elemento: ReturnType<typeof createElement>): string {
-  return renderToStaticMarkup(createElement(QueryClientProvider, { client: cliente }, elemento))
+  return renderToStaticMarkup(
+    createElement(
+      QueryClientProvider,
+      { client: cliente },
+      createElement(ProvedorDeAvisos, null, elemento),
+    ),
+  )
 }
 
 function falhar(cliente: QueryClient, queryKey: readonly unknown[], erro: unknown) {
@@ -280,6 +288,30 @@ describe("tela de editar perfil e foto", () => {
 
 describe("tela de minhas contribuições", () => {
   function semearContribuicoes(cliente: QueryClient) {
+    cliente.setQueryData(chaveDasMinhasIndicacoes(CONTA), [
+      {
+        id: "i1",
+        nota: "Chegou no horário",
+        bairro: "Flores",
+        dia: "2026-12-10",
+        mostrarBairro: true,
+        notaOcultada: false,
+        negocioId: "n1",
+        negocio: "Climatiza",
+        categoriaNome: "Assistência técnica",
+      },
+      {
+        id: "i2",
+        nota: null,
+        bairro: "São Lázaro",
+        dia: "2026-12-09",
+        mostrarBairro: false,
+        notaOcultada: false,
+        negocioId: "n2",
+        negocio: "Costura da Lia",
+        categoriaNome: "Beleza",
+      },
+    ])
     cliente.setQueryData(chaveDasMinhasPerguntas(CONTA), {
       pages: [
         {
@@ -351,30 +383,67 @@ describe("tela de minhas contribuições", () => {
     })
   }
 
-  it("lista perguntas, desapegos (inclusive pausado, vendido e doado) e sugestões", () => {
+  function abrir(cliente: QueryClient, aba: string): string {
+    tela.localizacao = {
+      pathname: "/voce",
+      search: {},
+      searchStr: `?opcao=contribuicoes&aba=${aba}`,
+      state: {},
+    }
+    return renderizar(cliente, createElement(Contribuicoes))
+  }
+
+  it("Indicações é a primeira aba, com a nota, o bairro só quando a pessoa mostra e as sugestões", () => {
     const cliente = clienteDeTela(1)
     semearContribuicoes(cliente)
     const html = renderizar(cliente, createElement(Contribuicoes))
     expect(html).toContain("Minhas contribuições")
+    expect(html).toContain("Climatiza")
+    expect(html).toContain("Chegou no horário")
+    expect(html).toContain("Aparece como família de Flores")
+    expect(html).toContain("Costura da Lia")
+    expect(html).toContain("Seu bairro não aparece")
+    expect(html).not.toContain("São Lázaro")
+    expect(html).toContain("Editar ou retirar indicação")
+    expect(html).toContain("Padaria Central")
+    expect(html).toContain("Recebida")
+    expect(html).not.toContain("Onde consertar celular?")
+  })
+
+  it("Perguntas mostra a situação, as respostas e o que a pessoa pode fazer", () => {
+    const cliente = clienteDeTela(1)
+    semearContribuicoes(cliente)
+    const html = abrir(cliente, "perguntas")
     expect(html).toContain("Onde consertar celular?")
     expect(html).toContain("Resolvida")
     expect(html).toContain("2 respostas")
-    expect(html).toContain("Estante ativa")
-    expect(html).toContain("Disponível")
-    expect(html).toContain("Colchão pausado")
-    expect(html).toContain("Pausado")
-    expect(html).toContain("TV vendida")
-    expect(html).toContain("Vendido")
-    expect(html).toContain("Cadeira doada")
-    expect(html).toContain("Doado")
-    expect(html).not.toContain("Apartamento inteiro")
-    expect(html).toContain("Padaria Central")
-    expect(html).toContain("Recebida")
-    expect(html).toContain("Sugestões de negócio")
+    for (const acao of ["Reabrir", "Editar", "Excluir"]) expect(html, acao).toContain(acao)
+    expect(html).not.toContain("Marcar como resolvida")
+    expect(html).not.toContain("Climatiza")
   })
 
-  it("vazio traz o próximo passo de cada seção", () => {
+  it("Desapegos mostra cada situação com as ações que o servidor aceita, sem imóvel", () => {
     const cliente = clienteDeTela(1)
+    semearContribuicoes(cliente)
+    const html = abrir(cliente, "desapegos")
+    expect(html).toContain("Estante ativa")
+    expect(html).toContain("Disponível")
+    expect(html).toContain("Marcar como vendido")
+    expect(html).toContain("Pausar")
+    expect(html).toContain("Pausado")
+    expect(html).toContain("Vendido")
+    expect(html).toContain("Doado")
+    expect(html).toContain("Reativar")
+    expect(html).not.toContain("Apartamento inteiro")
+  })
+
+  it.each([
+    ["indicacoes", "Nenhuma indicação ainda", "Indicar um negócio"],
+    ["perguntas", "Você ainda não perguntou", "Fazer uma pergunta"],
+    ["desapegos", "Nenhum desapego ainda", "Anunciar um desapego"],
+  ])("a aba %s vazia traz o próximo passo", (aba, titulo, acao) => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDasMinhasIndicacoes(CONTA), [])
     cliente.setQueryData(chaveDasMinhasPerguntas(CONTA), {
       pages: [{ perguntas: [], proximo: null, cidade: "Manaus", resolvidas: 0 }],
       pageParams: [null],
@@ -387,23 +456,20 @@ describe("tela de minhas contribuições", () => {
       pages: [{ sugestoes: [], proximo: null }],
       pageParams: [null],
     })
-    const html = renderizar(cliente, createElement(Contribuicoes))
-    expect(html).toContain("Você ainda não perguntou")
-    expect(html).toContain("Fazer uma pergunta")
-    expect(html).toContain("Você ainda não anunciou nenhum desapego")
-    expect(html).toContain("Anunciar um desapego")
-    expect(html).toContain("Você ainda não sugeriu nenhum negócio")
-    expect(html).toContain("Sugerir um negócio")
+    const html = abrir(cliente, aba)
+    expect(html).toContain(titulo)
+    expect(html).toContain(acao)
   })
 
-  it("403 numa seção não apaga as outras e oferece saída real", () => {
+  it("403 numa aba tira a contagem dela, não apaga as outras e oferece saída real", () => {
     const cliente = clienteDeTela(1)
     semearContribuicoes(cliente)
     falhar(cliente, chaveDasMinhasPerguntas(CONTA), new FalhaDaApi("recusado", 403))
-    const html = renderizar(cliente, createElement(Contribuicoes))
-    expect(html).toContain("Não foi possível carregar suas perguntas")
-    expect(html).toContain("Ir para o Início")
-    expect(html).toContain("Padaria Central")
+    const negada = abrir(cliente, "perguntas")
+    expect(negada).toContain("Não foi possível carregar suas perguntas")
+    expect(negada).toContain("Ir para o Início")
+    expect(negada).not.toContain("Onde consertar celular?")
+    expect(abrir(cliente, "desapegos")).toContain("Estante ativa")
   })
 })
 

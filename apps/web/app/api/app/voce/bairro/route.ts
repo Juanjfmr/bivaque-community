@@ -26,7 +26,23 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     log.error("voce bairro: read failed", { code: error.code })
     return responder(request, { erro: "leitura-indisponivel" }, 503)
   }
-  return responder(request, { bairro: normalizarBairro(data) }, 200)
+  // O código do IBGE da cidade atual só abre a lista de bairros do formulário;
+  // sem ele a pessoa ainda escreve o bairro, então a falha não derruba a leitura.
+  const cidade = await auth.sessao.cliente
+    .from("locality_memberships")
+    .select("localities(ibge_code)")
+    .eq("user_id", auth.sessao.usuario.id)
+    .eq("kind", "current")
+    .limit(1)
+    .maybeSingle()
+  return responder(
+    request,
+    {
+      bairro: normalizarBairro(data),
+      cidadeIbge: cidade.data?.localities?.ibge_code ?? null,
+    },
+    200,
+  )
 }
 
 /** Corpo `{ bairro: string | null }`; `null` apaga. */

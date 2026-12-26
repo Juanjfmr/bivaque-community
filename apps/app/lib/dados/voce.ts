@@ -268,6 +268,22 @@ export async function salvarAfilicao(
   return lerAfiliacao(await enviar("PUT", "/api/app/voce/afiliacao", dados, opcoes))
 }
 
+/** O bairro do próprio perfil e o código do IBGE da cidade atual (abre a lista de bairros). */
+export type BairroDoPerfil = Readonly<{ bairro: string | null; cidadeIbge: string | null }>
+
+export async function lerBairro(opcoes: Opcoes = {}): Promise<BairroDoPerfil> {
+  const corpo = await ler("/api/app/voce/bairro", opcoes)
+  return { bairro: textoOuNulo(corpo, "bairro"), cidadeIbge: textoOuNulo(corpo, "cidadeIbge") }
+}
+
+/** Grava o bairro do próprio perfil; `null` apaga. Devolve o que ficou gravado. */
+export async function salvarBairro(
+  bairro: string | null,
+  opcoes: Opcoes = {},
+): Promise<string | null> {
+  return textoOuNulo(await enviar("PUT", "/api/app/voce/bairro", { bairro }, opcoes), "bairro")
+}
+
 /**
  * Grava o CEP do perfil — ou apaga a localização, com `null`.
  *
