@@ -1,4 +1,5 @@
 import type { CategoriaDeDesapego } from "./catalogo"
+import { dataDaqui } from "./datas"
 import type { CamposDoDesapego, ErrosDoFormulario } from "./formulario"
 import { primeiroProblema } from "./formulario"
 
@@ -43,13 +44,6 @@ export const PRAZOS: readonly (readonly [string, number])[] = [
   ["30 dias", 30],
 ]
 
-/** A data de calendário tantos dias depois de `hoje` (`AAAA-MM-DD`). */
-export function dataDaqui(hoje: string, dias: number): string {
-  const data = new Date(`${hoje}T00:00:00.000Z`)
-  data.setUTCDate(data.getUTCDate() + dias)
-  return data.toISOString().slice(0, 10)
-}
-
 export function camposComPadroes(
   campos: CamposDoDesapego,
   padroes: { hoje: string; bairro: string },
@@ -60,6 +54,7 @@ export function camposComPadroes(
     condicao: campos.condicao === "" ? "used" : campos.condicao,
     bairro: campos.bairro === "" ? padroes.bairro : campos.bairro,
     disponivelAte: campos.disponivelAte === "" ? dataDaqui(padroes.hoje, 30) : campos.disponivelAte,
+    pagamento: campos.pagamento === "" ? "pix_or_cash" : campos.pagamento,
   }
 }
 
@@ -70,9 +65,6 @@ export function faltaNoDesapego(campos: CamposDoDesapego, erros: ErrosDoFormular
   if (primeiro === erros.titulo && campos.titulo.trim().length < 3) return "Diga o que é."
   if (primeiro === erros.preco && campos.preco.trim() === "") {
     return "Coloque o preço ou escolha doar."
-  }
-  if (primeiro === erros.descricao && campos.descricao.trim() === "") {
-    return "Conte como o item está."
   }
   return primeiro
 }

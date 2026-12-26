@@ -153,6 +153,14 @@ function cliente(opcoes: OpcoesDoCliente = {}) {
         data: { signedUrl: `https://assinada.invalid/${bucket}/${path}` },
         error: null,
       })),
+      createSignedUrls: vi.fn(async (paths: string[]) => ({
+        data: paths.map((path) => ({
+          path,
+          signedUrl: `https://assinada.invalid/${bucket}/${path}`,
+          error: null,
+        })),
+        error: null,
+      })),
     })),
   }
   return { client: { from, rpc, storage } as never, insercoes, chamadas }

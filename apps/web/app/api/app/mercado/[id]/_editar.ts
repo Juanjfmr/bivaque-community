@@ -14,6 +14,13 @@ import {
   responder,
 } from "../../../../../lib/app-api/rota-do-app"
 import { lerEscolha, localizarAnuncio } from "../../../../../lib/geo/anuncio"
+import {
+  comCapaNova,
+  type FotoDaEdicao,
+  type FotoGravada,
+  FotosMudaram,
+  gravarFotosDoDesapego,
+} from "../../../../../lib/listings/gravar-fotos"
 import { validateListingEdit } from "../../../../../lib/listings/lifecycle"
 import {
   detalhesDoRascunho,
@@ -24,14 +31,13 @@ import {
 } from "../../../../../lib/listings/property"
 import { MAX_PHOTO_BYTES } from "../../../../../lib/listings/types"
 import { validatePropertyDraft } from "../../../../../lib/listings/validation"
-import { enviarFotoDoAnuncio, FalhaDaFoto } from "../../../../../lib/storage/listing-photo"
-import { isDefiniteSqlRejection } from "../../../../../lib/storage/rpc-outcome"
-import { createServerClient as criarClienteServico } from "../../../../../lib/supabase/server"
+import { FalhaDaFoto } from "../../../../../lib/storage/listing-photo"
 import {
   cepDoCorpo,
   ehUuid,
   interpretarErroDoBanco,
-  lerFotoDoCorpo,
+  lerFotosDoCorpo,
+  lerPagamento,
   lerRetiradaEPrazo,
   MENSAGEM_DO_AVO,
   respostaDaLocalizacao,
@@ -47,7 +53,7 @@ type Cliente = SupabaseClient<Database>
 // `listings_guard_status_transition` só aceita a RPC `transition_listing`, e a
 // rota própria dela é `/situacao`. O dono vem da sessão, nunca do corpo.
 
-const CAMPOS_OBRIGATORIOS = ["titulo", "bairro", "preco", "descricao", "categoria", "condicao"]
+const CAMPOS_OBRIGATORIOS = ["titulo", "bairro", "preco", "categoria", "condicao"]
 
 /** O que a edição relê: o endereço do desapego e o satélite inteiro do imóvel. */
 const SELECT_EDITAVEL =
@@ -69,13 +75,22 @@ export async function PATCH(request: NextRequest, { params }: Context): Promise<
   const { id } = await params
   if (!ehUuid(id)) return responder(request, { erro: "anuncio-nao-encontrado" }, 404)
   const corpo = lido.corpo
-  const lida = lerFotoDoCorpo(corpo["foto"])
-  if ("invalida" in lida) return responder(request, { erro: "foto-invalida" }, 400)
+  const lida = lerFotosDoCorpo(corpo)
+  if (!lida.ok) {
+    return responder(
+      request,
+      {
+        erro: "foto-invalida",
+        ...(lida.mensagem === undefined ? {} : { mensagem: lida.mensagem }),
+      },
+      400,
+    )
+  }
 
   const userId = auth.sessao.usuario.id
   try {
     const client = auth.sessao.cliente
-    if (lida.foto !== null) {
+    if (lida.fotos !== undefined) {
       const nivel = await conferirNivelParaUpload(client)
       if (nivel === "nivel") return respostaNivelDois(request)
       if (nivel === "indisponivel") return responder(request, { erro: "escrita-indisponivel" }, 503)
@@ -99,14 +114,24 @@ export async function PATCH(request: NextRequest, { params }: Context): Promise<
     // O tipo vem do banco, nunca do corpo: um corpo de desapego num imóvel (ou o
     // contrário) é recusado pela validação do próprio tipo.
     if (linha.kind === "property") {
-      return await editarImovel(request, client, userId, id, linha, corpo, lida.foto)
+      return await editarImovel(request, client, userId, id, linha, corpo, lida.fotos !== undefined)
     }
     if (linha.kind !== "item") return responder(request, { erro: "anuncio-nao-encontrado" }, 404)
-    return await editarDesapego(request, client, userId, id, linha, corpo, lida.foto)
+    return await editarDesapego(request, client, userId, id, linha, corpo, lida)
   } catch (erro) {
     if (ehNivelDoisNecessario(erro)) return respostaNivelDois(request)
     if (erro instanceof FalhaDaFoto) {
       return responder(request, { erro: "falha-na-foto", mensagem: erro.message }, erro.status)
+    }
+    if (erro instanceof FotosMudaram) {
+      return responder(
+        request,
+        {
+          erro: "fotos-mudaram",
+          mensagem: "As fotos deste anúncio mudaram. Abra o anúncio de novo e refaça a troca.",
+        },
+        409,
+      )
     }
     return responder(request, { erro: "escrita-indisponivel" }, 503)
   }
@@ -119,7 +144,7 @@ async function editarDesapego(
   id: string,
   existente: ImovelGravado,
   corpo: Record<string, unknown>,
-  foto: File | null,
+  { fotos, soCapa }: Readonly<{ fotos: readonly FotoDaEdicao[] | undefined; soCapa: boolean }>,
 ): Promise<NextResponse> {
   // Endereço ausente no corpo preserva o que está gravado; presente, vale o
   // que a pessoa escreveu (vazio apaga) — a mesma regra do formulário da web.
@@ -130,11 +155,23 @@ async function editarDesapego(
   if (CAMPOS_OBRIGATORIOS.some((campo) => typeof corpo[campo] !== "string")) {
     return responder(request, { erro: "dados-invalidos" }, 400)
   }
+  const descricao = corpo["descricao"] === undefined ? existente.description : corpo["descricao"]
+  if (descricao !== null && typeof descricao !== "string") {
+    return responder(request, { erro: "dados-invalidos" }, 400)
+  }
   const extras = lerRetiradaEPrazo(corpo)
   if (!extras.ok) {
     return responder(
       request,
       { erro: "dados-invalidos", campo: extras.campo, mensagem: extras.mensagem },
+      400,
+    )
+  }
+  const pagamento = lerPagamento(corpo["pagamento"])
+  if (!pagamento.ok) {
+    return responder(
+      request,
+      { erro: "dados-invalidos", campo: "pagamento", mensagem: "Escolha a forma de pagamento." },
       400,
     )
   }
@@ -144,7 +181,7 @@ async function editarDesapego(
     category: String(corpo["categoria"]),
     priceInput: String(corpo["preco"]),
     condition: String(corpo["condicao"]),
-    description: String(corpo["descricao"]),
+    description: descricao ?? "",
     neighborhood: String(corpo["bairro"]),
     address: typeof enderecoBruto === "string" ? enderecoBruto : (existente.address ?? ""),
   })
@@ -244,6 +281,12 @@ async function editarDesapego(
       // Ausente no corpo preserva o gravado; vazio ou nulo apaga.
       ...(extras.retirada === undefined ? {} : { pickup_note: extras.retirada }),
       ...(extras.disponivelAte === undefined ? {} : { available_until: extras.disponivelAte }),
+      // Virou doação: o pagamento gravado sai junto, mesmo sem vir no corpo.
+      ...(valor.priceCents === 0
+        ? { payment_method: null }
+        : pagamento.pagamento === undefined
+          ? {}
+          : { payment_method: pagamento.pagamento }),
       address:
         emMudanca && localizacao !== null
           ? localizacao.localizacaoPublica === "exata"
@@ -275,41 +318,22 @@ async function editarDesapego(
     return responder(request, falha.corpo, falha.status)
   }
 
-  // A foto troca a capa (posição 0) na pasta do próprio anúncio; sem foto no
-  // corpo, as fotos atuais continuam como estão. O ciclo é o da web
-  // (`replaceListingPhotoAction`): a RPC devolve os caminhos antigos que a
-  // troca substituiu, e eles saem do bucket pelo serviço — a posse deste
-  // anúncio foi conferida pela sessão acima. Recusa SQL definitiva (a
-  // transação não commitou) apaga o objeto novo; falha inconclusiva não
-  // apaga nada, porque o commit pode ter acontecido com a resposta perdida.
-  if (foto !== null) {
-    const path = await enviarFotoDoAnuncio(client, userId, id, 0, foto)
-    const servico = criarClienteServico()
-    let antigos: string[] = []
-    let recusa: { message: string; code?: string } | null = null
-    // Rejeição de transporte (sem resposta) pula para o catch de fora: nenhum
-    // objeto é apagado, não há prova de que a transação não commitou.
-    const registro = await client.rpc("replace_listing_photo", {
-      p_listing_id: id,
-      p_path: path,
-      p_position: 0,
-    })
-    if (registro.error) recusa = registro.error
-    else if (Array.isArray(registro.data)) antigos = registro.data as string[]
-    if (recusa !== null) {
-      if (isDefiniteSqlRejection(recusa)) {
-        const limpeza = await servico.storage.from("listing-photos").remove([path])
-        if (limpeza.error)
-          console.error("[mercado] falha ao remover objeto sem linha:", limpeza.error.message)
-      }
-      throw recusa
-    }
-    const aApagar = antigos.filter((p) => p !== path && p.startsWith(`${id}/`))
-    if (aApagar.length > 0) {
-      const limpeza = await servico.storage.from("listing-photos").remove(aApagar)
-      if (limpeza.error)
-        console.error("[mercado] falha ao remover fotos anteriores:", limpeza.error.message)
-    }
+  // Sem fotos no corpo, as atuais continuam como estão. Com elas, o conjunto inteiro é trocado de
+  // uma vez; a posse do anúncio foi conferida pela sessão acima.
+  if (fotos !== undefined) {
+    const atuais = await client
+      .from("listing_photos")
+      .select("id,path,position")
+      .eq("listing_id", id)
+    if (atuais.error) throw atuais.error
+    const gravadas: readonly FotoGravada[] = atuais.data
+    await gravarFotosDoDesapego(
+      client,
+      userId,
+      id,
+      soCapa ? comCapaNova(fotos, gravadas) : fotos,
+      gravadas,
+    )
   }
   return responder(request, { anuncio: { id } }, 200)
 }
@@ -327,9 +351,9 @@ async function editarImovel(
   id: string,
   existente: ImovelGravado,
   corpo: Record<string, unknown>,
-  foto: File | null,
+  temFoto: boolean,
 ): Promise<NextResponse> {
-  if (foto !== null) {
+  if (temFoto) {
     return responder(
       request,
       { erro: "dados-invalidos", mensagem: "A foto do imóvel não muda por esta rota." },

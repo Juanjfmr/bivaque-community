@@ -39,6 +39,9 @@ function bruto(id: string, extra: Record<string, unknown> = {}) {
     cep: null,
     retirada: "Na portaria",
     disponivelAte: "2026-12-30",
+    naListaAte: "2026-12-30",
+    pagamento: null,
+    mexidoEm: null,
     doado: false,
     ...extra,
   }
@@ -161,6 +164,9 @@ describe("opções da consulta da lista", () => {
       salvo: true,
       retirada: null,
       disponivelAte: null,
+      naListaAte: "2026-12-30",
+      pagamento: null,
+      mexidoEm: null,
       doado: false,
     })
     expect(lista.anuncios[1]).toMatchObject({ id: "a2", status: "sold", doado: true })

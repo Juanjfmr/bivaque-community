@@ -16,6 +16,9 @@ export function FolhaDenunciar({
   erro,
   limiteDaNota = 280,
   enviado = false,
+  titulo = "Denunciar para a moderação",
+  descricao = "Conte o que está errado. A equipe confere antes de decidir.",
+  motivos = ROTULOS_DOS_MOTIVOS,
 }: {
   aberta: boolean
   onFechar: () => void
@@ -25,6 +28,10 @@ export function FolhaDenunciar({
   limiteDaNota?: number
   /** Sucesso: a confirmação ocupa o lugar do formulário. */
   enviado?: boolean
+  titulo?: string
+  descricao?: string
+  /** Rótulos dos motivos, quando o alvo tem lista própria (anúncio). */
+  motivos?: string[]
 }) {
   return (
     <Folha aberta={aberta} onFechar={onFechar}>
@@ -42,9 +49,9 @@ export function FolhaDenunciar({
         </div>
       ) : (
         <FolhaRelatar
-          titulo="Denunciar para a moderação"
-          descricao="Conte o que está errado. A equipe confere antes de decidir."
-          opcoes={ROTULOS_DOS_MOTIVOS}
+          titulo={titulo}
+          descricao={descricao}
+          opcoes={motivos}
           aoEnviar={aoEnviar}
           enviando={enviando}
           erro={erro}

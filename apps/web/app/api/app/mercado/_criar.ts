@@ -10,6 +10,7 @@ import {
 } from "../../../../lib/app-api/rota-do-app"
 import { lerEscolha, localizarAnuncio } from "../../../../lib/geo/anuncio"
 import { lerNovoDesapego } from "../../../../lib/listings/create"
+import { gravarFotosDoDesapego } from "../../../../lib/listings/gravar-fotos"
 import {
   anuncioDoRascunho,
   detalhesDoRascunho,
@@ -19,14 +20,13 @@ import {
 import { MAX_PHOTO_BYTES } from "../../../../lib/listings/types"
 import { validatePropertyDraft } from "../../../../lib/listings/validation"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
-import { enviarFotoDoAnuncio, FalhaDaFoto } from "../../../../lib/storage/listing-photo"
-import { isDefiniteSqlRejection } from "../../../../lib/storage/rpc-outcome"
-import { createServerClient as criarClienteServico } from "../../../../lib/supabase/server"
+import { FalhaDaFoto } from "../../../../lib/storage/listing-photo"
 import {
   cepDoCorpo,
   ehUuid,
   interpretarErroDoBanco,
-  lerFotoDoCorpo,
+  lerFotosDoCorpo,
+  lerPagamento,
   lerRetiradaEPrazo,
   respostaDaLocalizacao,
 } from "./_comum"
@@ -63,15 +63,31 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
   if (typeof id !== "string" || !ehUuid(id)) {
     return responder(request, { erro: "dados-invalidos" }, 400)
   }
-  const lida = lerFotoDoCorpo(corpo["foto"])
-  if ("invalida" in lida) return responder(request, { erro: "foto-invalida" }, 400)
-  const foto = lida.foto
+  const lida = lerFotosDoCorpo(corpo)
+  // Anúncio novo não tem foto gravada para citar.
+  if (!lida.ok || lida.fotos?.some((foto) => "id" in foto)) {
+    const mensagem = lida.ok ? undefined : lida.mensagem
+    return responder(
+      request,
+      { erro: "foto-invalida", ...(mensagem === undefined ? {} : { mensagem }) },
+      400,
+    )
+  }
+  const fotos = lida.fotos ?? []
+  const pagamento = lerPagamento(corpo["pagamento"])
+  if (!pagamento.ok) {
+    return responder(
+      request,
+      { erro: "dados-invalidos", campo: "pagamento", mensagem: "Escolha a forma de pagamento." },
+      400,
+    )
+  }
   try {
     const client = auth.sessao.cliente
     const userId = auth.sessao.usuario.id
     const cidade = await cidadeDaSessao(client, userId)
     if (!cidade) return responder(request, { erro: "sem-cidade" }, 403)
-    const dados = lerNovoDesapego(corpo, cidade.id)
+    const dados = lerNovoDesapego(corpo, cidade.id, fotos.length)
     if (!dados) return responder(request, { erro: "dados-invalidos" }, 400)
     const extras = lerRetiradaEPrazo(corpo)
     if (!extras.ok) {
@@ -151,6 +167,8 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
       condition: dados.condition,
       pickup_note: extras.retirada ?? null,
       available_until: extras.disponivelAte ?? null,
+      // Doação não tem pagamento, mesmo que o corpo traga um.
+      payment_method: dados.priceCents === 0 ? null : (pagamento.pagamento ?? null),
       ...(localizacao === null
         ? {}
         : {
@@ -199,30 +217,16 @@ export async function criarDesapego(request: NextRequest): Promise<NextResponse>
       return responder(request, falha.corpo, falha.status)
     }
     if (!escrita.data) throw new Error("write without result")
-    if (foto) {
-      const path = await enviarFotoDoAnuncio(client, userId, id, 0, foto)
-      const registro = await client.rpc("replace_listing_photo", {
-        p_listing_id: id,
-        p_path: path,
-        p_position: 0,
-      })
-      if (registro.error) {
-        if (isDefiniteSqlRejection(registro.error)) {
-          try {
-            const limpeza = await criarClienteServico()
-              .storage.from("listing-photos")
-              .remove([path])
-            if (limpeza.error)
-              console.error("[mercado] falha ao remover objeto sem linha:", limpeza.error.message)
-          } catch {
-            console.error("[mercado] falha ao remover objeto sem linha")
-          }
-        }
-        throw registro.error
+    // Rascunho de uma tentativa anterior pode já ter fotos: o conjunto deste envio as substitui.
+    if (fotos.length > 0 || existente.data) {
+      const atuais = await client
+        .from("listing_photos")
+        .select("id,path,position")
+        .eq("listing_id", id)
+      if (atuais.error) throw atuais.error
+      if (fotos.length > 0 || atuais.data.length > 0) {
+        await gravarFotosDoDesapego(client, userId, id, fotos, atuais.data)
       }
-    } else if (existente.data) {
-      const removidas = await client.from("listing_photos").delete().eq("listing_id", id)
-      if (removidas.error) throw removidas.error
     }
     // A guarda listings_guard_status_transition recusa UPDATE direto da situação
     // (42501): publicar é transição de servidor, pela única via autorizada.

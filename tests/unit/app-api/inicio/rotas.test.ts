@@ -22,7 +22,7 @@ function cliente(falha = "", semCidade = false, quantidade = 1, opcoes: Opcoes =
   const selects: Array<[string, string]> = []
   const from = (tabela: string) => {
     const query: Record<string, unknown> = {}
-    for (const metodo of ["order", "limit", "range", "gte", "neq", "in"]) {
+    for (const metodo of ["order", "limit", "range", "gte", "neq", "in", "or"]) {
       query[metodo] = () => query
     }
     query["select"] = (colunas: string) => {

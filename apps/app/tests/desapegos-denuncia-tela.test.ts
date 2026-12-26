@@ -59,7 +59,11 @@ function anuncio(partes: Partial<AnuncioDetalhado> = {}): AnuncioDetalhado {
     endereco: null,
     donoNome: "Ana",
     donoId: "u-ana",
+    naListaAte: null,
+    pagamento: null,
+    mexidoEm: null,
     fotos: [],
+    fotosDoDono: [],
     meu: false,
     ...partes,
   }

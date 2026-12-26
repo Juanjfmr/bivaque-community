@@ -26,6 +26,7 @@ function dados() {
     condicao: "used",
     retirada: "Na portaria",
     disponivelAte: "2026-12-30",
+    pagamento: "pix_or_cash",
   }
 }
 
@@ -70,14 +71,14 @@ describe("publicar desapego sob a trava de envio", () => {
       guarda: primeiraTela,
       dados: dados(),
       chave: "11111111-1111-4111-8111-111111111111",
-      foto: "",
+      fotos: [],
       mensagem,
     })
     const segundo = await publicarDesapegoComGuarda({
       guarda: segundaTela,
       dados: dados(),
       chave: "11111111-1111-4111-8111-111111111111",
-      foto: "",
+      fotos: [],
       mensagem,
     })
     expect(segundo).toEqual({ tipo: "ignorado" })
@@ -95,7 +96,7 @@ describe("publicar desapego sob a trava de envio", () => {
         guarda: segundaTela,
         dados: dados(),
         chave: "11111111-1111-4111-8111-111111111111",
-        foto: "",
+        fotos: [],
         mensagem,
       }),
     ).toEqual({ tipo: "publicado", id: "a2" })
@@ -114,7 +115,7 @@ describe("publicar desapego sob a trava de envio", () => {
       condicao: "used",
       retirada: "Na portaria",
       disponivelAte: "2026-12-30",
-      foto: null,
+      fotos: [],
     })
   })
 
@@ -130,6 +131,7 @@ describe("publicar desapego sob a trava de envio", () => {
       bairro: "Centro",
       retirada: "Na portaria",
       disponivelAte: "2026-12-30",
+      pagamento: "pix_or_cash",
     }
     const chave = "22222222-2222-4222-8222-222222222222"
     guardarRascunhoDoDesapego(ESCOPO, { campos, chave }, undefined, storage)
@@ -149,7 +151,7 @@ describe("publicar desapego sob a trava de envio", () => {
       guarda,
       dados: dados(),
       chave,
-      foto: "",
+      fotos: [],
       mensagem,
     })
     expect(falhou).toEqual({
@@ -163,7 +165,7 @@ describe("publicar desapego sob a trava de envio", () => {
       guarda,
       dados: dados(),
       chave: guardado?.chave ?? "",
-      foto: "",
+      fotos: [],
       mensagem,
     })
     expect(tentouDeNovo).toEqual({ tipo: "publicado", id: "a1" })
@@ -207,7 +209,7 @@ describe("publicar desapego sob a trava de envio", () => {
       guarda,
       dados: dados(),
       chave: "k",
-      foto: "",
+      fotos: [],
       mensagem: (falha) => mensagemDaFalha(falha, "publicar"),
     })
     expect(resultado.tipo).toBe("falha")
@@ -241,7 +243,7 @@ describe("publicar desapego sob a trava de envio", () => {
     expect(init.method).toBe("PATCH")
     const corpo = JSON.parse(String(init.body)) as Record<string, unknown>
     expect(corpo).toMatchObject(dados())
-    expect("foto" in corpo).toBe(false)
+    expect("fotos" in corpo).toBe(false)
   })
 
   it("editar com foto nova manda a imagem e foto inválida vira falha sem chamar o servidor", async () => {
@@ -255,21 +257,21 @@ describe("publicar desapego sob a trava de envio", () => {
       guarda,
       id,
       dados: dados(),
-      foto: "data:image/png;base64,YWJj",
+      fotos: [{ id: "f1" }, { nova: "data:image/png;base64,YWJj" }],
       mensagem: (falha) => mensagemDaFalha(falha, "editar"),
     })
     expect(comFoto).toEqual({ tipo: "publicado", id })
     const corpo = JSON.parse(
       String((buscar.mock.calls[0] as unknown as [string, RequestInit])[1].body),
     ) as Record<string, unknown>
-    expect(corpo["foto"]).toEqual({ tipo: "image/png", conteudo: "YWJj" })
+    expect(corpo["fotos"]).toEqual([{ id: "f1" }, { tipo: "image/png", conteudo: "YWJj" }])
 
     const antes = buscar.mock.calls.length
     const invalida = await editarDesapegoComGuarda({
       guarda,
       id,
       dados: dados(),
-      foto: "nao-e-data-url",
+      fotos: [{ nova: "nao-e-data-url" }],
       mensagem: (falha) => mensagemDaFalha(falha, "editar"),
     })
     expect(invalida).toEqual({
@@ -294,7 +296,7 @@ describe("publicar desapego sob a trava de envio", () => {
       guarda,
       dados: dados(),
       chave: "55555555-5555-4555-8555-555555555555",
-      foto: "",
+      fotos: [],
       mensagem: (falha) => mensagemDaFalha(falha, "publicar"),
     })
     expect(resultado).toEqual({ tipo: "publicado", id: "antigo", jaExistia: true })
@@ -309,6 +311,7 @@ describe("publicar desapego sob a trava de envio", () => {
       bairro: "Centro",
       retirada: "Na portaria",
       disponivelAte: "2026-12-30",
+      pagamento: "pix_or_cash",
     }
     const enviado = { chave: "k1", campos }
     expect(repeticaoConfere(enviado, "k1", campos)).toBe(true)
@@ -327,7 +330,7 @@ describe("publicar desapego sob a trava de envio", () => {
       guarda,
       dados: dados(),
       chave: "k",
-      foto: "",
+      fotos: [],
       mensagem: (falha: unknown) =>
         falha instanceof FalhaDaApi ? mensagemDaFalha(falha, "publicar") : "",
     })

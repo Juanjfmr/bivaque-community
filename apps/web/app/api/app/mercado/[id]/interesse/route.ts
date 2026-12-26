@@ -7,6 +7,7 @@ import {
   opcoesDoApp,
   responder,
 } from "../../../../../../lib/app-api/rota-do-app"
+import { prazoTerminou } from "../../../../../../lib/listings/prazo"
 import { cidadeDaSessao } from "../../../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../../../lib/logger"
 import { ehUuid, interpretarErroDoBanco } from "../../_comum"
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
   try {
     const leitura = await client
       .from("listings")
-      .select("id, owner_user_id, locality_id")
+      .select("id, owner_user_id, locality_id, kind, created_at, available_until, moving_month")
       .eq("id", id)
       .maybeSingle()
     if (leitura.error) throw leitura.error
@@ -61,6 +62,17 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
           mensagem: "Você não pode abrir conversa com o seu próprio anúncio.",
         },
         400,
+      )
+    }
+
+    if (prazoTerminou(leitura.data)) {
+      return responder(
+        request,
+        {
+          erro: "prazo-terminou",
+          mensagem: "O prazo deste anúncio terminou. Ele não está mais na lista.",
+        },
+        409,
       )
     }
 

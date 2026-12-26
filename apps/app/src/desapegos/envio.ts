@@ -1,5 +1,5 @@
 import { publicarDesapego } from "@/lib/dados/criar"
-import { type EdicaoDoDesapego, editarDesapego } from "@/lib/dados/mercado"
+import { type EdicaoDoDesapego, editarDesapego, type FotoDaEdicao } from "@/lib/dados/mercado"
 import type { GuardaDeEnvio } from "@/src/perguntas/envio"
 import { type CamposDoDesapego, camposIguais } from "./formulario"
 
@@ -13,6 +13,7 @@ export type DadosDoFormularioDeDesapego = Readonly<{
   condicao: string
   retirada: string
   disponivelAte: string
+  pagamento: string
 }>
 
 export type EnvioDoDesapego =
@@ -43,20 +44,20 @@ export async function publicarDesapegoComGuarda({
   guarda,
   dados,
   chave,
-  foto,
+  fotos,
   publicar = publicarDesapego,
   mensagem,
 }: {
   guarda: GuardaDeEnvio
   dados: DadosDoFormularioDeDesapego
   chave: string
-  foto: string
+  fotos: readonly string[]
   publicar?: (
     dados: Parameters<typeof publicarDesapego>[0],
   ) => Promise<{ id: string; jaExistia: boolean } | string>
   mensagem: (falha: unknown) => string
 }): Promise<EnvioDoDesapego> {
-  const resultado = await guarda.executar(() => publicar({ ...dados, chave, foto }))
+  const resultado = await guarda.executar(() => publicar({ ...dados, chave, fotos }))
   if (resultado.tipo === "ignorado") return { tipo: "ignorado" }
   if (resultado.tipo === "falha") return { tipo: "falha", mensagem: mensagem(resultado.falha) }
   const publicado = resultado.valor
@@ -68,23 +69,25 @@ export async function publicarDesapegoComGuarda({
   }
 }
 
-/** Edita o próprio desapego sob a mesma trava; sem foto nova, a foto atual fica. */
+/** Edita o próprio desapego sob a mesma trava; sem `fotos`, as atuais ficam. */
 export async function editarDesapegoComGuarda({
   guarda,
   id,
   dados,
-  foto,
+  fotos,
   editar = editarDesapego,
   mensagem,
 }: {
   guarda: GuardaDeEnvio
   id: string
   dados: DadosDoFormularioDeDesapego
-  foto?: string | undefined
+  fotos?: readonly FotoDaEdicao[] | undefined
   editar?: (id: string, dados: EdicaoDoDesapego) => Promise<void>
   mensagem: (falha: unknown) => string
 }): Promise<EnvioDoDesapego> {
-  const resultado = await guarda.executar(() => editar(id, { ...dados, ...(foto ? { foto } : {}) }))
+  const resultado = await guarda.executar(() =>
+    editar(id, { ...dados, ...(fotos === undefined ? {} : { fotos }) }),
+  )
   if (resultado.tipo === "ignorado") return { tipo: "ignorado" }
   if (resultado.tipo === "enviado") return { tipo: "publicado", id }
   return { tipo: "falha", mensagem: mensagem(resultado.falha) }

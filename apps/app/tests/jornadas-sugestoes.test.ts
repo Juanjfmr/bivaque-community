@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { TOPICOS_DAS_PERGUNTAS } from "@/lib/dados/perguntas"
 import { haQuanto } from "@/lib/ha-quanto"
+import { dataDaqui } from "@/src/desapegos/datas"
 import {
   CAMPOS_DO_DESAPEGO_VAZIOS,
   camposVazios,
@@ -10,12 +11,7 @@ import {
   validarFormulario,
 } from "@/src/desapegos/formulario"
 import { alertaDeGolpe } from "@/src/desapegos/golpe"
-import {
-  camposComPadroes,
-  categoriaSugerida,
-  dataDaqui,
-  faltaNoDesapego,
-} from "@/src/desapegos/sugestoes"
+import { camposComPadroes, categoriaSugerida, faltaNoDesapego } from "@/src/desapegos/sugestoes"
 import { precoComMilhar, precoDigitado } from "@/src/ds"
 import { textoComLink } from "@/src/navegacao/compartilhar"
 import { dicaDaResposta } from "@/src/perguntas/formulario"
@@ -103,6 +99,7 @@ describe("anunciar: padrões e preço", () => {
       condicao: "new",
       bairro: "Aleixo",
       disponivelAte: "2026-03-17",
+      pagamento: "pix",
     }
     expect(camposComPadroes(escolhidos, padroes)).toEqual(escolhidos)
   })
@@ -124,7 +121,7 @@ describe("anunciar: padrões e preço", () => {
     }
     expect(falta({})).toBe("Diga o que é.")
     expect(falta({ titulo: "Mesa" })).toBe("Coloque o preço ou escolha doar.")
-    expect(falta({ titulo: "Mesa", preco: "10" })).toBe("Conte como o item está.")
+    expect(falta({ titulo: "Mesa", preco: "10" })).toBe("")
     expect(falta({ titulo: "Mesa", modo: "doar", descricao: "Boa." })).toBe("")
   })
 

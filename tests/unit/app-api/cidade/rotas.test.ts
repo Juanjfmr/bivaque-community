@@ -100,7 +100,7 @@ function mockClient(opcoes: Opcoes = {}) {
       filtros.push([coluna, valor])
       return query
     }
-    for (const metodo of ["order", "limit", "gte", "lt"]) query[metodo] = () => query
+    for (const metodo of ["order", "limit", "gte", "lt", "or"]) query[metodo] = () => query
     query["maybeSingle"] = async () => responderTabela(true)
     // biome-ignore lint/suspicious/noThenProperty: reproduz o builder fluente do PostgREST
     Object.defineProperty(query, "then", {

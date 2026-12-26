@@ -1,4 +1,5 @@
 import type { AnuncioDaLista } from "@/lib/dados/mercado"
+import { dataDaqui, hojeEmDataLocal } from "./datas"
 import { contarFiltrosAtivos, type FiltrosDosDesapegos } from "./filtros-url"
 
 /** Leitura dos desapegos para o que a tela mostra: nunca inventa valor. */
@@ -53,11 +54,52 @@ export function enderecoDoDetalhe(endereco: string | null): string | null {
 export type AnuncioDeSituacao = Readonly<{
   status: string
   precoCents: number | null
+  /** Último dia na lista; ausente ou nulo é sem prazo. */
+  naListaAte?: string | null
 }>
+
+/** O último dia passou e ninguém disse o que aconteceu: fora da lista, sem mudar a situação. */
+export function prazoTerminou(
+  anuncio: Pick<AnuncioDeSituacao, "status" | "naListaAte">,
+  hoje: string = hojeEmDataLocal(),
+): boolean {
+  const ate = anuncio.naListaAte ?? null
+  return anuncio.status === "active" && ate !== null && ate < hoje
+}
+
+const DIA_MS = 86_400_000
+const DIAS_PARADO = 10
+const DIAS_PERTO_DO_FIM = 3
+
+export type MomentoDoJaVendeu =
+  | Readonly<{ caso: "saiu" }>
+  | Readonly<{ caso: "acaba"; ate: string }>
+  | Readonly<{ caso: "parado"; dias: number }>
+
+/**
+ * A hora de perguntar "Já vendeu?" ao dono: o prazo terminou, está no fim, ou faz dias que ele não
+ * mexe no anúncio. Quem acabou de responder não é perguntado de novo por três dias.
+ */
+export function momentoDoJaVendeu(
+  anuncio: Readonly<{ status: string; naListaAte: string | null; mexidoEm: string | null }>,
+  agora: Date = new Date(),
+): MomentoDoJaVendeu | null {
+  if (anuncio.status !== "active") return null
+  const hoje = hojeEmDataLocal(agora)
+  if (prazoTerminou(anuncio, hoje)) return { caso: "saiu" }
+  const mexido = anuncio.mexidoEm === null ? Number.NaN : Date.parse(anuncio.mexidoEm)
+  if (Number.isNaN(mexido)) return null
+  const dias = Math.floor((agora.getTime() - mexido) / DIA_MS)
+  const ate = anuncio.naListaAte
+  if (dias >= DIAS_PERTO_DO_FIM && ate !== null && ate < dataDaqui(hoje, DIAS_PERTO_DO_FIM)) {
+    return { caso: "acaba", ate }
+  }
+  return dias >= DIAS_PARADO ? { caso: "parado", dias } : null
+}
 
 /**
  * O marcador de situação do anúncio. Zero vendido é doado no cliente, sem
- * estado novo no banco; ativo não tem marcador.
+ * estado novo no banco; ativo só tem marcador quando o prazo terminou.
  */
 export function rotuloDaSituacao(anuncio: AnuncioDeSituacao): string | null {
   if (anuncio.status === "sold") return anuncio.precoCents === 0 ? "Doado" : "Vendido"
@@ -65,6 +107,7 @@ export function rotuloDaSituacao(anuncio: AnuncioDeSituacao): string | null {
   if (anuncio.status === "reserved") return "Reservado"
   if (anuncio.status === "closed") return "Encerrado"
   if (anuncio.status === "draft") return "Rascunho"
+  if (prazoTerminou(anuncio)) return "Prazo terminou"
   return null
 }
 
@@ -89,9 +132,8 @@ export function textoDaAcaoConcluida(acao: AcaoDoSituacao, precoCents: number | 
 }
 
 /** O que a tela diz quando o anúncio não está mais ativo para quem só olha. */
-export function tituloDoEncerrado(
-  anuncio: Pick<AnuncioDeSituacao, "status" | "precoCents">,
-): string {
+export function tituloDoEncerrado(anuncio: AnuncioDeSituacao): string {
+  if (prazoTerminou(anuncio)) return "O prazo deste anúncio terminou"
   if (anuncio.status === "sold") {
     return anuncio.precoCents === 0 ? "Este item já foi doado" : "Este item já foi vendido"
   }
@@ -99,9 +141,8 @@ export function tituloDoEncerrado(
   return "Anúncio não está mais disponível"
 }
 
-export function descricaoDoEncerrado(
-  anuncio: Pick<AnuncioDeSituacao, "status" | "precoCents">,
-): string {
+export function descricaoDoEncerrado(anuncio: AnuncioDeSituacao): string {
+  if (prazoTerminou(anuncio)) return "Ele saiu da lista. Veja outros desapegos da cidade."
   if (anuncio.status === "sold") {
     return anuncio.precoCents === 0
       ? "Quem anunciou marcou o item como doado."
@@ -114,7 +155,7 @@ export function descricaoDoEncerrado(
 }
 
 export function anuncioEncerradoParaOutro(
-  anuncio: Pick<AnuncioDaLista, "status"> & { meu: boolean },
+  anuncio: Pick<AnuncioDeSituacao, "status" | "naListaAte"> & { meu: boolean },
 ): boolean {
-  return !anuncio.meu && anuncio.status !== "active"
+  return !anuncio.meu && (anuncio.status !== "active" || prazoTerminou(anuncio))
 }

@@ -14,6 +14,7 @@ import {
   marcarSalvoAnuncio,
   mudarSituacao,
   publicarImovel,
+  renovarAnuncio,
 } from "@/lib/dados/mercado"
 
 /**
@@ -330,6 +331,19 @@ describe("detalhe do anúncio", () => {
     expect(anuncio.fotos).toEqual([])
   })
 
+  it("lê prazo, pagamento e as fotos com id que só o dono recebe", async () => {
+    const extras = {
+      naListaAte: "2026-12-30",
+      pagamento: "pix",
+      mexidoEm: "2026-12-20T12:00:00Z",
+      fotosDoDono: [{ id: "f1", url: null }],
+    }
+    responder({ anuncio: { ...ANUNCIO, fotos: [], meu: true, ...extras } })
+    expect(await buscarAnuncio("a1")).toMatchObject(extras)
+    responder({ anuncio: { ...ANUNCIO, fotos: [], fotosDoDono: [{ url: "x" }] } })
+    await expect(buscarAnuncio("a1")).rejects.toMatchObject({ codigo: "indisponivel" })
+  })
+
   it("fotos quebrado é falha de contrato", async () => {
     responder({ anuncio: { ...ANUNCIO, fotos: [42] } })
     await expect(buscarAnuncio("a1")).rejects.toBeInstanceOf(FalhaDaApi)
@@ -467,11 +481,13 @@ describe("gerenciar o próprio anúncio (editar e situação)", () => {
     await editarDesapego("a1", {
       ...DADOS,
       preco: "450.50",
-      foto: "data:image/png;base64,aGVsbG8=",
+      fotos: [{ id: "f2" }, { nova: "data:image/png;base64,aGVsbG8=" }],
+      pagamento: "pix",
     })
     const corpo = JSON.parse(String(chamada(buscar).init.body)) as Record<string, unknown>
     expect(corpo["preco"]).toBe("450,50")
-    expect(corpo["foto"]).toEqual({ tipo: "image/png", conteudo: "aGVsbG8=" })
+    expect(corpo["fotos"]).toEqual([{ id: "f2" }, { tipo: "image/png", conteudo: "aGVsbG8=" }])
+    expect(corpo["pagamento"]).toBe("pix")
   })
 
   it("retirada e prazo vão no PATCH quando presentes, e ausentes preservam o gravado", async () => {
@@ -503,16 +519,24 @@ describe("gerenciar o próprio anúncio (editar e situação)", () => {
 
   it("sem foto escolhida o corpo não fala de foto — as atuais continuam", async () => {
     const buscar = responder({ anuncio: { id: "a1" } })
-    await editarDesapego("a1", { ...DADOS, foto: "" })
-    expect(JSON.parse(String(chamada(buscar).init.body))).not.toHaveProperty("foto")
+    await editarDesapego("a1", { ...DADOS, fotos: undefined } as never)
+    expect(JSON.parse(String(chamada(buscar).init.body))).not.toHaveProperty("fotos")
   })
 
   it("data URL que não é imagem é recusada antes de sair", async () => {
     const buscar = responder({})
     await expect(
-      editarDesapego("a1", { ...DADOS, foto: "data:text/html;base64,abc=" }),
+      editarDesapego("a1", { ...DADOS, fotos: [{ nova: "data:text/html;base64,abc=" }] }),
     ).rejects.toMatchObject({ codigo: "invalido" })
     expect(buscar).not.toHaveBeenCalled()
+  })
+
+  it("renovar chama a rota própria e devolve o prazo novo", async () => {
+    const buscar = responder({ naListaAte: "2027-01-10", renovado: true })
+    expect(await renovarAnuncio("a1")).toEqual({ naListaAte: "2027-01-10", renovado: true })
+    const { caminho, init } = chamada(buscar)
+    expect(caminho).toBe("/api/app/mercado/a1/renovar")
+    expect(init.method).toBe("POST")
   })
 
   it("campos do servidor em erro chegam como dados inválidos", async () => {

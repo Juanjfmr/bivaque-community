@@ -278,8 +278,8 @@ function mockClient(options: Opcoes = {}) {
 
   const storage = {
     from: () => ({
-      createSignedUrl: async (path: string) => ({
-        data: { signedUrl: `https://assinada/${path}` },
+      createSignedUrls: async (paths: string[]) => ({
+        data: paths.map((path) => ({ path, signedUrl: `https://assinada/${path}`, error: null })),
         error: null,
       }),
     }),

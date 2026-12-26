@@ -11,7 +11,7 @@ const dados = {
   descricao: "Em bom estado",
   categoria: "casa_moveis",
   condicao: "used",
-  foto: "",
+  fotos: [],
 }
 
 describe("porta de criação", () => {
@@ -42,14 +42,14 @@ describe("porta de criação", () => {
       .fn()
       .mockResolvedValue(new Response(JSON.stringify({ anuncio: { id: "gravado" } })))
     vi.stubGlobal("fetch", fetch)
-    expect(await publicarDesapego({ ...dados, foto: "data:image/png;base64,YWJj" })).toEqual({
+    expect(await publicarDesapego({ ...dados, fotos: ["data:image/png;base64,YWJj"] })).toEqual({
       id: "gravado",
       jaExistia: false,
     })
     expect(JSON.parse(fetch.mock.calls[0]?.[1].body)).toMatchObject({
       chave: dados.chave,
       preco: "750,50",
-      foto: { tipo: "image/png", conteudo: "YWJj" },
+      fotos: [{ tipo: "image/png", conteudo: "YWJj" }],
     })
   })
   it("desapego marca a repetição que o servidor devolve", async () => {
@@ -98,6 +98,7 @@ describe("porta de criação", () => {
     await expect(lerMeusAnuncios()).rejects.toMatchObject({ codigo: "indisponivel" })
   })
   it("rascunho recupera os campos e não sobrescreve com armazenamento quebrado", () => {
+    const texto = { titulo: dados.titulo, descricao: dados.descricao }
     let salvo = ""
     vi.stubGlobal("sessionStorage", {
       getItem: () => salvo || null,
@@ -105,8 +106,8 @@ describe("porta de criação", () => {
         salvo = valor
       },
     })
-    expect(guardarRascunho("teste", dados)).toBe(true)
-    expect(lerRascunho("teste", dados)).toEqual(dados)
+    expect(guardarRascunho("teste", texto)).toBe(true)
+    expect(lerRascunho("teste", texto)).toEqual(texto)
     salvo = '{"titulo":3}'
     expect(lerRascunho("teste", { titulo: "" })).toEqual({ titulo: "" })
     vi.stubGlobal("sessionStorage", {
@@ -117,8 +118,8 @@ describe("porta de criação", () => {
         throw new Error("bloqueado")
       },
     })
-    expect(guardarRascunho("teste", dados)).toBe(false)
-    expect(lerRascunho("teste", dados)).toEqual(dados)
+    expect(guardarRascunho("teste", texto)).toBe(false)
+    expect(lerRascunho("teste", texto)).toEqual(texto)
   })
   it("rascunho gravado antes do campo tópico continua válido (tópico fica opcional)", () => {
     // O rascunho antigo da pergunta não tinha `topico`; ler não pode jogá-lo fora.

@@ -28,6 +28,9 @@ function anuncio(id: string, bairro: string | null): AnuncioDaLista {
     cep: null,
     retirada: null,
     disponivelAte: null,
+    naListaAte: null,
+    pagamento: null,
+    mexidoEm: null,
     doado: false,
   }
 }

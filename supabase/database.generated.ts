@@ -1384,6 +1384,7 @@ export type Database = {
           moving_month: string | null
           neighborhood: string | null
           owner_user_id: string
+          payment_method: string | null
           pickup_note: string | null
           price_cents: number | null
           published_at: string | null
@@ -1413,6 +1414,7 @@ export type Database = {
           moving_month?: string | null
           neighborhood?: string | null
           owner_user_id: string
+          payment_method?: string | null
           pickup_note?: string | null
           price_cents?: number | null
           published_at?: string | null
@@ -1442,6 +1444,7 @@ export type Database = {
           moving_month?: string | null
           neighborhood?: string | null
           owner_user_id?: string
+          payment_method?: string | null
           pickup_note?: string | null
           price_cents?: number | null
           published_at?: string | null
@@ -4571,6 +4574,14 @@ export type Database = {
         Args: { p_group_id: string; p_rules: string }
         Returns: undefined
       }
+      set_listing_photos: {
+        Args: {
+          p_listing_id: string
+          p_new_paths?: string[]
+          p_paths: string[]
+        }
+        Returns: string[]
+      }
       set_member_business_contact: {
         Args: {
           p_contact_phone: string
@@ -4754,7 +4765,7 @@ export type Database = {
       group_membership_status: "pending" | "approved"
       group_notify_level: "all" | "highlights" | "none"
       group_visibility: "public" | "private"
-      listing_condition: "new" | "used"
+      listing_condition: "new" | "like_new" | "used" | "needs_repair"
       listing_deal: "rent" | "sale"
       listing_kind: "item" | "property"
       listing_status:
@@ -5007,7 +5018,7 @@ export const Constants = {
       group_membership_status: ["pending", "approved"],
       group_notify_level: ["all", "highlights", "none"],
       group_visibility: ["public", "private"],
-      listing_condition: ["new", "used"],
+      listing_condition: ["new", "like_new", "used", "needs_repair"],
       listing_deal: ["rent", "sale"],
       listing_kind: ["item", "property"],
       listing_status: [

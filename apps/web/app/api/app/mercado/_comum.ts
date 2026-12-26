@@ -3,6 +3,13 @@ import type { NextRequest, NextResponse } from "next/server"
 import type { Database } from "supabase/database.generated"
 import { responder } from "../../../../lib/app-api/rota-do-app"
 import type { ResultadoDALocalizacao } from "../../../../lib/geo/anuncio"
+import {
+  isPaymentMethod,
+  MAX_LISTING_PHOTOS,
+  type PaymentMethod,
+} from "../../../../lib/listings/catalog"
+import type { FotoDaEdicao } from "../../../../lib/listings/gravar-fotos"
+import { naListaAte } from "../../../../lib/listings/prazo"
 import { signPhotoPaths } from "../../../../lib/listings/queries"
 import { MAX_PHOTO_BYTES } from "../../../../lib/listings/types"
 
@@ -173,10 +180,21 @@ export function lerRetiradaEPrazo(corpo: Record<string, unknown>): RetiradaEPraz
   return { ok: true, retirada, disponivelAte }
 }
 
-/** A retirada e o prazo como o detalhe e "meus" devolvem. */
+/** A forma de pagamento do corpo: `undefined` = ausente, vazio ou nulo = "A combinar". */
+export function lerPagamento(
+  valor: unknown,
+): Readonly<{ ok: true; pagamento: PaymentMethod | null | undefined }> | Readonly<{ ok: false }> {
+  if (valor === undefined) return { ok: true, pagamento: undefined }
+  if (valor === null || valor === "") return { ok: true, pagamento: null }
+  return isPaymentMethod(valor) ? { ok: true, pagamento: valor } : { ok: false }
+}
+
+/** Retirada, prazo e pagamento como o detalhe e "meus" devolvem. */
 export function retiradaEPrazoDoAnuncio(row: AnuncioBruto): {
   retirada: string | null
   disponivelAte: string | null
+  naListaAte: string | null
+  pagamento: PaymentMethod | null
 } {
   const retirada =
     typeof row.pickup_note === "string" && row.pickup_note.trim() !== ""
@@ -186,7 +204,51 @@ export function retiradaEPrazoDoAnuncio(row: AnuncioBruto): {
     typeof row.available_until === "string" && dataDoDia(row.available_until)
       ? row.available_until
       : null
-  return { retirada, disponivelAte }
+  return {
+    retirada,
+    disponivelAte,
+    // O dia em que sai da lista, inclusive para quem nunca informou data.
+    naListaAte: naListaAte(row),
+    pagamento: isPaymentMethod(row.payment_method) ? row.payment_method : null,
+  }
+}
+
+/**
+ * As fotos do corpo, na ordem em que aparecem (a primeira é a capa): `{id}` é a que já está no
+ * anúncio, `{tipo, conteudo}` é a nova. `undefined` é "não mexer". A chave antiga `foto` (uma só)
+ * continua aceita e troca a capa sem apagar as outras.
+ */
+export type FotosDoCorpo =
+  | Readonly<{ ok: true; fotos: readonly FotoDaEdicao[] | undefined; soCapa: boolean }>
+  | Readonly<{ ok: false; mensagem?: string }>
+
+export function lerFotosDoCorpo(corpo: Record<string, unknown>): FotosDoCorpo {
+  const lista = corpo["fotos"]
+  if (lista === undefined) {
+    const lida = lerFotoDoCorpo(corpo["foto"])
+    if ("invalida" in lida) return { ok: false }
+    if (lida.foto === null) return { ok: true, fotos: undefined, soCapa: false }
+    return { ok: true, fotos: [{ nova: lida.foto }], soCapa: true }
+  }
+  if (!Array.isArray(lista)) return { ok: false }
+  if (lista.length > MAX_LISTING_PHOTOS) {
+    return { ok: false, mensagem: `Cabem ${MAX_LISTING_PHOTOS} fotos no anúncio.` }
+  }
+  const fotos: FotoDaEdicao[] = []
+  const vistas = new Set<string>()
+  for (const item of lista as unknown[]) {
+    const id = item !== null && typeof item === "object" ? (item as { id?: unknown }).id : undefined
+    if (id !== undefined) {
+      if (typeof id !== "string" || !ehUuid(id) || vistas.has(id)) return { ok: false }
+      vistas.add(id)
+      fotos.push({ id })
+      continue
+    }
+    const lida = lerFotoDoCorpo(item)
+    if ("invalida" in lida || lida.foto === null) return { ok: false }
+    fotos.push({ nova: lida.foto })
+  }
+  return { ok: true, fotos, soCapa: false }
 }
 
 /**
@@ -248,7 +310,7 @@ export function interpretarErroDoBanco(
 export const SELECT_ANUNCIO =
   "id, kind, title, description, price_cents, neighborhood, condition, category, " +
   "status, created_at, owner_user_id, localizacao_publica, moving_month, " +
-  "pickup_note, available_until, " +
+  "pickup_note, available_until, payment_method, updated_at, " +
   "localities(city_name), " +
   "property_details(deal, property_type, bedrooms, area_m2, condo_fee_cents, rent_cents, sale_price_cents), " +
   "listing_photos(id, path, position)"
@@ -301,8 +363,12 @@ export interface AnuncioBruto {
   moving_month: string | null
   /** Observação de retirada (até 120 caracteres); nulo é "a combinar". */
   pickup_note: string | null
-  /** Último dia de disponibilidade, AAAA-MM-DD; nulo é "a combinar". */
+  /** Último dia de disponibilidade, AAAA-MM-DD; nulo vale 30 dias da criação. */
   available_until: string | null
+  /** Forma de pagamento, da lista fechada; nulo é "a combinar". */
+  payment_method: string | null
+  /** Última escrita do dono (ou da moderação): há quanto tempo o anúncio está parado. */
+  updated_at: string
   localities: { city_name: string } | null
   property_details: {
     deal: "rent" | "sale"

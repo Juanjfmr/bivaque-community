@@ -38,6 +38,7 @@ function campos(extra: Partial<CamposDoDesapego> = {}): CamposDoDesapego {
     bairro: "Centro",
     retirada: "Na portaria",
     disponivelAte: "2026-12-30",
+    pagamento: "pix_or_cash",
     ...extra,
   }
 }
@@ -81,7 +82,6 @@ describe("formulário do desapego", () => {
         categoria: "carro",
         condicao: "novo",
         preco: "abc",
-        descricao: "",
         bairro: "Rua das Flores 123",
         retirada: "x".repeat(121),
         disponivelAte: "2026-02-30",
@@ -92,7 +92,9 @@ describe("formulário do desapego", () => {
     expect(erros.categoria).toBe("Escolha uma categoria.")
     expect(erros.condicao).toBe("Escolha a condição do item.")
     expect(erros.preco).toContain("650")
-    expect(erros.descricao).toBe("Descreva o item.")
+    expect(
+      validarFormulario(campos({ descricao: "" }), { novo: true, hoje: "2026-12-23" }),
+    ).toEqual({})
     expect(erros.bairro).toContain("só o bairro")
     expect(erros.retirada).toContain("120")
     expect(erros.disponivelAte).toBe("Informe uma data válida para a disponibilidade.")
@@ -171,7 +173,7 @@ describe("formulário do desapego", () => {
   })
 
   it("os campos iniciais da edição vêm do anúncio, inclusive doação e datas", () => {
-    const iniciais = camposDoAnuncio({
+    const anuncio = {
       titulo: "Bicicleta",
       categoria: "esporte",
       condicao: "new",
@@ -179,9 +181,12 @@ describe("formulário do desapego", () => {
       descricao: "Aro 29",
       bairro: null,
       retirada: "Na praça",
-      disponivelAte: "2026-01-10",
-    })
-    expect(iniciais).toMatchObject({
+      naListaAte: "2026-01-10",
+      pagamento: null,
+    }
+    expect(camposDoAnuncio(anuncio, "2026-01-11").disponivelAte).toBe("2026-02-10")
+    expect(camposDoAnuncio({ ...anuncio, naListaAte: null }, "2026-01-11").disponivelAte).toBe("")
+    expect(camposDoAnuncio(anuncio, "2026-01-10")).toMatchObject({
       titulo: "Bicicleta",
       categoria: "esporte",
       condicao: "new",
@@ -311,7 +316,7 @@ describe("rascunho por conta", () => {
 
   it("enquanto a foto é preparada, o rodapé bloqueia e diz por quê", () => {
     expect(bloqueioDaFoto(false, false)).toBe("")
-    expect(bloqueioDaFoto(true, false)).toContain("Preparando a foto")
+    expect(bloqueioDaFoto(true, false)).toContain("Preparando as fotos")
     expect(bloqueioDaFoto(true, false)).toContain("publicar")
     expect(bloqueioDaFoto(true, true)).toContain("salvar")
   })

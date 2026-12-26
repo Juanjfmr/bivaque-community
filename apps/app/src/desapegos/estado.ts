@@ -7,6 +7,7 @@ export type AcaoQueFalha =
   | "publicar"
   | "editar"
   | "situacao"
+  | "renovar"
   | "salvar"
   | "interesse"
 
@@ -16,6 +17,7 @@ const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
   publicar: "Não foi possível publicar o anúncio. Seu texto continua aqui.",
   editar: "Não foi possível salvar a alteração. Seu texto continua aqui.",
   situacao: "Não foi possível mudar a situação do anúncio. Tente de novo.",
+  renovar: "Não foi possível renovar o anúncio. Tente de novo.",
   salvar: "Não foi possível salvar o anúncio. Tente de novo.",
   interesse: "Não foi possível abrir a conversa. Tente de novo.",
 }
@@ -35,7 +37,7 @@ export function mensagemDaFalha(falha: unknown, acao: AcaoQueFalha): string {
       return "Publicar um anúncio pede a verificação de documento. Confirme seu e-mail funcional ou envie um documento."
     }
     if (acao === "editar") {
-      return "Trocar a foto pede a verificação de documento. Salve sem trocar a foto ou confirme seu e-mail funcional ou envie um documento."
+      return "Mudar as fotos pede a verificação de documento. Salve sem mudar as fotos ou confirme seu e-mail funcional ou envie um documento."
     }
     return "Esta ação pede a verificação de documento. Confirme seu e-mail funcional ou envie um documento."
   }

@@ -1,4 +1,5 @@
 import { enviar, FalhaDaApi, ler } from "../api/cliente"
+import { fotoParaEnvio } from "./foto"
 
 /**
  * A porta do Mercado (LAN-F06, no molde da porta de eventos / ADR-20261105 §2):
@@ -47,12 +48,20 @@ export type AnuncioDaLista = Readonly<{
   retirada: string | null
   /** Último dia de disponibilidade, `AAAA-MM-DD`; nulo é "a combinar". */
   disponivelAte: string | null
+  /** Último dia na lista, `AAAA-MM-DD`, inclusive sem data informada; nulo é sem prazo. */
+  naListaAte: string | null
+  /** Chave da forma de pagamento; nulo é "a combinar". */
+  pagamento: string | null
+  /** Quando o próprio anúncio mudou pela última vez; só o dono recebe. */
+  mexidoEm: string | null
   /**
    * Anúncio de valor zero encerrado com `sell`: o banco grava `sold`, a tela
    * mostra como doado. Estado novo no banco não existe.
    */
   doado: boolean
 }>
+
+export type FotoDoDono = Readonly<{ id: string; url: string | null }>
 
 export type AnuncioDetalhado = Readonly<
   AnuncioDaLista & {
@@ -62,6 +71,8 @@ export type AnuncioDetalhado = Readonly<
     /** Id de quem anuncia, para abrir o perfil. */
     donoId: string | null
     fotos: readonly string[]
+    /** Só para o dono: as fotos com id, para a edição. `url` nula é foto que não abriu agora. */
+    fotosDoDono: readonly FotoDoDono[]
     meu: boolean
     salvo: boolean
   }
@@ -84,8 +95,8 @@ export type FiltrosDoMercado = Readonly<{
   precoMaxCents?: number
   /** Categoria do desapego (chave do catálogo, como `casa_moveis`); "todos" ou vazio não filtra. */
   categoria?: string
-  /** Condições do desapego (`new`/`used`); mais de uma soma com OU no servidor. */
-  condicoes?: readonly ("new" | "used")[]
+  /** Condições do desapego (chaves do catálogo); mais de uma soma com OU no servidor. */
+  condicoes?: readonly string[]
   /** Somente doação: preço zero, filtrado no servidor. */
   somenteDoacao?: boolean
   /** Coleção Mudança (V1-005): só desapegos com mês previsto, do mês corrente em diante. */
@@ -179,6 +190,9 @@ function lerAnuncio(corpo: Corpo): AnuncioDaLista {
     // Campos aditivos do detalhe e de "meus"; ausentes na lista valem null.
     retirada: texto(corpo["retirada"]),
     disponivelAte: texto(corpo["disponivelAte"]),
+    naListaAte: texto(corpo["naListaAte"]),
+    pagamento: texto(corpo["pagamento"]),
+    mexidoEm: texto(corpo["mexidoEm"]),
     // `sold` com preço zero é exibido como doado, sem estado novo no banco.
     doado: status === "sold" && precoCents === 0,
   }
@@ -267,6 +281,15 @@ async function lerPaginaMercado(
   }
 }
 
+function lerFotosDoDono(valor: unknown): readonly FotoDoDono[] {
+  if (valor === undefined) return []
+  if (!Array.isArray(valor)) throw foraDoContrato()
+  return valor.map((linha) => {
+    const foto = exigirRegistro(linha)
+    return { id: exigirTexto(foto, "id"), url: texto(foto["url"]) }
+  })
+}
+
 export async function buscarAnuncio(
   id: string,
   opcoes: { signal?: AbortSignal } = {},
@@ -283,14 +306,17 @@ export async function buscarAnuncio(
     donoNome: texto(corpo["donoNome"]),
     donoId: texto(corpo["donoId"]),
     fotos,
+    fotosDoDono: lerFotosDoDono(corpo["fotosDoDono"]),
     meu: corpo["meu"] === true,
   }
 }
 
 export async function lerMeusAnuncios(
-  opcoes: { signal?: AbortSignal; depois?: string } = {},
+  opcoes: { signal?: AbortSignal; depois?: string; vencidos?: boolean } = {},
 ): Promise<ListaDoMercado> {
   const busca = new URLSearchParams()
+  // Só os desapegos cujo prazo terminou e que esperam o "Já vendeu?".
+  if (opcoes.vencidos === true) busca.set("vencidos", "1")
   if (opcoes.depois !== undefined) busca.set("depois", opcoes.depois)
   const corpo = await ler(`/api/app/mercado/meus?${busca}`, opcoes)
   const anuncios = corpo["anuncios"]
@@ -330,9 +356,14 @@ export type EdicaoDoDesapego = Readonly<{
   retirada?: string
   /** Último dia de disponibilidade, `AAAA-MM-DD`; ausente preserva, vazio apaga. */
   disponivelAte?: string
-  /** Data URL local; ausente ou vazio = as fotos continuam como estão. */
-  foto?: string
+  /** Chave da forma de pagamento; ausente preserva, vazio apaga. */
+  pagamento?: string
+  /** O conjunto inteiro, na ordem da galeria; ausente = as fotos continuam como estão. */
+  fotos?: readonly FotoDaEdicao[]
 }>
+
+/** A foto que já está no anúncio (`id`) ou uma nova (`nova`, data URL local). */
+export type FotoDaEdicao = Readonly<{ id: string }> | Readonly<{ nova: string }>
 
 /**
  * Grava a edição do próprio anúncio. A validação é a mesma da web, no servidor;
@@ -343,13 +374,7 @@ export async function editarDesapego(
   dados: EdicaoDoDesapego,
   opcoes: { signal?: AbortSignal } = {},
 ): Promise<void> {
-  const foto =
-    dados.foto === undefined || dados.foto === ""
-      ? null
-      : /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(dados.foto)
-  if (dados.foto !== undefined && dados.foto !== "" && foto === null) {
-    throw new FalhaDaApi("invalido", 400)
-  }
+  const fotos = dados.fotos?.map((foto) => ("id" in foto ? foto : fotoParaEnvio(foto.nova)))
   await enviar(
     "PATCH",
     `/api/app/mercado/${encodeURIComponent(id)}`,
@@ -363,7 +388,8 @@ export async function editarDesapego(
       ...(dados.cep === undefined ? {} : { cep: dados.cep }),
       ...(dados.retirada === undefined ? {} : { retirada: dados.retirada }),
       ...(dados.disponivelAte === undefined ? {} : { disponivelAte: dados.disponivelAte }),
-      ...(foto ? { foto: { tipo: foto[1], conteudo: foto[2] } } : {}),
+      ...(dados.pagamento === undefined ? {} : { pagamento: dados.pagamento }),
+      ...(fotos === undefined ? {} : { fotos }),
     },
     opcoes,
   )
@@ -469,6 +495,20 @@ export async function mudarSituacao(
     opcoes,
   )
   return exigirTexto(corpo, "status")
+}
+
+/** "Ainda tenho": confirma o próprio desapego; vencido ou perto do fim ganha mais prazo. */
+export async function renovarAnuncio(
+  id: string,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<Readonly<{ naListaAte: string | null; renovado: boolean }>> {
+  const corpo = await enviar(
+    "POST",
+    `/api/app/mercado/${encodeURIComponent(id)}/renovar`,
+    undefined,
+    opcoes,
+  )
+  return { naListaAte: texto(corpo["naListaAte"]), renovado: corpo["renovado"] === true }
 }
 
 /**

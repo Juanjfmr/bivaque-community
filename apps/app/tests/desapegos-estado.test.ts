@@ -5,13 +5,14 @@ import {
   anuncioEncerradoParaOutro,
   descricaoDoEncerrado,
   enderecoDoDetalhe,
+  momentoDoJaVendeu,
   rotuloDaAcaoDeVenda,
   rotuloDaSituacao,
   rotuloDoPreco,
   textoDaAcaoConcluida,
   tituloDoEncerrado,
 } from "@/src/desapegos/anuncio"
-import { rotuloDaCategoria, rotuloDaCondicao } from "@/src/desapegos/catalogo"
+import { rotuloDaCategoria, rotuloDaCondicao, rotuloDoPagamento } from "@/src/desapegos/catalogo"
 import { conversasDisponiveis, mostraInteresse } from "@/src/desapegos/conversa"
 import {
   dataDeCalendarioValida,
@@ -39,7 +40,7 @@ describe("mensagens e estados de falha", () => {
     ).toContain("verificação de documento")
     expect(
       mensagemDaFalha(new FalhaDaApi("recusado", 403, "nivel-dois-necessario"), "editar"),
-    ).toContain("sem trocar a foto")
+    ).toContain("sem mudar as fotos")
     expect(
       mensagemDaFalha(new FalhaDaApi("recusado", 403, "nivel-dois-necessario"), "situacao"),
     ).toContain("verificação de documento")
@@ -146,9 +147,37 @@ describe("preço, situação e encerramento", () => {
     expect(descricaoDoEncerrado({ status: "sold", precoCents: 200 })).toContain("vendido")
   })
 
-  it("disponibilidade passada vira Prazo encerrado sem mexer na situação", () => {
+  it("prazo vencido sai para os outros e só o ativo é perguntado", () => {
+    const vencido = { status: "active", precoCents: 200, naListaAte: "2020-01-01" }
+    expect(anuncioEncerradoParaOutro({ ...vencido, meu: false })).toBe(true)
+    expect(anuncioEncerradoParaOutro({ ...vencido, meu: true })).toBe(false)
+    expect(tituloDoEncerrado(vencido)).toBe("O prazo deste anúncio terminou")
+    expect(rotuloDaSituacao(vencido)).toBe("Prazo terminou")
+    expect(rotuloDaSituacao({ ...vencido, status: "sold" })).toBe("Vendido")
+  })
+
+  it("a pergunta Já vendeu? respeita o prazo, o fim próximo e os dias parado", () => {
+    const agora = new Date(2026, 11, 20, 12)
+    const ha = (dias: number) => new Date(agora.getTime() - dias * 86_400_000).toISOString()
+    const pergunta = (naListaAte: string | null, dias: number, status = "active") =>
+      momentoDoJaVendeu({ status, naListaAte, mexidoEm: ha(dias) }, agora)
+    expect(pergunta("2026-12-19", 0)).toEqual({ caso: "saiu" })
+    expect(pergunta("2026-12-22", 3)).toEqual({ caso: "acaba", ate: "2026-12-22" })
+    expect(pergunta("2026-12-22", 1)).toBeNull()
+    expect(pergunta("2027-01-10", 10)).toEqual({ caso: "parado", dias: 10 })
+    expect(pergunta("2027-01-10", 9)).toBeNull()
+    expect(pergunta("2026-12-19", 30, "sold")).toBeNull()
+  })
+
+  it("pagamento: doação, a combinar e as três formas", () => {
+    expect(rotuloDoPagamento("pix", 0)).toBe("Doação")
+    expect(rotuloDoPagamento(null, 200)).toBe("A combinar")
+    expect(rotuloDoPagamento("pix_cash_or_card", 200)).toBe("Pix, dinheiro ou cartão")
+  })
+
+  it("disponibilidade passada vira Prazo terminou sem mexer na situação", () => {
     expect(rotuloDaDisponibilidade(null, "2026-12-23")).toBe("A combinar")
-    expect(rotuloDaDisponibilidade("2026-12-22", "2026-12-23")).toBe("Prazo encerrado")
+    expect(rotuloDaDisponibilidade("2026-12-22", "2026-12-23")).toBe("Prazo terminou")
     expect(rotuloDaDisponibilidade("2026-12-23", "2026-12-23")).toContain("Até")
     expect(rotuloDaDisponibilidade("2026-12-30", "2026-12-23")).toContain("Até")
     expect(rotuloDaDisponibilidade("data torta", "2026-12-23")).toBe("A combinar")
@@ -163,7 +192,7 @@ describe("preço, situação e encerramento", () => {
     expect(rotuloDaCategoria("outros")).toBe("Outros")
     expect(rotuloDaCategoria("inexistente")).toBeNull()
     expect(rotuloDaCondicao("new")).toBe("Novo")
-    expect(rotuloDaCondicao("used")).toBe("Usado")
+    expect(rotuloDaCondicao("used")).toBe("Usado, bom estado")
     expect(rotuloDaCondicao(null)).toBeNull()
   })
 

@@ -36,11 +36,15 @@ function anuncio(id: string, salvo: boolean): AnuncioDetalhado {
     cep: null,
     retirada: null,
     disponivelAte: null,
+    naListaAte: null,
+    pagamento: null,
+    mexidoEm: null,
     doado: false,
     endereco: null,
     donoNome: null,
     donoId: null,
     fotos: [],
+    fotosDoDono: [],
     meu: false,
   }
 }

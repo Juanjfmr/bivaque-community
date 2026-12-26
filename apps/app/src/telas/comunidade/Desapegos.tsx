@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import type { AnuncioDaLista } from "@/lib/dados/mercado"
+import { haQuanto } from "@/lib/ha-quanto"
 import {
   anuncioPertoDeCasa,
   idsNaOrdemDaGrade,
@@ -15,7 +16,7 @@ import {
   type OrdemDosDesapegos,
   rotuloDaCondicao,
 } from "@/src/desapegos/catalogo"
-import { juntarDesapegos, useDesapegos } from "@/src/desapegos/consulta"
+import { juntarDesapegos, useDesapegos, useMeusVencidos } from "@/src/desapegos/consulta"
 import {
   avisaComDados,
   escondeDadosPorPermissao,
@@ -70,6 +71,7 @@ import { caminhoDeEntrada } from "@/src/sessao/guarda"
 import { useBairroDaConta } from "@/src/voce/consulta"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 import { FolhaDeFiltros } from "./FolhaDeFiltros"
+import { JaVendeu } from "./JaVendeu"
 
 export const desapegosDisponiveis = true
 
@@ -276,8 +278,14 @@ export function Desapegos({
   const ativos = contarFiltrosAtivos(filtros)
   const procurando = filtros.q.trim() !== ""
   const temRecorte = ativos > 0 || procurando
+  // Um por vez: respondido o primeiro, a leitura nova traz o próximo.
+  const vencidos = useMeusVencidos(!aoLado && !semPermissao)
+  const vencido = procurando ? undefined : vencidos.data?.anuncios[0]
+  const jaVendeu = vencido !== undefined && (
+    <JaVendeu key={vencido.id} anuncio={vencido} comTitulo className="mx-4 my-3 max-w-2xl" />
+  )
   const pertoDeCasa =
-    mostrarGrade && juntada !== null
+    !aoLado && juntada !== null
       ? anuncioPertoDeCasa(juntada.anuncios, bairroDaConta.data?.bairro ?? null, filtros)
       : null
   const idsDaLista = juntada === null ? [] : idsNaOrdemDaGrade(juntada.anuncios, pertoDeCasa)
@@ -315,6 +323,8 @@ export function Desapegos({
           placeholder="Buscar desapego"
         />
       </div>
+      {/* no computador ele rola com a grade: a barra de cima é fixa */}
+      {!emColuna && jaVendeu}
       <div className={cn("flex flex-wrap items-center gap-1 px-2 py-1", emColuna && "flex-none")}>
         <Escolha
           rotulo="Categoria"
@@ -380,14 +390,22 @@ export function Desapegos({
 
         {juntada !== null && (
           <>
+            {emColuna && jaVendeu}
             {juntada.cidade !== null && juntada.cidade !== "" && (
               <p className="px-4 pt-1 text-corpo-p text-muted-foreground">
                 Desapegos de {juntada.cidade}
               </p>
             )}
             {juntada.anuncios.length > 0 ? (
-              mostrarGrade ? (
-                <div className="grid grid-cols-5 gap-x-4 gap-y-6 px-2 pt-2 pb-6">
+              !aoLado ? (
+                <div
+                  className={cn(
+                    "grid pt-2 pb-6",
+                    emColuna
+                      ? "grid-cols-5 gap-x-4 gap-y-6 px-2"
+                      : "grid-cols-2 gap-x-3 gap-y-4 px-4",
+                  )}
+                >
                   {pertoDeCasa !== null && (
                     <div
                       key={pertoDeCasa.id}
@@ -421,7 +439,12 @@ export function Desapegos({
                           titulo={anuncio.titulo}
                           preco={anuncio.precoCents === null ? 0 : anuncio.precoCents / 100}
                           precoTexto={rotuloDoPreco(anuncio.precoCents)}
-                          bairro={descricaoCurta(anuncio)}
+                          bairro={[
+                            anuncio.bairro ?? anuncio.cidade,
+                            anuncio.criadoEm === null ? null : haQuanto(anuncio.criadoEm),
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}
                           fotos={anuncio.foto === null ? [] : [anuncio.foto]}
                           onAbrir={() => abrir(anuncio.id)}
                         >
