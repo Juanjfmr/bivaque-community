@@ -40,6 +40,30 @@ test("lista de negócios abre a ficha, salva, indica e sugere um negócio", asyn
   await salvar
   await expect(page.getByRole("button", { name: "Remover dos salvos" }).last()).toBeVisible()
 
+  // Compartilhar mostra o cartão antes e copia o texto com o link, sem telefone.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true })
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (texto: string) => {
+          document.documentElement.dataset["copiado"] = texto
+        },
+      },
+      configurable: true,
+    })
+  })
+  await page.getByRole("button", { name: "Compartilhar", exact: true }).first().click()
+  const folha = page.getByRole("dialog")
+  await expect(folha.getByRole("article", { name: "Prévia do cartão" })).toContainText(
+    "Climatiza Manaus",
+  )
+  await expect(folha.getByRole("button", { name: "Compartilhar pelo aparelho" })).toHaveCount(0)
+  await folha.getByRole("button", { name: "Copiar texto e link" }).click()
+  await expect(folha).toHaveCount(0)
+  const copiado = await page.evaluate(() => document.documentElement.dataset["copiado"] ?? "")
+  expect(copiado).toMatch(/Climatiza Manaus .*\/app\/negocio\/[0-9a-f-]+$/)
+  expect(copiado.replace(/https?:\S+/, "")).not.toMatch(/\d{4}/)
+
   await page.getByRole("button", { name: "Já usei, indico", exact: true }).click()
   const nota = textoUnico("Instalou o ar-condicionado no prazo e cobrou o combinado:")
   await page
