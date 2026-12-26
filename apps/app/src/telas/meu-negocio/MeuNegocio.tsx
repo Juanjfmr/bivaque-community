@@ -1,6 +1,7 @@
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
 import { type ReactNode, type Ref, useEffect, useRef, useState } from "react"
 import type { MinhaFicha } from "@/lib/dados/negocios"
+import { caminhoComParametros } from "@/lib/navegacao/rotas"
 import {
   Botao,
   BotaoIcone,
@@ -31,6 +32,7 @@ import {
   type AcaoDaPagina,
   acaoAoAbrirParte,
   acaoAoAbrirPrevia,
+  acaoAoCriar,
   acaoAoFechar,
   acaoDaSeta,
   type EstadoDaPagina,
@@ -60,6 +62,7 @@ import {
 } from "@/src/meu-negocio/rascunho"
 import { limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { descricaoDaFalha } from "@/src/negocios/falha"
+import { estadoParaAssumir } from "@/src/negocios/ficha"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { SemConexao } from "@/src/telas/negocios/FalhaDeLeitura"
@@ -78,6 +81,7 @@ import {
   HojeNaoAtendo,
 } from "./EditoresDeAtendimento"
 import { EditorDeBairros, EditorDeHorario } from "./EditoresDeTexto"
+import { ProcurarNegocio } from "./ProcurarNegocio"
 
 function Carregando() {
   return (
@@ -262,6 +266,7 @@ export function MeuNegocio() {
   const estadoDaNavegacao: EstadoDaPagina = {
     parte: estadoDaUrl.parte,
     previa: previaAberta,
+    novo: ficha === null && estadoDaUrl.novo,
   }
   const parteAberta = estadoDaUrl.parte
   const parteAtual = partes.find((parte) => parte.id === parteAberta) ?? null
@@ -426,14 +431,43 @@ export function MeuNegocio() {
         : "carregando"
 
   // Ficha ainda não existe: o começo do cadastro com os campos que a API pede.
+  // Conta de membro procura antes: o negócio pode já estar no Bivaque, e aí é assumir.
   if (ficha === null) {
-    const criar = (
+    const criando = estadoDaUrl.novo || tipoDaConta === "prestador"
+    const criar = !criando ? (
+      <>
+        <CabecalhoDaParte
+          titulo="Qual é o seu negócio?"
+          descricao="Se ele já aparece no Bivaque, peça para cuidar da página. Se não, inclua agora."
+          aoVoltar={setaDaTela}
+          rotuloVoltar="Voltar para Você"
+        />
+        <ProcurarNegocio
+          aoEscolher={(id) => {
+            const href = caminhoComParametros("negocio", { id })
+            if (href !== null) void navegar({ href, state: estadoParaAssumir })
+          }}
+          aoIncluir={(nome) => {
+            const atual = rascunhoDaParte(rascunhos, "ficha")
+            if (nome !== "") {
+              atualizarRascunho("ficha", {
+                tipo: "ficha",
+                nome: [...nome].slice(0, 80).join(""),
+                categoria: atual?.categoria ?? "",
+                descricao: atual?.descricao ?? "",
+              })
+            }
+            executarAcao(acaoAoCriar())
+          }}
+        />
+      </>
+    ) : (
       <>
         <CabecalhoDaParte
           titulo="Crie sua página de negócio"
           descricao="Primeiro o nome, a categoria e uma apresentação. Você completa o resto depois."
           aoVoltar={setaDaTela}
-          rotuloVoltar="Voltar para Você"
+          rotuloVoltar={estadoDaUrl.novo ? "Voltar para a busca" : "Voltar para Você"}
         />
         <CriarFicha
           escopo={escopo}
@@ -441,7 +475,10 @@ export function MeuNegocio() {
           tipoDaConta={tipoDaConta ?? "membro"}
           rascunho={rascunhoDaParte(rascunhos, "ficha")}
           aoMudar={(rascunho) => atualizarRascunho("ficha", rascunho)}
-          aoCriar={(aviso) => avisar({ texto: aviso })}
+          aoCriar={(aviso) => {
+            avisar({ texto: aviso })
+            if (montado.current && estadoDaUrl.novo) fecharParte()
+          }}
         />
       </>
     )

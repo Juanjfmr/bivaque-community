@@ -278,6 +278,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
 
     // Página do próprio negócio criada pela tela.
     await page.goto("/app/meu-negocio")
+    await page.getByRole("button", { name: "Meu negócio não está aqui" }).click()
     await expect(page.getByRole("heading", { name: "Crie sua página de negócio" })).toBeVisible()
     await page.getByLabel("Nome do negócio").fill(textoUnico("Oficina Sintética"))
     await page.getByLabel("Categoria").selectOption("assistencia_tecnica")
@@ -301,12 +302,14 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
 
     // Sugestão de negócio enviada (aparece em Minhas sugestões e em Contribuições).
     await page.goto("/app/negocios/sugerir")
-    await expect(page.getByRole("heading", { name: "Sugerir um negócio", level: 1 })).toBeVisible()
+    await expect(
+      page.getByRole("heading", { name: "Sugerir novo negócio", level: 1 }),
+    ).toBeVisible()
     await expect(page.getByText("Manaus", { exact: true }).first()).toBeVisible()
     await page.getByLabel("Nome do negócio").fill(textoUnico("Padaria Sintética"))
     await page.getByLabel("Categoria").selectOption("alimentacao")
     await page.getByLabel("Bairro").fill("Centro")
-    await page.getByLabel("Telefone do negócio").fill(telefoneSintetico())
+    await page.getByLabel("Telefone ou contato copiado do WhatsApp").fill(telefoneSintetico())
     await page.getByRole("button", { name: "Enviar sugestão" }).click()
     await expect(page.getByRole("heading", { name: "Recebemos sua sugestão" })).toBeVisible()
 
@@ -387,7 +390,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "12-negocios-sugerir",
-      "Sugerir um negócio",
+      "Sugerir novo negócio",
       async () => {
         await page.goto("/app/negocios/sugerir")
         await expect(page.getByText("Manaus", { exact: true }).first()).toBeVisible()
@@ -554,7 +557,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "39-meu-negocio-ficha",
-      "Nome, categoria e descrição",
+      "Apresente seu negócio",
       async () => {
         await page.goto("/app/meu-negocio?parte=ficha")
       },
@@ -564,7 +567,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "64-meu-negocio-servicos",
-      "Serviços e preços",
+      "O que você faz?",
       async () => {
         await page.goto("/app/meu-negocio?parte=servicos")
       },
@@ -574,7 +577,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "65-meu-negocio-fotos",
-      "Fotos do trabalho",
+      "Mostre seu trabalho",
       async () => {
         await page.goto("/app/meu-negocio?parte=fotos")
       },
@@ -584,7 +587,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "66-meu-negocio-horario",
-      "Horário de atendimento",
+      "Quando você atende?",
       async () => {
         await page.goto("/app/meu-negocio?parte=horario")
       },
@@ -594,7 +597,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "67-meu-negocio-bairros",
-      "Bairros atendidos",
+      "Em que bairros você atende?",
       async () => {
         await page.goto("/app/meu-negocio?parte=bairros")
       },
@@ -1338,7 +1341,7 @@ test("membro nível 1: criar página de negócio recebe 403 de nível dois", asy
     "91-nivel-dois-necessario",
     "Crie sua página de negócio",
     async () => {
-      await page.goto("/app/meu-negocio")
+      await page.goto("/app/meu-negocio?novo=1")
       await expect(page.getByRole("heading", { name: "Crie sua página de negócio" })).toBeVisible()
       await page.getByLabel("Nome do negócio").fill("Oficina Sintética")
       await page.getByLabel("Categoria").selectOption("assistencia_tecnica")

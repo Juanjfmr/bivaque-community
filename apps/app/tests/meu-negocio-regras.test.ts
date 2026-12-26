@@ -23,6 +23,7 @@ import { acompanharEnvio, enviandoNaChave, marcarEnvio } from "@/src/meu-negocio
 import {
   acaoAoAbrirParte,
   acaoAoAbrirPrevia,
+  acaoAoCriar,
   acaoAoFechar,
   acaoDaSeta,
   lerEstadoDaPagina,
@@ -596,31 +597,56 @@ describe("página do negócio em modo de prévia", () => {
 })
 
 describe("F07 — navegação pela URL", () => {
+  it("da busca pelo próprio negócio ao cadastro empilha, e a seta volta à busca", () => {
+    expect(lerEstadoDaPagina("?novo=1", [])).toEqual({ parte: null, previa: false, novo: true })
+    expect(acaoAoCriar()).toEqual({
+      tipo: "navegar",
+      href: "/meu-negocio?novo=1",
+      replace: false,
+      dentroDeMeuNegocio: true,
+    })
+    const criando = { parte: null, previa: false, novo: true }
+    expect(acaoDaSeta(criando, { dentroDeMeuNegocio: true }, true)).toEqual({ tipo: "voltar" })
+    expect(acaoDaSeta(criando, {}, true)).toMatchObject({ href: "/meu-negocio", replace: true })
+  })
+
   it("lê ?parte= e ?previa=1 e ignora parte desconhecida", () => {
     const partes = ["ficha", "servicos", "horario"] as const
     expect(lerEstadoDaPagina("?parte=servicos", partes)).toEqual({
       parte: "servicos",
       previa: false,
+      novo: false,
     })
-    expect(lerEstadoDaPagina("?previa=1", partes)).toEqual({ parte: null, previa: true })
+    expect(lerEstadoDaPagina("?previa=1", partes)).toEqual({
+      parte: null,
+      previa: true,
+      novo: false,
+    })
     expect(lerEstadoDaPagina("?parte=inventada", partes)).toEqual({
       parte: null,
       previa: false,
+      novo: false,
     })
-    expect(lerEstadoDaPagina("", partes)).toEqual({ parte: null, previa: false })
+    expect(lerEstadoDaPagina("", partes)).toEqual({ parte: null, previa: false, novo: false })
   })
 
   it("abrir empilha, trocar substitui e fechar usa o histórico quando veio de dentro", () => {
     expect(veioDeDentro(undefined)).toBe(false)
     expect(veioDeDentro({ dentroDeMeuNegocio: true })).toBe(true)
-    expect(acaoAoAbrirParte("servicos", { parte: null, previa: false }, undefined)).toEqual({
+    expect(
+      acaoAoAbrirParte("servicos", { parte: null, previa: false, novo: false }, undefined),
+    ).toEqual({
       tipo: "navegar",
       href: "/meu-negocio?parte=servicos",
       replace: false,
       dentroDeMeuNegocio: true,
     })
     expect(
-      acaoAoAbrirParte("fotos", { parte: "servicos", previa: false }, { dentroDeMeuNegocio: true }),
+      acaoAoAbrirParte(
+        "fotos",
+        { parte: "servicos", previa: false, novo: false },
+        { dentroDeMeuNegocio: true },
+      ),
     ).toEqual({
       tipo: "navegar",
       href: "/meu-negocio?parte=fotos",
@@ -628,15 +654,17 @@ describe("F07 — navegação pela URL", () => {
       dentroDeMeuNegocio: true,
     })
     expect(
-      acaoAoAbrirParte("fotos", { parte: "servicos", previa: false }, undefined),
+      acaoAoAbrirParte("fotos", { parte: "servicos", previa: false, novo: false }, undefined),
     ).toMatchObject({ replace: true, dentroDeMeuNegocio: false })
-    expect(acaoAoAbrirPrevia({ parte: null, previa: false }, undefined)).toEqual({
+    expect(acaoAoAbrirPrevia({ parte: null, previa: false, novo: false }, undefined)).toEqual({
       tipo: "navegar",
       href: "/meu-negocio?previa=1",
       replace: false,
       dentroDeMeuNegocio: true,
     })
-    expect(acaoAoAbrirPrevia({ parte: "fotos", previa: false }, undefined)).toMatchObject({
+    expect(
+      acaoAoAbrirPrevia({ parte: "fotos", previa: false, novo: false }, undefined),
+    ).toMatchObject({
       href: "/meu-negocio?previa=1",
       replace: true,
       dentroDeMeuNegocio: false,
@@ -657,19 +685,23 @@ describe("F07 — navegação pela URL", () => {
   })
 
   it("a seta volta à origem pelo histórico ou substitui por /voce em link direto", () => {
-    expect(acaoDaSeta({ parte: null, previa: false }, undefined, true)).toEqual({
+    expect(acaoDaSeta({ parte: null, previa: false, novo: false }, undefined, true)).toEqual({
       tipo: "voltar",
     })
-    expect(acaoDaSeta({ parte: null, previa: false }, undefined, false)).toEqual({
+    expect(acaoDaSeta({ parte: null, previa: false, novo: false }, undefined, false)).toEqual({
       tipo: "navegar",
       href: "/voce",
       replace: true,
       dentroDeMeuNegocio: false,
     })
     expect(
-      acaoDaSeta({ parte: "fotos", previa: false }, { dentroDeMeuNegocio: true }, true),
+      acaoDaSeta(
+        { parte: "fotos", previa: false, novo: false },
+        { dentroDeMeuNegocio: true },
+        true,
+      ),
     ).toEqual({ tipo: "voltar" })
-    expect(acaoDaSeta({ parte: null, previa: true }, undefined, true)).toEqual({
+    expect(acaoDaSeta({ parte: null, previa: true, novo: false }, undefined, true)).toEqual({
       tipo: "navegar",
       href: "/meu-negocio",
       replace: true,

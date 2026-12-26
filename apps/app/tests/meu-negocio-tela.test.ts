@@ -13,6 +13,7 @@ import {
 } from "@/src/meu-negocio/consulta"
 import { guardarRascunhoDaParte, limparRascunhos } from "@/src/meu-negocio/rascunho"
 import { ACOES_DE_CRIAR, abaDoCaminho, temColunasProprias } from "@/src/navegacao/abas"
+import { chaveDaLista } from "@/src/negocios/consulta"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { MeuNegocio } from "@/src/telas/meu-negocio/MeuNegocio"
 import { OPCOES_DE_VOCE } from "@/src/voce/opcoes"
@@ -110,7 +111,54 @@ afterEach(() => {
 })
 
 describe("tela de Meu negócio", () => {
+  it("quem não tem ficha procura o próprio negócio antes, e a falha da busca não trava", () => {
+    const cliente = clienteDeTela({ ficha: null })
+    cliente.setQueryData(chaveDaLista(CONTA, null), {
+      pages: [
+        {
+          negocios: [
+            {
+              id: "n1",
+              nome: "Oficina do Zé",
+              categoria: "automotivo",
+              categoriaNome: "Automotivo",
+              descricao: null,
+              reivindicado: false,
+              indicacoes: 0,
+            },
+          ],
+          categorias: [],
+          cidade: "Manaus",
+          proximo: null,
+          comFotos: 0,
+        },
+      ],
+      pageParams: [null],
+    })
+    const html = renderizar(cliente)
+    expect(html).toContain("Qual é o seu negócio?")
+    expect(html).toContain("Já estão no Bivaque")
+    expect(html).toContain("Oficina do Zé")
+    expect(html).toContain("Meu negócio não está aqui")
+    expect(html).not.toContain("Criar minha página")
+    const semLista = clienteDeTela({ ficha: null })
+    semLista
+      .getQueryCache()
+      .build(semLista, { queryKey: chaveDaLista(CONTA, null) })
+      .setState({ status: "error", error: new Error("rede"), fetchStatus: "idle" })
+    const falhou = renderizar(semLista)
+    expect(falhou).toContain("Não foi possível carregar os negócios.")
+    expect(falhou).toContain("Meu negócio não está aqui")
+  })
+
+  it("conta de prestador vai direto ao cadastro da própria página", () => {
+    const html = renderizar(clienteDeTela({ ficha: null, tipoDaConta: "prestador" }))
+    expect(html).toContain("Crie sua página de negócio")
+    expect(html).not.toContain("Qual é o seu negócio?")
+  })
+
   it("quem ainda não tem ficha vê o começo do cadastro com os campos que a API pede", () => {
+    localizacao.searchStr = "?novo=1"
     const html = renderizar(clienteDeTela({ ficha: null }))
     expect(html).toContain("Crie sua página de negócio")
     expect(html).toContain("Nome do negócio")

@@ -10,6 +10,7 @@ import {
   AreaDeTexto,
   Botao,
   Campo,
+  Confirmacao,
   Entrada,
   ErroDoCampo,
   Folha,
@@ -20,11 +21,13 @@ import {
   RadioGrupo,
 } from "@/src/ds"
 import { mensagemDaFalha } from "@/src/negocios/falha"
-import type { AcaoDaFicha } from "@/src/negocios/ficha"
+import { type AcaoDaFicha, MOTIVOS_DA_REMOCAO } from "@/src/negocios/ficha"
+
+const AJUSTE_MAX = 380
 
 const ICONES: Readonly<Record<AcaoDaFicha["folha"], NomeIcone>> = {
   assumir: "storefront",
-  relato: "edit",
+  corrigir: "edit",
   remover: "delete",
 }
 
@@ -67,7 +70,88 @@ export function FolhaDoNegocio({
   )
 }
 
-/** Correção de informação pelo relato privado: assunto obrigatório e explicação opcional. */
+/** Correção é um texto só; vai para a mesma fila privada do relato, com o assunto "Outro". */
+export function FolhaDaCorrecao({
+  aberta,
+  onFechar,
+  negocioId,
+  nome,
+  aoEnviar,
+  aoVoltar,
+}: {
+  aberta: boolean
+  onFechar: () => void
+  negocioId: string
+  nome: string
+  aoEnviar: () => void
+  aoVoltar: () => void
+}) {
+  const [ajuste, setAjuste] = useState("")
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState("")
+
+  useEffect(() => {
+    if (!aberta) return
+    setAjuste("")
+    setErro("")
+  }, [aberta])
+
+  const enviar = async () => {
+    if (ajuste.trim() === "" || ocupado) return
+    setOcupado(true)
+    setErro("")
+    try {
+      await enviarRelato(negocioId, { categoria: "outro", explicacao: ajuste })
+      aoEnviar()
+    } catch (falha) {
+      setErro(mensagemDaFalha(falha, "correcao"))
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  return (
+    <Folha aberta={aberta} onFechar={onFechar}>
+      <div className="min-h-0 overflow-y-auto pb-6">
+        <FolhaCabecalho titulo="Corrigir informação" descricao={nome} />
+        <div className="grid gap-4 px-6">
+          <Campo
+            id="corrigir-ajuste"
+            rotulo="O que precisa mudar?"
+            ajuda="A gente confere a sugestão antes de alterar o negócio. Evite dados pessoais."
+            contador={`${ajuste.length}/${AJUSTE_MAX}`}
+          >
+            <AreaDeTexto
+              id="corrigir-ajuste"
+              value={ajuste}
+              maxLength={AJUSTE_MAX}
+              onChange={(ev) => setAjuste(ev.target.value)}
+              placeholder="Ex.: agora só atende aos sábados."
+              className="min-h-28"
+            />
+          </Campo>
+          <ErroDoCampo>{erro}</ErroDoCampo>
+          <div className="grid gap-1">
+            <Botao
+              cheio
+              arredondado="bloco"
+              disabled={ajuste.trim() === ""}
+              carregando={ocupado}
+              onClick={() => void enviar()}
+            >
+              Enviar correção
+            </Botao>
+            <Botao variante="texto" cheio onClick={aoVoltar}>
+              Voltar
+            </Botao>
+          </div>
+        </div>
+      </div>
+    </Folha>
+  )
+}
+
+/** Relato privado sobre o negócio: assunto obrigatório e explicação opcional. */
 export function FolhaDoRelato({
   aberta,
   onFechar,
@@ -109,8 +193,8 @@ export function FolhaDoRelato({
     <Folha aberta={aberta} onFechar={onFechar}>
       <div className="min-h-0 overflow-y-auto pb-6">
         <FolhaCabecalho
-          titulo="Corrigir informação"
-          descricao="Conte o que está errado. A equipe confere antes de mudar a página."
+          titulo="Relatar um problema"
+          descricao="Só a equipe lê. Ela confere antes de decidir o que fazer com a página."
         />
         <div className="grid gap-4 px-6">
           <RadioGrupo
@@ -140,7 +224,7 @@ export function FolhaDoRelato({
               value={explicacao}
               maxLength={EXPLICACAO_DO_RELATO_MAX}
               onChange={(ev) => setExplicacao(ev.target.value)}
-              placeholder="Ex.: o telefone mudou."
+              placeholder="Ex.: cobrou e não apareceu."
               className="min-h-32 p-3"
             />
           </Campo>
@@ -153,7 +237,7 @@ export function FolhaDoRelato({
             carregando={ocupado}
             onClick={() => void enviar()}
           >
-            {assunto === "" ? "Escolha o assunto" : "Enviar correção"}
+            {assunto === "" ? "Escolha o assunto" : "Enviar relato"}
           </Botao>
         </div>
       </div>
@@ -161,45 +245,174 @@ export function FolhaDoRelato({
   )
 }
 
-export type TipoDePedido = "assumir" | "remover"
-
 /**
- * "É meu negócio" e "Pedir remoção": os dois são PEDIDOS para análise — a
- * equipe confere e responde pelo contato antes de qualquer mudança.
+ * "Assumir negócio" é um PEDIDO para análise: a equipe confere e responde pelo contato antes
+ * de qualquer mudança.
  */
-export function FolhaDeReivindicacao({
+export function FolhaDeAssumir({
   aberta,
   onFechar,
   negocioId,
-  tipo,
+  nome,
   aoEnviar,
+  aoVoltar,
 }: {
   aberta: boolean
   onFechar: () => void
   negocioId: string
-  tipo: TipoDePedido
+  nome: string
   aoEnviar: () => void
+  aoVoltar: () => void
 }) {
-  const [contato, setContato] = useState("")
   const [mensagem, setMensagem] = useState("")
+  const pedido = usePedido(aberta, negocioId, aoEnviar)
+
+  useEffect(() => {
+    if (aberta) setMensagem("")
+  }, [aberta])
+
+  return (
+    <Folha aberta={aberta} onFechar={onFechar}>
+      <div className="min-h-0 overflow-y-auto pb-6">
+        <FolhaCabecalho titulo="Assumir negócio" descricao={nome} />
+        <div className="grid gap-4 px-6">
+          <p className="text-corpo text-muted-foreground">
+            Seu pedido vai para análise. A equipe confere os dados e fala com você antes de qualquer
+            mudança.
+          </p>
+          <CampoDoContato pedido={pedido} />
+          <Campo
+            id="reivindicacao-mensagem"
+            rotulo="Quer contar algo?"
+            opcional
+            contador={`${mensagem.length}/1000`}
+          >
+            <AreaDeTexto
+              value={mensagem}
+              maxLength={1000}
+              onChange={(ev) => setMensagem(ev.target.value)}
+              placeholder="Ex.: sou o responsável e respondo pelo número da página."
+              className="min-h-32 p-3"
+            />
+          </Campo>
+          <ErroDoCampo>{pedido.erro}</ErroDoCampo>
+          <div className="grid gap-1">
+            <Botao
+              cheio
+              arredondado="bloco"
+              icone="send"
+              disabled={!pedido.pronto}
+              carregando={pedido.ocupado}
+              onClick={() => void pedido.enviar("assumir", mensagem)}
+            >
+              Enviar pedido para análise
+            </Botao>
+            <Botao variante="texto" cheio onClick={aoVoltar}>
+              Voltar
+            </Botao>
+          </div>
+        </div>
+      </div>
+    </Folha>
+  )
+}
+
+/** "Pedir remoção": motivo, contato e confirmação. A página fica no ar até a equipe conferir. */
+export function FolhaDeRemocao({
+  aberta,
+  onFechar,
+  negocioId,
+  nome,
+  aoEnviar,
+  aoVoltar,
+}: {
+  aberta: boolean
+  onFechar: () => void
+  negocioId: string
+  nome: string
+  aoEnviar: () => void
+  aoVoltar: () => void
+}) {
+  const [motivo, setMotivo] = useState("")
+  const [confirmando, setConfirmando] = useState(false)
+  const pedido = usePedido(aberta, negocioId, aoEnviar)
+
+  useEffect(() => {
+    if (aberta) setMotivo("")
+  }, [aberta])
+
+  return (
+    <Folha aberta={aberta} onFechar={onFechar}>
+      <div className="min-h-0 overflow-y-auto pb-6">
+        <FolhaCabecalho titulo="Pedir remoção" descricao={nome} />
+        <div className="grid gap-4 px-6">
+          <div>
+            <h3 id="motivo-remocao" className="text-corpo font-semibold">
+              Por que tirar o negócio?
+            </h3>
+            <RadioGrupo
+              aria-labelledby="motivo-remocao"
+              value={motivo}
+              onValueChange={(valor) => setMotivo(String(valor))}
+            >
+              {MOTIVOS_DA_REMOCAO.map((opcao) => (
+                // biome-ignore lint/a11y/noLabelWithoutControl: o rádio está dentro do rótulo
+                <label key={opcao} className="flex min-h-12 items-center gap-2 text-corpo">
+                  <Radio value={opcao} className="-ml-3" />
+                  {opcao}
+                </label>
+              ))}
+            </RadioGrupo>
+          </div>
+          <CampoDoContato pedido={pedido} />
+          <ErroDoCampo>{pedido.erro}</ErroDoCampo>
+          <div className="grid gap-1">
+            <Botao
+              variante="perigo"
+              cheio
+              arredondado="bloco"
+              disabled={motivo === "" || !pedido.pronto}
+              carregando={pedido.ocupado}
+              onClick={() => setConfirmando(true)}
+            >
+              Pedir remoção
+            </Botao>
+            <Botao variante="texto" cheio onClick={aoVoltar}>
+              Voltar
+            </Botao>
+          </div>
+        </div>
+      </div>
+      <Confirmacao
+        aberta={confirmando}
+        alterar={setConfirmando}
+        titulo="Pedir para tirar este negócio?"
+        detalhe="A gente confere antes. Até lá, a página continua no ar."
+        aceitar="Enviar pedido"
+        manter="Cancelar"
+        executar={() => void pedido.enviar("remover", `Motivo: ${motivo}`)}
+      />
+    </Folha>
+  )
+}
+
+type Pedido = ReturnType<typeof usePedido>
+
+/** O contato e o envio que "Assumir" e "Pedir remoção" dividem. */
+function usePedido(aberta: boolean, negocioId: string, aoEnviar: () => void) {
+  const [contato, setContato] = useState("")
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState("")
 
   useEffect(() => {
     if (!aberta) return
     setContato("")
-    setMensagem("")
     setErro("")
   }, [aberta])
 
-  const titulo = tipo === "assumir" ? "É meu negócio" : "Pedir remoção"
-  const explicacao =
-    tipo === "assumir"
-      ? "Seu pedido vai para análise. A equipe confere os dados e fala com você antes de qualquer mudança."
-      : "Seu pedido de remoção vai para análise. A equipe confere e fala com você antes de qualquer mudança."
-
-  const enviar = async () => {
-    if (contato.trim().length < 3 || ocupado) return
+  const pronto = contato.trim().length >= 3
+  const enviar = async (tipo: "assumir" | "remover", mensagem: string) => {
+    if (!pronto || ocupado) return
     setOcupado(true)
     setErro("")
     try {
@@ -215,52 +428,23 @@ export function FolhaDeReivindicacao({
       setOcupado(false)
     }
   }
+  return { contato, setContato, ocupado, erro, pronto, enviar }
+}
 
+function CampoDoContato({ pedido }: { pedido: Pedido }) {
   return (
-    <Folha aberta={aberta} onFechar={onFechar}>
-      <div className="min-h-0 overflow-y-auto pb-6">
-        <FolhaCabecalho titulo={titulo} descricao={explicacao} />
-        <div className="grid gap-4 px-6">
-          <Campo
-            id="reivindicacao-contato"
-            rotulo="Como falar com você"
-            ajuda="Telefone ou e-mail para a equipe responder."
-          >
-            <Entrada
-              value={contato}
-              maxLength={200}
-              autoComplete="off"
-              placeholder="Telefone ou e-mail"
-              onChange={(ev) => setContato(ev.target.value)}
-            />
-          </Campo>
-          <Campo
-            id="reivindicacao-mensagem"
-            rotulo="Quer contar algo?"
-            opcional
-            contador={`${mensagem.length}/1000`}
-          >
-            <AreaDeTexto
-              value={mensagem}
-              maxLength={1000}
-              onChange={(ev) => setMensagem(ev.target.value)}
-              placeholder="Ex.: sou o responsável e respondi pelo número da página."
-              className="min-h-32 p-3"
-            />
-          </Campo>
-          <ErroDoCampo>{erro}</ErroDoCampo>
-          <Botao
-            cheio
-            arredondado="bloco"
-            icone="send"
-            disabled={contato.trim().length < 3}
-            carregando={ocupado}
-            onClick={() => void enviar()}
-          >
-            Enviar pedido para análise
-          </Botao>
-        </div>
-      </div>
-    </Folha>
+    <Campo
+      id="reivindicacao-contato"
+      rotulo="Como falar com você"
+      ajuda="Telefone ou e-mail para a equipe responder."
+    >
+      <Entrada
+        value={pedido.contato}
+        maxLength={200}
+        autoComplete="off"
+        placeholder="Telefone ou e-mail"
+        onChange={(ev) => pedido.setContato(ev.target.value)}
+      />
+    </Campo>
   )
 }

@@ -1,4 +1,5 @@
 import type { Negocio } from "@/lib/dados/negocios"
+import { TEXTOS } from "@/src/ds"
 import { descricao, segmento } from "./busca"
 import { estadoDaFalha } from "./falha"
 import { precoEmReais } from "./formulario"
@@ -18,7 +19,7 @@ export function fichaVazia(negocio: Negocio): boolean {
 }
 
 export type AcaoDaFicha = Readonly<{
-  folha: "relato" | "assumir" | "remover"
+  folha: "corrigir" | "assumir" | "remover"
   titulo: string
   texto: string
 }>
@@ -29,22 +30,44 @@ export function acoesDaFicha(negocio: Negocio): readonly AcaoDaFicha[] {
   const acoes: readonly (AcaoDaFicha | false)[] = [
     !dona && {
       folha: "assumir",
-      titulo: "É meu negócio",
-      texto: "Pedir para cuidar desta página",
+      titulo: "Assumir negócio",
+      texto: "Gerencie informações e fotos.",
     },
     !dona && {
-      folha: "relato",
+      folha: "corrigir",
       titulo: "Corrigir informação",
-      texto: "Telefone, horário ou serviço que mudou",
+      texto: "Indique um detalhe que mudou.",
     },
     {
       folha: "remover",
       titulo: "Pedir remoção",
-      texto: "Tirar esta página do Bivaque",
+      texto: "Tire o negócio do Bivaque.",
     },
   ]
   return acoes.filter((acao) => acao !== false)
 }
+
+/** Estado da entrada de histórico: a ficha já abre em "É seu negócio?". */
+export function estadoParaAssumir(anterior: unknown): Record<string, unknown> {
+  const base = typeof anterior === "object" && anterior !== null ? anterior : {}
+  return { ...base, eMeuNegocio: true }
+}
+
+export function semMarcaDeAssumir(anterior: unknown): Record<string, unknown> {
+  const { eMeuNegocio: _, ...resto } = estadoParaAssumir(anterior)
+  return resto
+}
+
+export function veioParaAssumir(estado: unknown): boolean {
+  return (estado as { eMeuNegocio?: unknown } | null | undefined)?.eMeuNegocio === true
+}
+
+export const MOTIVOS_DA_REMOCAO = [
+  "O negócio fechou",
+  "O negócio está duplicado",
+  TEXTOS.ajuda.removerNegocio,
+  "Outro motivo",
+] as const
 
 /** Nome, segmento, cidade e o endereço da página. O telefone nunca vai junto. */
 export function textoParaCompartilhar(negocio: Negocio): string {

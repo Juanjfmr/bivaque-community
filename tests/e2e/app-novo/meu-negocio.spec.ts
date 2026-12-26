@@ -20,8 +20,11 @@ test("criar a página do negócio, telefone privado e público, e a visibilidade
   const nome = textoUnico("Oficina 11a")
 
   await page.goto("/app/meu-negocio")
+  await expect(page.getByRole("heading", { name: "Qual é o seu negócio?" })).toBeVisible()
+  await page.getByLabel("Buscar meu negócio").fill(nome)
+  await page.getByRole("button", { name: /^Incluir “|^Meu negócio não está aqui/ }).click()
+  await expect(page.getByLabel("Nome do negócio")).toHaveValue(nome)
   await expect(page.getByRole("heading", { name: "Crie sua página de negócio" })).toBeVisible()
-  await page.getByLabel("Nome do negócio").fill(nome)
   await page.getByLabel("Categoria").selectOption("assistencia_tecnica")
   await page.getByLabel("Descrição").fill("Conserto de eletrodomésticos na cidade.")
   await page.getByRole("button", { name: "Criar minha página" }).click()
@@ -56,6 +59,32 @@ test("criar a página do negócio, telefone privado e público, e a visibilidade
     const privada = (await lerCorpoDaApi(daCidade.page, `/api/app/negocios/${negocioId}`)) as {
       negocio: { telefone: string | null }
     }
+    // Pausa, como atende e pagamento: quem é dono avisa, a outra família lê na página.
+    await page.getByRole("switch", { name: "Hoje não atendo" }).click()
+    await expect(page.getByText("Aviso no ar até o fim do dia.", { exact: true })).toBeVisible()
+    await page.locator('[data-linha="atendimento"] button').click()
+    await page.getByRole("button", { name: "Dá garantia" }).click()
+    await page.getByRole("button", { name: "Salvar", exact: true }).click()
+    await expect(page.locator('[data-linha="atendimento"]')).toContainText("Dá garantia")
+    await page.locator('[data-linha="pagamento"] button').click()
+    await page.getByRole("button", { name: "Pix", exact: true }).click()
+    await page.getByRole("button", { name: "Salvar", exact: true }).click()
+    await expect(page.locator('[data-linha="pagamento"]')).toContainText("Pix")
+    await daCidade.page.reload()
+    // No computador a lista ao lado mostra o mesmo aviso.
+    await expect(daCidade.page.getByText("Não atende hoje", { exact: true }).last()).toBeVisible()
+    await expect(daCidade.page.getByText("Dá garantia", { exact: true })).toBeVisible()
+    const alheia = await daCidade.page.request.patch("/api/app/negocio/atendimento", {
+      headers: { origin: new URL(page.url()).origin },
+      data: { hojeNaoAtendo: false },
+    })
+    expect(alheia.ok(), "quem não tem página não muda aviso nenhum").toBe(false)
+    await page.getByRole("switch", { name: "Hoje não atendo" }).click()
+    await expect(page.getByText("Aviso retirado.", { exact: true })).toBeVisible()
+    await daCidade.page.reload()
+    await expect(daCidade.page.getByText("Dá garantia", { exact: true })).toBeVisible()
+    await expect(daCidade.page.getByText("Não atende hoje", { exact: true })).toHaveCount(0)
+
     expect(privada.negocio.telefone, "o telefone privado não sai para outra conta").toBeNull()
 
     await page.locator('[data-linha="telefone"] button').click()

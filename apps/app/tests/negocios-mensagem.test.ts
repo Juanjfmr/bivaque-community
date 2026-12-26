@@ -68,7 +68,7 @@ describe("o que cabe pedir sobre a página", () => {
     expect(ehDonaDaFicha(dona)).toBe(true)
     expect(acoesDaFicha(dona).map((a) => a.folha)).toEqual(["remover"])
     expect(ehDonaDaFicha(negocio({ reivindicado: false, podePedir: false }))).toBe(false)
-    expect(acoesDaFicha(negocio()).map((a) => a.folha)).toEqual(["assumir", "relato", "remover"])
+    expect(acoesDaFicha(negocio()).map((a) => a.folha)).toEqual(["assumir", "corrigir", "remover"])
   })
 
   it("página vazia é a que não tem foto, texto nem serviço", () => {

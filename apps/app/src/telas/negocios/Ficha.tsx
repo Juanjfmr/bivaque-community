@@ -32,11 +32,14 @@ import { useNegocio } from "@/src/negocios/consulta"
 import { type ContatoDaFicha, contatosDaFicha, linkDoWhatsApp } from "@/src/negocios/contato"
 import { descricaoDaFalha } from "@/src/negocios/falha"
 import {
+  type AcaoDaFicha,
   acoesDaFicha,
   ehDonaDaFicha,
   fichaVazia,
+  semMarcaDeAssumir,
   telaDaFicha,
   textoParaCompartilhar,
+  veioParaAssumir,
 } from "@/src/negocios/ficha"
 import { buscaDoRoteador, lerFiltrosDaLocalizacao } from "@/src/negocios/filtros"
 import { ehIdDeNegocio } from "@/src/negocios/id"
@@ -46,7 +49,13 @@ import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { useSessao } from "@/src/sessao/useSessao"
 import { CapaDaFicha, ComoAtende, Info, OndeEQuando, OQueFaz, Resumo } from "./BlocosDaFicha"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
-import { FolhaDeReivindicacao, FolhaDoNegocio, FolhaDoRelato, type TipoDePedido } from "./Folhas"
+import {
+  FolhaDaCorrecao,
+  FolhaDeAssumir,
+  FolhaDeRemocao,
+  FolhaDoNegocio,
+  FolhaDoRelato,
+} from "./Folhas"
 import { type FolhaDaIndicacaoAberta, SecaoDeIndicacao, VozesDasFamilias } from "./Indicacao"
 import { ListaDeNegocios } from "./Lista"
 import { MontarMensagem, useMensagem } from "./MontarMensagem"
@@ -54,7 +63,7 @@ import { OutrosNegocios } from "./OutrosNegocios"
 
 const SEM_TELEFONE = "Este negócio ainda não informou telefone."
 
-type FolhaAberta = "negocio" | "relato" | TipoDePedido | null
+type FolhaAberta = "negocio" | "relato" | AcaoDaFicha["folha"] | null
 
 export function PreviaDaFicha({
   negocio,
@@ -165,7 +174,12 @@ function FichaDoNegocio({
   entrar,
   cuidar,
   aoFalharImagem,
+  assumindo,
+  aoAbrirFolha,
 }: {
+  aoAbrirFolha: () => void
+  /** veio de "Qual é o seu negócio?": já abre em "É seu negócio?" */
+  assumindo: boolean
   /** as fotos carregam ao passar; URL vencida relê a ficha uma vez */
   aoFalharImagem: () => void
   negocio: Negocio
@@ -178,7 +192,9 @@ function FichaDoNegocio({
   const avisar = useAvisos()
   const sessao = useSessao()
   const visitante = sessao.data?.estado === "visitante"
-  const [folha, setFolha] = useState<FolhaAberta>(null)
+  const [folha, setFolha] = useState<FolhaAberta>(
+    assumindo && !ehDonaDaFicha(negocio) ? "negocio" : null,
+  )
   const [indicando, setIndicando] = useState<FolhaDaIndicacaoAberta>(null)
   const [fimDaCapa, solido] = usePassou()
   const caixa = useRef<HTMLDivElement>(null)
@@ -201,6 +217,12 @@ function FichaDoNegocio({
     titulo.tabIndex = -1
     titulo.focus({ preventScroll: true })
   }, [negocio.id])
+
+  // A marca serve uma vez: recarregar ou voltar a esta página não reabre a folha.
+  const consumirMarca = useRef(aoAbrirFolha)
+  useEffect(() => {
+    if (assumindo) consumirMarca.current()
+  }, [assumindo])
 
   const chamar = (contato: ContatoDaFicha) => {
     const link =
@@ -232,13 +254,20 @@ function FichaDoNegocio({
               void copiar(principal.visivel, "Telefone copiado.", "Não deu para copiar:"),
           },
         ]),
-    ...acoes
-      .filter((acao) => acao.folha === "relato")
-      .map((acao) => ({
-        icone: "flag" as const,
-        rotulo: acao.titulo,
-        aoEscolher: () => setFolha("relato"),
-      })),
+    ...(dona || visitante
+      ? []
+      : [
+          {
+            icone: "edit" as const,
+            rotulo: "Corrigir informação",
+            aoEscolher: () => setFolha("corrigir"),
+          },
+          {
+            icone: "flag" as const,
+            rotulo: "Relatar um problema",
+            aoEscolher: () => setFolha("relato"),
+          },
+        ]),
   ]
 
   return (
@@ -397,17 +426,40 @@ function FichaDoNegocio({
         negocioId={negocio.id}
         aoEnviar={() => {
           setFolha(null)
+          avisar({ texto: "Relato enviado para análise." })
+        }}
+      />
+      <FolhaDaCorrecao
+        aberta={folha === "corrigir"}
+        onFechar={() => setFolha(null)}
+        negocioId={negocio.id}
+        nome={negocio.nome}
+        aoVoltar={() => setFolha("negocio")}
+        aoEnviar={() => {
+          setFolha(null)
           avisar({ texto: "Correção enviada para análise." })
         }}
       />
-      <FolhaDeReivindicacao
-        aberta={folha === "assumir" || folha === "remover"}
+      <FolhaDeAssumir
+        aberta={folha === "assumir"}
         onFechar={() => setFolha(null)}
         negocioId={negocio.id}
-        tipo={folha === "remover" ? "remover" : "assumir"}
+        nome={negocio.nome}
+        aoVoltar={() => setFolha("negocio")}
         aoEnviar={() => {
           setFolha(null)
           avisar({ texto: "Pedido enviado. A equipe fala com você pelo contato informado." })
+        }}
+      />
+      <FolhaDeRemocao
+        aberta={folha === "remover"}
+        onFechar={() => setFolha(null)}
+        negocioId={negocio.id}
+        nome={negocio.nome}
+        aoVoltar={() => setFolha(dona ? null : "negocio")}
+        aoEnviar={() => {
+          setFolha(null)
+          avisar({ texto: "Pedido enviado. A gente confere antes de tirar o negócio." })
         }}
       />
     </div>
@@ -516,6 +568,14 @@ export function Ficha() {
         abrirOutro={(outro) => irPara("negocio", { id: outro })}
         entrar={() => irPara("entrar")}
         cuidar={() => irPara("meu-negocio")}
+        assumindo={veioParaAssumir(localizacao.state)}
+        aoAbrirFolha={() =>
+          void navegar({
+            href: localizacao.href,
+            replace: true,
+            state: semMarcaDeAssumir as never,
+          })
+        }
       />
     )
   }
