@@ -482,7 +482,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       "28-voce-contribuicoes",
       "Minhas contribuições",
       async () => {
-        await page.goto("/app/voce?opcao=contribuicoes")
+        await page.goto("/app/voce?opcao=contribuicoes&aba=perguntas")
         await expect(page.getByText(tituloPergunta, { exact: true }).first()).toBeVisible()
       },
     )

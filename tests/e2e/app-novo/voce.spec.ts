@@ -25,10 +25,29 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
   const nomeEditado = textoUnico("Nome 11a")
   await page.getByLabel("Nome de exibição").fill(nomeEditado)
   await page.getByLabel("Apresentação").fill("Perfil atualizado pela jornada 11a.")
+  const bairro = page.locator("select#perfil-bairro")
+  await expect(bairro).toBeVisible()
+  await bairro.selectOption("Flores")
   await page.getByRole("button", { name: "Salvar alterações" }).click()
   await expect(page.getByText("Perfil atualizado.", { exact: true })).toBeVisible()
   await page.goto("/app/voce")
   await expect(page.getByRole("heading", { name: nomeEditado, level: 1 })).toBeVisible()
+  await expect(page.getByText(/Flores, Manaus/).first()).toBeVisible()
+
+  // O bairro também pode ser apagado, e a tela deixa de mostrá-lo.
+  await page.goto("/app/voce?opcao=editar")
+  await expect(bairro).toHaveValue("Flores")
+  await bairro.selectOption("")
+  await page.getByRole("button", { name: "Salvar alterações" }).click()
+  await expect(page.getByText("Perfil atualizado.", { exact: true })).toBeVisible()
+  await page.goto("/app/voce")
+  await expect(page.getByRole("heading", { name: nomeEditado, level: 1 })).toBeVisible()
+  await expect(page.getByText(/Flores/)).toHaveCount(0)
+
+  // A tela só descreve o que o servidor devolve às outras famílias.
+  await page.goto("/app/voce?opcao=privacidade")
+  await expect(page.getByRole("heading", { name: "O que as outras famílias veem" })).toBeVisible()
+  await expect(page.getByText(/Não aparecem para ninguém/)).toBeVisible()
 
   const outra = await criarPersonaEmOutroContexto(browser, page, baseURL, {
     prefixo: "voce-b",
@@ -48,6 +67,16 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
       comFoto: false,
     })
     const conversaId = await abrirInteresse(outra.page, anuncioId)
+
+    // Contribuições em abas: excluir o desapego pede confirmação e tira só ele.
+    const descartavel = textoUnico("Luminária para excluir")
+    await criarAnuncio(page, { titulo: descartavel, comFoto: false })
+    await page.goto("/app/voce?opcao=contribuicoes&aba=desapegos")
+    const cartao = page.getByRole("article").filter({ hasText: descartavel })
+    await cartao.getByRole("button", { name: "Excluir" }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click()
+    await expect(page.getByText("Desapego excluído.", { exact: true })).toBeVisible()
+    await expect(page.getByText(descartavel, { exact: true })).toHaveCount(0)
 
     await page.goto("/app/avisos")
     await expect(page.getByRole("heading", { name: "Avisos", level: 1 })).toBeVisible()
