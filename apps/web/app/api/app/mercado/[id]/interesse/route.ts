@@ -50,7 +50,11 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
     if (leitura.data === null) return responder(request, { erro: "anuncio-nao-encontrado" }, 404)
     const cidade = await cidadeDaSessao(client, userId)
     if (cidade === null || cidade.id !== leitura.data.locality_id) {
-      return responder(request, { erro: "de-outra-cidade" }, 403)
+      return responder(
+        request,
+        { erro: "de-outra-cidade", mensagem: "Só quem é desta cidade fala com quem anuncia." },
+        403,
+      )
     }
     const { owner_user_id: donoId } = leitura.data
 

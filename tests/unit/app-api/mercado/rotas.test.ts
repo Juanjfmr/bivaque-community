@@ -934,7 +934,7 @@ describe("rotas de mercado do app", () => {
       authenticate(mock)
       const resposta = await interesse(req("POST", `${BASE}/${ID}/interesse`, "{}"), context)
       expect(resposta.status).toBe(403)
-      expect(await json(resposta)).toEqual({ erro: "de-outra-cidade" })
+      expect(await json(resposta)).toMatchObject({ erro: "de-outra-cidade" })
       expect(mock.rpcCalls).toHaveLength(0)
       expect(mock.eqCalls).toContainEqual({
         table: "locality_memberships",
