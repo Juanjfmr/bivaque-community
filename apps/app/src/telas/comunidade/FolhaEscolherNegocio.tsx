@@ -27,7 +27,7 @@ export function FolhaEscolherNegocio({
   aberta: boolean
   onFechar: () => void
   titulo: string
-  /** a pergunta inteira, para reconhecer o serviço */
+  /** a pergunta inteira, para reconhecer o serviço; vazia, a folha mostra a cidade */
   texto: string
   aoEscolher: (negocio: NegocioEscolhido) => void
 }) {
@@ -51,7 +51,10 @@ export function FolhaEscolherNegocio({
           { titulo: "Do assunto da pergunta", negocios: assunto },
           { titulo: "Que você salvou", negocios: daCidade.filter((item) => item.salvo) },
           /* sem ninguém do assunto, uma lista qualquer só atrapalharia */
-          { titulo: "Outros negócios", negocios: assunto.length > 0 ? daCidade : [] },
+          {
+            titulo: "Outros negócios",
+            negocios: assunto.length > 0 || texto === "" ? daCidade : [],
+          },
         ]
       : [{ titulo: "", negocios: achados.data?.negocios ?? [] }]
   ).map(
@@ -69,7 +72,7 @@ export function FolhaEscolherNegocio({
   const buscando = digitado !== "" && (termo !== (termoAceito(digitado) ?? "") || achados.isLoading)
   const falhou = digitado !== "" && !buscando && achados.isError
   const nada = digitado !== "" && !buscando && !falhou && total === 0
-  const semAssunto = digitado === "" && !doAssunto.isLoading && assunto.length === 0
+  const semAssunto = texto !== "" && digitado === "" && !doAssunto.isLoading && assunto.length === 0
 
   const incluir = () => {
     const caminho = caminhoComParametros("sugerir-negocio")

@@ -7,7 +7,7 @@ import {
   type PaginaDeIndicacoes,
   retirarIndicacao,
 } from "@/lib/dados/indicacoes"
-import { caminhoComParametros, rotaPorNome } from "@/lib/navegacao/rotas"
+import { caminhoComParametros } from "@/lib/navegacao/rotas"
 import { Botao, Confirmacao, Estado, Etiqueta, Lista, useAvisos } from "@/src/ds"
 import { mensagemDaFalha } from "@/src/negocios/falha"
 import {
@@ -189,7 +189,6 @@ export function MinhasIndicacoes({
   consulta: ReturnType<typeof useMinhasIndicacoes>
 }) {
   const navegar = useNavigate()
-  const sugerir = rotaPorNome("sugerir-negocio")?.caminho ?? "/negocios/sugerir"
   return (
     <>
       <LeituraDaLista
@@ -206,7 +205,7 @@ export function MinhasIndicacoes({
             titulo="Nenhuma indicação ainda"
             descricao="Conhece um negócio que vale a visita?"
             acao="Indicar um negócio"
-            onAcao={() => void navegar({ href: sugerir })}
+            onAcao={() => void navegar({ href: "/indicar" })}
           />
         )}
         {consulta.data?.map((indicacao) => (

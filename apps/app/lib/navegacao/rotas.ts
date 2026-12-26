@@ -34,6 +34,7 @@ export type NomeDeRota =
   | "editar-anuncio"
   | "negocio"
   | "sugerir-negocio"
+  | "indicar"
   | "pergunta"
   | "perguntar"
   | "perfil"
@@ -175,6 +176,7 @@ const LINHAS: readonly LinhaDoCatalogo[] = [
   ],
   ["negocio", "/negocio/$id", "Negócio local", "mercado", { parametro: "id", pai: "negocios" }],
   ["sugerir-negocio", "/negocios/sugerir", "Sugerir um negócio", "mercado", { pai: "negocios" }],
+  ["indicar", "/indicar", "Indicar negócios", "mercado", { pai: "negocios" }],
   ["pergunta", "/pergunta/$id", "Indicação", "comunidade", { parametro: "id", pai: "comunidade" }],
   ["perguntar", "/perguntar", "Perguntar", "comunidade", { pai: "comunidade" }],
   // O perfil de outra pessoa (F10): identidade e atividade que o LEITOR pode

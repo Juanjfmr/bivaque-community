@@ -96,6 +96,13 @@ const sugerirNegocio = createRoute({
   errorComponent: ErroDaTela,
 })
 
+const indicar = createRoute({
+  getParentRoute: () => abas,
+  path: "/indicar",
+  component: componenteDaRota(() => import("./telas/negocios/Indicar"), "Indicar"),
+  errorComponent: ErroDaTela,
+})
+
 // F08: o Guia da cidade e o verbete entram sob demanda, como Negócios.
 const guia = createRoute({
   getParentRoute: () => abas,
@@ -295,6 +302,7 @@ export const roteador = createRouter({
       negocios,
       negocio,
       sugerirNegocio,
+      indicar,
       guia,
       verbete,
       lugares,

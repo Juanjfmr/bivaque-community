@@ -23,7 +23,10 @@ export default function SempreVoltam({ abrir }: { abrir: (id: string) => void })
   if (data === undefined || data.length === 0) return null
   return (
     <section aria-label="Perguntas que sempre voltam" className="min-w-0">
-      <TituloSecao titulo="Perguntas que sempre voltam" sub="Dúvidas da cidade que já têm resposta" />
+      <TituloSecao
+        titulo="Perguntas que sempre voltam"
+        sub="Dúvidas da cidade que já têm resposta"
+      />
       <Trilho rotulo="Perguntas que sempre voltam">
         {data.map((pergunta) => {
           const { negocio } = pergunta

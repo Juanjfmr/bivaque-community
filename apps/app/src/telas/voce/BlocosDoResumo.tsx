@@ -130,7 +130,7 @@ export function Publicado({ className }: { className?: string }) {
           Um nome de confiança ajuda quem acabou de chegar. O seu não aparece.
         </p>
         <div className="mt-3 flex flex-wrap gap-1">
-          <Botao icone="handshake" onClick={() => ir("/negocios/sugerir")}>
+          <Botao icone="handshake" onClick={() => ir("/indicar")}>
             Indicar um negócio
           </Botao>
           <Botao

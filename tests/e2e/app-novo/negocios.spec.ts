@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test"
 import {
   COMUNIDADE_VILA_AJURICABA,
   criarPersona,
+  lerCorpoDaApi,
   registrarDiagnosticoDeFalha,
   telefoneSintetico,
   textoUnico,
@@ -129,4 +130,36 @@ test("achar o próprio negócio, pedir para assumir, corrigir e pedir remoção"
   ])
   await page.reload()
   await expect(page.getByRole("heading", { name: "Climatiza Manaus", level: 1 })).toBeVisible()
+})
+
+test("indicar em cartões conta uma vez, desfaz e não guarda o que foi pulado", async ({
+  page,
+  baseURL,
+}) => {
+  await criarPersona(page, baseURL, { prefixo: "indicar" })
+  const minhas = async () =>
+    ((await lerCorpoDaApi(page, "/api/app/voce/indicacoes")) as { indicacoes: unknown[] })
+      .indicacoes.length
+  const escritas: string[] = []
+  page.on("request", (pedido) => {
+    if (pedido.method() !== "GET" && pedido.url().includes("/api/app/"))
+      escritas.push(new URL(pedido.url()).pathname)
+  })
+  await page.goto("/app/indicar")
+  await expect(page.getByRole("heading", { name: "Já usou algum destes?" })).toBeVisible()
+  const cartao = page.getByRole("button", { name: /^Ver a página de / })
+  const primeiro = await cartao.first().getAttribute("aria-label")
+
+  escritas.length = 0
+  await page.getByRole("button", { name: "Não usei" }).click()
+  await expect(page.getByRole("button", { name: primeiro ?? "" })).toHaveCount(0)
+  expect(escritas, "pular não chama o servidor").toEqual([])
+
+  await page.getByRole("button", { name: "Já usei, indico" }).click()
+  await expect(page.getByText(/^Você indicou .+\.$/)).toBeVisible()
+  await expect(page.getByText("1 negócio indicado agora")).toBeAttached()
+  expect(await minhas()).toBe(1)
+  await page.getByRole("button", { name: "Desfazer" }).click()
+  await expect(page.getByText("Indicação retirada.")).toBeVisible()
+  expect(await minhas()).toBe(0)
 })
