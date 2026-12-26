@@ -27,7 +27,7 @@ export const FILTROS_DA_COMUNIDADE_PADRAO: FiltrosDaComunidade = {
 const FILTROS: readonly FiltroDePerguntas[] = ["ajuda", "resolvidas", "minhas"]
 
 /** Onde o Voltar de uma pergunta pode cair: a Comunidade, o formulário ou a Minha Mudança. */
-const RAIZES_DE_VOLTA = ["/comunidade", "/perguntar", "/mudanca", "/guia"] as const
+const RAIZES_DE_VOLTA = ["/comunidade", "/perguntar", "/mudanca", "/guia", "/lugares"] as const
 
 function ehFiltro(valor: unknown): valor is FiltroDePerguntas {
   return typeof valor === "string" && (FILTROS as readonly string[]).includes(valor)
@@ -124,6 +124,7 @@ export function origemInterna(origem: unknown): origem is string {
  */
 export function destinoDeVoltaDaPergunta(origem: unknown): string {
   if (typeof origem !== "string") return "/comunidade"
+  if (/^\/lugar\/[0-9a-f-]{36}$/.test(origem)) return origem
   for (const raiz of RAIZES_DE_VOLTA) {
     if (origem === raiz) return origem
     if (!origem.startsWith(raiz)) continue

@@ -6,6 +6,7 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { schoolType, specialtyLabels, spokenWords } from "./locais-rotulos.mjs"
 import { configuration, resolveLocality } from "./seed-negocios-manaus.mjs"
 
 const normalize = (text) =>
@@ -47,33 +48,51 @@ function toRow(item, kind, known, personPhones) {
     throw new Error("Registro sem nome, fonte ou data")
   if (!/^(cnes|inep)-\d+$/.test(item.id ?? "")) throw new Error("Identificador de origem inválido")
   const person = item.pessoaFisica === true
-  const specialties = (item.especialidades ?? []).map((s) => String(s).trim()).filter(Boolean)
+  const school = kind === "school"
+  const raw = (item.especialidades ?? []).map((s) => String(s).trim()).filter(Boolean)
+  const childcare = school && item.creche === true
+  const type = school ? schoolType(item.rede) : item.tipo
+  const specialties = school
+    ? [
+        childcare && "Creche",
+        item.preEscola === true && "Pré-escola",
+        ...(item.etapas ?? []),
+      ].filter(Boolean)
+    : specialtyLabels(raw)
+  const sus = !school && item.atendeSus === true
+  const isPublic = school
+    ? ["municipal", "estadual", "federal"].includes(item.rede)
+    : sus || item.rede === "pública"
   const neighborhood = clean(item.bairro ?? neighborhoodIn(item.endereco, known), 80)
   const digits = digitsOf(item)
   const hidden = person || personPhones.has(digits) || personalMobile(item, digits)
   const phone = !hidden && digits.length >= 8 && digits.length <= 13 ? digits : null
-  const childcare = kind === "school" && item.creche === true
-  const words = [
-    name,
-    item.tipo,
+  // O que o lugar faz, em palavras de busca: vale mais do que o nome na ordem.
+  const offer = [
+    type,
     ...specialties,
-    neighborhood,
-    ...(kind === "school"
-      ? ["escola colegio", item.rede, ...(item.etapas ?? []), childcare && "creche"]
-      : ["saude", item.atendeSus && "sus"]),
+    ...raw,
+    ...spokenWords([type, ...specialties]),
+    school ? "escola colegio" : "saude",
+    sus && "sus",
+    isPublic ? "publico" : "particular",
   ]
+  const joined = (list) => normalize(list.filter(Boolean).join(" ")).slice(0, 4000)
   return {
     source_key: item.id,
     kind,
     name,
-    service_type: item.tipo,
+    service_type: type,
     specialties,
     neighborhood,
     phone,
     has_childcare: childcare,
+    takes_sus: sus,
+    is_public: isPublic,
     source,
     source_date: item.data,
-    search_text: normalize(words.filter(Boolean).join(" ")).slice(0, 4000),
+    offer_text: joined(offer),
+    search_text: joined([name, neighborhood, ...offer]),
   }
 }
 

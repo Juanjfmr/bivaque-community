@@ -13,7 +13,8 @@ describe("carga de saúde e escolas", () => {
           id: "cnes-1",
           nome: "Clínica Fictícia",
           tipo: "Clínica",
-          especialidades: ["Médico pediatra"],
+          atendeSus: true,
+          especialidades: ["Medico pediatra", "Medico anestesiologista"],
           bairro: "Bairro Fictício",
           bairroOficial: true,
           endereco: "Rua Inventada, 1",
@@ -25,12 +26,27 @@ describe("carga de saúde e escolas", () => {
           id: "inep-2",
           nome: "Escola Fictícia",
           tipo: "Escola",
+          rede: "privada",
           creche: true,
+          etapas: ["Ensino Fundamental"],
           endereco: "RUA INVENTADA, 9 BAIRRO FICTICIO. 69000-000 Manaus - AM.",
         },
       ],
     })
     expect(rows[0].search_text).toContain("medico pediatra")
+    expect(rows[0]).toMatchObject({
+      specialties: ["Pediatra"],
+      takes_sus: true,
+      is_public: true,
+    })
+    expect(rows[0].offer_text).toContain("pediatria")
+    expect(rows[0].search_text).toContain("medico anestesiologista")
+    expect(rows[1]).toMatchObject({
+      service_type: "Escola particular",
+      specialties: ["Creche", "Ensino Fundamental"],
+      takes_sus: false,
+      is_public: false,
+    })
     expect(rows[1].neighborhood).toBe("Bairro Fictício")
     expect(JSON.stringify(rows)).not.toMatch(/inventada/i)
     expect(rows[1].search_text).toContain("creche")

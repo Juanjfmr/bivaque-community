@@ -1,5 +1,6 @@
 import { FalhaDaApi, ler } from "../api/cliente"
 import { type Lente, lerLente } from "../lentes"
+import { type LugarDaLista, lugarDaLista } from "./lugares"
 
 /**
  * A porta do Início e da Busca (ADR-20261105 §2): fala só com `/api/app/inicio`
@@ -55,17 +56,6 @@ export type InicioDaCidade = Readonly<{
   bairro: string | null
   chegada: ChegadaDoInicio | null
 }>
-/** Saúde ou escola da lista oficial: o lugar não confirmou nada, nem o telefone. */
-export type LugarDaBusca = Readonly<{
-  id: string
-  area: "health" | "school"
-  nome: string
-  tipo: string
-  faz: readonly string[]
-  bairro: string | null
-  telefone: string | null
-  fonte: string
-}>
 export type BuscaDaCidade = Readonly<{
   cidade: string
   perguntas: PerguntaDoInicio[]
@@ -73,7 +63,11 @@ export type BuscaDaCidade = Readonly<{
   anuncios: AnuncioDoInicio[]
   negocios: NegocioDaBusca[]
   guia: ItemDoInicio[]
-  locais: LugarDaBusca[]
+  locais: LugarDaLista[]
+  /** quantos lugares combinam ao todo; a busca traz só os primeiros */
+  totalDeLocais: number
+  /** algum lugar faz o que foi pedido, e não só tem a palavra no nome */
+  locaisPorTipo: boolean
 }>
 
 type Linha = Record<string, unknown>
@@ -211,22 +205,6 @@ export async function lerInicio(
   }
 }
 
-const lugar = (l: Linha): LugarDaBusca => {
-  const area = l["kind"]
-  if (area !== "health" && area !== "school") return invalido()
-  const faz = l["specialties"]
-  return {
-    id: exigirTexto(l, "id"),
-    area,
-    nome: exigirTexto(l, "name"),
-    tipo: exigirTexto(l, "service_type"),
-    faz: Array.isArray(faz) ? faz.filter((item) => typeof item === "string") : [],
-    bairro: textoOuNulo(l, "neighborhood"),
-    telefone: textoOuNulo(l, "phone"),
-    fonte: exigirTexto(l, "source"),
-  }
-}
-
 export async function buscarNaCidade(
   termo: string,
   opcoes: { signal?: AbortSignal; topico?: string | undefined } = {},
@@ -236,6 +214,8 @@ export async function buscarNaCidade(
       ? ""
       : `&topico=${encodeURIComponent(opcoes.topico)}`
   const corpo = await ler(`/api/app/busca?q=${encodeURIComponent(termo)}${sufixo}`, opcoes)
+  // Servidor antigo não manda o campo, e a busca segue sem ele.
+  const locais = corpo["locais"] === undefined ? [] : lista(corpo, "locais", lugarDaLista)
   return {
     cidade: cidade(corpo),
     perguntas: lista(corpo, "perguntas", pergunta),
@@ -243,7 +223,8 @@ export async function buscarNaCidade(
     anuncios: lista(corpo, "anuncios", anuncio),
     negocios: lista(corpo, "negocios", negocioDaBusca),
     guia: lista(corpo, "guia", guia),
-    // Bloco novo: servidor antigo não manda o campo, e a busca segue sem ele.
-    locais: corpo["locais"] === undefined ? [] : lista(corpo, "locais", lugar),
+    locais,
+    totalDeLocais: Math.max(numeroOuNulo(corpo, "locais_total") ?? 0, locais.length),
+    locaisPorTipo: corpo["locais_por_tipo"] === true,
   }
 }

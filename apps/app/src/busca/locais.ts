@@ -1,4 +1,4 @@
-import type { LugarDaBusca } from "@/lib/dados/inicio"
+import type { LugarDaLista } from "@/lib/dados/lugares"
 import { formatarTelefone } from "@/lib/dados/negocios"
 import type { NomeIcone } from "@/src/ds"
 
@@ -40,9 +40,11 @@ function combina(texto: string, raizes: readonly string[]): boolean {
 }
 
 /** O que o lugar faz numa linha: primeiro o que a pessoa procurou, depois quantas sobram. */
-export function resumoDoLugar(lugar: LugarDaBusca, termo: string): string {
+export function resumoDoLugar(lugar: LugarDaLista, termo: string, escolhida = ""): string {
   const raizes = termosDaBusca(termo).map(raiz)
-  const pedida = lugar.faz.find((item) => combina(item, raizes))
+  const pedida = lugar.faz.includes(escolhida)
+    ? escolhida
+    : lugar.faz.find((item) => combina(item, raizes))
   const faz =
     pedida === undefined ? lugar.faz : [pedida, ...lugar.faz.filter((item) => item !== pedida)]
   const sobra = faz.length - 2
@@ -52,16 +54,14 @@ export function resumoDoLugar(lugar: LugarDaBusca, termo: string): string {
 /** Pergunta de saúde ou escola: quem a responde vem antes do negócio que só tem a palavra no nome. */
 export function lugaresAntesDosNegocios(
   termo: string,
-  lugares: readonly LugarDaBusca[],
+  lugares: Readonly<{ quantos: number; porTipo: boolean }>,
   negocios: number,
 ): boolean {
-  if (lugares.length === 0) return false
-  const raizes = termosDaBusca(termo).map(raiz)
-  if (raizes.includes("creche")) return true
-  return negocios < 4 && lugares.some((l) => [l.tipo, ...l.faz].some((x) => combina(x, raizes)))
+  if (lugares.quantos === 0) return false
+  return termosDaBusca(termo).map(raiz).includes("creche") || (lugares.porTipo && negocios < 4)
 }
 
-export function iconeDoLugar(lugar: LugarDaBusca): NomeIcone {
+export function iconeDoLugar(lugar: LugarDaLista): NomeIcone {
   if (lugar.area === "school") return "school"
   if (lugar.tipo === "Farmácia") return "local_pharmacy"
   if (lugar.faz.length === 1 && /dent/i.test(lugar.faz[0] ?? "")) return "dentistry"
@@ -69,7 +69,7 @@ export function iconeDoLugar(lugar: LugarDaBusca): NomeIcone {
 }
 
 /** As fontes que vieram com os lugares, sem repetir. */
-export function fontesDosLugares(lugares: readonly LugarDaBusca[]): string {
+export function fontesDosLugares(lugares: readonly LugarDaLista[]): string {
   return [...new Set(lugares.map((l) => l.fonte))].join("; ")
 }
 

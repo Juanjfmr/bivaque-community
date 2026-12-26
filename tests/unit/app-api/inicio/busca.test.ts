@@ -16,6 +16,11 @@ function autenticar(falha = "", semCidade = false, bairros = ["Centro"]) {
   const selects: Array<[string, string]> = []
   const rpcArgs: Array<[string, Record<string, unknown>]> = []
   function resposta(tabela: string) {
+    if (tabela === "get_profile_neighborhood") return { data: "Centro", error: null }
+    if (tabela === "search_local_services")
+      return tabela === falha
+        ? { data: null, error: { message: "segredo postgres" } }
+        : { data: { total: 41, by_offer: true, items: [{ id: tabela }] }, error: null }
     if (tabela === "count_provider_referrals")
       return {
         data: [{ provider_id: "search_providers", total: 3 }],
@@ -173,22 +178,26 @@ describe("busca do app", () => {
     expect(padroes).toContainEqual(["listings", "title", esperado])
     expect(padroes).toContainEqual(["arrival_guide_entries", "name", esperado])
   })
-  it("procura saúde e escolas na cidade, palavra por palavra e sem acento", async () => {
-    const { filtros, padroes } = autenticar()
-    expect((await buscar("Pediatra  São José")).status).toBe(200)
-    expect(filtros).toContainEqual(["local_services", "locality_id", "cidade-atual"])
-    expect(padroes.filter(([tabela]) => tabela === "local_services")).toEqual([
-      ["local_services", "search_text", "%pediatra%"],
-      ["local_services", "search_text", "%sao%"],
-      ["local_services", "search_text", "%jose%"],
-    ])
+  it("procura saúde e escolas na cidade da sessão, por palavra, com o total", async () => {
+    const { rpcArgs } = autenticar()
+    const corpo = await (await buscar("Procuro pediatra em  São José")).json()
+    expect(rpcArgs.find(([nome]) => nome === "search_local_services")?.[1]).toEqual({
+      p_locality_id: "cidade-atual",
+      p_terms: ["pediat", "sao", "jose"],
+      p_near: "Centro",
+      p_public_only: false,
+      p_limit: 20,
+      p_offset: 0,
+    })
+    expect(corpo).toMatchObject({ locais_total: 41, locais_por_tipo: true })
   })
   it("falha só em saúde e escolas não derruba o resto da busca", async () => {
-    autenticar("local_services")
+    autenticar("search_local_services")
     const resposta = await buscar("casa")
     expect(resposta.status).toBe(200)
     const corpo = await resposta.json()
     expect(corpo.locais).toEqual([])
+    expect(corpo.locais_total).toBe(0)
     expect(corpo.negocios).toHaveLength(1)
   })
   it("não esconde falha de leitura nem expõe o banco", async () => {
