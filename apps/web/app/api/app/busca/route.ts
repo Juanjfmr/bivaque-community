@@ -10,7 +10,7 @@ import { log } from "../../../../lib/logger"
 import { contarIndicacoes } from "../../../../lib/providers/app-indicacoes"
 import { bairrosDosNegocios } from "../../../../lib/providers/app-negocios"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
-import { palavrasDoTermo } from "../../../../lib/search/locais"
+import { bairroDaPessoa, listarLocais } from "../../../../lib/search/locais"
 import { padraoDoTermo, resolveTerm, termoBuscavel } from "../../../../lib/search/params"
 
 export const runtime = "nodejs"
@@ -36,13 +36,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const cidade = await cidadeDaSessao(client, auth.sessao.usuario.id)
     if (cidade === null) return responder(request, { erro: "sem-cidade" }, 403)
     const padrao = padraoDoTermo(termo)
-    let consultaDeLocais = client
-      .from("local_services")
-      .select("id,kind,name,service_type,specialties,neighborhood,phone,source")
-      .eq("locality_id", cidade.id)
-    for (const palavra of palavrasDoTermo(termo)) {
-      consultaDeLocais = consultaDeLocais.ilike("search_text", padraoDoTermo(palavra))
-    }
     const [perguntas, grupos, anuncios, negocios, guia, locais] = await Promise.all([
       client.rpc("list_indications", {
         p_locality_id: cidade.id,
@@ -76,13 +69,19 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         .ilike("name", padrao)
         .order("name")
         .limit(LIMITE),
-      consultaDeLocais.order("name").limit(LIMITE),
+      // Bloco extra: se falhar (tabela ainda não publicada), o resto da busca vale.
+      bairroDaPessoa(client, auth.sessao.usuario.id)
+        .then((perto) =>
+          listarLocais(client, { cidadeId: cidade.id, termo, perto, limite: LIMITE }),
+        )
+        .catch(() => {
+          log.error("app_search_local_services_failed")
+          return null
+        }),
     ])
     if ([perguntas, grupos, anuncios, negocios, guia].some((resultado) => resultado.error)) {
       throw new Error("leitura indisponível")
     }
-    // Bloco extra: se falhar (tabela ainda não publicada), o resto da busca vale.
-    if (locais.error) log.error("app_search_local_services_failed")
     const gruposDaCidade = grupos.data ?? []
     const membros = await contarMembrosAprovados(
       client,
@@ -118,7 +117,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           referrals: indicacoes.get(linha.id) ?? 0,
         })),
         guia: guia.data ?? [],
-        locais: locais.error ? [] : (locais.data ?? []),
+        locais: locais?.itens ?? [],
+        locais_total: locais?.total ?? 0,
+        locais_por_tipo: locais?.porTipo ?? false,
       },
       200,
     )

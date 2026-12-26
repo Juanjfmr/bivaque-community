@@ -1,0 +1,106 @@
+// Nomes que a família usa para o que cada lugar oferece. A base pública traz a
+// ocupação por extenso e sem acento; o que não está aqui não vira especialidade
+// na tela, mas continua achável pela busca.
+const SPECIALTIES = {
+  "Cirurgiao dentista clinico geral": "Dentista",
+  "Cirurgiao dentista endodontista": "Tratamento de canal",
+  "Cirurgiao dentista implantodontista": "Implante dentário",
+  "Cirurgiao dentista odontopediatra": "Dentista de criança",
+  "Cirurgiao dentista ortopedista e ortodontista": "Ortodontista",
+  "Cirurgiao dentista periodontista": "Periodontista",
+  "Cirurgiao dentista protesista": "Prótese dentária",
+  "Cirurgiaodentista da estrategia de saude da familia": "Dentista",
+  "Fisioterapeuta geral": "Fisioterapeuta",
+  "Fonoaudiologo em linguagem": "Fonoaudiólogo",
+  "Fonoaudiologo geral": "Fonoaudiólogo",
+  "Medico alergista e imunologista": "Alergista",
+  "Medico angiologista": "Cirurgião vascular",
+  "Medico cardiologista": "Cardiologista",
+  "Medico cirurgiao geral": "Cirurgião geral",
+  "Medico cirurgiao pediatrico": "Cirurgião pediátrico",
+  "Medico cirurgiao plastico": "Cirurgião plástico",
+  "Medico clinico": "Clínico geral",
+  "Medico coloproctologista": "Proctologista",
+  "Medico da estrategia de saude da familia": "Médico da família",
+  "Medico de familia e comunidade": "Médico da família",
+  "Medico dermatologista": "Dermatologista",
+  "Medico do trabalho": "Médico do trabalho",
+  "Medico em cirurgia vascular": "Cirurgião vascular",
+  "Medico em endoscopia": "Endoscopia",
+  "Medico em radiologia e diagnostico por imagem": "Exames de imagem",
+  "Medico endocrinologista e metabologista": "Endocrinologista",
+  "Medico gastroenterologista": "Gastro",
+  "Medico generalista": "Clínico geral",
+  "Medico geriatra": "Geriatra",
+  "Medico ginecologista e obstetra": "Ginecologista e obstetra",
+  "Medico hematologista": "Hematologista",
+  "Medico infectologista": "Infectologista",
+  "Medico mastologista": "Mastologista",
+  "Medico nefrologista": "Nefrologista",
+  "Medico neurocirurgiao": "Neurocirurgião",
+  "Medico neurologista": "Neurologista",
+  "Medico nutrologista": "Nutrólogo",
+  "Medico oftalmologista": "Oftalmologista",
+  "Medico oncologista clinico": "Oncologista",
+  "Medico ortopedista e traumatologista": "Ortopedista",
+  "Medico otorrinolaringologista": "Otorrino",
+  "Medico pediatra": "Pediatra",
+  "Medico pneumologista": "Pneumologista",
+  "Medico psiquiatra": "Psiquiatra",
+  "Medico reumatologista": "Reumatologista",
+  "Medico urologista": "Urologista",
+  Neuropsicologo: "Neuropsicólogo",
+  Nutricionista: "Nutricionista",
+  "Psicologo clinico": "Psicólogo",
+  "Psicologo educacional": "Psicólogo",
+  "Psicologo social": "Psicólogo",
+}
+
+/** As especialidades na ordem da base, sem repetir. */
+export const specialtyLabels = (raw) => [
+  ...new Set(raw.map((item) => SPECIALTIES[item]).filter(Boolean)),
+]
+
+// Jeitos comuns de pedir a mesma coisa: "oculista" acha oftalmologista.
+const SPOKEN = {
+  Pediatra: "pediatria medico crianca",
+  Dentista: "odontologia dente",
+  "Dentista de criança": "odontopediatra",
+  Ortodontista: "dentista aparelho dentes",
+  "Ginecologista e obstetra": "ginecologia obstetricia pre natal gestante gravidez",
+  Oftalmologista: "oculista vista olhos",
+  Ortopedista: "ortopedia osso",
+  Psicólogo: "psicologia terapia terapeuta",
+  Psiquiatra: "psiquiatria",
+  Cardiologista: "cardiologia coracao",
+  Dermatologista: "dermatologia pele",
+  Otorrino: "otorrinolaringologista ouvido",
+  Gastro: "gastroenterologista estomago",
+  Endocrinologista: "endocrino",
+  "Clínico geral": "medico clinica",
+  "Médico da família": "clinico",
+  Fonoaudiólogo: "fono fala",
+  Fisioterapeuta: "fisioterapia",
+  Neurologista: "neuro medico",
+  "Exames de imagem": "raio x ultrassom ultrassonografia tomografia ressonancia",
+  "Pronto atendimento": "upa spa emergencia urgencia 24 horas",
+  "Unidade básica de saúde": "ubs usf posto postinho vacina",
+  "Posto de saúde": "ubs postinho vacina",
+  Hospital: "emergencia maternidade",
+  "Hospital especializado": "maternidade",
+  "Exames e diagnóstico": "laboratorio exame sangue",
+  "Educação Infantil": "pre escola jardim",
+  "Educação de Jovens Adultos": "eja supletivo",
+  "Educação Profissional": "curso tecnico",
+}
+
+export const spokenWords = (labels) => labels.map((label) => SPOKEN[label]).filter(Boolean)
+
+const NETWORKS = {
+  privada: "Escola particular",
+  municipal: "Escola municipal",
+  estadual: "Escola estadual",
+  federal: "Escola federal",
+}
+
+export const schoolType = (network) => NETWORKS[network] ?? "Escola"

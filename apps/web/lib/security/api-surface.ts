@@ -177,6 +177,8 @@ const SESSAO: readonly Linha[] = [
   ["/api/app/guia/[id]/sugestao", "exigirSessao(", PORTA],
   ["/api/app/guia/salvos", "exigirSessao(", PORTA],
   ["/api/app/guia/sugestao", "exigirSessao(", PORTA],
+  ["/api/app/lugares", "exigirSessao(", PORTA],
+  ["/api/app/lugares/[id]", "exigirSessao(", PORTA],
   [
     "/api/app/imoveis/alertas",
     "exigirSessao(",

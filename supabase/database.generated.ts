@@ -1474,11 +1474,13 @@ export type Database = {
           created_at: string
           has_childcare: boolean
           id: string
+          is_public: boolean
           kind: string
           loaded_at: string
           locality_id: string
           name: string
           neighborhood: string | null
+          offer_text: string
           phone: string | null
           search_text: string
           service_type: string
@@ -1486,16 +1488,19 @@ export type Database = {
           source_date: string
           source_key: string
           specialties: string[]
+          takes_sus: boolean
         }
         Insert: {
           created_at?: string
           has_childcare?: boolean
           id?: string
+          is_public?: boolean
           kind: string
           loaded_at?: string
           locality_id: string
           name: string
           neighborhood?: string | null
+          offer_text?: string
           phone?: string | null
           search_text: string
           service_type: string
@@ -1503,16 +1508,19 @@ export type Database = {
           source_date: string
           source_key: string
           specialties?: string[]
+          takes_sus?: boolean
         }
         Update: {
           created_at?: string
           has_childcare?: boolean
           id?: string
+          is_public?: boolean
           kind?: string
           loaded_at?: string
           locality_id?: string
           name?: string
           neighborhood?: string | null
+          offer_text?: string
           phone?: string | null
           search_text?: string
           service_type?: string
@@ -1520,6 +1528,7 @@ export type Database = {
           source_date?: string
           source_key?: string
           specialties?: string[]
+          takes_sus?: boolean
         }
         Relationships: [
           {
@@ -4494,6 +4503,20 @@ export type Database = {
           p_reason: string
         }
         Returns: undefined
+      }
+      search_local_services: {
+        Args: {
+          p_kind?: string
+          p_limit?: number
+          p_locality_id: string
+          p_near?: string
+          p_neighborhood?: string
+          p_offset?: number
+          p_public_only?: boolean
+          p_specialty?: string
+          p_terms?: string[]
+        }
+        Returns: Json
       }
       search_neighborhoods: {
         Args: { p_locality_id: string; p_query?: string }
