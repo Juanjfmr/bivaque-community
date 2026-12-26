@@ -72,6 +72,8 @@ const DesdeAUltimaVisita = lazy(() =>
   import("./DesdeAUltimaVisita").catch(() => ({ default: () => null })),
 )
 
+const OQueTemHoje = lazy(() => import("./OQueTemHoje").catch(() => ({ default: () => null })))
+
 function Perguntas({
   dados,
   ir,
@@ -564,6 +566,14 @@ export function Explorar() {
           <Suspense>
             <div className={cn("min-w-0 empty:hidden", !umaColuna && "col-span-2")}>
               <DesdeAUltimaVisita />
+            </div>
+          </Suspense>
+        )}
+
+        {dados !== null && !vazio && (
+          <Suspense>
+            <div className={cn("min-w-0 empty:hidden", !umaColuna && "col-span-2")}>
+              <OQueTemHoje />
             </div>
           </Suspense>
         )}

@@ -50,6 +50,21 @@ function respostas(cheio: boolean): Record<string, unknown> {
       lente: "cidade",
       bairro: cheio ? "São Lázaro" : null,
     },
+    "/api/app/inicio/hoje": {
+      ofertas: cheio
+        ? [
+            {
+              id: "o1",
+              negocio: "n0",
+              nome: "Doce Alma",
+              bairro: "São Lázaro",
+              texto: "Bolo de pote de chocolate",
+              preco: "R$ 12",
+              minha: false,
+            },
+          ]
+        : [],
+    },
     "/api/app/negocios": {
       negocios,
       categorias: [

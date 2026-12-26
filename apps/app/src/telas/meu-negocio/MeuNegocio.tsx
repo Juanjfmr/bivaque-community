@@ -81,6 +81,7 @@ import {
   HojeNaoAtendo,
 } from "./EditoresDeAtendimento"
 import { EditorDeBairros, EditorDeHorario } from "./EditoresDeTexto"
+import { HojeDoDono } from "./HojeDoDono"
 import { ProcurarNegocio } from "./ProcurarNegocio"
 
 function Carregando() {
@@ -703,6 +704,14 @@ export function MeuNegocio() {
           </Botao>
         )}
       </section>
+
+      <HojeDoDono
+        escopo={escopo}
+        negocio={ficha}
+        avisar={(texto) => {
+          if (montado.current) avisar({ texto })
+        }}
+      />
 
       <section
         aria-label="Avisos para as famílias"

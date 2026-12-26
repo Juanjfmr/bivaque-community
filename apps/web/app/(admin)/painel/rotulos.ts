@@ -35,6 +35,7 @@ export const ALVOS_DE_DENUNCIA: Record<string, string> = {
   provider_neighbor_note: "Nota da vizinhança",
   provider_referral_note: "Nota de indicação",
   listing: "Anúncio",
+  provider_day_offer: "Aviso de hoje",
 }
 
 export const SITUACOES_DA_VERIFICACAO: Record<string, string> = {

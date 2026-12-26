@@ -77,6 +77,33 @@ test("criar a página do negócio, telefone privado e público, e a visibilidade
     )
     await expect(avisoDaFicha).toBeVisible()
     await expect(daCidade.page.getByText("Dá garantia", { exact: true })).toBeVisible()
+
+    // O que tem hoje: telefone é recusado; publicado, a cidade vê, denuncia e some ao retirar.
+    const oferta = textoUnico("Conserto hoje").slice(0, 60)
+    await page.getByLabel("O que você tem").fill("Conserto, chame (92) 98111-0001")
+    await page.getByRole("button", { name: "Publicar para hoje" }).click()
+    await expect(page.getByText("Tire o telefone. As famílias chamam pelo botão.")).toBeVisible()
+    await page.getByLabel("O que você tem").fill(oferta)
+    await page.getByLabel("Preço (opcional)").fill("R$ 50")
+    await page.getByRole("button", { name: "Publicar para hoje" }).click()
+    await expect(page.getByRole("button", { name: "Acabou, retirar" })).toBeVisible()
+    await daCidade.page.goto("/app/")
+    const hoje = daCidade.page.getByRole("region", { name: "O que tem hoje" })
+    const linhaDeHoje = hoje.getByRole("listitem").filter({ hasText: oferta })
+    await expect(linhaDeHoje).toContainText("R$ 50")
+    // O telefone ainda é privado: quem é da cidade não recebe o botão de pedir.
+    await expect(linhaDeHoje.getByRole("button", { name: "Pedir" })).toHaveCount(0)
+    await linhaDeHoje.getByRole("button", { name: `Denunciar o aviso de ${nome}` }).click()
+    await daCidade.page.getByText("Informação enganosa", { exact: true }).click()
+    await daCidade.page.getByRole("button", { name: /^Enviar/ }).click()
+    await expect(daCidade.page.getByText("Denúncia enviada")).toBeVisible()
+    await page.getByRole("button", { name: "Acabou, retirar" }).click()
+    await expect(page.getByRole("button", { name: `Repetir: ${oferta}` })).toBeVisible()
+    await daCidade.page.goto("/app/")
+    await expect(hoje).toBeVisible()
+    await expect(linhaDeHoje).toHaveCount(0)
+    await daCidade.page.goto(`/app/negocio/${negocioId}`)
+
     const alheia = await daCidade.page.request.patch("/api/app/negocio/atendimento", {
       headers: { origin: new URL(page.url()).origin },
       data: { hojeNaoAtendo: false },

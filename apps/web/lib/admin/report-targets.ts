@@ -126,6 +126,7 @@ export async function resolveTargets(
   const noteIds = idsByType.get("provider_neighbor_note") ?? []
   const referralNoteIds = idsByType.get("provider_referral_note") ?? []
   const listingIds = idsByType.get("listing") ?? []
+  const dayOfferIds = idsByType.get("provider_day_offer") ?? []
   const referralNotes = referralNoteIds.length
     ? await clienteDeIndicacoes(client).rpc("operator_provider_referral_notes", {
         p_ids: referralNoteIds,
@@ -278,6 +279,18 @@ export async function resolveTargets(
           .in("id", listingIds)
   noteFailure("anuncios", listings.error)
 
+  // "O que tem hoje" denunciado: o texto e o negócio, mesmo depois do dia ou de retirado.
+  const dayOffers =
+    dayOfferIds.length === 0
+      ? { data: [], error: null }
+      : await client
+          .from("provider_day_offers")
+          .select(
+            "id, body, price_text, created_at, provider_profiles(display_name, owner_user_id)",
+          )
+          .in("id", dayOfferIds)
+  noteFailure("avisos-de-hoje", dayOffers.error)
+
   // Segunda perna: escopo transitivo (comentário → post; resposta → pedido).
   const commentPostIds = distinct(comments.data?.map((c) => c.post_id) ?? [])
   const replyRequestIds = distinct(replies.data?.map((r) => r.request_id) ?? [])
@@ -369,6 +382,7 @@ export async function resolveTargets(
     ...(replies.data?.map((r) => r.author_id) ?? []),
     ...(notes.data?.map((n) => n.author_user_id) ?? []),
     ...(listings.data?.map((l) => l.owner_user_id) ?? []),
+    ...(dayOffers.data?.map((o) => o.provider_profiles.owner_user_id) ?? []),
   ])
   let authorNames = new Map<string, string>()
   if (authorIds.length > 0) {
@@ -518,6 +532,20 @@ export async function resolveTargets(
           authorName: authorNames.get(row.owner_user_id) ?? null,
           communityName: communityNameFor(row.community_id),
           contentCreatedAt: row.created_at,
+        })
+        break
+      }
+      case "provider_day_offer": {
+        const row = dayOffers.data?.find((o) => o.id === ref.target_id)
+        if (!row) break
+        const dono = row.provider_profiles.owner_user_id
+        out.set(ref.target_id, {
+          content: [row.body, row.price_text].filter(Boolean).join("\n"),
+          authorId: dono,
+          authorName: dono === null ? null : (authorNames.get(dono) ?? null),
+          communityName: null,
+          contentCreatedAt: row.created_at,
+          detalhes: [`Negócio: ${row.provider_profiles.display_name}`],
         })
         break
       }

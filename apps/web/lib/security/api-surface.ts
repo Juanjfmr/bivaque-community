@@ -87,7 +87,7 @@ export type RotaClassificada = Readonly<{
 }>
 
 /** Quantas rotas o manifesto cobre. Uma rota nova exige classificação explícita. */
-export const TOTAL_DE_ROTAS = 147
+export const TOTAL_DE_ROTAS = 151
 
 function teste(arquivo: string, caso: string): ProvaDaRota {
   return { tipo: "teste", arquivo, caso }
@@ -196,6 +196,8 @@ const SESSAO: readonly Linha[] = [
     ),
   ],
   ["/api/app/inicio", "exigirSessao(", PORTA],
+  ["/api/app/inicio/hoje", "exigirSessao(", PORTA],
+  ["/api/app/inicio/novidades", "exigirSessao(", PORTA],
   ["/api/app/mercado", "exigirSessao(", PORTA],
   ["/api/app/mercado/[id]", "exigirSessao(", PORTA],
   ["/api/app/mercado/[id]/interesse", "exigirSessao(", PORTA],
@@ -347,6 +349,14 @@ const SESSAO: readonly Linha[] = [
     ),
   ],
   [
+    "/api/app/negocio/hoje",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocio/hoje.test.ts",
+      "sem sessão é 401 e escrita sem Origin permitido é 403, sem tocar o banco",
+    ),
+  ],
+  [
     "/api/app/negocio/fotos",
     "exigirSessao(",
     teste(
@@ -387,6 +397,7 @@ const SESSAO: readonly Linha[] = [
   ["/api/app/prestador/conta", "exigirSessao(", PORTA],
   ["/api/app/prestador/ficha", "exigirSessao(", PORTA],
   ["/api/app/perguntas", "exigirSessao(", PORTA],
+  ["/api/app/perguntas/sempre-voltam", "exigirSessao(", PORTA],
   ["/api/app/perguntas/[id]", "exigirSessao(", PORTA],
   ["/api/app/perguntas/[id]/denuncia", "exigirSessao(", PORTA],
   ["/api/app/perguntas/[id]/resolucao", "exigirSessao(", PORTA],

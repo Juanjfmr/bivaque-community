@@ -2387,6 +2387,47 @@ export type Database = {
           },
         ]
       }
+      provider_day_offers: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_deleted: boolean
+          offer_day: string
+          price_text: string | null
+          provider_id: string
+          withdrawn: boolean
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          offer_day: string
+          price_text?: string | null
+          provider_id: string
+          withdrawn?: boolean
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          offer_day?: string
+          price_text?: string | null
+          provider_id?: string
+          withdrawn?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_day_offers_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "provider_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       provider_favorites: {
         Row: {
           created_at: string
@@ -3782,6 +3823,18 @@ export type Database = {
           revoked_at: string
         }[]
       }
+      list_day_offers: {
+        Args: { p_locality_id: string }
+        Returns: {
+          body: string
+          display_name: string
+          id: string
+          mine: boolean
+          neighborhood: string
+          price_text: string
+          provider_id: string
+        }[]
+      }
       list_group_activity: {
         Args: { p_locality_id: string }
         Returns: {
@@ -4334,6 +4387,10 @@ export type Database = {
         Args: { p_locality_id: string; p_user_id: string }
         Returns: undefined
       }
+      publish_day_offer: {
+        Args: { p_body: string; p_price?: string; p_provider_id: string }
+        Returns: string
+      }
       purge_account_contact_data: {
         Args: { p_contact_email: string; p_user_id: string }
         Returns: number
@@ -4362,6 +4419,15 @@ export type Database = {
         Args: { p_document_id: string; p_operator_user_id: string }
         Returns: {
           storage_object_path: string
+        }[]
+      }
+      read_own_day_offer: {
+        Args: { p_provider_id: string }
+        Returns: {
+          body: string
+          id: string
+          live: boolean
+          price_text: string
         }[]
       }
       read_provider_invitation: {
@@ -4796,6 +4862,10 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: string
       }
+      withdraw_day_offer: {
+        Args: { p_provider_id: string }
+        Returns: undefined
+      }
       withdraw_provider_referral: {
         Args: { p_provider_id: string }
         Returns: boolean
@@ -4932,6 +5002,7 @@ export type Database = {
         | "provider_neighbor_note"
         | "provider_referral_note"
         | "listing"
+        | "provider_day_offer"
       service_request_status:
         | "open"
         | "in_conversation"
@@ -5191,6 +5262,7 @@ export const Constants = {
         "provider_neighbor_note",
         "provider_referral_note",
         "listing",
+        "provider_day_offer",
       ],
       service_request_status: [
         "open",
