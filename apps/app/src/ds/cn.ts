@@ -13,7 +13,7 @@ const GRUPOS: [string, RegExp][] = [
   ["texto-alinhamento", /^text-(?:left|center|right|justify)$/],
   ["texto-quebra", /^text-(?:balance|pretty|wrap|nowrap|ellipsis|clip)$/],
   ["texto-cor", /^text-/],
-  ["fundo", /^bg-(?!(?:cover|contain|center|no-repeat|linear|gradient))/],
+  ["fundo", /^bg-(?!(?:clip|cover|contain|center|no-repeat|linear|gradient))/],
   ["raio", /^rounded(?:-(?!(?:[trblse]|tl|tr|bl|br)(?:-|$)).+)?$/],
   ["sombra", /^shadow(?:-|$)/],
   ["peso", /^font-(?:normal|medium|semibold|bold|extrabold)$/],

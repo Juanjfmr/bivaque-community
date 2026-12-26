@@ -174,4 +174,8 @@ describe("cn", () => {
     expect(cn("text-corpo px-4", "text-legenda p-2")).toBe("text-legenda p-2")
     expect(cn("bg-primary hover:bg-muted", "bg-card")).toBe("hover:bg-muted bg-card")
   })
+
+  it("o recorte do fundo não apaga a cor do fundo", () => {
+    expect(cn("bg-secondary", "bg-clip-padding")).toBe("bg-secondary bg-clip-padding")
+  })
 })
