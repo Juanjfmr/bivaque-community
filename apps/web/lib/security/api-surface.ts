@@ -339,6 +339,14 @@ const SESSAO: readonly Linha[] = [
     ),
   ],
   [
+    "/api/app/negocio/atendimento",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocio/atendimento.test.ts",
+      "grava pela RPC da sessão com o id da ficha do BANCO, uma mudança por vez",
+    ),
+  ],
+  [
     "/api/app/negocio/fotos",
     "exigirSessao(",
     teste(

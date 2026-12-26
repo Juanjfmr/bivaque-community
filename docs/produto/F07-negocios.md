@@ -2,7 +2,7 @@
 jornada: F07
 titulo: Negócios e serviços
 status: rascunho
-conferido_em: 2026-12-25
+conferido_em: 2026-12-26
 ---
 
 # F07 — Negócios e serviços
@@ -33,6 +33,7 @@ Membros encontram uma ficha no diretório da cidade e podem salvar ou consultar 
 - **R16.** A lista da API traz em cada negócio `foto` (a primeira da ficha, por URL assinada curta, ou null) e `comFotos`, quantas fichas do recorte têm foto. Falha na foto não derruba a lista.
 - **R17.** O detalhe traz todas as fotos do trabalho em `fotos`, na ordem da ficha, cada uma com URL assinada de 5 minutos e sem o caminho da mídia. A ficha mostra a galeria com o contador (“1 / 27”), carrega depois as fotos além da segunda e relê a ficha uma vez se uma URL vencer. Linha sem arquivo fica de fora; se nenhuma assinar, a leitura falha.
 - **R18.** Cada negócio da busca geral traz o bairro e o número de famílias que indicam, sem autor. O bairro só aparece quando a página informa um único bairro atendido; com nenhum ou vários, a linha mostra a cidade. A lista de Negócios mostra “N com fotos” ao lado do total, para a cidade e a categoria; com busca, salvos ou grupo a contagem some.
+- **R19.** O dono da página guarda no servidor como atende (em casa, entrega, retirada no local, por encomenda, hora marcada, orçamento grátis, garantia e emergência), o que aceita de pagamento (Pix, dinheiro, cartão de débito, cartão de crédito e parcelado) e a pausa. As duas listas são fechadas. “Hoje não atendo” vale só para o dia na cidade do negócio e desliga sozinho; as férias têm o dia da volta, de amanhã até 180 dias, e acabam nesse dia. Só o dono ativo escreve, uma informação por envio, por `PATCH /api/app/negocio/atendimento`. Quem enxerga a página lê só a pausa em curso: o servidor não entrega aviso vencido. A pausa não tira a página da lista nem muda a ordem.
 
 ## Telas e estados
 

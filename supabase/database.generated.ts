@@ -2498,9 +2498,11 @@ export type Database = {
       }
       provider_profiles: {
         Row: {
+          away_until: string | null
           bio: string | null
           category: Database["public"]["Enums"]["provider_category"]
           claimed_at: string | null
+          closed_on: string | null
           contact_is_public: boolean
           contact_phone: string | null
           created_at: string
@@ -2513,14 +2515,18 @@ export type Database = {
           neighborhoods_served: string[]
           opening_hours: string | null
           owner_user_id: string | null
+          payment_methods: string[]
           secondary_phone: string | null
           seed_referrals_count: number
+          service_modes: string[]
           updated_at: string
         }
         Insert: {
+          away_until?: string | null
           bio?: string | null
           category: Database["public"]["Enums"]["provider_category"]
           claimed_at?: string | null
+          closed_on?: string | null
           contact_is_public?: boolean
           contact_phone?: string | null
           created_at?: string
@@ -2533,14 +2539,18 @@ export type Database = {
           neighborhoods_served?: string[]
           opening_hours?: string | null
           owner_user_id?: string | null
+          payment_methods?: string[]
           secondary_phone?: string | null
           seed_referrals_count?: number
+          service_modes?: string[]
           updated_at?: string
         }
         Update: {
+          away_until?: string | null
           bio?: string | null
           category?: Database["public"]["Enums"]["provider_category"]
           claimed_at?: string | null
+          closed_on?: string | null
           contact_is_public?: boolean
           contact_phone?: string | null
           created_at?: string
@@ -2553,8 +2563,10 @@ export type Database = {
           neighborhoods_served?: string[]
           opening_hours?: string | null
           owner_user_id?: string | null
+          payment_methods?: string[]
           secondary_phone?: string | null
           seed_referrals_count?: number
+          service_modes?: string[]
           updated_at?: string
         }
         Relationships: []
@@ -4274,6 +4286,14 @@ export type Database = {
         }
         Returns: string
       }
+      provider_pauses: {
+        Args: { p_provider_ids: string[] }
+        Returns: {
+          back_on: string
+          closed_today: boolean
+          provider_id: string
+        }[]
+      }
       provision_member_entry: {
         Args: {
           p_arrival_date?: string
@@ -4563,11 +4583,27 @@ export type Database = {
         }
         Returns: boolean
       }
+      set_business_away: {
+        Args: { p_back_on: string; p_provider_id: string }
+        Returns: undefined
+      }
+      set_business_closed_today: {
+        Args: { p_closed: boolean; p_provider_id: string }
+        Returns: undefined
+      }
       set_business_page_details: {
         Args: {
           p_neighborhoods: string[]
           p_opening_hours: string
           p_provider_id: string
+        }
+        Returns: undefined
+      }
+      set_business_service_options: {
+        Args: {
+          p_payment_methods: string[]
+          p_provider_id: string
+          p_service_modes: string[]
         }
         Returns: undefined
       }

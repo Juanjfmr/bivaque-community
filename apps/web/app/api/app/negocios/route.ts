@@ -7,6 +7,7 @@ import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
+import { type Pausa, pausasDosNegocios } from "../../../../lib/providers/app-atendimento"
 import { contarIndicacoes } from "../../../../lib/providers/app-indicacoes"
 import {
   alcanceDaCidade,
@@ -120,9 +121,20 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     } catch {
       log.error("app_negocios_photos_failed")
     }
+    // O aviso de pausa também é apoio: sem ele, a página do negócio ainda informa.
+    let pausas: ReadonlyMap<string, Pausa> = new Map()
+    try {
+      pausas = await pausasDosNegocios(
+        client,
+        pagina.map((n) => n.id),
+      )
+    } catch {
+      log.error("app_negocios_pauses_failed")
+    }
     const negocios = pagina.map((n) => ({
       ...resumoDoNegocio(n, indicacoes.get(n.id) ?? 0),
       foto: fotos.get(n.id) ?? null,
+      pausa: pausas.get(n.id) ?? null,
       ...(lote || soSalvos ? { salvo: salvos.has(n.id) } : {}),
     }))
     const ultimo = pagina.at(-1)
