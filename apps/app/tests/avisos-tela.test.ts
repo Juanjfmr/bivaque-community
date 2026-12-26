@@ -126,6 +126,9 @@ describe("avisos: tela", () => {
     )
     expect(html).not.toContain("Marcar todas como lidas")
     expect(html).not.toContain("Não lida")
+    expect(html).toContain("Tudo em dia")
+    expect(html).toContain("Já lidas")
+    expect(html).toContain("Preferências de aviso")
   })
 
   it("vazio mostra próximo passo e lista vazia não inventa aviso", () => {

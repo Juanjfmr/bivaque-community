@@ -491,7 +491,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "29-voce-avisos",
-      "Preferências de avisos",
+      "Preferências de aviso",
       async () => {
         await page.goto("/app/voce?opcao=avisos")
       },

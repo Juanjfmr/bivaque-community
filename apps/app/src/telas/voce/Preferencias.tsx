@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query"
+import { useRouter } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import type { PreferenciasDeAviso } from "@/lib/dados/avisos"
-import { Chip, ErroDoCampo, Esqueleto, Interruptor, Segmentado } from "@/src/ds"
+import { Acordeao, Botao, Chip, ErroDoCampo, Esqueleto, Interruptor, Segmentado } from "@/src/ds"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { escopoDaConta } from "@/src/sessao/cache"
 import {
@@ -14,7 +15,9 @@ import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
 import {
   CANAIS_DE_AVISO,
   canalLigado,
+  canalLigadoEmAlgum,
   comCanal,
+  comCanalEmTodos,
   comResumoDaCidade,
   comTipoDeAviso,
   ehResumoDaCidade,
@@ -22,9 +25,48 @@ import {
 } from "@/src/voce/preferencias"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
 
+/** Um interruptor por canal, para quem quer decidir de uma vez só. */
+const CANAIS_GERAIS = [
+  { canal: "push", rotulo: "Avisar no celular", ajuda: "Mesmo com o aplicativo fechado." },
+  { canal: "email", rotulo: "Avisar por e-mail", ajuda: "Vai para o e-mail da sua conta." },
+] as const
+
+function LinhaDePreferencia({
+  id,
+  rotulo,
+  ajuda,
+  ligado,
+  disabled,
+  alterar,
+}: {
+  id: string
+  rotulo: string
+  ajuda: string
+  ligado: boolean
+  disabled: boolean
+  alterar: (ligado: boolean) => void
+}) {
+  return (
+    <label htmlFor={id} className="flex min-h-16 cursor-pointer items-center gap-4 py-3">
+      <span className="min-w-0 flex-1">
+        <b className="block text-corpo font-semibold wrap-break-word">{rotulo}</b>
+        <span className="block text-corpo-p text-muted-foreground wrap-break-word">{ajuda}</span>
+      </span>
+      <Interruptor
+        id={id}
+        aria-label={rotulo}
+        checked={ligado}
+        disabled={disabled}
+        onCheckedChange={(valor) => alterar(valor === true)}
+      />
+    </label>
+  )
+}
+
 /** Preferências de aviso (`/voce?opcao=avisos`): tipos, resumo da cidade e canais. */
 export function Preferencias() {
   const escopo = escopoDaConta()
+  const router = useRouter()
   const consulta = usePreferenciasDeAviso()
   const cliente = useQueryClient()
   const guarda = useRef(criarGuardaDeEnvio(chaveDeEnvio(escopo, "preferencias"))).current
@@ -109,10 +151,16 @@ export function Preferencias() {
     setAviso("Preferências salvas.")
   }
 
+  // Volta para quem abriu (Avisos ou Você); link direto não tem para onde voltar.
+  const concluir = () => {
+    if (router.history.canGoBack()) router.history.back()
+    else void router.navigate({ href: "/voce" })
+  }
+
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pt-2 pb-4">
       <header className="grid gap-1">
-        <h1 className="disp text-titulo-2">Preferências de avisos</h1>
+        <h1 className="disp text-titulo-2">Preferências de aviso</h1>
         <p className="text-corpo text-muted-foreground">
           Escolha o que você quer receber e por onde os avisos chegam.
         </p>
@@ -123,36 +171,30 @@ export function Preferencias() {
         )}
       </header>
 
-      <section aria-labelledby="titulo-tipos-de-aviso" className="grid gap-2">
-        <h2 id="titulo-tipos-de-aviso" className="disp text-titulo-3">
-          O que avisar
-        </h2>
-        <div className="divide-y divide-linha rounded-folha bg-card px-4">
-          {TIPOS_DE_AVISO.map((item) => (
-            <label
-              key={item.tipo}
-              htmlFor={`tipo-aviso-${item.tipo}`}
-              className="flex min-h-16 cursor-pointer items-center gap-4 py-3"
-            >
-              <span className="min-w-0 flex-1">
-                <b className="block text-corpo font-semibold wrap-break-word">{item.rotulo}</b>
-                <span className="block text-corpo-p text-muted-foreground wrap-break-word">
-                  {item.ajuda}
-                </span>
-              </span>
-              <Interruptor
-                id={`tipo-aviso-${item.tipo}`}
-                aria-label={item.rotulo}
-                checked={preferencias[chaveDoTipo(item.tipo)]}
-                disabled={salvando}
-                onCheckedChange={(ligado) =>
-                  void aplicar(comTipoDeAviso(preferencias, item.tipo, ligado === true))
-                }
-              />
-            </label>
-          ))}
-        </div>
-      </section>
+      <div className="divide-y divide-linha rounded-folha bg-card px-4">
+        {TIPOS_DE_AVISO.map((item) => (
+          <LinhaDePreferencia
+            key={item.tipo}
+            id={`tipo-aviso-${item.tipo}`}
+            rotulo={item.rotulo}
+            ajuda={item.ajuda}
+            ligado={preferencias[chaveDoTipo(item.tipo)]}
+            disabled={salvando}
+            alterar={(ligado) => void aplicar(comTipoDeAviso(preferencias, item.tipo, ligado))}
+          />
+        ))}
+        {CANAIS_GERAIS.map((item) => (
+          <LinhaDePreferencia
+            key={item.canal}
+            id={`canal-aviso-${item.canal}`}
+            rotulo={item.rotulo}
+            ajuda={item.ajuda}
+            ligado={canalLigadoEmAlgum(preferencias, item.canal)}
+            disabled={salvando}
+            alterar={(ligado) => void aplicar(comCanalEmTodos(preferencias, item.canal, ligado))}
+          />
+        ))}
+      </div>
 
       <section aria-labelledby="titulo-resumo-cidade" className="grid gap-2">
         <h2 id="titulo-resumo-cidade" className="disp text-titulo-3">
@@ -175,39 +217,40 @@ export function Preferencias() {
         />
       </section>
 
-      <section aria-labelledby="titulo-canais-de-aviso" className="grid gap-2">
-        <h2 id="titulo-canais-de-aviso" className="disp text-titulo-3">
-          Canais por aviso
-        </h2>
-        <p className="text-corpo-p text-muted-foreground">
-          Escolha por onde cada tipo de aviso pode chegar. O aplicativo, o e-mail e o celular seguem
-          as escolhas ligadas aqui.
-        </p>
-        <div className="divide-y divide-linha rounded-folha bg-card px-4">
-          {TIPOS_DE_AVISO.map((item) => (
-            <fieldset key={item.tipo} className="grid min-w-0 gap-2 py-3">
-              <legend className="text-corpo font-semibold">{item.rotulo}</legend>
-              <div className="flex flex-wrap gap-2">
-                {CANAIS_DE_AVISO.map((canal) => {
-                  const ligado = canalLigado(preferencias, item.tipo, canal.canal)
-                  return (
-                    <Chip
-                      key={canal.canal}
-                      on={ligado}
-                      disabled={salvando}
-                      onClick={() =>
-                        void aplicar(comCanal(preferencias, item.tipo, canal.canal, !ligado))
-                      }
-                    >
-                      {canal.rotulo}
-                    </Chip>
-                  )
-                })}
+      <Acordeao
+        itens={[
+          {
+            id: "canais",
+            titulo: "Escolher por onde cada aviso chega",
+            conteudo: (
+              <div className="divide-y divide-linha text-foreground">
+                {TIPOS_DE_AVISO.map((item) => (
+                  <fieldset key={item.tipo} className="grid min-w-0 gap-2 py-3">
+                    <legend className="text-corpo font-semibold">{item.rotulo}</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {CANAIS_DE_AVISO.map((canal) => {
+                        const ligado = canalLigado(preferencias, item.tipo, canal.canal)
+                        return (
+                          <Chip
+                            key={canal.canal}
+                            on={ligado}
+                            disabled={salvando}
+                            onClick={() =>
+                              void aplicar(comCanal(preferencias, item.tipo, canal.canal, !ligado))
+                            }
+                          >
+                            {canal.rotulo}
+                          </Chip>
+                        )
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
               </div>
-            </fieldset>
-          ))}
-        </div>
-      </section>
+            ),
+          },
+        ]}
+      />
 
       <ErroDoCampo>{erro}</ErroDoCampo>
       {salvando && (
@@ -220,6 +263,9 @@ export function Preferencias() {
           {aviso}
         </p>
       )}
+      <Botao variante="texto" className="justify-self-center" onClick={concluir}>
+        Concluir
+      </Botao>
     </div>
   )
 }

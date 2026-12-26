@@ -14,7 +14,7 @@ describe("opções da área Você", () => {
       "Guia da cidade": "/guia",
       "Minha mudança": "/mudanca",
       "Meu negócio": "/meu-negocio",
-      "Preferências de avisos": "/voce?opcao=avisos",
+      "Preferências de aviso": "/voce?opcao=avisos",
       Família: "/voce?opcao=familia",
       "Pessoas bloqueadas": "/bloqueados",
       "Força e unidade": "/voce?opcao=forca-om",

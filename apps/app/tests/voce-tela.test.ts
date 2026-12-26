@@ -163,7 +163,7 @@ describe("tela Você (resumo)", () => {
       "Vai mudar de cidade?",
       "Conversas",
       "Guia da cidade",
-      "Preferências de avisos",
+      "Preferências de aviso",
       "Pessoas bloqueadas",
       "Força e unidade",
       "Ajuda",

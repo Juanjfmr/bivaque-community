@@ -16,7 +16,9 @@ import {
 import { iniciaisDoNome } from "@/src/voce/formato"
 import {
   canalLigado,
+  canalLigadoEmAlgum,
   comCanal,
+  comCanalEmTodos,
   comResumoDaCidade,
   comTipoDeAviso,
   ehResumoDaCidade,
@@ -128,6 +130,20 @@ describe("preferências de aviso", () => {
     const desligado2 = comCanal(criado, "messages", "email", false)
     expect(canalLigado(desligado2, "messages", "email")).toBe(false)
     expect(desligado2.channels).toHaveLength(antes.channels.length + 1)
+  })
+
+  it("o interruptor do canal muda só os tipos que a tela mostra", () => {
+    const antes = comCanal(preferencias(), "events", "push", true)
+    expect(canalLigadoEmAlgum(antes, "push")).toBe(false)
+    expect(canalLigadoEmAlgum(antes, "email")).toBe(true)
+    const ligado = comCanalEmTodos(antes, "push", true)
+    for (const tipo of ["comments", "product_news", "indications", "messages"] as const) {
+      expect(canalLigado(ligado, tipo, "push"), tipo).toBe(true)
+    }
+    const desligado = comCanalEmTodos(ligado, "push", false)
+    expect(canalLigadoEmAlgum(desligado, "push")).toBe(false)
+    expect(canalLigado(desligado, "events", "push")).toBe(true)
+    expect(canalLigado(desligado, "comments", "in_app")).toBe(true)
   })
 })
 

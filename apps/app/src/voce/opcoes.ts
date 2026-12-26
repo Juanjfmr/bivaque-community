@@ -42,7 +42,7 @@ export const OPCOES_DE_VOCE: readonly ItemDoMenu[] = [
   {
     id: "avisos",
     href: "/voce?opcao=avisos",
-    titulo: "Preferências de avisos",
+    titulo: "Preferências de aviso",
     icone: "notifications",
   },
   { id: "familia", href: "/voce?opcao=familia", titulo: "Família", icone: "family_restroom" },
