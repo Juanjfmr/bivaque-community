@@ -173,7 +173,7 @@ export function Lugares() {
                   Mostrar mais
                 </Botao>
               )}
-              <AvisoDaFonte fontes={fontesDosLugares(lugares)} className="pt-5" />
+              <AvisoDaFonte fontes={fontesDosLugares(lugares)} className="pt-6" />
             </>
           )}
         </div>

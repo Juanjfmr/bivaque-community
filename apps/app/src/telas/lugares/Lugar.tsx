@@ -86,7 +86,7 @@ function Detalhe({
         <p className="text-corpo text-muted-foreground">
           {[lugar.tipo, rede(lugar)].filter(Boolean).join(", ")}
         </p>
-        <div className="mt-5 flex items-start gap-3 rounded-folha bg-secondary p-4 text-secondary-foreground">
+        <div className="mt-6 flex items-start gap-3 rounded-folha bg-secondary p-4 text-secondary-foreground">
           <Icon name="info" className="flex-none text-primary" />
           <p className="min-w-0 text-corpo-p">
             <b className="block text-corpo font-semibold">
@@ -97,7 +97,7 @@ function Detalhe({
         </div>
 
         {lugar.faz.length > 0 && (
-          <section className="pt-7">
+          <section className="pt-8">
             <h2 className="disp text-titulo-2 leading-7">
               {lugar.area === "school" ? "Etapas de ensino" : "Especialidades"}
             </h2>
@@ -112,7 +112,7 @@ function Detalhe({
           </section>
         )}
 
-        <section className="pt-7">
+        <section className="pt-8">
           <h2 className="disp text-titulo-2 leading-7">Onde fica</h2>
           <p className="flex items-start gap-3 pt-3 text-corpo">
             <Icon name="location_on" className="flex-none text-primary" />
