@@ -426,7 +426,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     })
     await fotografar(page, testInfo, falhas, "17-anuncio-editar", "Editar desapego", async () => {
       await page.goto(`/app/anuncio/${anuncioId}/editar`)
-      await expect(page.getByText("Foto atual", { exact: true })).toBeVisible()
+      await expect(page.getByRole("img", { name: "Foto de capa" })).toBeVisible()
     })
     await fotografar(page, testInfo, falhas, "18-anuncio-outro", tituloAnuncioB, async () => {
       await page.goto(`/app/anuncio/${anuncioB}`)
@@ -437,7 +437,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "19-anuncio-denunciar-folha",
-      "Denunciar para a moderação",
+      "O que está errado?",
       async () => {
         await page.goto(`/app/anuncio/${anuncioB}`)
         await page.getByRole("button", { name: "Algo está estranho? Avise a gente" }).click()

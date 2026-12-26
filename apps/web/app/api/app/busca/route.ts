@@ -4,6 +4,7 @@ import {
   INDICATION_CATEGORIES,
   type IndicationCategory,
 } from "../../../../lib/indications/indications"
+import { filtroNaLista } from "../../../../lib/listings/prazo"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { contarIndicacoes } from "../../../../lib/providers/app-indicacoes"
@@ -62,6 +63,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         .select("id,title,kind,price_cents,neighborhood")
         .eq("locality_id", cidade.id)
         .eq("status", "active")
+        .or(filtroNaLista())
         .ilike("title", padrao)
         .order("created_at", { ascending: false })
         .limit(LIMITE),

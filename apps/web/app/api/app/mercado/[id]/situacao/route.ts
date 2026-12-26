@@ -7,6 +7,7 @@ import {
   opcoesDoApp,
   responder,
 } from "../../../../../../lib/app-api/rota-do-app"
+import { prazoRenovado, prazoTerminou } from "../../../../../../lib/listings/prazo"
 import { log } from "../../../../../../lib/logger"
 import { ehUuid } from "../../_comum"
 
@@ -42,6 +43,25 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
 
   const userId = auth.sessao.usuario.id
   try {
+    // Reativar um anúncio vencido o devolveria para fora da lista: o prazo renova antes, e só
+    // quando terminou. A escrita é da sessão, então anúncio alheio não é tocado.
+    if (acao === "reactivate") {
+      const atual = await auth.sessao.cliente
+        .from("listings")
+        .select("kind, created_at, available_until, moving_month")
+        .eq("id", id)
+        .eq("owner_user_id", userId)
+        .maybeSingle()
+      if (atual.error) throw atual.error
+      if (atual.data !== null && prazoTerminou(atual.data)) {
+        const renovado = await auth.sessao.cliente
+          .from("listings")
+          .update({ available_until: prazoRenovado(atual.data) })
+          .eq("id", id)
+          .eq("owner_user_id", userId)
+        if (renovado.error) throw renovado.error
+      }
+    }
     const transicao = await auth.sessao.cliente.rpc("transition_listing", {
       p_listing_id: id,
       p_action: acao,

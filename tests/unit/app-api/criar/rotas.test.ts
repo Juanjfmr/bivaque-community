@@ -106,6 +106,10 @@ function cliente(opcoes: Opcoes = {}) {
         return query
       }
     for (const metodo of ["order", "limit"]) query[metodo] = () => query
+    query["or"] = (valor: string) => {
+      filtros.push({ tabela, campo: "or", valor })
+      return query
+    }
     query["delete"] = () => {
       operacao = "delete"
       return query
@@ -127,12 +131,12 @@ function cliente(opcoes: Opcoes = {}) {
     data: funcao === "my_access_level" ? (opcoes.nivel === undefined ? 2 : opcoes.nivel) : [],
     error:
       (funcao === "my_access_level" && opcoes.erroNivel) ||
-      (funcao === "replace_listing_photo" && opcoes.erroRpc) ||
+      (funcao === "set_listing_photos" && opcoes.erroRpc) ||
       (funcao === "transition_listing" && opcoes.erroPublicacao)
         ? { message: "segredo do Postgres" }
         : null,
   }))
-  const client = { from, rpc, storage: { from: vi.fn(() => ({ createSignedUrl: vi.fn() })) } }
+  const client = { from, rpc, storage: { from: vi.fn(() => ({ createSignedUrls: vi.fn() })) } }
   resolver.mockResolvedValue({
     estado: "autenticada",
     usuario: { id: USER },
@@ -274,10 +278,10 @@ describe("F03 — fronteira de criação", () => {
       0,
       expect.any(File),
     )
-    expect(mock.rpc).toHaveBeenCalledWith("replace_listing_photo", {
+    expect(mock.rpc).toHaveBeenCalledWith("set_listing_photos", {
       p_listing_id: ID,
-      p_path: `${ID}/foto.jpg`,
-      p_position: 0,
+      p_paths: [`${ID}/foto.jpg`],
+      p_new_paths: [`${ID}/foto.jpg`],
     })
     expect(mock.rpc).toHaveBeenCalledWith("transition_listing", {
       p_listing_id: ID,
@@ -285,6 +289,54 @@ describe("F03 — fronteira de criação", () => {
     })
   })
 
+  it("anúncio: até cinco fotos entram na ordem enviada; a sexta é recusada", async () => {
+    const foto = { tipo: "image/jpeg", conteudo: "YWJj" }
+    vi.mocked(enviarFotoDoAnuncio).mockImplementation(
+      async (_cliente, _pessoa, id, posicao) => `${id}/${posicao}.jpg`,
+    )
+    const mock = cliente()
+    const cinco = await anuncio(post("mercado", { ...item, fotos: Array(5).fill(foto) }))
+    expect(cinco.status).toBe(201)
+    const paths = [0, 1, 2, 3, 4].map((posicao) => `${ID}/${posicao}.jpg`)
+    expect(mock.rpc).toHaveBeenCalledWith("set_listing_photos", {
+      p_listing_id: ID,
+      p_paths: paths,
+      p_new_paths: paths,
+    })
+    const recusa = cliente()
+    const seis = await anuncio(post("mercado", { ...item, fotos: Array(6).fill(foto) }))
+    expect(seis.status).toBe(400)
+    expect(await seis.json()).toEqual({
+      erro: "foto-invalida",
+      mensagem: "Cabem 5 fotos no anúncio.",
+    })
+    expect(recusa.escritas).toEqual([])
+  })
+  it("anúncio: novo não cita foto já gravada", async () => {
+    const mock = cliente()
+    expect((await anuncio(post("mercado", { ...item, fotos: [{ id: ID }] }))).status).toBe(400)
+    expect(mock.escritas).toEqual([])
+  })
+  it("anúncio: sem descrição grava nulo; pagamento vem da lista fechada", async () => {
+    const mock = cliente()
+    const { descricao: _fora, ...semDescricao } = item
+    const ok = await anuncio(post("mercado", { ...semDescricao, pagamento: "pix_or_cash" }))
+    expect(ok.status).toBe(201)
+    expect(mock.escritas[0]?.valor).toMatchObject({
+      description: null,
+      payment_method: "pix_or_cash",
+    })
+    const recusa = cliente()
+    expect((await anuncio(post("mercado", { ...item, pagamento: "boleto" }))).status).toBe(400)
+    expect(recusa.escritas).toEqual([])
+  })
+  it("anúncio: doação não guarda pagamento", async () => {
+    const mock = cliente()
+    expect((await anuncio(post("mercado", { ...item, preco: "0", pagamento: "pix" }))).status).toBe(
+      201,
+    )
+    expect(mock.escritas[0]?.valor).toMatchObject({ price_cents: 0, payment_method: null })
+  })
   it("anúncio: repetir chave publicada devolve o resultado sem duplicar", async () => {
     const mock = cliente({
       existente: { id: ID, status: "active", locality_id: CIDADE, kind: "item" },
@@ -379,6 +431,19 @@ describe("F03 — fronteira de criação", () => {
     const mock = cliente()
     await meus(new NextRequest(`${BASE}/mercado/meus?depois=${ID}`))
     expect(mock.filtros).toContainEqual({ tabela: "listings", campo: "id", valor: ID })
+  })
+  it("meus anúncios: `vencidos=1` pede só os desapegos ativos com o prazo terminado", async () => {
+    const mock = cliente()
+    expect((await meus(new NextRequest(`${BASE}/mercado/meus?vencidos=1`))).status).toBe(200)
+    expect(mock.filtros).toContainEqual({ tabela: "listings", campo: "status", valor: "active" })
+    expect(mock.filtros).toContainEqual({ tabela: "listings", campo: "kind", valor: "item" })
+    expect(mock.filtros).toContainEqual({ tabela: "listings", campo: "owner_user_id", valor: USER })
+    expect(mock.filtros).toContainEqual({
+      tabela: "listings",
+      campo: "or",
+      valor: expect.stringMatching(/^available_until\.lt\./),
+    })
+    expect((await meus(new NextRequest(`${BASE}/mercado/meus?vencidos=sim`))).status).toBe(400)
   })
   it("meus anúncios: sessão ausente e banco fora são falhas, nunca lista vazia", async () => {
     cliente({ erroTabela: "listings" })

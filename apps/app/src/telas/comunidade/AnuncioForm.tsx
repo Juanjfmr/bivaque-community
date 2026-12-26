@@ -85,7 +85,7 @@ function FormularioDeEdicao({ anuncio }: { anuncio: AnuncioDetalhado }) {
   const [inicial] = useState(() =>
     camposDaEdicao(originais, lerRascunhoDoDesapego(escopo, anuncio.id)),
   )
-  const fotoOriginal = anuncio.fotos[0] ?? anuncio.foto
+  const [fotosOriginais] = useState(() => anuncio.fotosDoDono)
   return (
     <NaFolha
       voltar={() =>
@@ -98,7 +98,7 @@ function FormularioDeEdicao({ anuncio }: { anuncio: AnuncioDetalhado }) {
           id={anuncio.id}
           inicial={inicial}
           originais={originais}
-          fotoOriginal={fotoOriginal}
+          fotosOriginais={fotosOriginais}
           cabecalho={cabecalho}
         />
       )}

@@ -1,6 +1,7 @@
 import type { FiltrosDoMercado } from "@/lib/dados/mercado"
 import {
   type CategoriaDeDesapego,
+  CONDICOES_DOS_DESAPEGOS,
   type CondicaoDeDesapego,
   ehCategoriaDeDesapego,
   ehCondicaoDeDesapego,
@@ -40,7 +41,9 @@ export const FILTROS_DOS_DESAPEGOS_VAZIOS: FiltrosDosDesapegos = {
 
 const LIMITE_DO_TERMO = 120
 const LIMITE_DO_BAIRRO = 80
-const CONDICOES_ORDENADAS: readonly CondicaoDeDesapego[] = ["new", "used"]
+const CONDICOES_ORDENADAS: readonly CondicaoDeDesapego[] = CONDICOES_DOS_DESAPEGOS.map(
+  (condicao) => condicao.valor,
+)
 
 function semAspasDeJson(valor: string): string {
   if (valor.length < 2 || !valor.startsWith('"') || !valor.endsWith('"')) return valor

@@ -1,5 +1,6 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
+import { filtroPrazoTerminou } from "../../../../../lib/listings/prazo"
 import { signPhotoPaths } from "../../../../../lib/listings/queries"
 import {
   type AnuncioBruto,
@@ -15,7 +16,12 @@ export const dynamic = "force-dynamic"
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const auth = await exigirSessao(request)
   if (!auth.ok) return auth.resposta
-  const depois = new URL(request.url).searchParams.get("depois")
+  const parametros = new URL(request.url).searchParams
+  const depois = parametros.get("depois")
+  // `vencidos=1`: os desapegos cujo prazo terminou e que esperam o "Já vendeu?".
+  const vencidos = parametros.get("vencidos")
+  if (vencidos !== null && vencidos !== "1")
+    return responder(request, { erro: "corpo-invalido" }, 400)
   if (depois !== null && !ehUuid(depois))
     return responder(request, { erro: "cursor-invalido" }, 400)
   try {
@@ -27,6 +33,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       .order("id", { ascending: false })
       .limit(20)
     if (depois !== null) query = query.lt("id", depois)
+    if (vencidos !== null) {
+      query = query.eq("kind", "item").eq("status", "active").or(filtroPrazoTerminou())
+    }
     const result = await query
     if (result.error) throw result.error
     const rows = (result.data ?? []) as unknown as AnuncioBruto[]
@@ -52,6 +61,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         anuncios: rows.map((row, index) => ({
           ...baseDoAnuncio(row),
           ...retiradaEPrazoDoAnuncio(row),
+          mexidoEm: row.updated_at,
           foto: assinadas.get(capas[index] ?? "") ?? null,
           // Só o dono chega aqui: o CEP é para ele, nunca para terceiro.
           cep: cepPorId.get(row.id) ?? null,

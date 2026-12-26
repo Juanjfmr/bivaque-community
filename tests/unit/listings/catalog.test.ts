@@ -172,10 +172,10 @@ describe("validateNewListing", () => {
     if (!result.ok) expect(result.errors.category).toBeDefined()
   })
 
-  it("rejects an item without a description", () => {
+  it("accepts an item without a description, stored as null", () => {
     const result = validateNewListing({ ...validDraft, description: "   " })
-    expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.errors.description).toBeDefined()
+    expect(result.ok).toBe(true)
+    expect(result.ok && result.value.description).toBeNull()
   })
 
   it("rejects an item without a price", () => {
@@ -199,7 +199,9 @@ describe("validateNewListing", () => {
 describe("toCanonicalCondition", () => {
   it("maps the canonical values unchanged", () => {
     expect(toCanonicalCondition("new")).toBe("new")
-    expect(toCanonicalCondition("used")).toBe("used")
+    for (const value of ["like_new", "used", "needs_repair"]) {
+      expect(toCanonicalCondition(value)).toBe(value)
+    }
   })
 
   it("folds both legacy used tiers into used", () => {
@@ -216,7 +218,7 @@ describe("labels and photo path", () => {
   it("resolves known labels and falls back safely", () => {
     expect(categoryLabel("eletronicos")).toBe("Eletrônicos")
     expect(categoryLabel("unknown")).toBe("Outros")
-    expect(conditionLabel("used")).toBe("Usado")
+    expect(conditionLabel("used")).toBe("Usado, bom estado")
   })
 
   it("builds a path rooted at the listing id", () => {

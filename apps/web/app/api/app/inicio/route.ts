@@ -3,6 +3,7 @@ import type { NextRequest, NextResponse } from "next/server"
 import type { Database } from "supabase/database.generated"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
 import { lerLocaisDosEventos } from "../../../../lib/events/locais-dos-eventos"
+import { filtroNaLista } from "../../../../lib/listings/prazo"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
@@ -104,6 +105,7 @@ async function consultaDeAnuncios(
     .select("id,title,kind,price_cents,neighborhood,listing_photos(path,position)")
     .eq("locality_id", cidadeId)
     .eq("status", "active")
+    .or(filtroNaLista())
   if (bairro !== null) consulta = consulta.ilike("neighborhood", literalParaIlike(bairro))
   return await consulta
     .order("created_at", { ascending: false })

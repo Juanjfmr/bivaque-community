@@ -17,10 +17,15 @@ import {
   textoDaAcaoConcluida,
   tituloDoEncerrado,
 } from "@/src/desapegos/anuncio"
-import { rotuloDaCategoria, rotuloDaCondicao } from "@/src/desapegos/catalogo"
+import { rotuloDaCategoria, rotuloDaCondicao, rotuloDoPagamento } from "@/src/desapegos/catalogo"
 import { chaveDoAnuncio, useAnuncio } from "@/src/desapegos/consulta"
 import { rotuloDaDisponibilidade } from "@/src/desapegos/datas"
-import { falhaDaDenuncia, motivoDaDenunciaDoAnuncio, NOTA_MAXIMA } from "@/src/desapegos/denuncia"
+import {
+  falhaDaDenuncia,
+  motivoDaDenunciaDoAnuncio,
+  NOTA_MAXIMA,
+  ROTULOS_DOS_MOTIVOS_DO_ANUNCIO,
+} from "@/src/desapegos/denuncia"
 import { acaoDePermissao, mensagemDaFalha, telaDaLeitura } from "@/src/desapegos/estado"
 import { abrirEdicaoDoAnuncio, LISTA_DE_DESAPEGOS, voltarDaTela } from "@/src/desapegos/navegacao"
 import { atualizarSituacaoNoCache } from "@/src/desapegos/situacao"
@@ -33,7 +38,6 @@ import {
   classeDaLista,
   Esqueleto,
   Estado,
-  FotoDesapego,
   Icon,
   Lado,
   Menu,
@@ -54,7 +58,13 @@ import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { FolhaDenunciar } from "@/src/telas/FolhaDeDenuncia"
 import { Desapegos } from "./Desapegos"
 import { AvisoDeFalha, SemConexao } from "./Estados"
-import { ConviteDaFoto, CuidadoComGolpe, FolhaGerenciarAnuncio } from "./PartesDoAnuncio"
+import { JaVendeu } from "./JaVendeu"
+import {
+  ConviteDaFoto,
+  CuidadoComGolpe,
+  FolhaGerenciarAnuncio,
+  FotosDoAnuncio,
+} from "./PartesDoAnuncio"
 
 function LinhaDeInformacao({
   icone,
@@ -251,7 +261,7 @@ function DetalheDoAnuncio({
                   : [
                       {
                         icone: "flag" as const,
-                        rotulo: "Denunciar anúncio",
+                        rotulo: "Avisar um problema",
                         aoEscolher: abrirDenuncia,
                       },
                     ]),
@@ -262,12 +272,11 @@ function DetalheDoAnuncio({
       />
       {/* a foto passa por baixo da barra, de ponta a ponta */}
       <div className={emColuna ? "mx-auto max-w-2xl overflow-hidden rounded-folha" : "-mt-16"}>
-        <span className="block aspect-4/3 max-h-[55dvh] w-full bg-card">
-          <FotoDesapego fotos={fotos} titulo={anuncio.titulo} />
-        </span>
+        <FotosDoAnuncio fotos={fotos} titulo={anuncio.titulo} comSetas={emColuna} />
       </div>
 
       <div className="mx-auto grid max-w-2xl gap-4 px-4 pt-4 pb-6">
+        {anuncio.meu && <JaVendeu anuncio={anuncio} />}
         <section aria-label="Resumo do anúncio">
           {anuncio.meu && (
             <p className="mb-1 flex items-center gap-1 text-rotulo text-primary">
@@ -307,7 +316,12 @@ function DetalheDoAnuncio({
           <LinhaDeInformacao
             icone="event"
             rotulo="Prazo"
-            valor={rotuloDaDisponibilidade(anuncio.disponivelAte)}
+            valor={rotuloDaDisponibilidade(anuncio.naListaAte)}
+          />
+          <LinhaDeInformacao
+            icone="payments"
+            rotulo="Pagamento"
+            valor={rotuloDoPagamento(anuncio.pagamento, anuncio.precoCents)}
           />
           <LinhaDeInformacao
             icone="family_restroom"
@@ -365,6 +379,9 @@ function DetalheDoAnuncio({
           erro={erroDaDenuncia}
           limiteDaNota={NOTA_MAXIMA}
           enviado={denunciaEnviada}
+          titulo="O que está errado?"
+          descricao="Escolha o que mais combina. A gente confere."
+          motivos={ROTULOS_DOS_MOTIVOS_DO_ANUNCIO}
         />
       )}
     </div>

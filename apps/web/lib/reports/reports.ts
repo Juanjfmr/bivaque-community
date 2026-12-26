@@ -21,6 +21,16 @@ export const REPORT_REASONS = [
 
 export type ReportReasonValue = (typeof REPORT_REASONS)[number]["value"]
 
+// Motivos próprios do anúncio, como no protótipo. Só valem para o alvo `listing`; os comuns acima
+// continuam aceitos nele para o app já aberto no aparelho de alguém.
+export const LISTING_REPORT_REASONS = [
+  { value: "golpe", label: "Parece golpe" },
+  { value: "ja-foi", label: "Já foi vendido ou doado" },
+  { value: "foto-diferente", label: "Não é o que a foto mostra" },
+  { value: "ofensa", label: "Ofensa ou assédio" },
+  { value: "item-proibido", label: "Item proibido" },
+] as const
+
 export const EXPLANATION_MAX = 300
 
 export const REPORT_TARGET_TYPES = [
@@ -195,8 +205,15 @@ export function isOwnReportTargetType(value: string): value is OwnReportTargetTy
   return (OWN_REPORT_TARGET_TYPES as readonly string[]).includes(value)
 }
 
-export function reportReasonLabel(value: string): string | null {
-  return REPORT_REASONS.find((reason) => reason.value === value)?.label ?? null
+export function reportReasonLabel(value: string, targetType?: string): string | null {
+  const comum = REPORT_REASONS.find((reason) => reason.value === value)
+  if (comum) return comum.label
+  if (targetType !== "listing") return null
+  return LISTING_REPORT_REASONS.find((reason) => reason.value === value)?.label ?? null
+}
+
+function isKnownLabel(label: string): boolean {
+  return [...REPORT_REASONS, ...LISTING_REPORT_REASONS].some((item) => item.label === label)
 }
 
 export function composeReason(label: string, explanation: string): string {
@@ -209,13 +226,13 @@ export function composeReason(label: string, explanation: string): string {
 // a lista fechada e texto livre legado: vira explicacao, nunca categoria
 // inventada.
 export function splitReason(reason: string): { label: string; explanation: string | null } {
-  if (REPORT_REASONS.some((item) => item.label === reason)) {
+  if (isKnownLabel(reason)) {
     return { label: reason, explanation: null }
   }
   const separator = reason.indexOf(": ")
   if (separator > 0) {
     const head = reason.slice(0, separator)
-    if (REPORT_REASONS.some((item) => item.label === head)) {
+    if (isKnownLabel(head)) {
       const tail = reason.slice(separator + 2).trim()
       return { label: head, explanation: tail.length > 0 ? tail : null }
     }
@@ -243,9 +260,9 @@ export type ReportMutationError =
 // Aceita apenas o vocabulario fechado; qualquer outro valor — inclusive por
 // chamada direta sem interface — e recusado antes de tocar o banco.
 export function validateReportInput(
-  input: Pick<ReportInput, "reason" | "explanation">,
+  input: Pick<ReportInput, "reason" | "explanation"> & { targetType?: string },
 ): { ok: true; label: string; explanation: string } | { ok: false; error: ReportMutationError } {
-  const label = reportReasonLabel(input.reason)
+  const label = reportReasonLabel(input.reason, input.targetType)
   if (!label) return { ok: false, error: "motivo-invalido" }
   const explanation = input.explanation.trim()
   if (explanation.length > EXPLANATION_MAX) return { ok: false, error: "explicacao-longa" }

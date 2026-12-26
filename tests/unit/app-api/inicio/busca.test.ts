@@ -64,7 +64,7 @@ function autenticar(falha = "", semCidade = false, bairros = ["Centro"]) {
   }
   function from(tabela: string) {
     const query: Record<string, unknown> = {}
-    for (const metodo of ["order", "limit"]) query[metodo] = () => query
+    for (const metodo of ["order", "limit", "or"]) query[metodo] = () => query
     query["select"] = (colunas: string) => {
       selects.push([tabela, colunas])
       return query

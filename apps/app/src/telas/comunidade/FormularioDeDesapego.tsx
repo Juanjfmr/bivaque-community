@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useRef, useState } from "react"
+import type { FotoDaEdicao, FotoDoDono } from "@/lib/dados/mercado"
 import { rotuloDeData } from "@/lib/formato"
 import { useBusca } from "@/src/busca/consulta"
 import { termoAceito } from "@/src/busca/termo-url"
@@ -8,9 +9,11 @@ import { rotuloDaRetirada, rotuloDoPreco } from "@/src/desapegos/anuncio"
 import {
   CATEGORIAS_DOS_DESAPEGOS,
   CONDICOES_DOS_DESAPEGOS,
+  PAGAMENTOS_DOS_DESAPEGOS,
   rotuloDaCategoria,
+  rotuloDoPagamento,
 } from "@/src/desapegos/catalogo"
-import { hojeEmDataLocal } from "@/src/desapegos/datas"
+import { dataDaqui, hojeEmDataLocal } from "@/src/desapegos/datas"
 import {
   type EnvioPublicado,
   editarDesapegoComGuarda,
@@ -45,23 +48,16 @@ import {
   rascunhoIgual,
   salvarRascunhoDaEdicao,
 } from "@/src/desapegos/rascunho"
-import {
-  camposComPadroes,
-  dataDaqui,
-  faltaNoDesapego,
-  PRAZOS,
-  RETIRADAS,
-} from "@/src/desapegos/sugestoes"
+import { camposComPadroes, faltaNoDesapego, PRAZOS, RETIRADAS } from "@/src/desapegos/sugestoes"
 import {
   AreaDeTexto,
   AreaToque,
   Botao,
   Campo,
-  CampoFoto,
+  CampoFotos,
   Chip,
   Entrada,
   Formulario,
-  FotoDesapego,
   Icon,
   PrecoGrande,
   RodapeFormulario,
@@ -86,16 +82,24 @@ function novaChave(): string {
   })
 }
 
+const SEM_FOTOS: readonly FotoDoDono[] = []
+
+function fotosIguais(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((foto, indice) => foto === b[indice])
+}
+
 /** Escolha rápida em pílulas que quebram a linha. */
 function Opcoes({
   rotulo,
   ops,
   valor,
+  ajuda,
   onChange,
 }: {
   rotulo: string
   ops: readonly (readonly [valor: string, rotulo: string])[]
   valor: string
+  ajuda?: string | undefined
   onChange: (valor: string) => void
 }) {
   return (
@@ -108,6 +112,7 @@ function Opcoes({
           </Chip>
         ))}
       </div>
+      {ajuda !== undefined && <p className="mt-2 text-corpo-p text-muted-foreground">{ajuda}</p>}
     </fieldset>
   )
 }
@@ -134,7 +139,7 @@ export function FormularioDeDesapego({
   inicial,
   originais,
   chaveInicial = null,
-  fotoOriginal = null,
+  fotosOriginais = SEM_FOTOS,
   cabecalho,
 }: {
   modo: "novo" | "edicao"
@@ -143,7 +148,8 @@ export function FormularioDeDesapego({
   /** Na edição: os campos do anúncio atual do servidor. */
   originais?: CamposDoDesapego | undefined
   chaveInicial?: string | null | undefined
-  fotoOriginal?: string | null | undefined
+  /** Na edição: as fotos gravadas, com id. */
+  fotosOriginais?: readonly FotoDoDono[] | undefined
   /** o topo da folha (celular) ou da página (computador) */
   cabecalho: (titulo: string) => ReactNode
 }) {
@@ -168,15 +174,18 @@ export function FormularioDeDesapego({
   }))
   const [mais, setMais] = useState(edicao)
   const [mexeuNoBairro, setMexeuNoBairro] = useState(false)
-  const [fotoNova, setFotoNova] = useState<string | undefined>(undefined)
+  // Foto gravada sem endereço agora não pode ser mostrada nem reordenada: as fotos ficam como estão.
+  const fotosPresas = fotosOriginais.some((foto) => foto.url === null)
+  const [fotosDoInicio] = useState(() => fotosOriginais.flatMap((foto) => foto.url ?? []))
+  const [fotos, setFotos] = useState<string[]>(fotosDoInicio)
   const [fotoOcupada, setFotoOcupada] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState("")
   const [anteriorId, setAnteriorId] = useState("")
   const camposRef = useRef(campos)
   camposRef.current = campos
-  const fotoRef = useRef(fotoNova)
-  fotoRef.current = fotoNova
+  const fotosRef = useRef(fotos)
+  fotosRef.current = fotos
   const enviadoRef = useRef<EnvioPublicado | null>(null)
 
   useEffect(() => {
@@ -233,7 +242,7 @@ export function FormularioDeDesapego({
     idPublicado: string,
     chaveEnviada: string | null,
     camposEnviados: CamposDoDesapego,
-    fotoEnviada: string | undefined,
+    fotosEnviadas: readonly string[],
   ) => {
     const editando = edicao && id !== undefined
     const idDoRascunho = editando ? id : undefined
@@ -257,7 +266,7 @@ export function FormularioDeDesapego({
     if (!montado.current) return
     setEnviando(false)
     if (camposIguais(camposRef.current, camposEnviados)) setCampos(CAMPOS_DO_DESAPEGO_VAZIOS)
-    if ((fotoRef.current ?? undefined) === (fotoEnviada ?? undefined)) setFotoNova(undefined)
+    if (fotosIguais(fotosRef.current, fotosEnviadas)) setFotos([])
     avisar({ texto: editando ? "Anúncio atualizado." : "Desapego publicado." })
     if (editando && id !== undefined) {
       void aposEditarDesapego({ router, navegar, id, origem, aindaNaTela: montado.current })
@@ -271,13 +280,19 @@ export function FormularioDeDesapego({
     }
   }
 
+  const doar = campos.modo === "doar"
+  const fotosMudaram = !fotosPresas && !fotosIguais(fotos, fotosDoInicio)
+  const fotoDaEdicao = (foto: string): FotoDaEdicao => {
+    const gravada = fotosOriginais.find((original) => original.url === foto)
+    return gravada === undefined ? { nova: foto } : { id: gravada.id }
+  }
   const enviar = () => {
     if (bloqueado || fotoOcupada || guarda.ocupado()) return
     setErro("")
     setAnteriorId("")
     setEnviando(true)
     const camposEnviados = campos
-    const fotoEnviada = fotoNova
+    const fotosEnviadas = fotos
     const comuns = {
       titulo: prontos.titulo.trim(),
       bairro: prontos.bairro.trim(),
@@ -287,6 +302,7 @@ export function FormularioDeDesapego({
       condicao: prontos.condicao,
       retirada: normalizarRetirada(prontos.retirada),
       disponivelAte: prontos.disponivelAte.trim(),
+      pagamento: doar ? "" : prontos.pagamento,
     }
     const mensagem = (falha: unknown) => mensagemDaFalha(falha, edicao ? "editar" : "publicar")
     if (edicao && id !== undefined) {
@@ -294,12 +310,12 @@ export function FormularioDeDesapego({
         guarda,
         id,
         dados: comuns,
-        foto: fotoNova,
+        fotos: fotosMudaram ? fotos.map(fotoDaEdicao) : undefined,
         mensagem,
       }).then((resultado) => {
         if (resultado.tipo === "ignorado") return
         if (resultado.tipo === "publicado") {
-          tratarPublicado(resultado.id, null, camposEnviados, fotoEnviada)
+          tratarPublicado(resultado.id, null, camposEnviados, fotosEnviadas)
         } else if (montado.current) {
           setEnviando(false)
           setErro(resultado.mensagem)
@@ -316,7 +332,7 @@ export function FormularioDeDesapego({
       guarda,
       dados: comuns,
       chave: chaveEnvio,
-      foto: fotoNova ?? "",
+      fotos,
       mensagem,
     }).then((resultado) => {
       if (resultado.tipo === "ignorado") return
@@ -337,7 +353,7 @@ export function FormularioDeDesapego({
           }
           return
         }
-        tratarPublicado(resultado.id, chaveEnvio, camposEnviados, fotoEnviada)
+        tratarPublicado(resultado.id, chaveEnvio, camposEnviados, fotosEnviadas)
       } else if (montado.current) {
         setEnviando(false)
         setErro(resultado.mensagem)
@@ -345,13 +361,11 @@ export function FormularioDeDesapego({
     })
   }
 
-  const fotoAtual = fotoOriginal !== undefined && fotoOriginal !== null ? fotoOriginal : null
   const titulo = edicao ? "Editar desapego" : "Anunciar um desapego"
   const temRascunho =
     edicao && originais !== undefined ? !camposIguais(campos, originais) : !camposVazios(campos)
-  const mexeu = edicao || temRascunho || fotoNova !== undefined
+  const mexeu = edicao || temRascunho || fotos.length > 0
   const motivoDoRodape = bloqueioDaFoto(fotoOcupada, edicao) || (mexeu ? motivo : "")
-  const doar = campos.modo === "doar"
   const rotuloDoEnvio = edicao
     ? TEXTOS.acoes.salvarAlteracoes
     : doar
@@ -372,6 +386,11 @@ export function FormularioDeDesapego({
       prontos.disponivelAte === "" ? "A combinar" : `Até ${rotuloDeData(prontos.disponivelAte)}`,
     ])
   }
+  const pagamentos: (readonly [string, string])[] = PAGAMENTOS_DOS_DESAPEGOS.map((item) => [
+    item.valor,
+    item.rotulo,
+  ])
+  if (prontos.pagamento === "") pagamentos.unshift(["", "A combinar"])
   const aberto =
     mais ||
     erros.bairro !== undefined ||
@@ -392,22 +411,18 @@ export function FormularioDeDesapego({
     >
       {cabecalho(titulo)}
       <div className="flex flex-col gap-4 px-6 pt-1">
-        {fotoAtual !== null && fotoNova === undefined && (
-          <div className="grid gap-2">
-            <span className="text-corpo-p font-semibold">Foto atual</span>
-            <span className="block aspect-4/3 w-full overflow-hidden rounded-folha bg-card">
-              <FotoDesapego fotos={[fotoAtual]} titulo={campos.titulo} />
-            </span>
-          </div>
+        {fotosPresas ? (
+          <p role="status" className="rounded-folha bg-card p-4 text-corpo-p">
+            As fotos não abriram agora e continuam como estão. Você pode mudar o resto do anúncio.
+          </p>
+        ) : (
+          <CampoFotos
+            fotos={fotos}
+            onChange={setFotos}
+            ocupado={fotoOcupada}
+            setOcupado={setFotoOcupada}
+          />
         )}
-        <CampoFoto
-          {...(fotoNova === undefined ? {} : { foto: fotoNova })}
-          onChange={setFotoNova}
-          ocupado={fotoOcupada}
-          setOcupado={setFotoOcupada}
-          rotuloAdicionar={fotoAtual === null ? "Colocar foto" : "Trocar foto"}
-          grande
-        />
 
         <Campo
           id="desapego-titulo"
@@ -457,6 +472,7 @@ export function FormularioDeDesapego({
         <Campo
           id="desapego-descricao"
           rotulo="Descrição"
+          opcional
           contador={
             campos.descricao.length > 1800 ? `${campos.descricao.length} de 2000` : undefined
           }
@@ -478,14 +494,15 @@ export function FormularioDeDesapego({
             <Icon name="location_on" className="text-primary" />
             <span className="min-w-0 flex-1">
               <b className="block text-corpo font-semibold">
-                {prontos.bairro === "" ? "Retirada e categoria" : `Retirada: ${prontos.bairro}`}
+                {prontos.bairro === "" ? "Entrega e pagamento" : `Retirada: ${prontos.bairro}`}
               </b>
               <span className="block text-corpo-p text-muted-foreground">
                 {[
                   retirada,
                   prontos.disponivelAte === ""
                     ? ""
-                    : `disponível até ${rotuloDeData(prontos.disponivelAte)}`,
+                    : `na lista até ${rotuloDeData(prontos.disponivelAte)}`,
+                  doar ? "" : rotuloDoPagamento(prontos.pagamento, null),
                   rotuloDaCategoria(prontos.categoria),
                 ]
                   .filter(Boolean)
@@ -523,11 +540,24 @@ export function FormularioDeDesapego({
               onChange={(opcao) => alterar({ retirada: opcao })}
             />
             <Opcoes
-              rotulo="Disponível por"
+              rotulo="Fica na lista por"
               ops={prazos}
               valor={prontos.disponivelAte}
+              ajuda={
+                prontos.disponivelAte === ""
+                  ? undefined
+                  : `Até ${rotuloDeData(prontos.disponivelAte)}. Depois a gente pergunta se já ${doar ? "doou" : "vendeu"}.`
+              }
               onChange={(disponivelAte) => alterar({ disponivelAte })}
             />
+            {!doar && (
+              <Opcoes
+                rotulo="Pagamento"
+                ops={pagamentos}
+                valor={prontos.pagamento}
+                onChange={(pagamento) => alterar({ pagamento })}
+              />
+            )}
             <Opcoes
               rotulo="Categoria"
               ops={CATEGORIAS_DOS_DESAPEGOS.map((categoria) => [categoria.valor, categoria.rotulo])}

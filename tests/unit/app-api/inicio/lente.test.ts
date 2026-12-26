@@ -120,7 +120,7 @@ function cliente(fixture: Fixture) {
       return intervalo === null ? filtradas : filtradas.slice(intervalo[0], intervalo[1] + 1)
     }
     const query: Record<string, unknown> = {}
-    for (const metodo of ["select", "order", "limit", "gte", "neq", "in"]) {
+    for (const metodo of ["select", "order", "limit", "gte", "neq", "in", "or"]) {
       query[metodo] = () => query
     }
     query["eq"] = (coluna: string, valor: unknown) => {

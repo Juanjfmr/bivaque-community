@@ -27,14 +27,14 @@ export function categoryLabel(value: string): string {
   return LISTING_CATEGORIES.find((category) => category.value === value)?.label ?? "Outros"
 }
 
-// O domínio canônico (`public.listing_condition`) tem duas faixas. O Mercado
-// original tinha três: "usado em bom estado" e "usado com marcas de uso"
-// desaguam as duas em `used`, porque a distinção não existe no canônico e o ADR
-// registra que o Mercado nasce sem linhas a migrar (nada é descartado em
-// silêncio — a terceira faixa tem destino).
+// O domínio canônico (`public.listing_condition`) tem as quatro faixas do
+// protótipo. `used` já existia como "Usado" e virou a faixa do meio: nenhum
+// anúncio gravado mudou de valor quando as outras duas entraram.
 const LISTING_CONDITIONS = [
   { value: "new", label: "Novo" },
-  { value: "used", label: "Usado" },
+  { value: "like_new", label: "Como novo" },
+  { value: "used", label: "Usado, bom estado" },
+  { value: "needs_repair", label: "Precisa de reparo" },
 ] as const
 
 export type ListingCondition = (typeof LISTING_CONDITIONS)[number]["value"]
@@ -43,20 +43,22 @@ const LISTING_CONDITION_VALUES: readonly ListingCondition[] = LISTING_CONDITIONS
   (condition) => condition.value,
 )
 
-function isListingCondition(value: string): value is ListingCondition {
+export function isListingCondition(value: string): value is ListingCondition {
   return (LISTING_CONDITION_VALUES as readonly string[]).includes(value)
 }
 
-// Traduz a faixa legada (três valores) para a canônica (dois) na borda de
-// escrita. `used_good` e `used_fair` são a mesma coisa para o banco.
+// Traduz a faixa legada para a canônica na borda de escrita. `used_good` e
+// `used_fair` são a mesma coisa para o banco.
 export function toCanonicalCondition(value: string): ListingCondition | null {
-  if (value === "new") return "new"
-  if (value === "used" || value === "used_good" || value === "used_fair") return "used"
+  if (isListingCondition(value)) return value
+  if (value === "used_good" || value === "used_fair") return "used"
   return null
 }
 
 export function conditionLabel(value: string): string {
-  return LISTING_CONDITIONS.find((condition) => condition.value === value)?.label ?? "Usado"
+  return (
+    LISTING_CONDITIONS.find((condition) => condition.value === value)?.label ?? "Usado, bom estado"
+  )
 }
 
 const LISTING_SORT_OPTIONS = [
@@ -73,8 +75,17 @@ function isListingSort(value: string): value is ListingSort {
   return LISTING_SORT_OPTIONS.some((option) => option.value === value)
 }
 
-// A prancha 63 diz, na tela, "Você pode adicionar até 6 fotos."
-export const MAX_LISTING_PHOTOS = 6
+// Cinco fotos, como no protótipo; o banco recusa a sexta do desapego.
+export const MAX_LISTING_PHOTOS = 5
+
+// Só o meio aceito, de uma lista fechada: o Bivaque não guarda chave Pix.
+export const PAYMENT_METHODS = ["pix_or_cash", "pix", "pix_cash_or_card"] as const
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+
+export function isPaymentMethod(value: unknown): value is PaymentMethod {
+  return (PAYMENT_METHODS as readonly unknown[]).includes(value)
+}
 
 // Guarda superior de sanidade para o campo de preço de um item. Não é regra de
 // negócio de Moradia (esse fluxo é o RECON-027).
@@ -259,7 +270,8 @@ interface ValidatedNewListing {
   title: string
   category: ListingCategory
   condition: ListingCondition
-  description: string
+  /** Opcional: sem texto, o anúncio fica sem descrição. */
+  description: string | null
   neighborhood: string
   address: string | null
   priceCents: number
@@ -303,8 +315,7 @@ export function validateNewListing(draft: NewListingDraft): NewListingValidation
   if (condition === null) errors.condition = "Escolha a condição do item."
 
   const description = draft.description.trim()
-  if (description.length === 0) errors.description = "Descreva o item."
-  else if (description.length > 2000) errors.description = "A descrição passa de 2000 caracteres."
+  if (description.length > 2000) errors.description = "A descrição passa de 2000 caracteres."
 
   const neighborhood = draft.neighborhood.trim()
   // Opcional desde o RUN-175 (ADR-20261022 §2): com CEP a cidade e o bairro vêm
@@ -347,7 +358,7 @@ export function validateNewListing(draft: NewListingDraft): NewListingValidation
       title,
       category: draft.category,
       condition,
-      description,
+      description: description === "" ? null : description,
       neighborhood,
       address: address.value,
       priceCents: price,

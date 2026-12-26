@@ -90,6 +90,17 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
           donoNome: perfil.data?.display_name ?? null,
           donoId: row.owner_user_id,
           fotos: urls,
+          // Só o dono edita: ele recebe o id de cada foto e quando o anúncio mudou pela última
+          // vez. Foto sem URL vai como nula, para a edição não a perder calada.
+          ...(meu
+            ? {
+                fotosDoDono: fotos.map((foto) => ({
+                  id: foto.id,
+                  url: assinadas.get(foto.path) ?? null,
+                })),
+                mexidoEm: row.updated_at,
+              }
+            : {}),
           meu,
           salvo: salvo.data !== null,
         },

@@ -40,6 +40,15 @@ export const MOTIVOS_DA_DENUNCIA = [
   { valor: "outro", rotulo: "Outro" },
 ] as const
 
+/** Os motivos de um anúncio, como no protótipo; o servidor só os aceita com `tipo: "listing"`. */
+export const MOTIVOS_DO_ANUNCIO = [
+  { valor: "golpe", rotulo: "Parece golpe" },
+  { valor: "ja-foi", rotulo: "Já foi vendido ou doado" },
+  { valor: "foto-diferente", rotulo: "Não é o que a foto mostra" },
+  { valor: "ofensa", rotulo: "Ofensa ou assédio" },
+  { valor: "item-proibido", rotulo: "Item proibido" },
+] as const
+
 export const EXPLICACAO_MAX = 300
 
 /**

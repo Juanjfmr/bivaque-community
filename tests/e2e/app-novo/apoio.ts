@@ -203,6 +203,22 @@ const FOTO_SINTETICA = Buffer.from(
 )
 
 /** Põe uma foto sintética no primeiro CampoFoto e espera a prévia pronta. */
+/** Uma foto diferente da primeira: a tela junta fotos iguais em uma só. */
+const SEGUNDA_FOTO_SINTETICA = Buffer.from(
+  [
+    "iVBORw0KGgoAAAANSUhEUgAA",
+    "AEAAAAAwCAIAAAAuKetIAAAA",
+    "WUlEQVR42u3XwQkAIAwDwI7j",
+    "EA7hYL4d0TmcoQVB8CDvkHsm",
+    "2pip7NVTud0fAAAAAAAAAAAA",
+    "AABlwGuDsv0AAAAAAAAAAAAA",
+    "AHWARwYAAAAAAAAAAADwLeAA",
+    "LBVo8Z3opvUAAAAASUVORK5C",
+    "YII=",
+  ].join(""),
+  "base64",
+)
+
 export async function escolherFotoSintetica(page: Page): Promise<void> {
   await page.locator('input[type="file"]').first().setInputFiles({
     name: "foto-11a.png",
@@ -210,6 +226,20 @@ export async function escolherFotoSintetica(page: Page): Promise<void> {
     buffer: FOTO_SINTETICA,
   })
   await expect(page.getByRole("img", { name: "Prévia da foto" })).toBeVisible({ timeout: 15_000 })
+}
+
+/** O anúncio aceita várias fotos; a primeira vira a capa. */
+export async function escolherFotosDoAnuncio(page: Page, quantas = 1): Promise<void> {
+  for (let indice = 0; indice < quantas; indice += 1) {
+    await page.getByLabel("Escolher fotos").setInputFiles({
+      name: `foto-${indice}.png`,
+      mimeType: "image/png",
+      buffer: indice === 0 ? FOTO_SINTETICA : SEGUNDA_FOTO_SINTETICA,
+    })
+    await expect(page.getByRole("button", { name: `Remover foto ${indice + 1}` })).toBeVisible({
+      timeout: 15_000,
+    })
+  }
 }
 
 export async function publicarPergunta(page: Page, titulo: string, detalhes = ""): Promise<string> {
@@ -253,17 +283,19 @@ export type OpcoesDoAnuncio = Readonly<{
   descricao?: string
   bairro?: string
   comFoto?: boolean
+  /** Quantas fotos, até duas; sem dizer, uma. */
+  fotos?: number
 }>
 
 /** Publica um desapego pela tela e devolve o id do anúncio aberto. */
 export async function criarAnuncio(page: Page, opcoes: OpcoesDoAnuncio): Promise<string> {
   await page.goto("/app/anunciar")
   await expect(page.getByRole("heading", { name: "Anunciar um desapego" })).toBeVisible()
-  if (opcoes.comFoto ?? true) await escolherFotoSintetica(page)
+  if (opcoes.comFoto ?? true) await escolherFotosDoAnuncio(page, opcoes.fotos)
   await page.getByLabel("O que é").fill(opcoes.titulo)
   await page.getByLabel("Preço em reais").fill(opcoes.preco ?? "450")
   await page.getByLabel("Descrição").fill(opcoes.descricao ?? textoUnico("Item sintético"))
-  // Condição "Usado" já vem escolhida; bairro e categoria ficam atrás de "Mudar".
+  // Condição "Usado, bom estado" já vem escolhida; bairro e categoria ficam atrás de "Mudar".
   await page.getByRole("button", { name: /Mudar$/ }).click()
   await page.getByLabel("Bairro da retirada").fill(opcoes.bairro ?? "Centro")
   await page.getByRole("button", { name: "Casa e móveis", exact: true }).click()

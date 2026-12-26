@@ -6,7 +6,7 @@ export type ListingKind = "item" | "property"
 export type ListingStatus = "draft" | "active" | "paused" | "reserved" | "sold" | "closed"
 export type ListingDeal = "rent" | "sale"
 export type PropertyType = "apartment" | "house" | "studio" | "room" | "land" | "commercial"
-export type ListingCondition = "new" | "used"
+export type ListingCondition = "new" | "like_new" | "used" | "needs_repair"
 
 export const LISTING_DEAL_LABELS: Record<ListingDeal, string> = {
   rent: "Aluguel",

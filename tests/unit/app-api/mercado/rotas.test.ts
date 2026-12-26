@@ -26,12 +26,14 @@ vi.mock("web/lib/supabase/server", () => ({
 import type { AnuncioBruto } from "web/app/api/app/mercado/_comum"
 import { PATCH as editar } from "web/app/api/app/mercado/[id]/_editar"
 import { POST as interesse } from "web/app/api/app/mercado/[id]/interesse/route"
+import { POST as renovar } from "web/app/api/app/mercado/[id]/renovar/route"
 import { GET as detalhe } from "web/app/api/app/mercado/[id]/route"
 import { DELETE as dessalvar, POST as salvar } from "web/app/api/app/mercado/[id]/salvo/route"
 import { POST as situacao } from "web/app/api/app/mercado/[id]/situacao/route"
 import { GET as listar } from "web/app/api/app/mercado/route"
 import { GET as listarSalvos } from "web/app/api/app/mercado/salvos/route"
 import { resolverSessaoDaRequisicao } from "web/lib/app-api/sessao-do-next"
+import { hojeDoPrazo, somarDias } from "web/lib/listings/prazo"
 import { enviarFotoDoAnuncio, FalhaDaFoto } from "web/lib/storage/listing-photo"
 
 const fotoMock = vi.mocked(enviarFotoDoAnuncio)
@@ -69,6 +71,8 @@ const ANUNCIO: AnuncioBruto = {
   moving_month: null,
   pickup_note: null,
   available_until: null,
+  payment_method: null,
+  updated_at: DATE,
   localities: { city_name: "Manaus" },
   property_details: null,
   listing_photos: [{ id: "photo-1", path: "fotos/1.jpg", position: 0 }],
@@ -143,6 +147,17 @@ const EDICAO_FOTO = JSON.stringify({
 /** Desapego do próprio titular — o único que a edição aceita ler. */
 const MEU_ITEM: AnuncioBruto = { ...ANUNCIO, owner_user_id: USER }
 
+const FOTO_A = {
+  id: "10000000-0000-4000-8000-0000000000f1",
+  path: `${ID}/0-a.png`,
+  position: 0,
+}
+const FOTO_B = {
+  id: "10000000-0000-4000-8000-0000000000f2",
+  path: `${ID}/1-b.png`,
+  position: 1,
+}
+
 type Options = {
   cidade?: { id: string; nome: string } | null
   listings?: (typeof ANUNCIO)[]
@@ -164,6 +179,8 @@ type Options = {
   nivel?: number
   erroNivel?: boolean
   erroEndereco?: boolean
+  /** Linhas de `listing_photos` que a edição lê antes de trocar o conjunto. */
+  fotos?: ReadonlyArray<{ id: string; path: string; position: number }>
 }
 
 function mockClient(options: Options = {}) {
@@ -232,8 +249,10 @@ function mockClient(options: Options = {}) {
 
   const storage = {
     from: () => ({
-      createSignedUrl: (path: string) =>
-        Promise.resolve({ data: { signedUrl: `https://assinada/${path}` }, error: null }),
+      createSignedUrls: async (paths: string[]) => ({
+        data: paths.map((path) => ({ path, signedUrl: `https://assinada/${path}`, error: null })),
+        error: null,
+      }),
     }),
   }
 
@@ -289,6 +308,7 @@ function mockClient(options: Options = {}) {
         if (single) return { data: options.saved ? { listing_id: ID } : null, error: null }
         return { data: options.saves ?? [], error: null }
       }
+      if (table === "listing_photos") return { data: options.fotos ?? [], error: null }
       return { data: null, error: null }
     }
     const query: Record<string, unknown> = {}
@@ -1166,10 +1186,85 @@ describe("rotas de mercado do app", () => {
       expect(resposta.status).toBe(200)
       expect(mock.rpcCalls.filter((chamada) => chamada.name !== "my_access_level")).toEqual([
         {
-          name: "replace_listing_photo",
-          args: { p_listing_id: ID, p_path: "b1000000/0-foto.png", p_position: 0 },
+          name: "set_listing_photos",
+          args: {
+            p_listing_id: ID,
+            p_paths: ["b1000000/0-foto.png"],
+            p_new_paths: ["b1000000/0-foto.png"],
+          },
         },
       ])
+    })
+
+    it("a capa trocada pelo cliente antigo preserva as outras fotos", async () => {
+      const mock = mockClient({ listing: MEU_ITEM, fotos: [FOTO_B, FOTO_A], rpcData: [] })
+      authenticate(mock)
+      fotoMock.mockResolvedValue(`${ID}/0-novo.png`)
+      expect((await editar(req("PATCH", `${BASE}/${ID}`, EDICAO_FOTO), context)).status).toBe(200)
+      expect(mock.rpcCalls.at(-1)?.args).toEqual({
+        p_listing_id: ID,
+        p_paths: [`${ID}/0-novo.png`, FOTO_B.path],
+        p_new_paths: [`${ID}/0-novo.png`],
+      })
+    })
+
+    it("`fotos` grava o conjunto na ordem pedida, misturando gravada e nova", async () => {
+      const mock = mockClient({ listing: MEU_ITEM, fotos: [FOTO_A, FOTO_B], rpcData: [] })
+      authenticate(mock)
+      fotoMock.mockResolvedValue(`${ID}/1-nova.png`)
+      const fotos = [{ id: FOTO_B.id }, { tipo: "image/png", conteudo: "aGVsbG8=" }]
+      const corpo = JSON.stringify({ ...EDICAO_OBJ, fotos })
+      expect((await editar(req("PATCH", `${BASE}/${ID}`, corpo), context)).status).toBe(200)
+      expect(mock.rpcCalls.at(-1)?.args).toEqual({
+        p_listing_id: ID,
+        p_paths: [FOTO_B.path, `${ID}/1-nova.png`],
+        p_new_paths: [`${ID}/1-nova.png`],
+      })
+    })
+
+    it("foto que não é deste anúncio é 409, sem upload nem troca", async () => {
+      const mock = mockClient({ listing: MEU_ITEM, fotos: [FOTO_A] })
+      authenticate(mock)
+      const corpo = JSON.stringify({ ...EDICAO_OBJ, fotos: [{ id: FOTO_B.id }] })
+      const resposta = await editar(req("PATCH", `${BASE}/${ID}`, corpo), context)
+      expect(resposta.status).toBe(409)
+      expect(await json(resposta)).toMatchObject({ erro: "fotos-mudaram" })
+      expect(fotoMock).not.toHaveBeenCalled()
+      expect(mock.rpcCalls.map((chamada) => chamada.name)).not.toContain("set_listing_photos")
+    })
+
+    it("uma foto recusada derruba o envio inteiro e limpa o que já subiu", async () => {
+      const mock = mockClient({ listing: MEU_ITEM })
+      authenticate(mock)
+      fotoMock
+        .mockResolvedValueOnce(`${ID}/0-boa.png`)
+        .mockRejectedValueOnce(new FalhaDaFoto(400, "Envie uma imagem válida."))
+      removerObjetos.mockResolvedValue({ error: null })
+      const nova = { tipo: "image/png", conteudo: "aGVsbG8=" }
+      const corpo = JSON.stringify({ ...EDICAO_OBJ, fotos: [nova, nova] })
+      expect((await editar(req("PATCH", `${BASE}/${ID}`, corpo), context)).status).toBe(400)
+      expect(removerObjetos).toHaveBeenCalledWith([`${ID}/0-boa.png`])
+      expect(mock.rpcCalls.map((chamada) => chamada.name)).not.toContain("set_listing_photos")
+    })
+
+    it("pagamento ausente preserva, vazio limpa, doação apaga e valor de fora é 400", async () => {
+      for (const [extra, esperado] of [
+        [{}, undefined],
+        [{ pagamento: null }, null],
+        [{ pagamento: "pix" }, "pix"],
+        [{ preco: "0", pagamento: "pix" }, null],
+      ] as const) {
+        const mock = mockClient({ listing: MEU_ITEM })
+        authenticate(mock)
+        const corpo = JSON.stringify({ ...EDICAO_OBJ, ...extra })
+        expect((await editar(req("PATCH", `${BASE}/${ID}`, corpo), context)).status).toBe(200)
+        expect(mock.updateCalls[0]?.["payment_method"]).toBe(esperado)
+      }
+      const mock = mockClient({ listing: MEU_ITEM })
+      authenticate(mock)
+      const corpo = JSON.stringify({ ...EDICAO_OBJ, pagamento: "boleto" })
+      expect((await editar(req("PATCH", `${BASE}/${ID}`, corpo), context)).status).toBe(400)
+      expect(mock.updateCalls).toEqual([])
     })
 
     it("a troca da capa apaga do bucket só os caminhos antigos da pasta do anúncio", async () => {
@@ -1297,6 +1392,117 @@ describe("rotas de mercado do app", () => {
       )
       expect(resposta.status).toBe(400)
       expect(mock.from).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("prazo na lista", () => {
+    const dia = (deslocamento: number) => somarDias(hojeDoPrazo(), deslocamento)
+    const VENCIDO: AnuncioBruto = { ...MEU_ITEM, available_until: dia(-1) }
+    const pedir = (cabecalhos: Record<string, string> = headersSemCorpo) =>
+      renovar(req("POST", `${BASE}/${ID}/renovar`, undefined, cabecalhos as never), context)
+
+    it("a lista de desapegos exige o prazo de pé; a de imóveis não", async () => {
+      const itens = mockClient()
+      authenticate(itens)
+      await listar(req("GET", `${BASE}?tipo=item`))
+      expect(itens.orCalls).toEqual([expect.stringContaining(`available_until.gte.${dia(0)}`)])
+      const imoveis = mockClient({ listings: [IMOVEL] })
+      authenticate(imoveis)
+      await listar(req("GET", `${BASE}?tipo=property`))
+      expect(imoveis.orCalls).toEqual([])
+    })
+
+    it("vencido ganha 15 dias; no meio do prazo a data não muda", async () => {
+      const vencido = mockClient({ listing: VENCIDO })
+      authenticate(vencido)
+      const renovado = await pedir()
+      expect(renovado.status).toBe(200)
+      expect(await json(renovado)).toEqual({ naListaAte: dia(15), renovado: true })
+      expect(vencido.updateCalls).toEqual([{ available_until: dia(15) }])
+      expect(vencido.eqCalls).toContainEqual({
+        table: "listings",
+        column: "owner_user_id",
+        value: USER,
+      })
+
+      const folgado = mockClient({ listing: { ...MEU_ITEM, available_until: dia(20) } })
+      authenticate(folgado)
+      expect(await json(await pedir())).toEqual({ naListaAte: dia(20), renovado: false })
+      expect(folgado.updateCalls).toEqual([{ available_until: dia(20) }])
+    })
+
+    it("anúncio fora do ar é 409 e o de outra pessoa é 404, sem gravar", async () => {
+      const vendido = mockClient({ listing: { ...VENCIDO, status: "sold" } })
+      authenticate(vendido)
+      expect((await pedir()).status).toBe(409)
+      expect(vendido.updateCalls).toEqual([])
+      const alheio = mockClient({ listing: null })
+      authenticate(alheio)
+      expect((await pedir()).status).toBe(404)
+      expect(alheio.updateCalls).toEqual([])
+    })
+
+    it("recusa sem sessão, outra origem e cookie sem o cabeçalho do app", async () => {
+      expect((await pedir()).status).toBe(401)
+      const mock = mockClient({ listing: VENCIDO })
+      authenticate(mock)
+      expect((await pedir({ ...headersSemCorpo, origin: "https://fora.invalid" })).status).toBe(403)
+      expect((await pedir({ origin: "http://localhost:3000" })).status).toBe(403)
+      expect(mock.updateCalls).toEqual([])
+    })
+
+    it("conta vetada (42501) é 403 e falha do banco é 503, sem eco", async () => {
+      for (const [codigo, status] of [
+        ["42501", 403],
+        ["XX000", 503],
+      ] as const) {
+        authenticate(
+          mockClient({ listing: VENCIDO, writeError: { code: codigo, message: "segredo" } }),
+        )
+        const resposta = await pedir()
+        expect(resposta.status).toBe(status)
+        expect(await resposta.text()).not.toContain("segredo")
+      }
+    })
+
+    it("ninguém abre conversa por anúncio vencido", async () => {
+      const mock = mockClient({ listing: { ...ANUNCIO, available_until: dia(-1) } })
+      authenticate(mock)
+      const resposta = await interesse(
+        req("POST", `${BASE}/${ID}/interesse`, undefined, headersSemCorpo),
+        context,
+      )
+      expect(resposta.status).toBe(409)
+      expect(await json(resposta)).toMatchObject({ erro: "prazo-terminou" })
+      expect(mock.rpcCalls).toEqual([])
+    })
+
+    it("reativar um vencido renova o prazo antes; um em dia não mexe na data", async () => {
+      const corpo = JSON.stringify({ acao: "reactivate" })
+      const vencido = mockClient({ listing: { ...VENCIDO, status: "sold" } })
+      authenticate(vencido)
+      expect((await situacao(req("POST", `${BASE}/${ID}/situacao`, corpo), context)).status).toBe(
+        200,
+      )
+      expect(vencido.updateCalls).toEqual([{ available_until: dia(15) }])
+      const emDia = mockClient({ listing: { ...MEU_ITEM, available_until: dia(9) } })
+      authenticate(emDia)
+      await situacao(req("POST", `${BASE}/${ID}/situacao`, corpo), context)
+      expect(emDia.updateCalls).toEqual([])
+    })
+
+    it("só o dono recebe o id das fotos e a última mudança", async () => {
+      authenticate(mockClient({ listing: { ...VENCIDO, payment_method: "pix" } }))
+      expect((await json(await detalhe(req("GET"), context)))["anuncio"]).toMatchObject({
+        naListaAte: dia(-1),
+        pagamento: "pix",
+        fotosDoDono: [{ id: "photo-1", url: "https://assinada/fotos/1.jpg" }],
+        mexidoEm: DATE,
+      })
+      authenticate(mockClient())
+      const alheio = (await json(await detalhe(req("GET"), context)))["anuncio"]
+      expect(alheio).not.toHaveProperty("fotosDoDono")
+      expect(alheio).not.toHaveProperty("mexidoEm")
     })
   })
 
