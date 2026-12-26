@@ -7,7 +7,7 @@ import { expect, type Page, test } from "@playwright/test"
 const AGORA = new Date("2026-03-10T14:00:00Z") // 10h em Manaus
 
 const NEGOCIOS = [
-  ["Doce Alma", "alimentacao", "Alimentação"],
+  ["Doce Aroma", "alimentacao", "Alimentação"],
   ["Bruno Banho e Tosa", "pets", "Pets"],
   ["Açaí da Ceci", "alimentacao", "Alimentação"],
   ["Educar Reforço", "educacao_e_aulas", "Educação"],
@@ -56,7 +56,7 @@ function respostas(cheio: boolean): Record<string, unknown> {
             {
               id: "o1",
               negocio: "n0",
-              nome: "Doce Alma",
+              nome: "Doce Aroma",
               bairro: "São Lázaro",
               texto: "Bolo de pote de chocolate",
               preco: "R$ 12",

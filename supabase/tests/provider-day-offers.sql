@@ -6,7 +6,7 @@ select no_plan();
 
 -- 001 é a dona (Manaus), 002 e 004 são da cidade, 003 de outra.
 insert into public.provider_profiles (id, owner_user_id, display_name, category, neighborhoods_served) values
-  ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'Doce Alma', 'alimentacao', array['Flores']);
+  ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'Doce Aroma', 'alimentacao', array['Flores']);
 insert into public.provider_reach (provider_id, scope_type, scope_id, source) values
   ('30000000-0000-4000-8000-000000000001', 'locality', '00000000-0000-4000-8000-000000000001', 'free');
 insert into private.member_confirmations (user_id, method) values
@@ -55,17 +55,17 @@ select is_empty($$ select * from public.read_own_day_offer(pg_temp.negocio()) $$
 select lives_ok($$ select set_config('test.oferta', pg_temp.publicar('  Bolo de pote  ', ' R$ 12 ')::text, true) $$, 'dona publica');
 select results_eq($$ select body, price_text, live from public.read_own_day_offer(pg_temp.negocio()) $$,
   $$ values ('Bolo de pote', 'R$ 12', true) $$, 'texto limpo e no ar');
-select is(pg_temp.hoje(), 'Doce Alma|Flores|Bolo de pote|R$ 12|t', 'a dona ve a propria');
+select is(pg_temp.hoje(), 'Doce Aroma|Flores|Bolo de pote|R$ 12|t', 'a dona ve a propria');
 select throws_ok($$ select pg_temp.publicar('Bolo') $$, '23514', null, 'texto curto demais');
 select throws_ok($$ select pg_temp.publicar(repeat('a', 81)) $$, '23514', null, 'texto longo demais');
 select throws_ok($$ select pg_temp.publicar('Bolo de pote, chame (92) 98111-0001') $$, '23514', null, 'telefone no texto');
 select throws_ok($$ select pg_temp.publicar('Bolo de pote', '9 8 1 1 1 0 0 0 1') $$, '23514', null, 'telefone no preco');
 select throws_ok($$ select pg_temp.publicar('Bolo de pote 9811', '10001') $$, '23514', null, 'telefone dividido entre os campos');
-select is(pg_temp.hoje(), 'Doce Alma|Flores|Bolo de pote|R$ 12|t', 'recusa nao tira a que estava no ar');
+select is(pg_temp.hoje(), 'Doce Aroma|Flores|Bolo de pote|R$ 12|t', 'recusa nao tira a que estava no ar');
 
 -- ── quem lê ─────────────────────────────────────────────────────────────────
 select pg_temp.agir('02');
-select is(pg_temp.hoje(), 'Doce Alma|Flores|Bolo de pote|R$ 12|f', 'membro da cidade ve');
+select is(pg_temp.hoje(), 'Doce Aroma|Flores|Bolo de pote|R$ 12|f', 'membro da cidade ve');
 select is((select count(*) from public.provider_day_offers), 1::bigint, 'a RLS deixa ler a que esta no ar');
 select throws_ok($$ select is_deleted from public.provider_day_offers $$, '42501', null, 'coluna interna recusada');
 select throws_ok($$ select pg_temp.publicar('Oferta de outra pessoa') $$, '42501', null, 'outro membro nao publica');
@@ -87,7 +87,7 @@ delete from public.dm_blocks where blocker_user_id = '10000000-0000-4000-8000-00
 -- ── trocar, retirar e vencer ────────────────────────────────────────────────
 select pg_temp.agir('01');
 select lives_ok($$ select pg_temp.publicar('Empada de frango') $$, 'publicar de novo troca');
-select is(pg_temp.hoje(), 'Doce Alma|Flores|Empada de frango|t', 'uma so no ar');
+select is(pg_temp.hoje(), 'Doce Aroma|Flores|Empada de frango|t', 'uma so no ar');
 select lives_ok($$ select public.withdraw_day_offer(pg_temp.negocio()) $$, 'dona retira');
 select is(pg_temp.hoje(), null, 'saiu do ar');
 select results_eq($$ select body, live from public.read_own_day_offer(pg_temp.negocio()) $$,

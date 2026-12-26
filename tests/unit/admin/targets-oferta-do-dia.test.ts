@@ -17,7 +17,7 @@ function cliente(falha = false) {
         body: "Bolo de pote",
         price_text: "R$ 12",
         created_at: "2026-12-26T12:00:00Z",
-        provider_profiles: { display_name: "Doce Alma", owner_user_id: DONO },
+        provider_profiles: { display_name: "Doce Aroma", owner_user_id: DONO },
       },
     ],
     profiles: [{ user_id: DONO, display_name: "Member One" }],
@@ -44,7 +44,7 @@ describe("denúncia de 'O que tem hoje'", () => {
       authorName: "Member One",
       communityName: null,
       contentCreatedAt: "2026-12-26T12:00:00Z",
-      detalhes: ["Negócio: Doce Alma"],
+      detalhes: ["Negócio: Doce Aroma"],
     })
   })
 

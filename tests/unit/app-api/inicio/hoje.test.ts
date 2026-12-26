@@ -14,7 +14,7 @@ function autenticar(erro: Error | null = null, comCidade = true) {
       {
         id: "o1",
         provider_id: "n1",
-        display_name: "Doce Alma",
+        display_name: "Doce Aroma",
         neighborhood: "Flores",
         body: "Bolo de pote",
         price_text: null,
@@ -49,7 +49,7 @@ describe("GET /api/app/inicio/hoje", () => {
         {
           id: "o1",
           negocio: "n1",
-          nome: "Doce Alma",
+          nome: "Doce Aroma",
           bairro: "Flores",
           texto: "Bolo de pote",
           preco: null,

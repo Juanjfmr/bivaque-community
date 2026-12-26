@@ -5,7 +5,7 @@ import { erroDaOferta, linkParaMandar, temTelefone } from "@/src/hoje/oferta"
 const OFERTA = {
   id: "o1",
   negocio: "n1",
-  nome: "Doce Alma",
+  nome: "Doce Aroma",
   bairro: null,
   texto: "Bolo de pote",
   preco: "R$ 12",
@@ -34,7 +34,7 @@ describe("o que tem hoje", () => {
   it("mandar leva o aviso e o link da página, nada mais", () => {
     const texto = new URL(linkParaMandar(OFERTA)).searchParams.get("text")
     expect(texto).toBe(
-      "Hoje em Doce Alma: Bolo de pote, R$ 12\nhttps://www.bivaque.app/app/negocio/n1",
+      "Hoje em Doce Aroma: Bolo de pote, R$ 12\nhttps://www.bivaque.app/app/negocio/n1",
     )
   })
 
