@@ -27,6 +27,8 @@ function negocio(partes: Partial<Negocio> = {}): Negocio {
     servicos: [],
     horario: null,
     bairros: [],
+    modos: [],
+    pagamentos: [],
     fotos: [],
     ...partes,
   }
@@ -42,6 +44,13 @@ describe("mensagem montada na ficha", () => {
     expect(ids({ categoria: "pets", horario: "Seg a sex" })).not.toContain("horario")
     expect(ids({ categoria: "alimentacao" })).toContain("entrega")
     expect(ids({ categoria: "pets" })).not.toContain("entrega")
+  })
+
+  it("pagamento, entrega e garantia já informados saem das perguntas", () => {
+    expect(ids({})).toEqual(expect.arrayContaining(["pagamento", "garantia"]))
+    expect(ids({ pagamentos: ["pix"] })).not.toContain("pagamento")
+    expect(ids({ modos: ["garantia"] })).not.toContain("garantia")
+    expect(ids({ categoria: "alimentacao", modos: ["entrega"] })).not.toContain("entrega")
   })
 
   it("junta serviços e dúvidas na ordem, e sem escolha só cumprimenta", () => {

@@ -31,6 +31,9 @@ export type RascunhoDeFotos = Readonly<{
 
 export type RascunhoDeHorario = Readonly<{ tipo: "horario"; texto: string }>
 export type RascunhoDeBairros = Readonly<{ tipo: "bairros"; texto: string }>
+export type RascunhoDeAtendimento = Readonly<{ tipo: "atendimento"; modos: readonly string[] }>
+export type RascunhoDePagamento = Readonly<{ tipo: "pagamento"; formas: readonly string[] }>
+export type RascunhoDeFerias = Readonly<{ tipo: "ferias"; volta: string }>
 /** Sem o número: nem a parte pública nem a privada do telefone entram aqui. */
 export type RascunhoDeTelefone = Readonly<{ tipo: "telefone"; publico: boolean }>
 export type RascunhoDeAlcance = Readonly<{ tipo: "alcance"; ativo: boolean }>
@@ -41,6 +44,9 @@ export type RascunhoDeParte =
   | RascunhoDeFotos
   | RascunhoDeHorario
   | RascunhoDeBairros
+  | RascunhoDeAtendimento
+  | RascunhoDePagamento
+  | RascunhoDeFerias
   | RascunhoDeTelefone
   | RascunhoDeAlcance
 
@@ -149,6 +155,15 @@ export function rascunhoDaParte(
   rascunhos: Rascunhos,
   parte: "bairros",
 ): RascunhoDeBairros | undefined
+export function rascunhoDaParte(
+  rascunhos: Rascunhos,
+  parte: "atendimento",
+): RascunhoDeAtendimento | undefined
+export function rascunhoDaParte(
+  rascunhos: Rascunhos,
+  parte: "pagamento",
+): RascunhoDePagamento | undefined
+export function rascunhoDaParte(rascunhos: Rascunhos, parte: "ferias"): RascunhoDeFerias | undefined
 export function rascunhoDaParte(
   rascunhos: Rascunhos,
   parte: "telefone",

@@ -26,6 +26,7 @@ import { cn } from "@/src/ds/cn"
 import { formaDaCategoria, iconeDaCategoria } from "@/src/inicio/categorias"
 import { lerTopoDaLista } from "@/src/navegacao/rolagem-coluna"
 import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
+import { statusDaPausa } from "@/src/negocios/atendimento"
 import { segmento, textoComFotos } from "@/src/negocios/busca"
 import { juntarNegocios, useNegocios } from "@/src/negocios/consulta"
 import { estadoDaFalha } from "@/src/negocios/falha"
@@ -499,6 +500,7 @@ export function ListaDeNegocios({
                   <div key={negocio.id} data-negocio={negocio.id} data-linha={negocio.id}>
                     <LinhaNegocio
                       negocio={comoNegocio(negocio)}
+                      status={statusDaPausa(negocio.pausa, negocio.categoria)}
                       compacta={!emColuna}
                       {...(emColuna ? {} : { semFoto: <Arte negocio={negocio} mini /> })}
                       salvo={negocio.salvo === true}

@@ -262,6 +262,9 @@ const ficha = {
   fotos: [{ id: "f1", url: "https://midia.example.invalid/assinada", legenda: "Trabalho" }],
   horario: null,
   bairros: [],
+  modos: [],
+  pagamentos: [],
+  pausa: null,
 }
 
 describe("porta do negócio próprio (F07 RUN-177)", () => {

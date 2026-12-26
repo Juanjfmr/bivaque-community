@@ -71,6 +71,12 @@ import { EditorDeAlcance } from "./EditorDeAlcance"
 import { EditorDeFotos } from "./EditorDeFotos"
 import { EditorDeServicos } from "./EditorDeServicos"
 import { EditorDeTelefone, type EnviadoDoTelefone, telefoneDoCampo } from "./EditorDeTelefone"
+import {
+  EditorDeAtendimento,
+  EditorDeFerias,
+  EditorDePagamento,
+  HojeNaoAtendo,
+} from "./EditoresDeAtendimento"
 import { EditorDeBairros, EditorDeHorario } from "./EditoresDeTexto"
 
 function Carregando() {
@@ -178,6 +184,7 @@ function ListaDePartes({
               icone={parte.icone}
               titulo={parte.nome}
               desc={texto}
+              {...(parte.id === "ficha" ? { className: "[&_b+span]:truncate" } : {})}
               atual={parteAberta === parte.id}
               onClick={() => aoAbrir(parte.id)}
               direita={
@@ -521,6 +528,36 @@ export function MeuNegocio() {
             aoConcluir={(aviso) => concluirEFecharDaParte("bairros", aviso)}
           />
         )
+      case "atendimento":
+        return (
+          <EditorDeAtendimento
+            escopo={escopo}
+            ficha={ficha}
+            rascunho={rascunhoDaParte(rascunhos, "atendimento")}
+            aoMudar={(rascunho) => atualizarRascunho("atendimento", rascunho)}
+            aoConcluir={(aviso) => concluirEFecharDaParte("atendimento", aviso)}
+          />
+        )
+      case "pagamento":
+        return (
+          <EditorDePagamento
+            escopo={escopo}
+            ficha={ficha}
+            rascunho={rascunhoDaParte(rascunhos, "pagamento")}
+            aoMudar={(rascunho) => atualizarRascunho("pagamento", rascunho)}
+            aoConcluir={(aviso) => concluirEFecharDaParte("pagamento", aviso)}
+          />
+        )
+      case "ferias":
+        return (
+          <EditorDeFerias
+            escopo={escopo}
+            ficha={ficha}
+            rascunho={rascunhoDaParte(rascunhos, "ferias")}
+            aoMudar={(rascunho) => atualizarRascunho("ferias", rascunho)}
+            aoConcluir={(aviso) => concluirEFecharDaParte("ferias", aviso)}
+          />
+        )
       case "telefone": {
         if (semRedeNaConsulta(contaConsulta)) {
           return <SemConexao tentar={() => void contaConsulta.refetch()} />
@@ -596,7 +633,7 @@ export function MeuNegocio() {
   )
 
   const listaComProgresso = (
-    <>
+    <div className="grid min-w-0 gap-6">
       {alcanceDesligado && <AvisoDeAlcance aoAbrir={() => abrir("alcance")} />}
       <section aria-label="Sua página" className="grid gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -626,9 +663,32 @@ export function MeuNegocio() {
         )}
       </section>
 
+      <section
+        aria-label="Avisos para as famílias"
+        className="overflow-hidden rounded-folha bg-card shadow-[inset_0_0_0_1px_var(--bv-linha)]"
+      >
+        <HojeNaoAtendo
+          escopo={escopo}
+          ficha={ficha}
+          avisar={(texto) => {
+            if (montado.current) avisar({ texto })
+          }}
+        />
+        <div className="border-t border-linha">
+          <ListaDePartes
+            partes={partes.filter((parte) => !parte.progresso)}
+            ficha={ficha}
+            complemento={complemento}
+            rascunhos={rascunhos}
+            parteAberta={parteAberta}
+            aoAbrir={abrir}
+          />
+        </div>
+      </section>
+
       <section aria-label="Partes da página" className="grid gap-2">
         <ListaDePartes
-          partes={partes}
+          partes={partes.filter((parte) => parte.progresso)}
           ficha={ficha}
           complemento={complemento}
           rascunhos={rascunhos}
@@ -636,7 +696,7 @@ export function MeuNegocio() {
           aoAbrir={abrir}
         />
       </section>
-    </>
+    </div>
   )
 
   if (umaColuna) {

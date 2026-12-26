@@ -16,6 +16,7 @@ import {
   Menu,
   Selo,
   SeloB,
+  StatusLinha,
   TEXTOS,
   useAvisos,
   useDisposicao,
@@ -26,6 +27,7 @@ import { cn } from "@/src/ds/cn"
 import { criarReleituraUnica } from "@/src/meu-negocio/acoes"
 import { compartilharTexto } from "@/src/navegacao/compartilhar"
 import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
+import { statusDaPausa } from "@/src/negocios/atendimento"
 import { useNegocio } from "@/src/negocios/consulta"
 import { type ContatoDaFicha, contatosDaFicha, linkDoWhatsApp } from "@/src/negocios/contato"
 import { descricaoDaFalha } from "@/src/negocios/falha"
@@ -42,7 +44,7 @@ import { acaoDeIndicar, juntarIndicacoes, useIndicacoes } from "@/src/negocios/i
 import { veioDaLista } from "@/src/negocios/origem"
 import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { useSessao } from "@/src/sessao/useSessao"
-import { CapaDaFicha, Info, OndeEQuando, OQueFaz, Resumo } from "./BlocosDaFicha"
+import { CapaDaFicha, ComoAtende, Info, OndeEQuando, OQueFaz, Resumo } from "./BlocosDaFicha"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
 import { FolhaDeReivindicacao, FolhaDoNegocio, FolhaDoRelato, type TipoDePedido } from "./Folhas"
 import { type FolhaDaIndicacaoAberta, SecaoDeIndicacao, VozesDasFamilias } from "./Indicacao"
@@ -70,7 +72,12 @@ export function PreviaDaFicha({
       <CapaDaFicha negocio={negocio} aoFalharImagem={aoFalharImagem} />
 
       <div className="mx-auto max-w-2xl px-4 pt-6 pb-10 [&>:first-child]:mt-0">
+        <StatusLinha
+          st={statusDaPausa(negocio.pausa, negocio.categoria)}
+          className="mb-3 block text-corpo"
+        />
         <Resumo negocio={negocio} />
+        <ComoAtende modos={negocio.modos} />
         <OQueFaz servicos={negocio.servicos} comDono />
         <OndeEQuando negocio={negocio} />
 
@@ -260,8 +267,13 @@ function FichaDoNegocio({
             <span className="sr-only">Editar a página</span>
           </AreaToque>
         )}
+        <StatusLinha
+          st={statusDaPausa(negocio.pausa, negocio.categoria)}
+          className="mb-3 block text-corpo"
+        />
         <VozesDasFamilias negocioId={negocio.id} abrir={() => setIndicando("quem")} />
         <Resumo negocio={negocio} />
+        <ComoAtende modos={negocio.modos} />
         <OQueFaz servicos={negocio.servicos} comDono={negocio.reivindicado} />
         {!dona && principal?.tipo === "whatsapp" && <MontarMensagem m={mensagem} />}
         {visitante && (

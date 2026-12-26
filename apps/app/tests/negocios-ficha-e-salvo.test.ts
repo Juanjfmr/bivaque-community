@@ -168,6 +168,8 @@ describe("salvar com volta atrás", () => {
       servicos: [],
       horario: null,
       bairros: [],
+      modos: [],
+      pagamentos: [],
       fotos: [],
     }
   }

@@ -45,6 +45,8 @@ function negocio(salvo: boolean): Negocio {
     servicos: [],
     horario: null,
     bairros: [],
+    modos: [],
+    pagamentos: [],
     fotos: [],
   }
 }

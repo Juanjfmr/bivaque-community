@@ -46,6 +46,9 @@ const FICHA: MinhaFicha = {
   fotos: [{ id: "f1", url: "https://exemplo/foto.jpg", legenda: "Prato do dia" }],
   horario: "Segunda a sexta, das 8h às 18h",
   bairros: ["Centro", "Flores"],
+  modos: ["entrega"],
+  pagamentos: ["pix"],
+  pausa: null,
 }
 
 const CONTA_DO_NEGOCIO: ContaDoNegocio = {
@@ -127,22 +130,24 @@ describe("tela de Meu negócio", () => {
     expect(html).toContain("Página criada")
     expect(html).toContain("Ver como as famílias veem")
     for (const parte of [
-      "Nome e apresentação",
-      "Serviços e preços",
-      "Fotos",
+      "Apresentação",
+      "O que você faz",
+      "Fotos do trabalho",
       "Horário",
       "Bairros atendidos",
       "Telefone",
+      "Como atende",
+      "Pagamento",
+      "Avisos para as famílias",
+      "Férias ou pausa",
+      "Hoje não atendo",
+      "Vale só hoje e desliga sozinho",
     ]) {
       expect(html).toContain(parte)
     }
     // O que o servidor não atende não vira botão nem promessa.
     for (const omitido of [
       "Alcance de atendimento",
-      "Férias",
-      "Hoje não atendo",
-      "Formas de pagamento",
-      "Como atende",
       "Mostrar o endereço",
       "Quem chegou",
       "força",
@@ -151,6 +156,27 @@ describe("tela de Meu negócio", () => {
     ]) {
       expect(html, omitido).not.toContain(omitido)
     }
+  })
+
+  it("pausa em curso aparece no interruptor, na linha de férias e no editor", () => {
+    const ficha = { ...FICHA, pausa: { hoje: true, voltaEm: "2027-01-10" } }
+    const html = renderizar(clienteDeTela({ ficha, conta: CONTA_DO_NEGOCIO }))
+    expect(html).toContain("As famílias já veem. Amanhã volta sozinho")
+    expect(html).toContain("Você volta em 10 de janeiro")
+    localizacao.searchStr = "?parte=ferias"
+    const editor = renderizar(clienteDeTela({ ficha, conta: CONTA_DO_NEGOCIO }))
+    expect(editor).toContain("Volto a atender em")
+    expect(editor).toContain("Já voltei")
+    const semFerias = renderizar(clienteDeTela({ ficha: FICHA, conta: CONTA_DO_NEGOCIO }))
+    expect(semFerias).not.toContain("Já voltei")
+  })
+
+  it("como atende e pagamento marcam só o que a página já tem", () => {
+    localizacao.searchStr = "?parte=pagamento"
+    const html = renderizar(clienteDeTela({ ficha: FICHA, conta: CONTA_DO_NEGOCIO }))
+    expect(html).toContain("Como as famílias pagam?")
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1)
+    expect(html.match(/aria-pressed="false"/g)).toHaveLength(4)
   })
 
   it("a conta de prestador vê o alcance de atendimento", () => {

@@ -15,9 +15,14 @@ const TEM_LOJA = new Set([
   "eventos_e_festas",
 ])
 
+/** Quem tem porta aberta "fecha"; quem vai até a casa "não atende". */
+export function atendeEmLoja(categoria: string): boolean {
+  return TEM_LOJA.has(categoria)
+}
+
 /** Só entra a dúvida que a página ainda não responde. */
 export function duvidasDoNegocio(
-  negocio: Pick<Negocio, "categoria" | "horario" | "bairros">,
+  negocio: Pick<Negocio, "categoria" | "horario" | "bairros" | "modos" | "pagamentos">,
 ): readonly Duvida[] {
   const { categoria } = negocio
   const comida = categoria === "alimentacao"
@@ -35,7 +40,12 @@ export function duvidasDoNegocio(
       rotulo: "Datas livres",
       frase: "Quais datas você tem livres?",
     },
-    comida && { id: "entrega", rotulo: "Faz entrega", frase: "Você faz entrega?" },
+    comida &&
+      !negocio.modos.includes("entrega") && {
+        id: "entrega",
+        rotulo: "Faz entrega",
+        frase: "Você faz entrega?",
+      },
     !loja &&
       negocio.bairros.length === 0 && {
         id: "bairro",
@@ -49,8 +59,17 @@ export function duvidasDoNegocio(
         frase: "Que dias e horários vocês atendem?",
       },
     loja && { id: "endereco", rotulo: "Endereço", frase: "Qual é o endereço?" },
-    { id: "pagamento", rotulo: "Pix ou cartão", frase: "Aceita Pix ou cartão?" },
-    vaiAte && { id: "garantia", rotulo: "Garantia", frase: "O serviço tem garantia?" },
+    negocio.pagamentos.length === 0 && {
+      id: "pagamento",
+      rotulo: "Pix ou cartão",
+      frase: "Aceita Pix ou cartão?",
+    },
+    vaiAte &&
+      !negocio.modos.includes("garantia") && {
+        id: "garantia",
+        rotulo: "Garantia",
+        frase: "O serviço tem garantia?",
+      },
   ]
   return duvidas.filter((duvida) => duvida !== false)
 }
