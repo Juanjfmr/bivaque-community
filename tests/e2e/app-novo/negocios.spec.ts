@@ -53,7 +53,7 @@ test("lista de negócios abre a ficha, salva, indica e sugere um negócio", asyn
     })
   })
   await page.getByRole("button", { name: "Compartilhar", exact: true }).first().click()
-  const folha = page.getByRole("dialog")
+  const folha = page.getByRole("dialog").filter({ hasText: "Confira a prévia antes de enviar." })
   await expect(folha.getByRole("article", { name: "Prévia do cartão" })).toContainText(
     "Climatiza Manaus",
   )
