@@ -42,7 +42,7 @@ function DocumentosLegais() {
   )
 }
 
-/** Conta e privacidade (`/voce?opcao=conta`): documentos legais, sair e apagar a conta. */
+/** Conta e privacidade (`/voce?opcao=conta`): documentos legais, sair e excluir a conta. */
 export function Conta() {
   const escopo = escopoDaConta()
   const cliente = useQueryClient()
@@ -113,7 +113,7 @@ export function Conta() {
 
       <section aria-labelledby="titulo-apagar" className="grid gap-2">
         <h2 id="titulo-apagar" className="disp text-titulo-3">
-          Apagar a conta
+          Excluir conta
         </h2>
         <p className="text-corpo text-muted-foreground">
           Antes de confirmar, você vê o que sai agora, o que sai no prazo e o que permanece.
@@ -124,7 +124,7 @@ export function Conta() {
           className="self-start"
           onClick={() => void navegar({ href: "/apagar-conta" })}
         >
-          Apagar a conta
+          Excluir conta
         </Botao>
       </section>
     </div>

@@ -29,6 +29,7 @@ import {
   type SugestaoDeNegocio,
 } from "@/lib/dados/sugestoes-negocio"
 import {
+  type BairroDoPerfil,
   lerAfilicao,
   lerAvatar,
   lerBairro,
@@ -170,6 +171,24 @@ export async function lerBairroDaConta(
   )
 }
 
+/**
+ * O bairro novo no cache da conta. O Início e a lista de desapegos leem por
+ * bairro: o que estava guardado com o antigo sai, para a próxima abertura reler.
+ */
+export function aplicarBairroGravado(
+  cliente: QueryClient,
+  escopo: string,
+  bairro: string | null,
+): void {
+  cliente.setQueryData<BairroDoPerfil>(chaveDoBairroDoPerfil(escopo), (anterior) =>
+    anterior === undefined ? anterior : { ...anterior, bairro },
+  )
+  cliente.setQueryData<BairroDaConta>(chaveDoBairro(escopo), (anterior) =>
+    anterior === undefined ? anterior : { ...anterior, bairro },
+  )
+  cliente.removeQueries({ queryKey: ["inicio", escopo] })
+}
+
 export function useBairroDaConta() {
   const escopo = escopoDaConta()
   const cliente = useQueryClient()
@@ -259,7 +278,8 @@ export function sugestoesDasMinhas(paginas: readonly PaginaDeSugestoes[]): Suges
 }
 
 export function desapegosSalvosDaConta(paginas: readonly ListaDeSalvos[]): AnuncioDaLista[] {
-  return juntarPorId(paginas.map((pagina) => pagina.anuncios))
+  // Quem acabou de tirar vê sair na hora; o cache guarda o item com `salvo: false`.
+  return juntarPorId(paginas.map((pagina) => pagina.anuncios)).filter((anuncio) => anuncio.salvo)
 }
 
 export function negociosSalvosDaConta(paginas: readonly ListaDeNegocios[]): ResumoDoNegocio[] {

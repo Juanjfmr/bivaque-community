@@ -8,6 +8,7 @@ export const SECOES_DO_VOCE = [
   "avisos",
   "familia",
   "forca-om",
+  "privacidade",
   "conta",
   "ajuda",
 ] as const
@@ -26,7 +27,7 @@ export const OPCOES_DE_VOCE: readonly ItemDoMenu[] = [
   {
     id: "editar",
     href: "/voce?opcao=editar",
-    titulo: "Editar perfil e foto",
+    titulo: "Editar perfil",
     icone: "manage_accounts",
   },
   {
@@ -48,6 +49,12 @@ export const OPCOES_DE_VOCE: readonly ItemDoMenu[] = [
   { id: "familia", href: "/voce?opcao=familia", titulo: "Família", icone: "family_restroom" },
   { id: "bloqueados", href: "/bloqueados", titulo: "Pessoas bloqueadas", icone: "block" },
   { id: "forca-om", href: "/voce?opcao=forca-om", titulo: "Força e unidade", icone: "badge" },
+  {
+    id: "privacidade",
+    href: "/voce?opcao=privacidade",
+    titulo: "O que as outras famílias veem",
+    icone: "visibility",
+  },
   { id: "conta", href: "/voce?opcao=conta", titulo: "Conta e privacidade", icone: "lock" },
   { id: "ajuda", href: "/voce?opcao=ajuda", titulo: "Ajuda", icone: "help" },
 ]

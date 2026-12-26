@@ -8,9 +8,11 @@ import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
 import { Contribuicoes } from "@/src/telas/voce/Contribuicoes"
 import { EditarPerfil } from "@/src/telas/voce/EditarPerfil"
+import { Privacidade } from "@/src/telas/voce/Privacidade"
 import { Resumo } from "@/src/telas/voce/Resumo"
 import { Salvos } from "@/src/telas/voce/Salvos"
 import {
+  chaveDaAfiliacao,
   chaveDasMinhasIndicacoes,
   chaveDasMinhasPerguntas,
   chaveDasMinhasSugestoes,
@@ -18,6 +20,7 @@ import {
   chaveDaVerificacao,
   chaveDoAvatar,
   chaveDoBairro,
+  chaveDoBairroDoPerfil,
   chaveDoPerfil,
   chaveDosDesapegosSalvos,
   chaveDosMeusDesapegos,
@@ -254,17 +257,156 @@ describe("tela Você (resumo)", () => {
   })
 })
 
+function paginas(chave: string, itens: readonly unknown[]) {
+  return {
+    pages: [{ [chave]: itens, categorias: [], cidade: "Manaus", proximo: null, resolvidas: 0 }],
+    pageParams: [null],
+  }
+}
+
+describe("o que você publicou, salvos e seguidas no resumo", () => {
+  function comPerfil(): QueryClient {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
+    cliente.setQueryData(chaveDaVerificacao(CONTA), VERIFICACAO_1)
+    cliente.setQueryData(chaveDasMinhasPerguntas(CONTA), paginas("perguntas", []))
+    cliente.setQueryData(chaveDosMeusDesapegos(CONTA), paginas("anuncios", []))
+    cliente.setQueryData(chaveDasMinhasIndicacoes(CONTA), [])
+    cliente.setQueryData(chaveDosNegociosSalvos(CONTA), paginas("negocios", []))
+    cliente.setQueryData(chaveDosDesapegosSalvos(CONTA), paginas("anuncios", []))
+    cliente.setQueryData(chaveDasPerguntasSalvas(CONTA), [])
+    return cliente
+  }
+
+  it("quem ainda não publicou nem salvou recebe o convite e o caminho", () => {
+    const html = renderizar(comPerfil(), createElement(Resumo))
+    expect(html).toContain("Quem você indicaria?")
+    expect(html).not.toContain("O que você publicou")
+    expect(html).toContain("Guarde um negócio ou um desapego e ele fica aqui.")
+    expect(html).not.toContain("Perguntas que você segue")
+  })
+
+  it("mostra só os três mais novos, do mais novo para o mais antigo", () => {
+    const cliente = comPerfil()
+    cliente.setQueryData(
+      chaveDosMeusDesapegos(CONTA),
+      paginas("anuncios", [
+        anuncio({ id: "a1", titulo: "Berço", criadoEm: "2026-12-20T12:00:00.000Z" }),
+        anuncio({ id: "a2", titulo: "Bem antigo", criadoEm: "2026-10-01T12:00:00.000Z" }),
+      ]),
+    )
+    cliente.setQueryData(chaveDasMinhasIndicacoes(CONTA), [
+      { id: "i1", dia: "2026-12-22", negocioId: "n1", negocio: "Climatiza" },
+      { id: "i2", dia: "2026-12-10", negocioId: "n2", negocio: "Costura da Lia" },
+    ])
+    const html = renderizar(cliente, createElement(Resumo))
+    expect(html).toContain("O que você publicou")
+    expect(html).not.toContain("Quem você indicaria?")
+    const ordem = ["Climatiza", "Berço", "Costura da Lia"].map((nome) => html.indexOf(nome))
+    expect(ordem.every((posicao) => posicao > 0)).toBe(true)
+    expect([...ordem].sort((a, b) => a - b)).toEqual(ordem)
+    expect(html).not.toContain("Bem antigo")
+  })
+
+  it("leitura recusada não vira convite de quem nunca publicou", () => {
+    const cliente = comPerfil()
+    falhar(cliente, chaveDasMinhasPerguntas(CONTA), new FalhaDaApi("indisponivel", 503))
+    falhar(cliente, chaveDosNegociosSalvos(CONTA), new FalhaDaApi("indisponivel", 503))
+    const html = renderizar(cliente, createElement(Resumo))
+    expect(html).toContain("Não foi possível carregar tudo o que você publicou.")
+    expect(html).not.toContain("Quem você indicaria?")
+    expect(html).toContain("Não foi possível carregar tudo o que você salvou.")
+    expect(html).not.toContain("Guarde um negócio")
+  })
+
+  it("salvos com foto e botão de tirar; o que acabou de sair não aparece", () => {
+    const cliente = comPerfil()
+    cliente.setQueryData(
+      chaveDosDesapegosSalvos(CONTA),
+      paginas("anuncios", [
+        anuncio({ id: "a1", titulo: "Sofá salvo", salvo: true }),
+        anuncio({ id: "a2", titulo: "Já tirado", salvo: false }),
+      ]),
+    )
+    cliente.setQueryData(chaveDasPerguntasSalvas(CONTA), [
+      { id: "q1", titulo: "Pediatra bom?", assunto: "Saúde", criadaEm: "", resolvida: false },
+    ])
+    const html = renderizar(cliente, createElement(Resumo))
+    expect(html).toContain("Sofá salvo")
+    expect(html).toContain("Remover dos salvos")
+    expect(html).not.toContain("Já tirado")
+    expect(html).toContain("Perguntas que você segue")
+    expect(html).toContain("Pediatra bom?")
+  })
+})
+
+describe("o que as outras famílias veem", () => {
+  function abrir(afiliacao: Record<string, unknown>, nivel: 1 | 2 = 2): string {
+    const cliente = clienteDeTela(nivel)
+    cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
+    cliente.setQueryData(chaveDaVerificacao(CONTA), nivel === 2 ? VERIFICACAO_2 : VERIFICACAO_1)
+    cliente.setQueryData(chaveDoBairro(CONTA), BAIRRO)
+    cliente.setQueryData(chaveDaAfiliacao(CONTA), {
+      armedForce: "exercito",
+      om: "1º Batalhão",
+      armedForceVisible: false,
+      omVisible: false,
+      ...afiliacao,
+    })
+    return renderizar(cliente, createElement(Privacidade))
+  }
+
+  it("mostra nome, apresentação e cidade; bairro, CEP, Força e OM desligadas ficam fora", () => {
+    const html = abrir({})
+    for (const visivel of ["Ana Souza", "Mãe de dois", "Manaus", "Conta confirmada"]) {
+      expect(html, visivel).toContain(visivel)
+    }
+    for (const privado of ["Centro", "69000-000", "Exército", "1º Batalhão"]) {
+      expect(html, privado).not.toContain(privado)
+    }
+    expect(html).toContain("Não aparecem para ninguém")
+  })
+
+  it("só a chave ligada aparece, com quem pode ver", () => {
+    const html = abrir({ armedForceVisible: true })
+    expect(html).toContain("Exército")
+    expect(html).not.toContain("1º Batalhão")
+    expect(html).toContain("membros da sua cidade com a conta confirmada")
+    expect(abrir({ omVisible: true })).not.toContain("Exército")
+  })
+
+  it("nível 1 não promete conta confirmada", () => {
+    expect(abrir({}, 1)).not.toContain("Só quem também tem a conta confirmada vê.")
+  })
+})
+
 describe("tela de editar perfil e foto", () => {
   it("mostra os campos com o valor atual e a foto", () => {
     const cliente = clienteDeTela(1)
     cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
     cliente.setQueryData(chaveDoAvatar(CONTA), AVATAR)
     const html = renderizar(cliente, createElement(EditarPerfil))
-    expect(html).toContain("Editar perfil e foto")
+    expect(html).toContain("Editar perfil")
     expect(html).toContain("Ana Souza")
     expect(html).toContain("Mãe de dois")
     expect(html).toContain("https://exemplo.invalid/foto.jpg")
     expect(html).toContain("Salvar alterações")
+  })
+
+  it("mostra o bairro gravado, dizendo que é privado, e segue sem ele se a leitura falhar", () => {
+    const cliente = clienteDeTela(1)
+    cliente.setQueryData(chaveDoPerfil(CONTA), PERFIL)
+    cliente.setQueryData(chaveDoBairroDoPerfil(CONTA), { bairro: "Flores", cidadeIbge: null })
+    const html = renderizar(cliente, createElement(EditarPerfil))
+    expect(html).toContain('value="Flores"')
+    expect(html).toContain("Só você vê.")
+
+    const falhou = clienteDeTela(1)
+    falhou.setQueryData(chaveDoPerfil(CONTA), PERFIL)
+    falhar(falhou, chaveDoBairroDoPerfil(CONTA), new FalhaDaApi("indisponivel", 503))
+    const semBairro = renderizar(falhou, createElement(EditarPerfil))
+    expect(semBairro).toContain("Não foi possível carregar seu bairro.")
+    expect(semBairro).toContain("Salvar alterações")
   })
 
   it("restaura o rascunho da conta sem vazar para outra conta", () => {

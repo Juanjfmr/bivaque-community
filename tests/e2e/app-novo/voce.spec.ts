@@ -21,7 +21,7 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
 
   // Editar perfil: o nome novo aparece no resumo do Você.
   await page.goto("/app/voce?opcao=editar")
-  await expect(page.getByRole("heading", { name: "Editar perfil e foto" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Editar perfil" })).toBeVisible()
   const nomeEditado = textoUnico("Nome 11a")
   await page.getByLabel("Nome de exibição").fill(nomeEditado)
   await page.getByLabel("Apresentação").fill("Perfil atualizado pela jornada 11a.")
@@ -98,11 +98,11 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
 
   // Pedir exclusão da conta: o app não oferece cancelar o pedido.
   await page.goto("/app/voce?opcao=conta")
-  await page.getByRole("button", { name: "Apagar a conta" }).click()
+  await page.getByRole("button", { name: "Excluir conta" }).click()
   await page.waitForURL(/\/apagar-conta/)
-  await expect(page.getByRole("heading", { name: "Apagar a conta" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Excluir conta" })).toBeVisible()
   await page.getByLabel("Digite APAGAR para confirmar").fill("APAGAR")
-  const apagar = page.getByRole("button", { name: "Apagar a conta" })
+  const apagar = page.getByRole("button", { name: "Excluir conta" })
   await expect(apagar).toBeEnabled()
   await apagar.click()
   await expect(page.getByRole("heading", { name: "Pedido registrado" })).toBeVisible()

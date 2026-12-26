@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
+import { opcoesDeBairro } from "@/src/telas/voce/CampoDoBairro"
 import { salvarPerfilComGuarda } from "@/src/voce/envio"
 import { mensagemDaFalha } from "@/src/voce/falha"
 import {
@@ -69,6 +70,25 @@ describe("campos do perfil", () => {
     expect(primeiroErroDoPerfil(errosDoPerfil({ nome: "Ana", bio: "" }))).toBe("")
   })
 
+  it("bairro com CEP é recusado; vazio e ausente passam", () => {
+    const comBairro = (bairro?: string) => errosDoPerfil({ nome: "Ana", bio: "", bairro }).bairro
+    expect(comBairro("Centro 69000-000")).toBe("Escreva o nome do bairro, sem CEP.")
+    expect(comBairro("Parque 10")).toBeUndefined()
+    expect(comBairro("")).toBeUndefined()
+    expect(comBairro()).toBeUndefined()
+  })
+
+  it("a lista de bairros traz a vila e o que está gravado, sem repetir", () => {
+    expect(opcoesDeBairro(["Centro", "Flores"], "Vila Ajuricaba", "Meu canto")).toEqual([
+      "Vila Ajuricaba",
+      "Meu canto",
+      "Centro",
+      "Flores",
+    ])
+    expect(opcoesDeBairro(["Centro"], null, "Centro")).toEqual(["Centro"])
+    expect(opcoesDeBairro(["Centro"], null, "")).toEqual(["Centro"])
+  })
+
   it("converte a prévia data URL em arquivo, e prévia torta não vira foto", async () => {
     const arquivo = arquivoDaFotoDaConta(FOTO)
     expect(arquivo).toBeInstanceOf(File)
@@ -116,7 +136,8 @@ describe("salvar perfil sob a trava de envio", () => {
     const chave = chaveDeEnvio(ESCOPO, "perfil")
     const guarda = criarGuardaDeEnvio(chave)
     const outraTela = criarGuardaDeEnvio(chave)
-    const mensagem = (falha: unknown, acao: "perfil" | "foto") => mensagemDaFalha(falha, acao)
+    const mensagem = (falha: unknown, acao: "perfil" | "bairro" | "foto") =>
+      mensagemDaFalha(falha, acao)
     const primeiro = salvarPerfilComGuarda({
       guarda,
       dados: { nome: "  Ana   Editada ", bio: " Nova apresentação " },
@@ -234,6 +255,53 @@ describe("salvar perfil sob a trava de envio", () => {
       expect(resultado.perfil).toEqual(PERFIL)
       expect(resultado.mensagem).toBe("Não foi possível salvar a foto. Seu texto continua aqui.")
     }
+  })
+
+  it("o bairro só vai quando a pessoa mexeu; vazio apaga", async () => {
+    const buscar = vi.fn(async (caminho: string) =>
+      caminho === "/api/app/voce/bairro"
+        ? new Response(JSON.stringify({ bairro: null }), { status: 200 })
+        : new Response(JSON.stringify({ perfil: PERFIL }), { status: 200 }),
+    )
+    vi.stubGlobal("fetch", buscar)
+    const enviar = (bairro: string | undefined) =>
+      salvarPerfilComGuarda({
+        guarda: criarGuardaDeEnvio(chaveDeEnvio(ESCOPO, "perfil-bairro")),
+        dados: { nome: "Ana Editada", bio: "", bairro },
+        fotoNova: undefined,
+        removerFoto: false,
+        mensagem: (falha, acao) => mensagemDaFalha(falha, acao),
+      })
+    expect(await enviar(undefined)).toMatchObject({ tipo: "salvo" })
+    expect(buscar).toHaveBeenCalledTimes(1)
+    expect(await enviar("  ")).toEqual({ tipo: "salvo", perfil: PERFIL, bairro: null })
+    const [caminho, init] = buscar.mock.calls[2] as unknown as [string, RequestInit]
+    expect(caminho).toBe("/api/app/voce/bairro")
+    expect(init.method).toBe("PUT")
+    expect(JSON.parse(String(init.body))).toEqual({ bairro: null })
+  })
+
+  it("falha no bairro mantém o perfil gravado e diz qual parte falhou", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (caminho: string) =>
+        caminho === "/api/app/voce/bairro"
+          ? new Response(JSON.stringify({ erro: "x" }), { status: 400 })
+          : new Response(JSON.stringify({ perfil: PERFIL }), { status: 200 }),
+      ),
+    )
+    const resultado = await salvarPerfilComGuarda({
+      guarda: criarGuardaDeEnvio(chaveDeEnvio(ESCOPO, "perfil-bairro-400")),
+      dados: { nome: "Ana Editada", bio: "", bairro: "Flores" },
+      fotoNova: undefined,
+      removerFoto: false,
+      mensagem: (falha, acao) => mensagemDaFalha(falha, acao),
+    })
+    expect(resultado).toEqual({
+      tipo: "falha",
+      mensagem: "Não foi possível salvar o bairro. Seu texto continua aqui.",
+      perfil: PERFIL,
+    })
   })
 
   it("prévia de foto torta falha antes de qualquer chamada e não perde o texto", async () => {

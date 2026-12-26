@@ -374,7 +374,7 @@ describe("tela de conta e privacidade", () => {
     expect(html).toContain("Termo de Uso")
     expect(html).toContain("Código de Conduta")
     expect(html).toContain("Sair da conta")
-    expect(html).toContain("Apagar a conta")
+    expect(html).toContain("Excluir conta")
   })
 })
 
@@ -382,7 +382,7 @@ describe("tela de apagar a conta", () => {
   it("conta vê o aviso inteiro, o prazo legal e a confirmação por APAGAR", () => {
     const cliente = clienteDeTela()
     const html = renderizar(cliente, createElement(ApagarConta))
-    expect(html).toContain("Apagar a conta")
+    expect(html).toContain("Excluir conta")
     expect(html).toContain("O que acontece agora")
     expect(html).toContain("O que sai no prazo")
     expect(html).toContain("15")

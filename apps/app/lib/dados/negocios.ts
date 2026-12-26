@@ -9,6 +9,8 @@ export type ResumoDoNegocio = Readonly<{
   reivindicado: boolean
   salvo?: boolean
   indicacoes: number
+  /** Primeira foto do negócio, com URL assinada curta; só a lista manda. */
+  foto?: string
 }>
 export type Negocio = ResumoDoNegocio &
   Readonly<{
@@ -148,6 +150,7 @@ function resumo(valor: unknown): ResumoDoNegocio {
     reivindicado: corpo["reivindicado"],
     indicacoes: corpo["indicacoes"],
     ...(typeof corpo["salvo"] === "boolean" ? { salvo: corpo["salvo"] } : {}),
+    ...(typeof corpo["foto"] === "string" && corpo["foto"] !== "" ? { foto: corpo["foto"] } : {}),
     id: texto(corpo, "id"),
     nome: texto(corpo, "nome"),
     categoria: texto(corpo, "categoria"),
