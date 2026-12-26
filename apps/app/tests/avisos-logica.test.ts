@@ -12,7 +12,7 @@ import {
 import { juntarAvisos } from "@/src/avisos/consulta"
 import { caminhoDoAviso } from "@/src/avisos/destino"
 import { mensagemDoAviso, quandoDoAviso } from "@/src/avisos/estado"
-import { comAvisosLidos } from "@/src/avisos/lista"
+import { comAvisosLidos, diaDoAviso, gruposDosAvisos } from "@/src/avisos/lista"
 import { mensagemDaFalha } from "@/src/conversas/estado"
 
 function aviso(partes: Partial<AvisoRecebido> = {}): AvisoRecebido {
@@ -172,5 +172,32 @@ describe("avisos: porta e mensagens", () => {
   it("data inválida do aviso não inventa hora", () => {
     expect(quandoDoAviso("data torta")).toBe("")
     expect(quandoDoAviso("2026-12-23T12:00:00.000Z")).not.toBe("")
+  })
+})
+
+describe("avisos por dia", () => {
+  const agora = new Date(2026, 11, 26, 9, 0)
+  const em = (dia: number, hora: number) => new Date(2026, 11, dia, hora).toISOString()
+
+  it("o dia é o do relógio de quem lê, não 24 horas corridas", () => {
+    expect(diaDoAviso(em(26, 0), agora)).toBe("Hoje")
+    expect(diaDoAviso(em(25, 23), agora)).toBe("Ontem")
+    expect(diaDoAviso(em(24, 23), agora)).toBe("Antes")
+    expect(diaDoAviso("data torta", agora)).toBe("Antes")
+  })
+
+  it("agrupa só os não lidos e não mostra dia vazio", () => {
+    const grupos = gruposDosAvisos(
+      [
+        aviso({ id: "a1", criadaEm: em(26, 8) }),
+        aviso({ id: "a2", criadaEm: em(26, 7), lida: true }),
+        aviso({ id: "a3", criadaEm: em(20, 7) }),
+      ],
+      agora,
+    )
+    expect(grupos.map(({ dia, avisos }) => [dia, avisos.map((item) => item.id)])).toEqual([
+      ["Hoje", ["a1"]],
+      ["Antes", ["a3"]],
+    ])
   })
 })

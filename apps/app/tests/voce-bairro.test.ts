@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import { chaveDoInicio } from "@/src/inicio/consulta"
-import { lerBairroDaConta } from "@/src/voce/consulta"
+import { aplicarBairroGravado, chaveDoBairro, lerBairroDaConta } from "@/src/voce/consulta"
 
 const CONTA = "a".repeat(32)
 
@@ -26,6 +26,20 @@ function pagina(partes: Record<string, unknown> = {}) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("bairro da conta", () => {
+  it("o bairro novo vale na hora e o Início guardado com o antigo sai, só desta conta", () => {
+    const cliente = new QueryClient()
+    const outra = "b".repeat(32)
+    for (const conta of [CONTA, outra]) {
+      cliente.setQueryData(chaveDoInicio(conta, "cidade"), { pages: [pagina()], pageParams: [1] })
+      cliente.setQueryData(chaveDoBairro(conta), { cidade: "Manaus", bairro: "Centro", lido: true })
+    }
+    aplicarBairroGravado(cliente, CONTA, null)
+    expect(cliente.getQueryData(chaveDoBairro(CONTA))).toMatchObject({ bairro: null })
+    expect(cliente.getQueryData(chaveDoInicio(CONTA, "cidade"))).toBeUndefined()
+    expect(cliente.getQueryData(chaveDoBairro(outra))).toMatchObject({ bairro: "Centro" })
+    expect(cliente.getQueryData(chaveDoInicio(outra, "cidade"))).toBeDefined()
+  })
+
   it("reaproveita o Início já lido no cache, sem chamar a rede de novo", async () => {
     const fetch = vi.fn()
     vi.stubGlobal("fetch", fetch)

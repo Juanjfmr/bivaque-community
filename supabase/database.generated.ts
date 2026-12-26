@@ -3815,6 +3815,7 @@ export type Database = {
           state_code: string
         }[]
       }
+      list_my_provider_referrals: { Args: never; Returns: Json }
       list_open_reports: {
         Args: never
         Returns: {

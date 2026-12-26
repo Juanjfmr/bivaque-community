@@ -9,6 +9,7 @@ import {
   removerAvatar,
   revogarConvite,
   salvarAfilicao,
+  salvarBairro,
   salvarPerfil,
 } from "@/lib/dados/voce"
 import {
@@ -22,6 +23,7 @@ import type { ClienteDeCache } from "@/src/sessao/cache"
 import { sairDaContaNoApp } from "@/src/sessao/sair"
 import {
   arquivoDaFotoDaConta,
+  bairroParaEnvio,
   bioNormalizada,
   type CamposDoPerfil,
   nomeNormalizado,
@@ -40,14 +42,22 @@ function resultadoOuFalha<T>(
   return { tipo: "falha", mensagem: mensagem(resultado.falha) }
 }
 
+/** `undefined`: o bairro não foi gravado neste envio. */
+type BairroGravado = string | null | undefined
+
 export type ResultadoDoPerfil =
-  | Readonly<{ tipo: "salvo"; perfil: PerfilDaPessoa }>
+  | Readonly<{ tipo: "salvo"; perfil: PerfilDaPessoa; bairro: BairroGravado }>
   | Readonly<{ tipo: "ignorado" }>
-  | Readonly<{ tipo: "falha"; mensagem: string; perfil: PerfilDaPessoa | null }>
+  | Readonly<{
+      tipo: "falha"
+      mensagem: string
+      perfil: PerfilDaPessoa | null
+      bairro: BairroGravado
+    }>
 
 /**
- * Salva o perfil e depois a foto, sob uma trava por conta. Se a foto falhar
- * depois do perfil, o perfil gravado volta junto para o cache e o texto não se
+ * Salva o perfil, o bairro (só se a pessoa mexeu) e a foto, sob uma trava por
+ * conta. Se um passo falhar depois de outro, o que já foi gravado volta junto para o cache e o texto não se
  * perde. A prévia torta é recusada antes de qualquer chamada.
  */
 export async function salvarPerfilComGuarda(opcoes: {
@@ -55,7 +65,7 @@ export async function salvarPerfilComGuarda(opcoes: {
   dados: CamposDoPerfil
   fotoNova: string | undefined
   removerFoto: boolean
-  mensagem: (falha: unknown, acao: "perfil" | "foto") => string
+  mensagem: (falha: unknown, acao: "perfil" | "bairro" | "foto") => string
 }): Promise<ResultadoDoPerfil> {
   const arquivo = opcoes.fotoNova === undefined ? undefined : arquivoDaFotoDaConta(opcoes.fotoNova)
   if (opcoes.fotoNova !== undefined && arquivo === undefined) {
@@ -63,26 +73,32 @@ export async function salvarPerfilComGuarda(opcoes: {
       tipo: "falha",
       mensagem: "Não foi possível usar a foto. Escolha outra imagem.",
       perfil: null,
+      bairro: undefined,
     }
   }
   let perfil: PerfilDaPessoa | null = null
-  let etapa: "perfil" | "foto" = "perfil"
+  let bairro: BairroGravado
+  let etapa: "perfil" | "bairro" | "foto" = "perfil"
   const resultado = await opcoes.guarda.executar(async () => {
     perfil = await salvarPerfil({
       nome: nomeNormalizado(opcoes.dados.nome),
       bio: bioNormalizada(opcoes.dados.bio),
     })
+    etapa = "bairro"
+    const pedido = bairroParaEnvio(opcoes.dados.bairro)
+    if (pedido !== undefined) bairro = await salvarBairro(pedido)
     etapa = "foto"
     if (arquivo !== undefined) await enviarAvatar(arquivo)
     else if (opcoes.removerFoto) await removerAvatar()
     return perfil
   })
-  if (resultado.tipo === "enviado") return { tipo: "salvo", perfil: resultado.valor }
+  if (resultado.tipo === "enviado") return { tipo: "salvo", perfil: resultado.valor, bairro }
   if (resultado.tipo === "ignorado") return { tipo: "ignorado" }
   return {
     tipo: "falha",
     mensagem: opcoes.mensagem(resultado.falha, etapa),
     perfil,
+    bairro,
   }
 }
 

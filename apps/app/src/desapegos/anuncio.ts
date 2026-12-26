@@ -125,6 +125,13 @@ export function acoesDoDono(status: string): readonly AcaoDoSituacao[] {
   return []
 }
 
+/** A ação que devolve o anúncio à situação anterior; `null` quando o servidor não tem uma. */
+export function acaoInversa(acao: AcaoDoSituacao, statusAnterior: string): AcaoDoSituacao | null {
+  if (acao !== "reactivate") return statusAnterior === "active" ? "reactivate" : null
+  if (statusAnterior === "paused") return "pause"
+  return statusAnterior === "sold" ? "sell" : null
+}
+
 export function textoDaAcaoConcluida(acao: AcaoDoSituacao, precoCents: number | null): string {
   if (acao === "pause") return "Anúncio pausado."
   if (acao === "reactivate") return "Anúncio reativado."

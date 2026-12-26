@@ -86,3 +86,23 @@ export function comCanal(
     : [...preferencias.channels, { notificationType: tipo, channel: canal, enabled: ativo }]
   return { ...preferencias, channels: canais }
 }
+
+/** O canal como um interruptor só: ligado se algum tipo mostrado na tela o usa. */
+export function canalLigadoEmAlgum(
+  preferencias: PreferenciasDeAviso,
+  canal: CanalDoAviso,
+): boolean {
+  return TIPOS_DE_AVISO.some((item) => canalLigado(preferencias, item.tipo, canal))
+}
+
+/** Liga ou desliga o canal em todos os tipos da tela; os que ela não mostra ficam como estão. */
+export function comCanalEmTodos(
+  preferencias: PreferenciasDeAviso,
+  canal: CanalDoAviso,
+  ativo: boolean,
+): PreferenciasDeAviso {
+  return TIPOS_DE_AVISO.reduce(
+    (atual, item) => comCanal(atual, item.tipo, canal, ativo),
+    preferencias,
+  )
+}

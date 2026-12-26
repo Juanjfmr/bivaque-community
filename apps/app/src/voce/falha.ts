@@ -5,6 +5,7 @@ import { FalhaDaEntrada } from "@/src/entrada/servidor"
 export type AcaoQueFalha =
   | "perfil"
   | "foto"
+  | "bairro"
   | "verificacao"
   | "documento"
   | "cpf"
@@ -25,6 +26,7 @@ export type AcaoQueFalha =
 
 const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
   perfil: "Não foi possível salvar o perfil. Seu texto continua aqui.",
+  bairro: "Não foi possível salvar o bairro. Seu texto continua aqui.",
   foto: "Não foi possível salvar a foto. Seu texto continua aqui.",
   verificacao: "Não foi possível conferir sua verificação. Tente de novo.",
   documento: "Não foi possível enviar o documento. Tente de novo.",

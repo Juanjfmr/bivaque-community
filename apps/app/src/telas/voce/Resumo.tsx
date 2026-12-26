@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { Avatar, Botao, CartaoChave, Esqueleto, LinhaAjuste, Lista, useDisposicao } from "@/src/ds"
-import { irParaPerguntar } from "@/src/perguntas/navegacao"
 import {
   useAvatarDaConta,
   useBairroDaConta,
@@ -12,6 +11,7 @@ import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
 import { dataPorExtenso, iniciaisDoNome } from "@/src/voce/formato"
 import { ITEM_CONVERSAS, OPCOES_DE_VOCE } from "@/src/voce/opcoes"
 import { type SituacaoDaVerificacao, situacaoDaVerificacao } from "@/src/voce/verificacao"
+import { PerguntasSeguidas, Publicado, SalvosDoResumo } from "./BlocosDoResumo"
 import { Capa } from "./Capa"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
 
@@ -41,31 +41,13 @@ function resumoDaSituacao(situacao: SituacaoDaVerificacao): string {
   return situacao.acao === "aguardar" ? "Documento em análise" : "Primeiro acesso, com CPF"
 }
 
-function Secao({
-  id,
-  titulo,
-  texto,
-  acao,
-  children,
-}: {
-  id: string
-  titulo: string
-  texto?: string
-  acao?: ReactNode
-  children?: ReactNode
-}) {
+function Secao({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="min-w-0 px-4 pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={id} className="disp text-titulo-3">
-          {titulo}
-        </h2>
-        {acao}
-      </div>
-      {texto !== undefined && (
-        <p className="mt-1 text-corpo text-muted-foreground wrap-break-word">{texto}</p>
-      )}
-      {children !== null && <div className="mt-3 min-w-0">{children}</div>}
+      <h2 id={id} className="disp text-titulo-3">
+        {titulo}
+      </h2>
+      <div className="mt-3 min-w-0">{children}</div>
     </section>
   )
 }
@@ -79,13 +61,11 @@ function ResumoNoCelular({
   foto,
   local,
   saida,
-  salvos,
 }: {
   nome: string
   foto: string | undefined
   local: string
   saida: string | null
-  salvos: number
 }) {
   const navegar = useNavigate()
   const verificacao = useVerificacaoDaConta()
@@ -175,50 +155,9 @@ function ResumoNoCelular({
         )}
       </div>
 
-      <Secao
-        id="titulo-indicaria"
-        titulo="Quem você indicaria?"
-        texto="Um nome de confiança ajuda quem acabou de chegar."
-      >
-        <div className="grid justify-items-start gap-1">
-          <Botao icone="handshake" onClick={ir("/negocios/sugerir")}>
-            Indicar um negócio
-          </Botao>
-          <Botao
-            variante="texto"
-            onClick={() => void irParaPerguntar({ navegar, origem: "/voce" })}
-          >
-            Fazer uma pergunta
-          </Botao>
-        </div>
-      </Secao>
-
-      <Secao
-        id="titulo-salvos"
-        titulo="Salvos"
-        /* a contagem do servidor só cobre desapegos: o caminho aos outros salvos fica sempre */
-        acao={
-          <Botao variante="texto" tamanho="p" className="-my-3 -mr-3" onClick={ir("/salvos")}>
-            Ver salvos
-          </Botao>
-        }
-        texto={
-          salvos === 0
-            ? "Guarde um negócio ou um desapego e ele fica aqui."
-            : "Perguntas, desapegos e negócios que você guardou."
-        }
-      >
-        {salvos === 0 ? (
-          <div className="flex flex-wrap gap-2">
-            <Botao variante="tonal" onClick={ir("/negocios")}>
-              Ver negócios
-            </Botao>
-            <Botao variante="texto" onClick={ir("/comunidade?aba=desapegos")}>
-              Ver desapegos
-            </Botao>
-          </div>
-        ) : null}
-      </Secao>
+      <Publicado className="px-4 pt-6" />
+      <SalvosDoResumo className="px-4 pt-6" />
+      <PerguntasSeguidas className="px-4 pt-6" />
 
       <Secao id="titulo-familia" titulo="Sua família e seu trabalho">
         <CartaoChave
@@ -420,7 +359,6 @@ export function Resumo() {
             ? null
             : `Saída de ${perfil.outbound.nome}${prazoDaSaida === null ? "" : ` até ${prazoDaSaida}`}.`
         }
-        salvos={consulta.data.contagens.salvos}
       />
     )
   }
@@ -457,17 +395,9 @@ export function Resumo() {
 
       <BlocoDeVerificacao />
 
-      <section aria-labelledby="titulo-indicaria" className="grid justify-items-start gap-2">
-        <h2 id="titulo-indicaria" className="disp text-titulo-3">
-          Quem você indicaria?
-        </h2>
-        <p className="text-corpo text-muted-foreground">
-          Um nome de confiança ajuda quem acabou de chegar. O seu não aparece.
-        </p>
-        <Botao icone="storefront" onClick={() => void navegar({ href: "/negocios/sugerir" })}>
-          Indicar um negócio
-        </Botao>
-      </section>
+      <Publicado />
+      <SalvosDoResumo />
+      <PerguntasSeguidas />
 
       <section aria-labelledby="titulo-atalhos" className="grid gap-2">
         <h2 id="titulo-atalhos" className="disp text-titulo-3">
@@ -485,11 +415,6 @@ export function Resumo() {
             titulo="Salvos"
             desc="Perguntas, desapegos e negócios que você guardou"
             onClick={() => void navegar({ href: "/salvos" })}
-          />
-          <LinhaAjuste
-            icone="manage_accounts"
-            titulo="Editar perfil e foto"
-            onClick={() => void navegar({ href: "/voce?opcao=editar" })}
           />
         </Lista>
       </section>

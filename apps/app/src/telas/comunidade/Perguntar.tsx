@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { publicarPergunta } from "@/lib/dados/criar"
-import { TOPICOS_DAS_PERGUNTAS } from "@/lib/dados/perguntas"
+import { excluirPergunta, TOPICOS_DAS_PERGUNTAS } from "@/lib/dados/perguntas"
 import {
   AreaDeTexto,
   Botao,
@@ -18,6 +18,8 @@ import {
   useAvisos,
   useDisposicao,
 } from "@/src/ds"
+import { desfazerPublicacao } from "@/src/navegacao/desfazer-publicacao"
+import { relerPerguntas } from "@/src/perguntas/consulta"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
 import {
@@ -25,7 +27,8 @@ import {
   errosDoFormularioDaPergunta,
   MINIMO_DA_PERGUNTA,
 } from "@/src/perguntas/formulario"
-import { aposPublicarPergunta, voltarDaTela } from "@/src/perguntas/navegacao"
+import { aposExcluirPergunta, aposPublicarPergunta, voltarDaTela } from "@/src/perguntas/navegacao"
+import { caminhoDaPergunta } from "@/src/perguntas/perfil"
 import {
   acompanharApagamentoDoRascunhoPerguntar,
   apagarRascunhoPerguntar,
@@ -51,6 +54,7 @@ function FormularioDaPergunta({
   cabecalho: (titulo: string, descricao: string) => ReactNode
 }) {
   const navegar = useNavigate()
+  const router = useRouter()
   const cliente = useQueryClient()
   const avisar = useAvisos()
   const escopo = escopoDaConta()
@@ -136,8 +140,27 @@ function FormularioDaPergunta({
         setEnviando(false)
         if (resultado.tipo === "enviado") {
           apagarRascunhoPerguntar(escopo, undefined, rascunhoEnviado)
-          void cliente.invalidateQueries({ queryKey: ["perguntas", escopo] })
-          avisar({ texto: procura ? "Pedido publicado." : "Pergunta publicada." })
+          void relerPerguntas(cliente, escopo)
+          const publicada = resultado.valor
+          avisar({
+            texto: procura ? "Pedido publicado." : "Pergunta publicada.",
+            desfazer: () =>
+              void desfazerPublicacao({
+                excluir: () => excluirPergunta(publicada),
+                sair: () =>
+                  aposExcluirPergunta({
+                    router,
+                    cliente,
+                    escopo,
+                    perguntaId: publicada,
+                    origem,
+                    aindaNaTela: router.state.location.pathname === caminhoDaPergunta(publicada),
+                  }),
+                avisar,
+                desfeito: procura ? "Pedido retirado." : "Pergunta retirada.",
+                mensagem: (falha) => mensagemDaFalha(falha, "excluir"),
+              }),
+          })
           void aposPublicarPergunta({
             navegar,
             id: resultado.valor,

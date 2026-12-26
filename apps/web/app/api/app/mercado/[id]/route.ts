@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic"
 type Context = { params: Promise<{ id: string }> }
 
 export { PATCH } from "./_editar"
+export { DELETE } from "./_excluir"
 
 // O detalhe lê o anúncio pela RLS (`private.can_read_listing`): o que não é
 // visível volta como 404, nunca 403 — a resposta não entrega a existência.

@@ -76,6 +76,8 @@ type Opcoes = {
   ocultos?: string[]
   erroOcultos?: boolean
   erroIndicacoes?: boolean
+  /** Ids que a tabela de favoritos devolve para a própria pessoa. */
+  favoritos?: string[]
 }
 
 function cliente(opcoes: Opcoes = {}) {
@@ -83,6 +85,7 @@ function cliente(opcoes: Opcoes = {}) {
   const alcances: string[] = []
   const cursores: { tabela: string; coluna: string; valor: unknown }[] = []
   const exclusoes: { tabela: string; coluna: string; operador: string; valor: unknown }[] = []
+  const inclusoes: { tabela: string; coluna: string; valor: unknown }[] = []
   const selecoes: { tabela: string; campos: string }[] = []
   // O banco muda de estado quando a RPC de cancelar/encerrar roda: a rota relê
   // o pedido depois da ação, e o mock precisa devolver a situação nova.
@@ -151,7 +154,11 @@ function cliente(opcoes: Opcoes = {}) {
             : [],
           error: null,
         }
-      if (tabela === "provider_favorites") return { data: null, error: null }
+      if (tabela === "provider_favorites")
+        return {
+          data: opcoes.favoritos?.map((id) => ({ provider_id: id })) ?? null,
+          error: null,
+        }
       if (tabela === "service_requests") {
         const comEstado = (linha: typeof linhaPedido | null) =>
           linha === null || situacaoAposAcao === null
@@ -187,7 +194,11 @@ function cliente(opcoes: Opcoes = {}) {
       cursores.push({ tabela, coluna, valor })
       return query
     }
-    for (const metodo of ["order", "limit", "range", "in"]) query[metodo] = () => query
+    for (const metodo of ["order", "limit", "range"]) query[metodo] = () => query
+    query["in"] = (coluna: string, valor: unknown) => {
+      inclusoes.push({ tabela, coluna, valor })
+      return query
+    }
     query["maybeSingle"] = async () => resposta(true)
     // biome-ignore lint/suspicious/noThenProperty: o builder PostgREST é awaitable
     Object.defineProperty(query, "then", {
@@ -220,6 +231,7 @@ function cliente(opcoes: Opcoes = {}) {
     alcances,
     cursores,
     exclusoes,
+    inclusoes,
     selecoes,
     rpc,
     assinar,
@@ -310,6 +322,30 @@ describe("F07 — rotas sob a sessão", () => {
     ).toBe(403)
     expect(mock.from).not.toHaveBeenCalled()
     expect(mock.rpc).not.toHaveBeenCalled()
+  })
+
+  it("salvos=1 lê só os favoritos da própria sessão e marca cada um como salvo", async () => {
+    const mock = cliente({ favoritos: [ID] })
+    autenticar(mock)
+    const resposta = await listar(req("negocios?salvos=1&user_id=outro"))
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).negocios).toMatchObject([{ id: ID, salvo: true }])
+    expect(mock.filtros).toContainEqual({
+      tabela: "provider_favorites",
+      coluna: "user_id",
+      valor: USER,
+    })
+    expect(mock.inclusoes).toContainEqual({
+      tabela: "provider_profiles",
+      coluna: "id",
+      valor: [ID],
+    })
+  })
+
+  it("salvos=1 falha fechado quando os favoritos não são lidos", async () => {
+    const mock = cliente({ erroTabela: "provider_favorites" })
+    autenticar(mock)
+    expect((await listar(req("negocios?salvos=1"))).status).toBe(503)
   })
 
   it("lista categorias e negócios só na cidade current, sem aceitar escopo da query", async () => {

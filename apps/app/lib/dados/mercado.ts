@@ -498,6 +498,19 @@ export async function mudarSituacao(
 }
 
 /** "Ainda tenho": confirma o próprio desapego; vencido ou perto do fim ganha mais prazo. */
+export async function excluirAnuncio(
+  id: string,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<void> {
+  const corpo = await enviar(
+    "DELETE",
+    `/api/app/mercado/${encodeURIComponent(id)}`,
+    undefined,
+    opcoes,
+  )
+  if (corpo["removido"] !== true) throw foraDoContrato()
+}
+
 export async function renovarAnuncio(
   id: string,
   opcoes: { signal?: AbortSignal } = {},

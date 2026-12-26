@@ -469,7 +469,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     await fotografar(page, testInfo, falhas, "25-voce", dona.nome, async () => {
       await page.goto("/app/voce")
     })
-    await fotografar(page, testInfo, falhas, "26-voce-editar", "Editar perfil e foto", async () => {
+    await fotografar(page, testInfo, falhas, "26-voce-editar", "Editar perfil", async () => {
       await page.goto("/app/voce?opcao=editar")
     })
     await fotografar(page, testInfo, falhas, "27-voce-verificacao", "Verificação", async () => {
@@ -482,7 +482,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       "28-voce-contribuicoes",
       "Minhas contribuições",
       async () => {
-        await page.goto("/app/voce?opcao=contribuicoes")
+        await page.goto("/app/voce?opcao=contribuicoes&aba=perguntas")
         await expect(page.getByText(tituloPergunta, { exact: true }).first()).toBeVisible()
       },
     )
@@ -491,7 +491,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "29-voce-avisos",
-      "Preferências de avisos",
+      "Preferências de aviso",
       async () => {
         await page.goto("/app/voce?opcao=avisos")
       },
@@ -609,7 +609,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
         await page.goto("/app/meu-negocio?parte=telefone")
       },
     )
-    await fotografar(page, testInfo, falhas, "40-apagar-conta", "Apagar a conta", async () => {
+    await fotografar(page, testInfo, falhas, "40-apagar-conta", "Excluir conta", async () => {
       await page.goto("/app/apagar-conta")
     })
     if ((page.viewportSize()?.width ?? 0) >= 1000) {

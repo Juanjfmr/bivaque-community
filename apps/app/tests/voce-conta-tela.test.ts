@@ -192,7 +192,7 @@ describe("tela de preferências de avisos", () => {
       configurado: false,
     })
     const html = renderizar(cliente, createElement(Preferencias))
-    expect(html).toContain("Preferências de avisos")
+    expect(html).toContain("Preferências de aviso")
     expect(html).toContain("Comentários")
     expect(html).not.toContain("Encontros")
     expect(html).toContain("Novidades do Bivaque")
@@ -201,10 +201,12 @@ describe("tela de preferências de avisos", () => {
     expect(html).toContain("Resumo da cidade")
     expect(html).toContain("Diário")
     expect(html).toContain("Semanal")
-    expect(html).toContain("Canais por aviso")
-    expect(html).toContain("Aplicativo")
-    expect(html).toContain("E-mail")
-    expect(html).toContain("Celular")
+    expect(html).toContain("Avisar no celular")
+    expect(html).toContain("Avisar por e-mail")
+    expect(html).toContain("Escolher por onde cada aviso chega")
+    expect(html).toContain("Concluir")
+    // O servidor não guarda horário de silêncio: a tela não promete.
+    expect(html).not.toContain("silêncio")
     expect(html).toContain("Até a primeira mudança valem as escolhas padrão.")
   })
 
@@ -372,7 +374,7 @@ describe("tela de conta e privacidade", () => {
     expect(html).toContain("Termo de Uso")
     expect(html).toContain("Código de Conduta")
     expect(html).toContain("Sair da conta")
-    expect(html).toContain("Apagar a conta")
+    expect(html).toContain("Excluir conta")
   })
 })
 
@@ -380,7 +382,7 @@ describe("tela de apagar a conta", () => {
   it("conta vê o aviso inteiro, o prazo legal e a confirmação por APAGAR", () => {
     const cliente = clienteDeTela()
     const html = renderizar(cliente, createElement(ApagarConta))
-    expect(html).toContain("Apagar a conta")
+    expect(html).toContain("Excluir conta")
     expect(html).toContain("O que acontece agora")
     expect(html).toContain("O que sai no prazo")
     expect(html).toContain("15")

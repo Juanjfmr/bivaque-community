@@ -36,6 +36,7 @@ import {
   podeResolverSemResposta,
   rotuloDaAcao,
 } from "@/src/perguntas/acoes"
+import { relerPerguntas } from "@/src/perguntas/consulta"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
 import { aposExcluirPergunta, consumirJaIndicando } from "@/src/perguntas/navegacao"
@@ -115,7 +116,7 @@ export function Conversa({
   }, [pergunta.id])
   const textoDaPergunta = `${pergunta.titulo} ${pergunta.corpo}`
 
-  const recarregar = () => void cliente.invalidateQueries({ queryKey: ["perguntas", escopo] })
+  const recarregar = () => void relerPerguntas(cliente, escopo)
 
   const resolver = (acao: "resolver" | "reabrir" | "marcar", respostaId?: string) => {
     if (guarda.ocupado()) return
@@ -298,7 +299,9 @@ export function Conversa({
             variante="tonal"
             icone="edit"
             className="mt-2"
-            onClick={() => void router.navigate({ href: "/voce?opcao=contribuicoes" })}
+            onClick={() =>
+              void router.navigate({ href: "/voce?opcao=contribuicoes&aba=perguntas" })
+            }
           >
             Gerenciar pergunta
           </Botao>

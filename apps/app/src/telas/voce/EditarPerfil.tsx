@@ -1,12 +1,24 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-import { AreaDeTexto, Botao, Campo, CampoFoto, Entrada, ErroDoCampo, Esqueleto } from "@/src/ds"
+import type { PerfilDaConta, PerfilDaPessoa } from "@/lib/dados/voce"
+import {
+  AreaDeTexto,
+  Botao,
+  Campo,
+  CampoFoto,
+  Entrada,
+  ErroDoCampo,
+  Esqueleto,
+  useAvisos,
+} from "@/src/ds"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { escopoDaConta } from "@/src/sessao/cache"
 import {
+  aplicarBairroGravado,
   chaveDoAvatar,
   chaveDoPerfil,
   useAvatarDaConta,
+  useBairroDoPerfil,
   usePerfilDaConta,
 } from "@/src/voce/consulta"
 import { salvarPerfilComGuarda } from "@/src/voce/envio"
@@ -22,6 +34,7 @@ import {
   lerRascunhoDoPerfil,
   limparRascunhoDoPerfil,
 } from "@/src/voce/rascunho-perfil"
+import { CampoDoBairro } from "./CampoDoBairro"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
 
 /** Editar o próprio perfil e a foto (`/voce?opcao=editar`). Texto preservado na falha. */
@@ -29,6 +42,8 @@ export function EditarPerfil() {
   const escopo = escopoDaConta()
   const consulta = usePerfilDaConta()
   const avatar = useAvatarDaConta()
+  const bairro = useBairroDoPerfil()
+  const avisar = useAvisos()
   const cliente = useQueryClient()
   const guarda = useRef(criarGuardaDeEnvio(chaveDeEnvio(escopo, "perfil"))).current
   const montado = useRef(true)
@@ -41,7 +56,6 @@ export function EditarPerfil() {
   const [tentou, setTentou] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState("")
-  const [salvo, setSalvo] = useState(false)
   const [versaoDoFormulario, setVersaoDoFormulario] = useState(0)
 
   useEffect(() => {
@@ -94,21 +108,25 @@ export function EditarPerfil() {
   const primeiro = primeiroErroDoPerfil(erros)
   const bloqueado = primeiro !== "" || fotoOcupada
   const mostrarErro = (chave: keyof CamposDoPerfil): string | undefined =>
-    tentou || campos[chave].trim() !== "" ? erros[chave] : undefined
+    tentou || (campos[chave] ?? "").trim() !== "" ? erros[chave] : undefined
   const fotoAtual = avatar.data?.url ?? undefined
+  const bairroAtual = bairro.data?.bairro ?? ""
   const previa = fotoNova ?? (removerFoto ? undefined : fotoAtual)
 
   const alterar = (mudanca: Partial<CamposDoPerfil>) => {
     const proximo = { ...campos, ...mudanca }
     setEditado(proximo)
-    setSalvo(false)
     setErro("")
-    if (proximo.nome === base.nome && proximo.bio === base.bio) limparRascunhoDoPerfil(escopo)
-    else guardarRascunhoDoPerfil(escopo, proximo)
+    if (
+      proximo.nome === base.nome &&
+      proximo.bio === base.bio &&
+      (proximo.bairro === undefined || proximo.bairro === bairroAtual)
+    ) {
+      limparRascunhoDoPerfil(escopo)
+    } else guardarRascunhoDoPerfil(escopo, proximo)
   }
 
   const trocarFoto = (nova: string | undefined) => {
-    setSalvo(false)
     setErro("")
     if (nova === undefined) {
       setFotoNova(undefined)
@@ -119,50 +137,83 @@ export function EditarPerfil() {
     setRemoverFoto(false)
   }
 
+  const aplicar = (gravado: {
+    perfil: PerfilDaPessoa | null
+    bairro: string | null | undefined
+  }) => {
+    const { perfil } = gravado
+    if (perfil !== null) {
+      cliente.setQueryData<PerfilDaConta>(chaveDoPerfil(escopo), (anterior) =>
+        anterior === undefined ? anterior : { ...anterior, perfil },
+      )
+    }
+    if (gravado.bairro !== undefined) aplicarBairroGravado(cliente, escopo, gravado.bairro)
+  }
+
+  const desfazer = async (anteriores: CamposDoPerfil) => {
+    const resultado = await salvarPerfilComGuarda({
+      guarda,
+      dados: anteriores,
+      fotoNova: undefined,
+      removerFoto: false,
+      mensagem: (falha, acao) => mensagemDaFalha(falha, acao),
+    })
+    if (resultado.tipo === "ignorado") return
+    aplicar(resultado)
+    avisar(
+      resultado.tipo === "salvo"
+        ? { texto: "Perfil como estava antes." }
+        : { texto: resultado.mensagem, tipo: "erro" },
+    )
+  }
+
   const salvar = async () => {
     setTentou(true)
     setErro("")
-    setSalvo(false)
     if (primeiro !== "" || fotoOcupada || guarda.ocupado() || enviando) return
     setEnviando(true)
     const resultado = await salvarPerfilComGuarda({
       guarda,
-      dados: campos,
+      // Voltar ao bairro que já estava gravado não é mudança.
+      dados: campos.bairro === bairroAtual ? { ...campos, bairro: undefined } : campos,
       fotoNova,
       removerFoto,
       mensagem: (falha, acao) => mensagemDaFalha(falha, acao),
     })
+    if (resultado.tipo !== "ignorado") aplicar(resultado)
     if (!montado.current) return
     setEnviando(false)
     if (resultado.tipo === "ignorado") return
     if (resultado.tipo === "falha") {
-      if (resultado.perfil !== null) {
-        const perfil = resultado.perfil
-        cliente.setQueryData(chaveDoPerfil(escopo), (anterior) =>
-          anterior === undefined ? anterior : { ...anterior, perfil },
-        )
-      }
       setErro(resultado.mensagem)
       return
     }
-    const perfil = resultado.perfil
-    cliente.setQueryData(chaveDoPerfil(escopo), (anterior) =>
-      anterior === undefined ? anterior : { ...anterior, perfil },
-    )
     limparRascunhoDoPerfil(escopo)
     setEditado(undefined)
     setFotoNova(undefined)
     setRemoverFoto(false)
     setTentou(false)
-    setSalvo(true)
     setVersaoDoFormulario((atual) => atual + 1)
     void cliente.invalidateQueries({ queryKey: chaveDoPerfil(escopo) })
     void cliente.invalidateQueries({ queryKey: chaveDoAvatar(escopo) })
+    // A foto anterior não volta: o servidor já a apagou. Só os campos têm Desfazer.
+    const mudouFoto = fotoNova !== undefined || removerFoto
+    const anteriores: CamposDoPerfil = {
+      ...base,
+      ...(resultado.bairro === undefined ? {} : { bairro: bairroAtual }),
+    }
+    avisar({
+      texto: "Perfil atualizado.",
+      ...(mudouFoto ? {} : { desfazer: () => void desfazer(anteriores) }),
+    })
   }
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
-      <h1 className="disp text-titulo-2">Editar perfil e foto</h1>
+      <header className="grid gap-1">
+        <h1 className="disp text-titulo-2">Editar perfil</h1>
+        <p className="text-corpo text-muted-foreground">Escolha como quer aparecer no Bivaque.</p>
+      </header>
       <form
         key={versaoDoFormulario}
         className="grid gap-4"
@@ -189,6 +240,14 @@ export function EditarPerfil() {
             onChange={(evento) => alterar({ nome: evento.target.value })}
           />
         </Campo>
+
+        <CampoDoBairro
+          consulta={bairro}
+          valor={campos.bairro ?? bairroAtual}
+          erro={mostrarErro("bairro")}
+          disabled={enviando}
+          alterar={(novo) => alterar({ bairro: novo })}
+        />
 
         <Campo
           id="perfil-bio"
@@ -222,11 +281,6 @@ export function EditarPerfil() {
         </div>
 
         <ErroDoCampo>{erro}</ErroDoCampo>
-        {salvo && (
-          <p role="status" className="text-corpo font-semibold text-ok">
-            Perfil atualizado.
-          </p>
-        )}
         <Botao
           type="submit"
           cheio

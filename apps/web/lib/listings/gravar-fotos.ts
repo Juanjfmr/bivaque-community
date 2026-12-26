@@ -13,7 +13,7 @@ export type FotoGravada = Readonly<{ id: string; path: string; position: number 
 /** O conjunto pedido cita uma foto que não está mais no anúncio (outra aba já mudou). */
 export class FotosMudaram extends Error {}
 
-async function apagarObjetos(paths: readonly string[], quando: string): Promise<void> {
+export async function apagarObjetos(paths: readonly string[], quando: string): Promise<void> {
   if (paths.length === 0) return
   try {
     const limpeza = await createServerClient()

@@ -9,6 +9,8 @@ export type ResumoDoNegocio = Readonly<{
   reivindicado: boolean
   salvo?: boolean
   indicacoes: number
+  /** Primeira foto do negócio, com URL assinada curta; só a lista manda. */
+  foto?: string
 }>
 export type Negocio = ResumoDoNegocio &
   Readonly<{
@@ -148,6 +150,7 @@ function resumo(valor: unknown): ResumoDoNegocio {
     reivindicado: corpo["reivindicado"],
     indicacoes: corpo["indicacoes"],
     ...(typeof corpo["salvo"] === "boolean" ? { salvo: corpo["salvo"] } : {}),
+    ...(typeof corpo["foto"] === "string" && corpo["foto"] !== "" ? { foto: corpo["foto"] } : {}),
     id: texto(corpo, "id"),
     nome: texto(corpo, "nome"),
     categoria: texto(corpo, "categoria"),
@@ -240,10 +243,18 @@ function fotosDe(corpo: Corpo): readonly FotoDaFicha[] {
 }
 
 export async function lerNegocios(
-  opcoes: { signal?: AbortSignal; categoria?: string; depois?: string; lote?: boolean } = {},
+  opcoes: {
+    signal?: AbortSignal
+    categoria?: string
+    depois?: string
+    lote?: boolean
+    /** Só os que a própria pessoa guardou; a resposta traz `salvo`. */
+    salvos?: boolean
+  } = {},
 ): Promise<ListaDeNegocios> {
   const busca = new URLSearchParams()
   if (opcoes.lote) busca.set("lote", "1")
+  if (opcoes.salvos) busca.set("salvos", "1")
   if (opcoes.categoria) busca.set("categoria", opcoes.categoria)
   if (opcoes.depois) busca.set("depois", opcoes.depois)
   const corpo = await ler(`/api/app/negocios${busca.size === 0 ? "" : `?${busca}`}`, opcoes)

@@ -9,7 +9,7 @@ import {
   textoDaAcaoConcluida,
 } from "@/src/desapegos/anuncio"
 import { mensagemDaFalha } from "@/src/desapegos/estado"
-import { atualizarSituacaoNoCache } from "@/src/desapegos/situacao"
+import { atualizarSituacaoNoCache, relerDesapegos } from "@/src/desapegos/situacao"
 import { Botao, Icon, useAvisos } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
@@ -61,7 +61,7 @@ export function JaVendeu({
       } else {
         avisar({ texto: resultado.valor })
         // O cartão só some quando a leitura nova confirma; até lá os botões ficam ocupados.
-        await cliente.invalidateQueries({ queryKey: ["desapegos", escopo] })
+        await relerDesapegos(cliente, escopo)
       }
       if (montado.current) setOcupado(null)
     })

@@ -151,10 +151,12 @@ tela certa de cada aviso sem caçar link morto.
 
 ### Avisos (`/avisos`)
 
-- **Mostra:** título, atalho para Conversas, "Marcar todas como lidas" quando há não lidos,
-  lista com ícone do tipo, texto, hora e total do grupo, e paginação.
+- **Mostra:** título, atalhos para Conversas e para as preferências de aviso, quantos faltam ler,
+  "Marcar todas como lidas" quando há não lidos, e a lista com ícone do tipo, texto, hora e total
+  do grupo. Os não lidos ficam em Hoje, Ontem e Antes; os lidos, em "Já lidas". Sem não lidos, a
+  tela diz "Tudo em dia".
 - **Ações:** abrir o aviso com destino (marca o grupo como lido e navega), marcar como lida
-  um aviso sem destino, marcar todas como lidas, ver mais avisos.
+  um aviso sem abrir, abrir as preferências de aviso, marcar todas como lidas, ver mais avisos.
 - **Estados:** esqueleto, vazio com próximo passo, erro recuperável, sem conexão, sem
   permissão (401 com Entrar; 403 com Ir para o início), limite, erro de releitura e de
   paginação avisando sem apagar a lista.

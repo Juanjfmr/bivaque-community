@@ -244,7 +244,7 @@ const LINHAS: readonly LinhaDoCatalogo[] = [
   ],
   ["contato", "/contato", "Fale com a gente", "voce", { pai: "ajuda" }],
   ["chamados", "/chamados", "Meus chamados", "voce", { pai: "ajuda" }],
-  ["apagar-conta", "/apagar-conta", "Apagar a conta", "voce", { pai: "voce" }],
+  ["apagar-conta", "/apagar-conta", "Excluir conta", "voce", { pai: "voce" }],
   ["indisponivel", "/indisponivel", "Página indisponível", "origem", {}],
 ]
 

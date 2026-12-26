@@ -1,8 +1,14 @@
+import { PROVIDER_CATEGORY_LABELS } from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
 
 type Indicacao = { id: string; nota: string | null; bairro: string | null; dia: string }
 type MinhaIndicacao = Indicacao & { mostrarBairro: boolean; notaOcultada: boolean }
+type IndicacaoDaConta = MinhaIndicacao & {
+  negocioId: string
+  negocio: string
+  categoria: keyof typeof PROVIDER_CATEGORY_LABELS
+}
 type Pagina = {
   total: number
   situacao: "nenhuma" | "minha" | "outra-da-familia"
@@ -23,6 +29,7 @@ type RpcsDeIndicacoes = {
     Args: Database["public"]["Functions"]["read_provider_referrals"]["Args"]
     Returns: Pagina
   }
+  list_my_provider_referrals: { Args: never; Returns: IndicacaoDaConta[] }
   add_provider_referral: { Args: Escrita; Returns: MinhaIndicacao }
   edit_provider_referral: { Args: Escrita; Returns: MinhaIndicacao | null }
 }
@@ -55,6 +62,15 @@ export function minhaIndicacaoPublica(indicacao: MinhaIndicacao): MinhaIndicacao
     ...indicacaoPublica(indicacao),
     mostrarBairro: indicacao.mostrarBairro,
     notaOcultada: indicacao.notaOcultada,
+  }
+}
+
+export function indicacaoDaConta(indicacao: IndicacaoDaConta) {
+  return {
+    ...minhaIndicacaoPublica(indicacao),
+    negocioId: indicacao.negocioId,
+    negocio: indicacao.negocio,
+    categoriaNome: PROVIDER_CATEGORY_LABELS[indicacao.categoria],
   }
 }
 

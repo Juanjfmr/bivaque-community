@@ -80,6 +80,7 @@ export function invalidarDepoisDeEscrever(
   void cliente.invalidateQueries({ queryKey: chaveDasIndicacoes(escopo, negocioId) })
   void cliente.invalidateQueries({ queryKey: chaveDaFicha(escopo, negocioId) })
   void cliente.invalidateQueries({ queryKey: ["negocios", escopo, "lista"] })
+  void cliente.invalidateQueries({ queryKey: ["voce", escopo, "minhas-indicacoes"] })
 }
 
 /** A nota escrita, sem espaços nas pontas; vazia é voto sem nota. */

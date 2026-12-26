@@ -59,9 +59,20 @@ function respostas(cheio: boolean): Record<string, unknown> {
       cidade: "Manaus",
       proximo: null,
     },
+    // Os favoritos da conta: um, para o trilho de salvos do Você.
+    "/api/app/negocios?salvos=1": {
+      negocios: negocios.slice(0, 1).map((n) => ({ ...n, salvo: true })),
+      categorias: [],
+      cidade: "Manaus",
+      proximo: null,
+    },
+    "/api/app/mercado/meus": { anuncios: [], proximo: null },
+    "/api/app/mercado/salvos": { anuncios: [], proximo: null },
     "/api/app/perguntas": { perguntas, proximo: null, cidade: "Manaus", resolvidas: 0 },
     "/api/app/perguntas/salvas": { perguntas: [] },
     "/api/app/voce/avatar": { temFoto: false, url: null },
+    "/api/app/voce/bairro": { bairro: cheio ? "São Lázaro" : null, cidadeIbge: "1302603" },
+    "/api/app/voce/indicacoes": { indicacoes: [] },
     "/api/app/voce": {
       perfil: {
         nome: "Juliana Melo",
@@ -84,8 +95,11 @@ async function simularApi(page: Page, cheio: boolean): Promise<string[]> {
   await page.route(
     (url) => url.pathname.startsWith("/api/"),
     (route) => {
-      const caminho = new URL(route.request().url()).pathname
-      if (api[caminho]) return route.fulfill({ json: api[caminho] })
+      const url = new URL(route.request().url())
+      const caminho = url.pathname
+      const salvos = url.searchParams.get("salvos") === "1" ? "?salvos=1" : ""
+      const corpo = api[`${caminho}${salvos}`]
+      if (corpo) return route.fulfill({ json: corpo })
       faltas.push(caminho)
       return route.fulfill({ status: 404, json: {} })
     },
