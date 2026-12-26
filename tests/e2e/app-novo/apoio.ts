@@ -138,6 +138,76 @@ async function entrarNaComunidade(userId: string, comunidadeId: string): Promise
   }
 }
 
+/** Cinco lugares inventados da "lista oficial" em Manaus, com a palavra única no nome. */
+export async function semearLugares(palavra: string): Promise<{ apagar: () => Promise<void> }> {
+  const chave = chaveDeServico()
+  const headers = {
+    apikey: chave,
+    Authorization: `Bearer ${chave}`,
+    "content-type": "application/json",
+  }
+  const rest = `${urlDoSupabase()}/rest/v1`
+  const cidade = await fetch(`${rest}/localities?ibge_code=eq.${CIDADE_MANAUS.ibge}&select=id`, {
+    headers,
+  })
+  const locality_id = ((await cidade.json()) as { id: string }[])[0]?.id
+  const linha = (n: number, name: string, extra: Record<string, unknown>) => ({
+    locality_id,
+    source_key: `${palavra}-${n}`,
+    kind: "health",
+    name: `${name} ${palavra}`,
+    service_type: "Clínica",
+    specialties: [],
+    neighborhood: "Centro",
+    phone: null,
+    takes_sus: false,
+    is_public: false,
+    source: "Fonte sintética de teste",
+    source_date: "2026-12-22",
+    offer_text: "clinica saude",
+    search_text: `${name} ${palavra} clinica saude`
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase(),
+    ...extra,
+  })
+  const linhas = [
+    linha(1, "Clínica Infantil", { specialties: ["Pediatra"], phone: "9230000000" }),
+    linha(2, "Posto", {
+      service_type: "Posto de saúde",
+      specialties: ["Clínico geral", "Pediatra", "Dentista"],
+      phone: "9230000001",
+      takes_sus: true,
+      is_public: true,
+    }),
+    linha(3, "Clínica das Flores", {
+      specialties: ["Pediatra", "Cardiologista"],
+      neighborhood: "Flores",
+    }),
+    linha(4, "Consultório", { service_type: "Consultório", specialties: ["Psicólogo"] }),
+    linha(5, "Escola", {
+      kind: "school",
+      service_type: "Escola municipal",
+      specialties: ["Creche", "Educação Infantil"],
+      is_public: true,
+    }),
+  ]
+  const gravou = await fetch(`${rest}/local_services`, {
+    method: "POST",
+    headers: { ...headers, Prefer: "return=minimal" },
+    body: JSON.stringify(linhas),
+  })
+  if (!gravou.ok) throw new Error(`Semear lugares falhou (HTTP ${gravou.status})`)
+  return {
+    apagar: async () => {
+      await fetch(`${rest}/local_services?source_key=like.${palavra}-*`, {
+        method: "DELETE",
+        headers,
+      })
+    },
+  }
+}
+
 /** Cria uma conta nova (nível 2) já membro da cidade escolhida, com a sessão instalada. */
 export async function criarPersona(
   page: Page,

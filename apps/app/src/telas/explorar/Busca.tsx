@@ -32,11 +32,12 @@ import {
 } from "@/src/ds"
 import { descricaoDoAnuncio } from "@/src/inicio/apresentacao"
 import { formaDaCategoria, iconeDaCategoria, rotuloDaCategoria } from "@/src/inicio/categorias"
+import { useAbrirLugares } from "@/src/lugares/navegacao"
 import { destinoDeVoltaDaBusca } from "@/src/navegacao/voltar"
 import { buscaDoRoteador, FILTROS_DE_NEGOCIOS_VAZIOS } from "@/src/negocios/filtros"
 import { destinoDaSugestao } from "@/src/negocios/navegacao"
 import { irParaPerguntar } from "@/src/perguntas/navegacao"
-import { guardarRascunhoPerguntar, lerRascunhoPerguntar } from "@/src/perguntas/rascunho"
+import { sugerirTituloDaPergunta } from "@/src/perguntas/rascunho"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { BLOCOS_COM_TELA } from "./blocos-sem-tela"
@@ -46,6 +47,7 @@ import { useIrPara } from "./navegacao"
 const ID_DO_CAMPO = "busca-campo"
 const NEGOCIOS_NA_ENTRADA = 6
 const LUGARES_NA_ENTRADA = 3
+const LUGARES_NO_FILTRO = 8
 
 const TIPOS = ["negocios", "lugares", "perguntas", "desapegos", "grupos", "guia"] as const
 type TipoDeResultado = (typeof TIPOS)[number]
@@ -110,7 +112,7 @@ export function Busca() {
   const localizacao = useLocation()
   const navegar = useNavigate()
   const ir = useIrPara()
-  const caixa = useRef<HTMLDivElement>(null)
+  const abrirLugares = useAbrirLugares()
   const navegarRef = useRef(navegar)
   navegarRef.current = navegar
 
@@ -141,7 +143,7 @@ export function Busca() {
   const dados = consulta.data
   const contagem: Readonly<Record<TipoDeResultado, number>> = {
     negocios: dados?.negocios.length ?? 0,
-    lugares: dados?.locais.length ?? 0,
+    lugares: dados?.totalDeLocais ?? 0,
     perguntas: dados?.perguntas.length ?? 0,
     desapegos: dados?.anuncios.length ?? 0,
     grupos: BLOCOS_COM_TELA.grupo ? (dados?.grupos.length ?? 0) : 0,
@@ -155,7 +157,7 @@ export function Busca() {
   const mostra = (tipo: TipoDeResultado) => contagem[tipo] > 0 && (ativo === null || ativo === tipo)
   const visiveis = comItens.filter(mostra)
   const total = visiveis.reduce((soma, tipo) => soma + contagem[tipo], 0)
-  const cortada = visiveis.some((tipo) => contagem[tipo] >= LIMITE_POR_BLOCO)
+  const cortada = visiveis.some((tipo) => tipo !== "lugares" && contagem[tipo] >= LIMITE_POR_BLOCO)
   const destaque = termosDaBusca(termoVisivel)
 
   const voltar = () => {
@@ -164,11 +166,7 @@ export function Busca() {
   }
   /* a busca vira o título da pergunta; quem já tem rascunho continua de onde parou */
   const perguntar = (titulo: string) => {
-    const escopo = escopoDaConta()
-    const rascunho = lerRascunhoPerguntar(escopo)
-    if (rascunho.titulo === "" && rascunho.texto === "") {
-      guardarRascunhoPerguntar(escopo, { ...rascunho, titulo })
-    }
+    sugerirTituloDaPergunta(escopoDaConta(), titulo)
     fluxo.abrirResultado(() => void irParaPerguntar({ navegar, origem: "/busca" }))
   }
   const sugerir = () => {
@@ -191,22 +189,23 @@ export function Busca() {
     dados !== undefined && mostra("lugares") ? (
       <LugaresDaBusca
         lugares={dados.locais}
+        total={dados.totalDeLocais}
         termo={termoVisivel}
-        cidade={dados.cidade}
-        max={ativo === "lugares" ? LIMITE_POR_BLOCO : LUGARES_NA_ENTRADA}
-        aoVerTodos={() => {
-          setFiltro({ termo: termoVisivel, tipo: "lugares" })
-          caixa.current?.scrollIntoView({ block: "start" })
-        }}
-        aoAbrir={() => fluxo.abrirResultado(() => {})}
-        perguntar={perguntar}
+        max={ativo === "lugares" ? LUGARES_NO_FILTRO : LUGARES_NA_ENTRADA}
+        aoVerTodos={() => fluxo.abrirResultado(() => abrirLugares({ q: termoVisivel }))}
+        aoAbrir={(id) => fluxo.abrirResultado(() => ir("lugar", { id }))}
       />
     ) : null
   const lugaresAntes =
-    dados !== undefined && lugaresAntesDosNegocios(termoVisivel, dados.locais, contagem.negocios)
+    dados !== undefined &&
+    lugaresAntesDosNegocios(
+      termoVisivel,
+      { quantos: dados.totalDeLocais, porTipo: dados.locaisPorTipo },
+      contagem.negocios,
+    )
 
   return (
-    <div ref={caixa} className="-mx-4 -mt-6 min-w-0">
+    <div className="-mx-4 -mt-6 min-w-0">
       <div className="mx-auto w-full max-w-3xl">
         <h1 className="sr-only">Busca</h1>
         <header className="sticky top-0 z-20 flex min-h-16 items-center gap-1 bg-background px-2 py-2 shadow-[0_1px_0_var(--bv-linha)]">
@@ -327,7 +326,9 @@ export function Busca() {
                   ["tudo", "Tudo"],
                   ...comItens.map((tipo): [string, string] => [
                     tipo,
-                    `${NOMES[tipo]} ${contagemDoBloco(contagem[tipo])}`,
+                    `${NOMES[tipo]} ${
+                      tipo === "lugares" ? contagem.lugares : contagemDoBloco(contagem[tipo])
+                    }`,
                   ]),
                 ]}
                 valor={ativo ?? "tudo"}

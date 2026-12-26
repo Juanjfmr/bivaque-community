@@ -91,10 +91,16 @@ describe("dados do início e busca", () => {
         tipo: "Clínica",
         faz: ["Pediatra"],
         bairro: null,
-        telefone: null,
+        sus: false,
         fonte: "Lista pública de teste",
       },
     ])
+    expect((await buscarNaCidade("pediatra")).totalDeLocais).toBe(1)
+    responder({ ...corpo, locais: [local], locais_total: 41, locais_por_tipo: true })
+    expect(await buscarNaCidade("pediatra")).toMatchObject({
+      totalDeLocais: 41,
+      locaisPorTipo: true,
+    })
     responder(corpo)
     expect((await buscarNaCidade("pediatra")).locais).toEqual([])
     responder({ ...corpo, locais: [{ ...local, kind: "quartel" }] })

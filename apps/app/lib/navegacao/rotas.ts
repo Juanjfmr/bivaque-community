@@ -49,6 +49,8 @@ export type NomeDeRota =
   | "mudanca"
   | "guia"
   | "verbete"
+  | "lugares"
+  | "lugar"
   | "pedidos"
   | "pedido"
   | "pedido-novo"
@@ -210,6 +212,9 @@ const LINHAS: readonly LinhaDoCatalogo[] = [
   // endereço: `/app/guia/<id>` sobrevive à recarga e o Voltar do sistema volta
   // para a lista.
   ["verbete", "/guia/$id", "Referência", "origem", { parametro: "id", pai: "guia" }],
+  // Saúde e escolas da lista oficial (F02): a lista com filtros e a página de cada lugar.
+  ["lugares", "/lugares", "Saúde e escolas", "origem", { pai: "busca" }],
+  ["lugar", "/lugar/$id", "Saúde e escolas", "origem", { parametro: "id", pai: "lugares" }],
   ["pedidos", "/pedidos", "Pedidos de serviço", "voce", { pai: "voce" }],
   ["pedido", "/pedido/$id", "Pedido de serviço", "origem", { parametro: "id", pai: "pedidos" }],
   // F07 (RUN-177): o pedido ganhou URL própria, com o negócio no `?destino=`.
@@ -259,27 +264,6 @@ export const ROTAS: readonly Rota[] = LINHAS.map(([nome, caminho, titulo, dono, 
   raiz: extras.raiz ?? false,
   pai: extras.pai ?? null,
 }))
-
-/** Os 33 nomes da seção 1 do inventário, sem as rotas internas do app. */
-export const NOMES_DAS_33: readonly NomeDeRota[] = ROTAS.filter(
-  (rota) =>
-    rota.nome !== "grupo-administrar" &&
-    rota.nome !== "mercado" &&
-    rota.nome !== "indisponivel" &&
-    rota.nome !== "avisos" &&
-    rota.nome !== "termos-de-uso" &&
-    rota.nome !== "verbete" &&
-    rota.nome !== "perfil" &&
-    rota.nome !== "cidade" &&
-    rota.nome !== "alertas-de-imovel" &&
-    rota.nome !== "pedido-novo" &&
-    rota.nome !== "meu-negocio" &&
-    rota.nome !== "sugerir-negocio" &&
-    rota.nome !== "perguntar" &&
-    rota.nome !== "anunciar" &&
-    rota.nome !== "editar-anuncio" &&
-    rota.nome !== "mudanca",
-).map((rota) => rota.nome)
 
 const POR_NOME: Readonly<Record<string, Rota | undefined>> = Object.fromEntries(
   ROTAS.map((rota) => [rota.nome, rota]),

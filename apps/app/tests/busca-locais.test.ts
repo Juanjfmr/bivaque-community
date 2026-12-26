@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { LugarDaBusca } from "@/lib/dados/inicio"
+import type { LugarDaLista } from "@/lib/dados/lugares"
 import {
   contagemDoBloco,
   fontesDosLugares,
@@ -9,7 +9,7 @@ import {
   termosDaBusca,
 } from "@/src/busca/locais"
 
-function lugar(partes: Partial<LugarDaBusca> = {}): LugarDaBusca {
+function lugar(partes: Partial<LugarDaLista> = {}): LugarDaLista {
   return {
     id: "l1",
     area: "health",
@@ -17,7 +17,7 @@ function lugar(partes: Partial<LugarDaBusca> = {}): LugarDaBusca {
     tipo: "Clínica",
     faz: ["Clínico geral", "Pediatra", "Cardiologista"],
     bairro: "Centro",
-    telefone: null,
+    sus: false,
     fonte: "Lista pública de teste",
     ...partes,
   }
@@ -40,12 +40,21 @@ describe("bloco Saúde e escolas", () => {
     expect(resumoDoLugar(lugar({ faz: [] }), "pediatra")).toBe("")
   })
 
+  it("o que foi escolhido no filtro vem primeiro", () => {
+    expect(resumoDoLugar(lugar(), "pediatria", "Cardiologista")).toBe(
+      "Cardiologista, Clínico geral e mais 1",
+    )
+    expect(resumoDoLugar(lugar(), "pediatria", "Dentista")).toBe("Pediatra, Clínico geral e mais 1")
+  })
+
   it("lugares vêm antes quando respondem à pergunta, e só então (negativo)", () => {
-    expect(lugaresAntesDosNegocios("pediatra", [lugar()], 1)).toBe(true)
-    expect(lugaresAntesDosNegocios("creche", [lugar({ area: "school", faz: [] })], 9)).toBe(true)
-    expect(lugaresAntesDosNegocios("bolo", [lugar()], 1)).toBe(false)
-    expect(lugaresAntesDosNegocios("pediatra", [lugar()], 6)).toBe(false)
-    expect(lugaresAntesDosNegocios("creche", [], 0)).toBe(false)
+    const porTipo = { quantos: 5, porTipo: true }
+    const soNoNome = { quantos: 5, porTipo: false }
+    expect(lugaresAntesDosNegocios("pediatra", porTipo, 1)).toBe(true)
+    expect(lugaresAntesDosNegocios("creche", soNoNome, 9)).toBe(true)
+    expect(lugaresAntesDosNegocios("bolo", soNoNome, 1)).toBe(false)
+    expect(lugaresAntesDosNegocios("pediatra", porTipo, 6)).toBe(false)
+    expect(lugaresAntesDosNegocios("creche", { quantos: 0, porTipo: false }, 0)).toBe(false)
   })
 
   it("cada fonte aparece uma vez", () => {

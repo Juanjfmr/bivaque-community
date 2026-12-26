@@ -59,6 +59,7 @@ import { aindaVaiCarregarLista, deveBuscarProximaPagina } from "@/src/negocios/p
 import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { CriarFlutuante } from "@/src/telas/CriarFlutuante"
+import { CaminhoDosLugares } from "@/src/telas/lugares/CaminhoDosLugares"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
 
 function comoNegocio(negocio: ResumoDoNegocio): Negocio {
@@ -400,6 +401,7 @@ export function ListaDeNegocios({
         onScroll={rolagem.onScroll}
         className={cn("min-w-0", emColuna && "min-h-0 flex-1 overflow-y-auto")}
       >
+        {!aoLado && <CaminhoDosLugares categoria={filtros.categoria} />}
         {carregando && (
           <div className={cn("px-4", emColuna && "px-0")}>
             <Esqueleto variante="linha" />

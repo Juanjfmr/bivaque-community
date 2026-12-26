@@ -109,3 +109,10 @@ export function apagarRascunhoPerguntar(
   removerRascunhoPerguntar(escopo, armazenamento)
   avisarApagamento(escopo)
 }
+
+/** Outra tela já traz o título pronto; quem tem rascunho continua de onde parou. */
+export function sugerirTituloDaPergunta(escopo: string, titulo: string): void {
+  const rascunho = lerRascunhoPerguntar(escopo)
+  if (rascunho.titulo !== "" || rascunho.texto !== "") return
+  guardarRascunhoPerguntar(escopo, { ...rascunho, titulo })
+}

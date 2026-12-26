@@ -109,6 +109,21 @@ const verbete = createRoute({
   errorComponent: ErroDaTela,
 })
 
+// F02: saúde e escolas da lista oficial, com página própria por lugar.
+const lugares = createRoute({
+  getParentRoute: () => abas,
+  path: "/lugares",
+  component: componenteDaRota(() => import("./telas/lugares/Lugares"), "Lugares"),
+  errorComponent: ErroDaTela,
+})
+
+const lugar = createRoute({
+  getParentRoute: () => abas,
+  path: "/lugar/$id",
+  component: componenteDaRota(() => import("./telas/lugares/Lugar"), "Lugar"),
+  errorComponent: ErroDaTela,
+})
+
 const pergunta = createRoute({
   getParentRoute: () => abas,
   path: "/pergunta/$id",
@@ -268,6 +283,8 @@ export const roteador = createRouter({
       sugerirNegocio,
       guia,
       verbete,
+      lugares,
+      lugar,
       pergunta,
       perfil,
       perguntar,

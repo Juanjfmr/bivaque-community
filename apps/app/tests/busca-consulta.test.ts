@@ -11,6 +11,8 @@ const vazio: BuscaDaCidade = {
   negocios: [],
   guia: [],
   locais: [],
+  totalDeLocais: 0,
+  locaisPorTipo: false,
 }
 
 describe("chave da Busca", () => {
