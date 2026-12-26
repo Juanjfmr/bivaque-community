@@ -27,6 +27,8 @@ function negocio(partes: Partial<Negocio> = {}): Negocio {
     servicos: [],
     horario: null,
     bairros: [],
+    modos: [],
+    pagamentos: [],
     fotos: [],
     ...partes,
   }
@@ -44,6 +46,13 @@ describe("mensagem montada na ficha", () => {
     expect(ids({ categoria: "pets" })).not.toContain("entrega")
   })
 
+  it("pagamento, entrega e garantia já informados saem das perguntas", () => {
+    expect(ids({})).toEqual(expect.arrayContaining(["pagamento", "garantia"]))
+    expect(ids({ pagamentos: ["pix"] })).not.toContain("pagamento")
+    expect(ids({ modos: ["garantia"] })).not.toContain("garantia")
+    expect(ids({ categoria: "alimentacao", modos: ["entrega"] })).not.toContain("entrega")
+  })
+
   it("junta serviços e dúvidas na ordem, e sem escolha só cumprimenta", () => {
     expect(escreverMensagem([], [])).toBe("Oi! Vi seu contato no Bivaque.")
     const pix = duvidasDoNegocio(negocio()).filter((d) => d.id === "pagamento")
@@ -59,7 +68,7 @@ describe("o que cabe pedir sobre a página", () => {
     expect(ehDonaDaFicha(dona)).toBe(true)
     expect(acoesDaFicha(dona).map((a) => a.folha)).toEqual(["remover"])
     expect(ehDonaDaFicha(negocio({ reivindicado: false, podePedir: false }))).toBe(false)
-    expect(acoesDaFicha(negocio()).map((a) => a.folha)).toEqual(["assumir", "relato", "remover"])
+    expect(acoesDaFicha(negocio()).map((a) => a.folha)).toEqual(["assumir", "corrigir", "remover"])
   })
 
   it("página vazia é a que não tem foto, texto nem serviço", () => {

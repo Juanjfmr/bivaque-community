@@ -39,6 +39,8 @@ const negocio = {
   bio: "Instalação e manutenção",
   opening_hours: "Seg a sex, 8h às 18h",
   neighborhoods_served: ["Centro", "Flores"],
+  service_modes: ["garantia", "em_casa"],
+  payment_methods: ["pix"],
   owner_user_id: "outro",
   seed_referrals_count: 4,
   instagram_handle: null,
@@ -75,6 +77,8 @@ type Opcoes = {
   /** V1-005: ids que o banco devolve como ocultos por relato de segurança. */
   ocultos?: string[]
   erroOcultos?: boolean
+  pausas?: { provider_id: string; closed_today: boolean; back_on: string | null }[]
+  erroPausas?: boolean
   erroIndicacoes?: boolean
   /** Ids que a tabela de favoritos devolve para a própria pessoa. */
   favoritos?: string[]
@@ -101,6 +105,11 @@ function cliente(opcoes: Opcoes = {}) {
       return opcoes.erroIndicacoes
         ? { data: null, error: { code: "PGRST202", message: "RPC ausente" } }
         : { data: [{ provider_id: ID, total: 7 }], error: null }
+    }
+    if (nome === "provider_pauses") {
+      return opcoes.erroPausas
+        ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
+        : { data: opcoes.pausas ?? [], error: null }
     }
     if (nome === "hidden_provider_ids") {
       return opcoes.erroOcultos
@@ -365,6 +374,7 @@ describe("F07 — rotas sob a sessão", () => {
         reivindicado: true,
         indicacoes: 7,
         foto: null,
+        pausa: null,
       },
     ])
     expect(dados.categorias).toContainEqual({
@@ -402,6 +412,32 @@ describe("F07 — rotas sob a sessão", () => {
     const semCapa = await resposta.json()
     expect(semCapa.negocios[0].foto).toBeNull()
     expect(semCapa.comFotos).toBe(0)
+  })
+
+  it("a lista mostra a pausa que vale hoje, e falha nela não derruba os negócios", async () => {
+    const pausas = [{ provider_id: ID, closed_today: true, back_on: null }]
+    autenticar(cliente({ pausas }))
+    const comPausa = await (await listar(req("negocios"))).json()
+    expect(comPausa.negocios[0].pausa).toEqual({ hoje: true, voltaEm: null })
+    autenticar(cliente({ erroPausas: true }))
+    const resposta = await listar(req("negocios"))
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).negocios[0].pausa).toBeNull()
+  })
+
+  it("a ficha diz como atende, o que aceita de pagamento e quando volta das férias", async () => {
+    const pausas = [{ provider_id: ID, closed_today: false, back_on: "2027-01-10" }]
+    autenticar(cliente({ pausas }))
+    const resposta = await detalhe(req(`negocios/${ID}`), contexto)
+    expect((await resposta.json()).negocio).toMatchObject({
+      modos: ["em_casa", "garantia"],
+      pagamentos: ["pix"],
+      pausa: { hoje: false, voltaEm: "2027-01-10" },
+    })
+    autenticar(cliente({ erroPausas: true }))
+    const falha = await detalhe(req(`negocios/${ID}`), contexto)
+    expect(falha.status).toBe(503)
+    expect(await falha.text()).not.toContain("segredo")
   })
 
   it("lote para busca local respeita a sessão e o teto de cem resumos", async () => {

@@ -51,7 +51,7 @@ export const PERGUNTAS_DE_AJUDA: readonly Readonly<{ pergunta: string; resposta:
   {
     pergunta: "Desconfio de um golpe. O que faço?",
     resposta:
-      "Não pague nada. No anúncio, toque em Avisar um problema e conte o que aconteceu. Na página do negócio, toque em Corrigir informação e escolha o motivo. Se o botão não aparecer, use Falar com a gente. Se já pagou, ligue para o seu banco e registre um boletim de ocorrência.",
+      "Não pague nada. No anúncio, toque em Avisar um problema e conte o que aconteceu. Na página do negócio, abra o menu, toque em Relatar um problema e escolha o motivo. Se o botão não aparecer, use Falar com a gente. Se já pagou, ligue para o seu banco e registre um boletim de ocorrência.",
   },
   {
     pergunta: "Como aviso que um telefone mudou ou um lugar fechou?",

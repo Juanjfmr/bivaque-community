@@ -23,6 +23,7 @@ import { acompanharEnvio, enviandoNaChave, marcarEnvio } from "@/src/meu-negocio
 import {
   acaoAoAbrirParte,
   acaoAoAbrirPrevia,
+  acaoAoCriar,
   acaoAoFechar,
   acaoDaSeta,
   lerEstadoDaPagina,
@@ -53,6 +54,7 @@ import {
   rascunhosIguais,
   temRascunho,
 } from "@/src/meu-negocio/rascunho"
+import { diaISO } from "@/src/negocios/atendimento"
 import { criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { PreviaDaFicha } from "@/src/telas/negocios/Ficha"
@@ -73,6 +75,9 @@ function ficha(partes: Partial<MinhaFicha> = {}): MinhaFicha {
     fotos: [{ id: "f1", url: "https://exemplo/foto.jpg", legenda: "Prato do dia" }],
     horario: "Segunda a sexta, das 8h às 18h",
     bairros: ["Centro", "Flores"],
+    modos: ["entrega", "encomenda"],
+    pagamentos: ["pix"],
+    pausa: null,
     ...partes,
   }
 }
@@ -83,6 +88,8 @@ const VAZIA = ficha({
   fotos: [],
   horario: null,
   bairros: [],
+  modos: [],
+  pagamentos: [],
 })
 
 const CONTA = "a".repeat(32)
@@ -91,37 +98,53 @@ const OUTRA_CONTA = "b".repeat(32)
 describe("partes de Meu negócio", () => {
   it("a conta de membro não vê alcance; a de prestador vê; a ordem é a da lista", () => {
     expect(partesDaConta("membro").map((parte) => parte.id)).toEqual([
-      "ficha",
-      "servicos",
+      "telefone",
+      "ferias",
       "fotos",
+      "servicos",
       "horario",
       "bairros",
-      "telefone",
+      "atendimento",
+      "pagamento",
+      "ficha",
     ])
     expect(partesDaConta("prestador").map((parte) => parte.id)).toEqual([
-      "ficha",
-      "servicos",
+      "telefone",
+      "ferias",
+      "alcance",
       "fotos",
+      "servicos",
       "horario",
       "bairros",
-      "telefone",
-      "alcance",
+      "atendimento",
+      "pagamento",
+      "ficha",
     ])
     expect(partesDaConta(undefined).map((parte) => parte.id)).not.toContain("alcance")
   })
 
   it("o progresso conta só o conteúdo da página e diz qual parte falta", () => {
-    expect(progressoDaPagina(VAZIA)).toEqual({ feitos: 1, total: 5 })
-    expect(primeiraParteFaltando(VAZIA)?.id).toBe("servicos")
-    expect(progressoDaPagina(ficha())).toEqual({ feitos: 5, total: 5 })
+    expect(progressoDaPagina(VAZIA)).toEqual({ feitos: 0, total: 7 })
+    expect(primeiraParteFaltando(VAZIA)?.id).toBe("fotos")
+    expect(progressoDaPagina(ficha())).toEqual({ feitos: 7, total: 7 })
     expect(primeiraParteFaltando(ficha())).toBeUndefined()
-    expect(partePreenchida("ficha", VAZIA)).toBe(true)
+    expect(partePreenchida("ficha", VAZIA)).toBe(false)
     expect(partePreenchida("fotos", VAZIA)).toBe(false)
     expect(partePreenchida("fotos", ficha())).toBe(true)
   })
 
   it("o resumo da parte fala o que já existe e fica vazio quando falta", () => {
-    expect(resumoDaParte("ficha", ficha())).toBe("Alimentação")
+    expect(resumoDaParte("ficha", ficha())).toBe("Comida caseira feita na hora.")
+    expect(resumoDaParte("atendimento", ficha())).toBe("Faz entrega e mais 1")
+    expect(resumoDaParte("atendimento", VAZIA)).toBe("")
+    expect(resumoDaParte("pagamento", ficha({ pagamentos: ["pix", "dinheiro", "debito"] }))).toBe(
+      "Pix, Dinheiro e Cartão de débito",
+    )
+    expect(resumoDaParte("pagamento", VAZIA)).toBe("")
+    expect(resumoDaParte("ferias", ficha())).toBe("Avise as famílias quando for viajar")
+    expect(resumoDaParte("ferias", ficha({ pausa: { hoje: false, voltaEm: "2027-01-10" } }))).toBe(
+      "Você volta em 10 de janeiro",
+    )
     expect(resumoDaParte("servicos", ficha())).toBe("Marmita completa")
     expect(
       resumoDaParte(
@@ -306,6 +329,9 @@ describe("prévia com o que ainda não foi salvo", () => {
       },
       horario: { tipo: "horario" as const, texto: "Sábado de manhã" },
       bairros: { tipo: "bairros" as const, texto: "Centro, Flores, Centro" },
+      atendimento: { tipo: "atendimento" as const, modos: ["garantia"] },
+      pagamento: { tipo: "pagamento" as const, formas: ["dinheiro"] },
+      ferias: { tipo: "ferias" as const, volta: diaISO(3) },
     }
     const { negocio, aindaNaoSalvo } = montarPrevia({
       ficha: ficha({ fotos: [] }),
@@ -325,6 +351,20 @@ describe("prévia com o que ainda não foi salvo", () => {
     expect(negocio.fotos[0]?.descricao).toBe("Nova foto")
     expect(negocio.horario).toBe("Sábado de manhã")
     expect(negocio.bairros).toEqual(["Centro", "Flores"])
+    expect(negocio.modos).toEqual(["garantia"])
+    expect(negocio.pagamentos).toEqual(["dinheiro"])
+    expect(negocio.pausa).toEqual({ hoje: false, voltaEm: diaISO(3) })
+  })
+
+  it("dia de volta que não vale (hoje, vazio) não vira aviso na prévia", () => {
+    for (const volta of ["", diaISO(0), diaISO(181)]) {
+      const { negocio } = montarPrevia({
+        ficha: ficha(),
+        categorias: CATEGORIAS,
+        rascunhos: { ferias: { tipo: "ferias", volta } },
+      })
+      expect(negocio.pausa, volta).toBeUndefined()
+    }
   })
 
   it("preço inválido em rascunho vira “sob consulta”, nunca zero", () => {
@@ -480,6 +520,8 @@ describe("página do negócio em modo de prévia", () => {
     servicos: [{ id: "s1", titulo: "Marmita completa", descricao: null, precoCentavos: 2590 }],
     horario: "Segunda a sexta",
     bairros: ["Centro"],
+    modos: ["entrega", "encomenda"],
+    pagamentos: ["pix"],
     fotos: [],
   }
 
@@ -555,31 +597,56 @@ describe("página do negócio em modo de prévia", () => {
 })
 
 describe("F07 — navegação pela URL", () => {
+  it("da busca pelo próprio negócio ao cadastro empilha, e a seta volta à busca", () => {
+    expect(lerEstadoDaPagina("?novo=1", [])).toEqual({ parte: null, previa: false, novo: true })
+    expect(acaoAoCriar()).toEqual({
+      tipo: "navegar",
+      href: "/meu-negocio?novo=1",
+      replace: false,
+      dentroDeMeuNegocio: true,
+    })
+    const criando = { parte: null, previa: false, novo: true }
+    expect(acaoDaSeta(criando, { dentroDeMeuNegocio: true }, true)).toEqual({ tipo: "voltar" })
+    expect(acaoDaSeta(criando, {}, true)).toMatchObject({ href: "/meu-negocio", replace: true })
+  })
+
   it("lê ?parte= e ?previa=1 e ignora parte desconhecida", () => {
     const partes = ["ficha", "servicos", "horario"] as const
     expect(lerEstadoDaPagina("?parte=servicos", partes)).toEqual({
       parte: "servicos",
       previa: false,
+      novo: false,
     })
-    expect(lerEstadoDaPagina("?previa=1", partes)).toEqual({ parte: null, previa: true })
+    expect(lerEstadoDaPagina("?previa=1", partes)).toEqual({
+      parte: null,
+      previa: true,
+      novo: false,
+    })
     expect(lerEstadoDaPagina("?parte=inventada", partes)).toEqual({
       parte: null,
       previa: false,
+      novo: false,
     })
-    expect(lerEstadoDaPagina("", partes)).toEqual({ parte: null, previa: false })
+    expect(lerEstadoDaPagina("", partes)).toEqual({ parte: null, previa: false, novo: false })
   })
 
   it("abrir empilha, trocar substitui e fechar usa o histórico quando veio de dentro", () => {
     expect(veioDeDentro(undefined)).toBe(false)
     expect(veioDeDentro({ dentroDeMeuNegocio: true })).toBe(true)
-    expect(acaoAoAbrirParte("servicos", { parte: null, previa: false }, undefined)).toEqual({
+    expect(
+      acaoAoAbrirParte("servicos", { parte: null, previa: false, novo: false }, undefined),
+    ).toEqual({
       tipo: "navegar",
       href: "/meu-negocio?parte=servicos",
       replace: false,
       dentroDeMeuNegocio: true,
     })
     expect(
-      acaoAoAbrirParte("fotos", { parte: "servicos", previa: false }, { dentroDeMeuNegocio: true }),
+      acaoAoAbrirParte(
+        "fotos",
+        { parte: "servicos", previa: false, novo: false },
+        { dentroDeMeuNegocio: true },
+      ),
     ).toEqual({
       tipo: "navegar",
       href: "/meu-negocio?parte=fotos",
@@ -587,15 +654,17 @@ describe("F07 — navegação pela URL", () => {
       dentroDeMeuNegocio: true,
     })
     expect(
-      acaoAoAbrirParte("fotos", { parte: "servicos", previa: false }, undefined),
+      acaoAoAbrirParte("fotos", { parte: "servicos", previa: false, novo: false }, undefined),
     ).toMatchObject({ replace: true, dentroDeMeuNegocio: false })
-    expect(acaoAoAbrirPrevia({ parte: null, previa: false }, undefined)).toEqual({
+    expect(acaoAoAbrirPrevia({ parte: null, previa: false, novo: false }, undefined)).toEqual({
       tipo: "navegar",
       href: "/meu-negocio?previa=1",
       replace: false,
       dentroDeMeuNegocio: true,
     })
-    expect(acaoAoAbrirPrevia({ parte: "fotos", previa: false }, undefined)).toMatchObject({
+    expect(
+      acaoAoAbrirPrevia({ parte: "fotos", previa: false, novo: false }, undefined),
+    ).toMatchObject({
       href: "/meu-negocio?previa=1",
       replace: true,
       dentroDeMeuNegocio: false,
@@ -616,19 +685,23 @@ describe("F07 — navegação pela URL", () => {
   })
 
   it("a seta volta à origem pelo histórico ou substitui por /voce em link direto", () => {
-    expect(acaoDaSeta({ parte: null, previa: false }, undefined, true)).toEqual({
+    expect(acaoDaSeta({ parte: null, previa: false, novo: false }, undefined, true)).toEqual({
       tipo: "voltar",
     })
-    expect(acaoDaSeta({ parte: null, previa: false }, undefined, false)).toEqual({
+    expect(acaoDaSeta({ parte: null, previa: false, novo: false }, undefined, false)).toEqual({
       tipo: "navegar",
       href: "/voce",
       replace: true,
       dentroDeMeuNegocio: false,
     })
     expect(
-      acaoDaSeta({ parte: "fotos", previa: false }, { dentroDeMeuNegocio: true }, true),
+      acaoDaSeta(
+        { parte: "fotos", previa: false, novo: false },
+        { dentroDeMeuNegocio: true },
+        true,
+      ),
     ).toEqual({ tipo: "voltar" })
-    expect(acaoDaSeta({ parte: null, previa: true }, undefined, true)).toEqual({
+    expect(acaoDaSeta({ parte: null, previa: true, novo: false }, undefined, true)).toEqual({
       tipo: "navegar",
       href: "/meu-negocio",
       replace: true,

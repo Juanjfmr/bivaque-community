@@ -3,6 +3,7 @@ import { formatarTelefone } from "@/lib/dados/negocios"
 import type { AtendimentoDoNegocio, ContaDoNegocio } from "@/lib/dados/prestador"
 import type { NomeIcone } from "@/src/ds/componentes/Icon"
 import { contar } from "@/src/ds/textos"
+import { diaPorExtenso, modosDe, textoDoPagamento } from "@/src/negocios/atendimento"
 import { validarPreco } from "@/src/negocios/formulario"
 import { telefoneDaSugestaoValido } from "@/src/negocios/sugestao"
 
@@ -16,7 +17,10 @@ export type ParteId =
   | "fotos"
   | "horario"
   | "bairros"
+  | "atendimento"
+  | "pagamento"
   | "telefone"
+  | "ferias"
   | "alcance"
 
 export type Parte = Readonly<{
@@ -29,51 +33,67 @@ export type Parte = Readonly<{
   progresso: boolean
 }>
 
-/** O conteúdo da página: é o que conta no progresso. */
+/** O conteúdo da página, do que mais ajuda a família a decidir para o que menos ajuda. */
 export const PARTES_DA_PAGINA: readonly Parte[] = [
   {
-    id: "ficha",
-    icone: "storefront",
-    nome: "Nome e apresentação",
-    titulo: "Nome, categoria e descrição",
-    ajuda: "É o que as famílias leem primeiro na sua página.",
+    id: "fotos",
+    icone: "photo_library",
+    nome: "Fotos do trabalho",
+    titulo: "Mostre seu trabalho",
+    ajuda: "Escolha um trabalho pronto de que você se orgulha.",
     progresso: true,
   },
   {
     id: "servicos",
     icone: "list",
-    nome: "Serviços e preços",
-    titulo: "Serviços e preços",
+    nome: "O que você faz",
+    titulo: "O que você faz?",
     ajuda: "Um serviço por item, com preço se você quiser.",
-    progresso: true,
-  },
-  {
-    id: "fotos",
-    icone: "photo_library",
-    nome: "Fotos",
-    titulo: "Fotos do trabalho",
-    ajuda: "Mostre um trabalho pronto de que você se orgulha.",
     progresso: true,
   },
   {
     id: "horario",
     icone: "schedule",
     nome: "Horário",
-    titulo: "Horário de atendimento",
-    ajuda: "Escreva quando você atende, em suas palavras.",
+    titulo: "Quando você atende?",
+    ajuda: "Escreva em suas palavras.",
     progresso: true,
   },
   {
     id: "bairros",
     icone: "location_on",
     nome: "Bairros atendidos",
-    titulo: "Bairros atendidos",
+    titulo: "Em que bairros você atende?",
     ajuda: "Onde você atende ou retira.",
+    progresso: true,
+  },
+  {
+    id: "atendimento",
+    icone: "handshake",
+    nome: "Como atende",
+    titulo: "Como você atende?",
+    ajuda: "Marque tudo o que vale para o seu negócio.",
+    progresso: true,
+  },
+  {
+    id: "pagamento",
+    icone: "payments",
+    nome: "Pagamento",
+    titulo: "Como as famílias pagam?",
+    ajuda: "Assim ninguém precisa perguntar.",
+    progresso: true,
+  },
+  {
+    id: "ficha",
+    icone: "edit",
+    nome: "Apresentação",
+    titulo: "Apresente seu negócio",
+    ajuda: "Nome, categoria e duas ou três frases, como você falaria a um cliente.",
     progresso: true,
   },
 ]
 
-/** Ajustes da página: aparecem na lista, mas não contam no progresso. */
+/** O que muda no dia a dia: fica no cartão de avisos e não conta no progresso. */
 export const AJUSTES_DA_PAGINA: readonly Parte[] = [
   {
     id: "telefone",
@@ -81,6 +101,14 @@ export const AJUSTES_DA_PAGINA: readonly Parte[] = [
     nome: "Telefone",
     titulo: "Telefone de contato",
     ajuda: "O número que aparece na página e se ele é público.",
+    progresso: false,
+  },
+  {
+    id: "ferias",
+    icone: "flight",
+    nome: "Férias ou pausa",
+    titulo: "Quando você volta?",
+    ajuda: "Sua página continua no ar, com o aviso da volta.",
     progresso: false,
   },
   {
@@ -102,7 +130,7 @@ export function partesDaConta(tipo: "membro" | "prestador" | undefined): readonl
     tipo === "prestador"
       ? AJUSTES_DA_PAGINA
       : AJUSTES_DA_PAGINA.filter((parte) => parte.id !== "alcance")
-  return [...PARTES_DA_PAGINA, ...ajustes]
+  return [...ajustes, ...PARTES_DA_PAGINA]
 }
 
 export type Complemento = Readonly<{
@@ -118,7 +146,7 @@ export function partePreenchida(
 ): boolean {
   switch (id) {
     case "ficha":
-      return ficha.nome.trim() !== "" && ficha.categoria.trim() !== ""
+      return (ficha.descricao ?? "").trim() !== ""
     case "servicos":
       return ficha.servicos.length > 0
     case "fotos":
@@ -127,6 +155,12 @@ export function partePreenchida(
       return (ficha.horario ?? "").trim() !== ""
     case "bairros":
       return ficha.bairros.length > 0
+    case "atendimento":
+      return modosDe(ficha.modos).length > 0
+    case "pagamento":
+      return textoDoPagamento(ficha.pagamentos) !== ""
+    case "ferias":
+      return (ficha.pausa?.voltaEm ?? null) !== null
     case "telefone":
       return (complemento.conta?.telefone ?? null) !== null
     case "alcance":
@@ -142,7 +176,7 @@ export function resumoDaParte(
 ): string {
   switch (id) {
     case "ficha":
-      return ficha.categoriaNome
+      return (ficha.descricao ?? "").trim()
     case "servicos": {
       const primeiro = ficha.servicos[0]
       if (primeiro === undefined) return ""
@@ -158,6 +192,20 @@ export function resumoDaParte(
       if (primeiro === undefined) return ""
       const resto = ficha.bairros.length - 1
       return resto > 0 ? `${primeiro} e mais ${resto}` : primeiro
+    }
+    case "atendimento": {
+      const modos = modosDe(ficha.modos)
+      const primeiro = modos[0]
+      if (primeiro === undefined) return ""
+      return modos.length > 1 ? `${primeiro.rotulo} e mais ${modos.length - 1}` : primeiro.rotulo
+    }
+    case "pagamento":
+      return textoDoPagamento(ficha.pagamentos)
+    case "ferias": {
+      const volta = ficha.pausa?.voltaEm ?? null
+      return volta === null
+        ? "Avise as famílias quando for viajar"
+        : `Você volta em ${diaPorExtenso(volta)}`
     }
     case "telefone": {
       const telefone = complemento.conta?.telefone ?? null

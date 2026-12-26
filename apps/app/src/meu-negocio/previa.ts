@@ -1,6 +1,7 @@
 import type { MinhaFicha, Negocio, ServicoDaFicha } from "@/lib/dados/negocios"
 import { formatarTelefone } from "@/lib/dados/negocios"
 import type { AtendimentoDoNegocio, ContaDoNegocio } from "@/lib/dados/prestador"
+import { erroDaVolta } from "@/src/negocios/atendimento"
 import { bairrosDoTexto, centavosDoTexto } from "@/src/negocios/formulario"
 import { telefoneE164 } from "./partes"
 import { type Rascunhos, rascunhoDaParte } from "./rascunho"
@@ -41,6 +42,9 @@ export function montarPrevia(entrada: EntradaDaPrevia): Previa {
   const rFotos = rascunhoDaParte(rascunhos, "fotos")
   const rHorario = rascunhoDaParte(rascunhos, "horario")
   const rBairros = rascunhoDaParte(rascunhos, "bairros")
+  const rAtendimento = rascunhoDaParte(rascunhos, "atendimento")
+  const rPagamento = rascunhoDaParte(rascunhos, "pagamento")
+  const rFerias = rascunhoDaParte(rascunhos, "ferias")
   const rTelefone = rascunhoDaParte(rascunhos, "telefone")
 
   const nome = rFicha !== undefined && rFicha.nome.trim() !== "" ? rFicha.nome.trim() : ficha.nome
@@ -116,6 +120,11 @@ export function montarPrevia(entrada: EntradaDaPrevia): Previa {
       : (conta?.telefone ?? "")
   const telefone = telefonePublico ? telefoneE164(telefoneBruto) : null
 
+  const pausa =
+    rFerias !== undefined && erroDaVolta(rFerias.volta) === null
+      ? { hoje: ficha.pausa?.hoje ?? false, voltaEm: rFerias.volta }
+      : ficha.pausa
+
   const negocio: Negocio = {
     id: ficha.id,
     nome,
@@ -134,6 +143,9 @@ export function montarPrevia(entrada: EntradaDaPrevia): Previa {
     servicos,
     horario,
     bairros,
+    modos: rAtendimento?.modos ?? ficha.modos,
+    pagamentos: rPagamento?.formas ?? ficha.pagamentos,
+    ...(pausa === null ? {} : { pausa }),
     fotos: fotos.map((foto) => ({ url: foto.url, descricao: foto.legenda })),
   }
 

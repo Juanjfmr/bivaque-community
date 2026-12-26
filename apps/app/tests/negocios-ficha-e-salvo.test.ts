@@ -58,7 +58,7 @@ describe("falhas da ficha e da lista", () => {
 
   it("erro desconhecido usa a frase da ação; mensagem do servidor vem primeiro", () => {
     expect(estadoDaFalha(new Error("boom"))).toBe("erro")
-    expect(mensagemDaFalha(new Error("boom"), "relato")).toBe(
+    expect(mensagemDaFalha(new Error("boom"), "correcao")).toBe(
       "Não foi possível enviar a correção. Tente de novo.",
     )
     const conflito = new FalhaDaApi("conflito", 409, "ja-relatado", "Já recebemos um relato.")
@@ -168,6 +168,8 @@ describe("salvar com volta atrás", () => {
       servicos: [],
       horario: null,
       bairros: [],
+      modos: [],
+      pagamentos: [],
       fotos: [],
     }
   }

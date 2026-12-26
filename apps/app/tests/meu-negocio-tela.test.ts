@@ -13,6 +13,7 @@ import {
 } from "@/src/meu-negocio/consulta"
 import { guardarRascunhoDaParte, limparRascunhos } from "@/src/meu-negocio/rascunho"
 import { ACOES_DE_CRIAR, abaDoCaminho, temColunasProprias } from "@/src/navegacao/abas"
+import { chaveDaLista } from "@/src/negocios/consulta"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { MeuNegocio } from "@/src/telas/meu-negocio/MeuNegocio"
 import { OPCOES_DE_VOCE } from "@/src/voce/opcoes"
@@ -46,6 +47,9 @@ const FICHA: MinhaFicha = {
   fotos: [{ id: "f1", url: "https://exemplo/foto.jpg", legenda: "Prato do dia" }],
   horario: "Segunda a sexta, das 8h às 18h",
   bairros: ["Centro", "Flores"],
+  modos: ["entrega"],
+  pagamentos: ["pix"],
+  pausa: null,
 }
 
 const CONTA_DO_NEGOCIO: ContaDoNegocio = {
@@ -107,7 +111,54 @@ afterEach(() => {
 })
 
 describe("tela de Meu negócio", () => {
+  it("quem não tem ficha procura o próprio negócio antes, e a falha da busca não trava", () => {
+    const cliente = clienteDeTela({ ficha: null })
+    cliente.setQueryData(chaveDaLista(CONTA, null), {
+      pages: [
+        {
+          negocios: [
+            {
+              id: "n1",
+              nome: "Oficina do Zé",
+              categoria: "automotivo",
+              categoriaNome: "Automotivo",
+              descricao: null,
+              reivindicado: false,
+              indicacoes: 0,
+            },
+          ],
+          categorias: [],
+          cidade: "Manaus",
+          proximo: null,
+          comFotos: 0,
+        },
+      ],
+      pageParams: [null],
+    })
+    const html = renderizar(cliente)
+    expect(html).toContain("Qual é o seu negócio?")
+    expect(html).toContain("Já estão no Bivaque")
+    expect(html).toContain("Oficina do Zé")
+    expect(html).toContain("Meu negócio não está aqui")
+    expect(html).not.toContain("Criar minha página")
+    const semLista = clienteDeTela({ ficha: null })
+    semLista
+      .getQueryCache()
+      .build(semLista, { queryKey: chaveDaLista(CONTA, null) })
+      .setState({ status: "error", error: new Error("rede"), fetchStatus: "idle" })
+    const falhou = renderizar(semLista)
+    expect(falhou).toContain("Não foi possível carregar os negócios.")
+    expect(falhou).toContain("Meu negócio não está aqui")
+  })
+
+  it("conta de prestador vai direto ao cadastro da própria página", () => {
+    const html = renderizar(clienteDeTela({ ficha: null, tipoDaConta: "prestador" }))
+    expect(html).toContain("Crie sua página de negócio")
+    expect(html).not.toContain("Qual é o seu negócio?")
+  })
+
   it("quem ainda não tem ficha vê o começo do cadastro com os campos que a API pede", () => {
+    localizacao.searchStr = "?novo=1"
     const html = renderizar(clienteDeTela({ ficha: null }))
     expect(html).toContain("Crie sua página de negócio")
     expect(html).toContain("Nome do negócio")
@@ -127,22 +178,24 @@ describe("tela de Meu negócio", () => {
     expect(html).toContain("Página criada")
     expect(html).toContain("Ver como as famílias veem")
     for (const parte of [
-      "Nome e apresentação",
-      "Serviços e preços",
-      "Fotos",
+      "Apresentação",
+      "O que você faz",
+      "Fotos do trabalho",
       "Horário",
       "Bairros atendidos",
       "Telefone",
+      "Como atende",
+      "Pagamento",
+      "Avisos para as famílias",
+      "Férias ou pausa",
+      "Hoje não atendo",
+      "Vale só hoje e desliga sozinho",
     ]) {
       expect(html).toContain(parte)
     }
     // O que o servidor não atende não vira botão nem promessa.
     for (const omitido of [
       "Alcance de atendimento",
-      "Férias",
-      "Hoje não atendo",
-      "Formas de pagamento",
-      "Como atende",
       "Mostrar o endereço",
       "Quem chegou",
       "força",
@@ -151,6 +204,27 @@ describe("tela de Meu negócio", () => {
     ]) {
       expect(html, omitido).not.toContain(omitido)
     }
+  })
+
+  it("pausa em curso aparece no interruptor, na linha de férias e no editor", () => {
+    const ficha = { ...FICHA, pausa: { hoje: true, voltaEm: "2027-01-10" } }
+    const html = renderizar(clienteDeTela({ ficha, conta: CONTA_DO_NEGOCIO }))
+    expect(html).toContain("As famílias já veem. Amanhã volta sozinho")
+    expect(html).toContain("Você volta em 10 de janeiro")
+    localizacao.searchStr = "?parte=ferias"
+    const editor = renderizar(clienteDeTela({ ficha, conta: CONTA_DO_NEGOCIO }))
+    expect(editor).toContain("Volto a atender em")
+    expect(editor).toContain("Já voltei")
+    const semFerias = renderizar(clienteDeTela({ ficha: FICHA, conta: CONTA_DO_NEGOCIO }))
+    expect(semFerias).not.toContain("Já voltei")
+  })
+
+  it("como atende e pagamento marcam só o que a página já tem", () => {
+    localizacao.searchStr = "?parte=pagamento"
+    const html = renderizar(clienteDeTela({ ficha: FICHA, conta: CONTA_DO_NEGOCIO }))
+    expect(html).toContain("Como as famílias pagam?")
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1)
+    expect(html.match(/aria-pressed="false"/g)).toHaveLength(4)
   })
 
   it("a conta de prestador vê o alcance de atendimento", () => {

@@ -51,6 +51,8 @@ function negocio(partes: Partial<Negocio> = {}): Negocio {
     servicos: [],
     horario: null,
     bairros: [],
+    modos: [],
+    pagamentos: [],
     fotos: [],
     ...partes,
   }
@@ -112,6 +114,36 @@ describe("ficha: id malformado não chama o servidor", () => {
     const html = renderizar(clienteDeTela())
     expect(html).toContain("Negócio indisponível")
     expect(fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe("ficha: aviso de pausa, como atende e pagamento", () => {
+  it("mostra o aviso em curso, os modos e o pagamento informados", () => {
+    const html = renderizar(
+      clienteComFicha(
+        negocio({
+          modos: ["em_casa", "codigo_novo"],
+          pagamentos: ["pix", "credito"],
+          pausa: { hoje: true, voltaEm: "2027-01-10" },
+        }),
+      ),
+    )
+    expect(html).toContain("De férias")
+    expect(html).toContain("volta em 10 de janeiro")
+    expect(html).toContain("Atende em casa")
+    expect(html).toContain("Pix e Cartão de crédito")
+    expect(html).not.toContain("codigo_novo")
+  })
+
+  it("sem dado, nenhum bloco aparece; hoje fala conforme o tipo de negócio", () => {
+    const vazia = renderizar(clienteComFicha(negocio()))
+    expect(vazia).not.toContain("Como atende")
+    expect(vazia).not.toContain("Pagamento")
+    const pausa = { hoje: true, voltaEm: null }
+    expect(renderizar(clienteComFicha(negocio({ pausa })))).toContain("Não atende hoje")
+    expect(renderizar(clienteComFicha(negocio({ pausa, categoria: "pets" })))).toContain(
+      "Fechado hoje",
+    )
   })
 })
 

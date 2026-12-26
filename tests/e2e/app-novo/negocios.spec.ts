@@ -53,16 +53,80 @@ test("lista de negócios abre a ficha, salva, indica e sugere um negócio", asyn
   await page.goto("/app/negocios")
   await page.getByRole("button", { name: "Sugerir um negócio" }).click()
   await page.waitForURL(/\/app\/negocios\/sugerir/)
-  await expect(page.getByRole("heading", { name: "Sugerir um negócio", level: 1 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Sugerir novo negócio", level: 1 })).toBeVisible()
 
   const nome = textoUnico("Padaria 11a")
+  // O contato digitado de uma vez já vira o cartão; o número não volta para o campo.
+  await page.getByLabel("Telefone ou contato copiado do WhatsApp").fill(telefoneSintetico())
+  await expect(page.getByRole("button", { name: "Tirar o contato" })).toBeVisible()
   await page.getByLabel("Nome do negócio").fill(nome)
   await page.getByLabel("Categoria").selectOption("alimentacao")
   await page.getByLabel("Bairro").fill("Centro")
-  await page.getByLabel("Telefone do negócio").fill(telefoneSintetico())
   await page.getByRole("button", { name: "Enviar sugestão" }).click()
 
   await expect(page.getByRole("heading", { name: "Recebemos sua sugestão" })).toBeVisible()
   await expect(page.getByText(nome, { exact: true })).toBeVisible()
   await expect(page.getByText("Recebida", { exact: true }).first()).toBeVisible()
+})
+
+test("achar o próprio negócio, pedir para assumir, corrigir e pedir remoção", async ({
+  page,
+  baseURL,
+}) => {
+  await criarPersona(page, baseURL, {
+    prefixo: "assumir",
+    comunidade: COMUNIDADE_VILA_AJURICABA,
+  })
+  // O pedido tem cota por endereço de rede, somada entre todos os testes: aqui só o corpo
+  // enviado é conferido; a rota e a RPC têm as provas delas.
+  const pedidos: unknown[] = []
+  await page.route("**/api/app/negocios/*/reivindicacao", async (rota) => {
+    pedidos.push(rota.request().postDataJSON())
+    await rota.fulfill({ status: 202, json: { recebido: true } })
+  })
+
+  await page.goto("/app/meu-negocio")
+  await expect(page.getByRole("heading", { name: "Qual é o seu negócio?" })).toBeVisible()
+  await page.getByLabel("Buscar meu negócio").fill("Climatiza")
+  await page
+    .getByRole("button", { name: /Climatiza Manaus/ })
+    .first()
+    .click()
+  await expect(page).toHaveURL(/\/app\/negocio\/[0-9a-f-]+/)
+
+  // A ficha já abre em "É seu negócio?": é pedido para análise, ninguém vira dono na hora.
+  const folha = page.getByRole("dialog")
+  await folha.getByRole("button", { name: /Assumir negócio/ }).click()
+  await folha.getByLabel("Como falar com você").fill("pessoa@exemplo.test")
+  await folha.getByRole("button", { name: "Enviar pedido para análise" }).click()
+  await expect(page.getByText(/Pedido enviado\. A equipe fala com você/)).toBeVisible()
+  await expect(page.getByRole("button", { name: /É seu negócio\?/ })).toBeVisible()
+
+  await page.getByRole("button", { name: /É seu negócio\?/ }).click()
+  await folha.getByRole("button", { name: /Corrigir informação/ }).click()
+  await folha.getByLabel("O que precisa mudar?").fill("Agora só atende aos sábados.")
+  const correcao = page.waitForResponse(/\/relatos$/)
+  await folha.getByRole("button", { name: "Enviar correção" }).click()
+  expect((await correcao).ok()).toBe(true)
+  await expect(page.getByText("Correção enviada para análise.", { exact: true })).toBeVisible()
+
+  await page.getByRole("button", { name: /É seu negócio\?/ }).click()
+  await folha.getByRole("button", { name: /Pedir remoção/ }).click()
+  const remover = folha.getByRole("button", { name: "Pedir remoção" })
+  await expect(remover).toBeDisabled()
+  await folha.getByText("O negócio está duplicado", { exact: true }).click()
+  await folha.getByLabel("Como falar com você").fill("pessoa@exemplo.test")
+  await remover.click()
+  await page.getByRole("button", { name: "Enviar pedido", exact: true }).click()
+  await expect(page.getByText(/A gente confere antes de tirar o negócio/)).toBeVisible()
+  expect(pedidos).toEqual([
+    { tipo: "assumir", contato: "pessoa@exemplo.test", mensagem: "" },
+    {
+      tipo: "remover",
+      contato: "pessoa@exemplo.test",
+      mensagem: "Motivo: O negócio está duplicado",
+    },
+  ])
+  await page.reload()
+  await expect(page.getByRole("heading", { name: "Climatiza Manaus", level: 1 })).toBeVisible()
 })

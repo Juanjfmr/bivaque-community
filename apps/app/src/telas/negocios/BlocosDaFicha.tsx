@@ -12,6 +12,7 @@ import {
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import { formaDaCategoria, iconeDaCategoria } from "@/src/inicio/categorias"
+import { modosDe, textoDoPagamento } from "@/src/negocios/atendimento"
 import { descricao, segmento } from "@/src/negocios/busca"
 import { precoDoServico } from "@/src/negocios/ficha"
 
@@ -141,6 +142,22 @@ export function Resumo({ negocio }: { negocio: Negocio }) {
   )
 }
 
+/** Como atende, em duas colunas, com o ícone de cada modo. */
+export function ComoAtende({ modos }: { modos: readonly string[] }) {
+  const itens = modosDe(modos)
+  if (itens.length === 0) return null
+  return (
+    <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3" aria-label="Como atende">
+      {itens.map((modo) => (
+        <li key={modo.id} className="flex min-w-0 items-center gap-2 text-corpo-p font-medium">
+          <Icon name={modo.icone} className="flex-none text-titulo-3 text-primary" />
+          <span className="min-w-0 wrap-break-word">{modo.rotulo}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function OQueFaz({
   servicos,
   comDono,
@@ -178,16 +195,18 @@ export function OQueFaz({
   )
 }
 
-/** Bairros e horário como o dono escreveu. `children`: outros contatos do negócio. */
+/** Bairros, horário e pagamento como o dono informou. `children`: outros contatos do negócio. */
 export function OndeEQuando({
   negocio,
   children,
 }: {
-  negocio: Pick<Negocio, "bairros" | "horario" | "cidade">
+  negocio: Pick<Negocio, "bairros" | "horario" | "cidade" | "pagamentos">
   children?: ReactNode
 }) {
   const horario = (negocio.horario ?? "").trim()
-  if (horario === "" && negocio.bairros.length === 0 && children === undefined) return null
+  const pagamento = textoDoPagamento(negocio.pagamentos)
+  if (horario === "" && pagamento === "" && negocio.bairros.length === 0 && children === undefined)
+    return null
   return (
     <section aria-label="Onde e quando" className="mt-10">
       <h2 className="disp text-titulo-2 leading-7">Onde e quando</h2>
@@ -203,6 +222,11 @@ export function OndeEQuando({
       {horario !== "" && (
         <Info icone="schedule" rotulo="Horário de atendimento">
           {horario}
+        </Info>
+      )}
+      {pagamento !== "" && (
+        <Info icone="payments" rotulo="Pagamento">
+          {pagamento}
         </Info>
       )}
       {children}

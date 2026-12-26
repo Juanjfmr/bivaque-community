@@ -1,6 +1,7 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
 import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
+import { atendimentoDaFicha } from "../../../../../lib/providers/app-atendimento"
 import { contarIndicacoes } from "../../../../../lib/providers/app-indicacoes"
 import {
   alcanceDaCidade,
@@ -29,19 +30,21 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
     if (perfil.error) throw perfil.error
     if (perfil.data === null) return responder(request, { erro: "negocio-nao-encontrado" }, 404)
 
-    const [servicos, detalhes, fotos, contatos, favorito, indicacoes] = await Promise.all([
-      servicosComPreco(client, id),
-      detalhesDaFicha(client, id),
-      fotosDaGaleria(client, id),
-      client.rpc("get_provider_contact_phones", { p_provider_id: id }),
-      client
-        .from("provider_favorites")
-        .select("provider_id")
-        .eq("provider_id", id)
-        .eq("user_id", auth.sessao.usuario.id)
-        .maybeSingle(),
-      contarIndicacoes(client, [id]),
-    ])
+    const [servicos, detalhes, atendimento, fotos, contatos, favorito, indicacoes] =
+      await Promise.all([
+        servicosComPreco(client, id),
+        detalhesDaFicha(client, id),
+        atendimentoDaFicha(client, id),
+        fotosDaGaleria(client, id),
+        client.rpc("get_provider_contact_phones", { p_provider_id: id }),
+        client
+          .from("provider_favorites")
+          .select("provider_id")
+          .eq("provider_id", id)
+          .eq("user_id", auth.sessao.usuario.id)
+          .maybeSingle(),
+        contarIndicacoes(client, [id]),
+      ])
     if (contatos.error) throw contatos.error
     if (favorito.error) throw favorito.error
     return responder(
@@ -61,6 +64,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
           servicos,
           horario: detalhes.horario,
           bairros: detalhes.bairros,
+          ...atendimento,
           fotos,
           // Cliente aberto antes da galeria ainda lê só a capa.
           foto: fotos[0]?.url ?? null,

@@ -8,7 +8,12 @@ import type { ParteId } from "./partes"
  * direto. A seta da tela volta à origem pelo histórico, ou substitui por /voce
  * em link direto.
  */
-export type EstadoDaPagina = Readonly<{ parte: ParteId | null; previa: boolean }>
+export type EstadoDaPagina = Readonly<{
+  parte: ParteId | null
+  previa: boolean
+  /** `?novo=1`: quem não tem página já procurou e está preenchendo o cadastro */
+  novo: boolean
+}>
 
 export type AcaoDaPagina =
   | Readonly<{ tipo: "voltar" }>
@@ -33,6 +38,7 @@ export function lerEstadoDaPagina(searchStr: string, partes: readonly ParteId[])
   return {
     parte: partes.find((id) => id === pedida) ?? null,
     previa: busca.get("previa") === "1",
+    novo: busca.get("novo") === "1",
   }
 }
 
@@ -71,6 +77,16 @@ export function acaoAoAbrirPrevia(atual: EstadoDaPagina, estado: unknown): AcaoD
   }
 }
 
+/** Da busca pelo próprio negócio para o cadastro: empilha, e o Voltar retorna à busca. */
+export function acaoAoCriar(): AcaoDaPagina {
+  return {
+    tipo: "navegar",
+    href: `${caminhoDaPagina(null, false)}?novo=1`,
+    replace: false,
+    dentroDeMeuNegocio: true,
+  }
+}
+
 export function acaoAoFechar(estado: unknown, podeVoltar: boolean): AcaoDaPagina {
   if (veioDeDentro(estado) && podeVoltar) return { tipo: "voltar" }
   return {
@@ -86,7 +102,7 @@ export function acaoDaSeta(
   estado: unknown,
   podeVoltar: boolean,
 ): AcaoDaPagina {
-  if (atual.parte !== null || atual.previa) return acaoAoFechar(estado, podeVoltar)
+  if (atual.parte !== null || atual.previa || atual.novo) return acaoAoFechar(estado, podeVoltar)
   if (podeVoltar) return { tipo: "voltar" }
   return { tipo: "navegar", href: "/voce", replace: true, dentroDeMeuNegocio: false }
 }

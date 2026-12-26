@@ -3,6 +3,8 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { CIDADE_ATUAL, lerCidadeConsulta } from "@/lib/dados/cidade"
 import { caminhoComParametros } from "@/lib/navegacao/rotas"
+import { useBusca } from "@/src/busca/consulta"
+import { termoAceito } from "@/src/busca/termo-url"
 import {
   Botao,
   BotaoIcone,
@@ -17,6 +19,7 @@ import {
   Selecao,
   TEXTOS,
 } from "@/src/ds"
+import { type ContatoEscolhido, comMesmoNome } from "@/src/negocios/contato-escolhido"
 import { mensagemDaFalha } from "@/src/negocios/falha"
 import { buscaDoRoteador, lerFiltrosDaLocalizacao } from "@/src/negocios/filtros"
 import { veioDaSugestao } from "@/src/negocios/navegacao"
@@ -39,10 +42,12 @@ import {
 } from "@/src/negocios/sugestao"
 import { invalidarSugestoes } from "@/src/negocios/sugestoes"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
+import { useTextoParado } from "@/src/perguntas/useTextoParado"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { useSessao } from "@/src/sessao/useSessao"
 import { SemConexao } from "./FalhaDeLeitura"
 import { MinhasSugestoes } from "./MinhasSugestoes"
+import { TrazerContato } from "./TrazerContato"
 
 /** Sugerir um negócio da cidade atual: a equipe revisa antes de publicar. */
 export function Sugerir() {
@@ -59,7 +64,10 @@ export function Sugerir() {
   const [nome, setNome] = useState(inicial.nome)
   const [categoria, setCategoria] = useState(inicial.categoria)
   const [bairro, setBairro] = useState(inicial.bairro)
-  const [telefone, setTelefone] = useState("")
+  const [contato, setContato] = useState<ContatoEscolhido | null>(null)
+  const telefone = contato?.telefone ?? ""
+  // Só avisa de número perdido quem voltou a um rascunho, não quem está começando agora.
+  const [retomou] = useState(inicial.categoria !== "" || inicial.bairro !== "")
   const [foto, setFoto] = useState<string | undefined>(inicial.foto ?? undefined)
   const [fotoOcupada, setFotoOcupada] = useState(false)
   const [tentou, setTentou] = useState(false)
@@ -93,6 +101,9 @@ export function Sugerir() {
       }),
     [escopo],
   )
+
+  const parecidos = useBusca(termoAceito(useTextoParado(nome.trim())) ?? "")
+  const jaExiste = comMesmoNome(parecidos.data?.negocios ?? [], nome)
 
   const campos = { ...CAMPOS_DA_SUGESTAO_VAZIOS, nome, categoria, bairro, telefone }
   const erros = errosDaSugestao(campos)
@@ -130,7 +141,7 @@ export function Sugerir() {
       return
     }
     const enviado = { nome, categoria, bairro, foto: foto ?? null }
-    const telefoneEnviado = telefone
+    const contatoEnviado = contato
     const resultado = await tentarSugerir({
       guarda,
       dados: dadosDaSugestao({ cidadeId, campos, foto: arquivo }),
@@ -143,7 +154,7 @@ export function Sugerir() {
     }
     // Só limpa o que ainda é o enviado: texto novo digitado durante o envio fica.
     apagarRascunhoDaSugestao(escopo, enviado)
-    setTelefone((atual) => (atual === telefoneEnviado ? "" : atual))
+    setContato((atual) => (atual === contatoEnviado ? null : atual))
     setTentou(false)
     setErro("")
     setRecebida(true)
@@ -155,7 +166,7 @@ export function Sugerir() {
       <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pb-10">
         <header className="flex items-center gap-2">
           <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={voltar} />
-          <h1 className="disp min-w-0 flex-1 text-titulo-1">Sugerir um negócio</h1>
+          <h1 className="disp min-w-0 flex-1 text-titulo-1">Sugerir novo negócio</h1>
         </header>
 
         <div className="-mx-4">
@@ -209,6 +220,16 @@ export function Sugerir() {
               )}
             </div>
 
+            <TrazerContato
+              contato={contato}
+              perdeu={retomou}
+              erro={mostrar("telefone")}
+              aoMudar={(escolhido) => {
+                setContato(escolhido)
+                if (escolhido !== null && escolhido.nome !== "") setNome(escolhido.nome)
+              }}
+            />
+
             <Campo
               id="sugestao-nome"
               rotulo="Nome do negócio"
@@ -220,10 +241,25 @@ export function Sugerir() {
                 value={nome}
                 maxLength={80}
                 autoComplete="off"
-                placeholder="Ex.: Padaria Central"
+                placeholder="Como as famílias conhecem o negócio?"
                 onChange={(evento) => setNome(evento.target.value)}
               />
             </Campo>
+
+            {jaExiste !== undefined && (
+              <Botao
+                type="button"
+                variante="tonal"
+                cheio
+                icone="storefront"
+                onClick={() => {
+                  const href = caminhoComParametros("negocio", { id: jaExiste.id })
+                  if (href !== null) void navegar({ href })
+                }}
+              >
+                Já está no Bivaque. Ver a página
+              </Botao>
+            )}
 
             <Campo id="sugestao-categoria" rotulo="Categoria" erro={mostrar("categoria")}>
               <Selecao
@@ -253,24 +289,6 @@ export function Sugerir() {
                 autoComplete="off"
                 placeholder="Ex.: Centro"
                 onChange={(evento) => setBairro(evento.target.value)}
-              />
-            </Campo>
-
-            <Campo
-              id="sugestao-telefone"
-              rotulo="Telefone do negócio"
-              ajuda="Celular, fixo ou 0800."
-              erro={mostrar("telefone")}
-            >
-              <Entrada
-                id="sugestao-telefone"
-                type="tel"
-                inputMode="tel"
-                value={telefone}
-                maxLength={40}
-                autoComplete="off"
-                placeholder="Ex.: 92 99999-9999"
-                onChange={(evento) => setTelefone(evento.target.value)}
               />
             </Campo>
 

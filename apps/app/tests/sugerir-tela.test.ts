@@ -86,13 +86,14 @@ afterEach(() => {
 describe("tela de sugerir um negócio", () => {
   it("mostra cidade atual, aviso antes do envio e campos; sem foto no nível 1", () => {
     const html = renderizar(clienteDeTela(1), createElement(Sugerir))
-    expect(html).toContain("Sugerir um negócio")
+    expect(html).toContain("Sugerir novo negócio")
     expect(html).toContain("Cidade")
     expect(html).toContain("Cidade Nova")
     expect(html).toContain("Nome do negócio")
     expect(html).toContain("Categoria")
     expect(html).toContain("Bairro")
-    expect(html).toContain("Telefone do negócio")
+    expect(html).toContain("Contato do negócio")
+    expect(html).toContain("nunca a agenda toda")
     expect(html).toContain("Enviar sugestão")
     // O texto avisa antes: revisão e telefone do negócio, não pessoal de terceiro.
     expect(html).toContain("revisa antes de publicar")

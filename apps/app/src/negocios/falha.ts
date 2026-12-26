@@ -5,6 +5,7 @@ export type AcaoQueFalha =
   | "lista"
   | "ficha"
   | "salvar"
+  | "correcao"
   | "relato"
   | "reivindicacao"
   | "indicacao"
@@ -16,7 +17,8 @@ const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
   lista: "Não foi possível carregar os negócios. Tente de novo.",
   ficha: "Não foi possível abrir o negócio. Tente de novo.",
   salvar: "Não foi possível salvar. Tente de novo.",
-  relato: "Não foi possível enviar a correção. Tente de novo.",
+  correcao: "Não foi possível enviar a correção. Tente de novo.",
+  relato: "Não foi possível enviar o relato. Tente de novo.",
   reivindicacao: "Não foi possível enviar o pedido. Tente de novo.",
   indicacao: "Não foi possível atualizar a indicação. Tente de novo.",
   denuncia: "Não foi possível enviar a denúncia. Tente de novo.",
