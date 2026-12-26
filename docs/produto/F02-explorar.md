@@ -2,7 +2,7 @@
 jornada: F02
 titulo: Explorar e busca
 status: rascunho
-conferido_em: 2026-12-25
+conferido_em: 2026-12-26
 ---
 
 # F02 — Explorar e busca
@@ -32,7 +32,8 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 - **R17.** Os blocos de evento, grupo e verbete do guia só aparecem quando o roteador tem a tela correspondente: enquanto ela não existe, Explorar e Busca não mostram esses blocos nem pedem que a pessoa toque neles. O modelo continua o da busca (negócios, perguntas, desapegos, grupos e guia); as seções visíveis são as que têm tela. O cartão Minha Mudança do Explorar abre `/mudanca` (F12), sem citar data nem contagem: mostra "Minha Mudança" com chamada para a lista. Os limites de tela em `rem`, o menu lateral e os atalhos valem como no texto abaixo.
 - **R18.** No computador (a partir de 62,5 rem, com a fonte raiz em conta) o casco usa menu lateral de 6 rem com ícone e nome embaixo, e de 100 rem em diante 15 rem com o nome ao lado; o botão Criar abre só as ações que já têm tela no app. A tela usa a largura toda e o texto corrido mantém a medida de leitura. Folhas curtas abrem no centro e longas ao lado, com movimento reduzido respeitado. A tecla `/` foca o campo de busca da tela sem roubar a tecla de campo de texto; sem campo de busca, vai direto à Busca com o cursor no campo, sem temporizador. Nenhum atalho (`/`, setas, Esc) age com folha, menu, diálogo ou alerta aberto. Tocar a aba atual em colunas volta a lista ao topo; cruzar o corte (girar o tablet, redimensionar) mantém a rolagem da lista e do detalhe nos dois sentidos, sem a main em colunas gravar zero por cima, e a folha de filtros aberta não perde o rascunho. Falha ao baixar o MenuCriar mostra aviso com nova tentativa sem derrubar a tela, e o carregamento, o erro e o convite da guarda rolam em janela baixa. Abaixo de 62,5 rem o celular continua igual.
 - **R19.** O cartão de desapego do Explorar mostra a foto de capa que o servidor manda (a primeira por posição, com a mesma URL assinada do Mercado); sem foto ou com falha nela, fica a ilustração de reserva, e a falha nunca derruba o Início.
-- **R20.** A busca da API devolve também `locais`: saúde e escolas da cidade, de bases públicas (CNES e Catálogo de Escolas do INEP), achados por nome, tipo, especialidade, bairro e creche, sem exigir acento, até 20 por termo. Só aparecem na busca, não em Negócios nem no Guia. Guarda o bairro, nunca rua e número. Lugar em nome de pessoa física entra sem telefone. A tela mostra o bloco "Saúde e escolas" com três lugares e a fonte que veio em cada um; "Ver mais lugares" abre a lista até os 20. Tocar abre uma folha com tipo, especialidades, bairro e telefone, sempre com o aviso de que o lugar não confirmou os dados e de que o número é da lista oficial, não verificado. O bloco vem antes de Negócios quando o termo é creche, ou quando bate com o tipo ou a especialidade e há menos de quatro negócios. Servidor sem o campo `locais` não quebra a busca. Bloco com 20 itens mostra "20+", porque a API não manda o total.
+- **R20.** A busca da API devolve também `locais`: saúde e escolas da cidade, de bases públicas (CNES e Catálogo de Escolas do INEP), sob a sessão de quem pede. Toda palavra precisa aparecer, sem exigir acento; quem faz o que foi pedido vem antes de quem só tem a palavra no nome, e o bairro do perfil vem primeiro. Palavra que só bate com o bairro não traz lugar. A resposta traz até 20 e o total (`locais_total`). O bloco "Saúde e escolas" mostra três (oito com o filtro do tipo), "Ver os N lugares" abre a lista, e tocar abre a página do lugar. O bloco vem antes de Negócios quando o termo é creche, ou quando algum lugar faz o que foi pedido e há menos de quatro negócios. Servidor sem o campo `locais`, ou falha só nele, não quebra a busca.
+- **R21.** Saúde e escolas aparecem só para quem tem conta: visitante vê o convite, a API responde 401 e a RLS limita à cidade do membro; lugar de outra cidade responde como inexistente. Entram pela busca e pelo filtro de categoria de Negócios (Saúde e bem-estar, Educação e aulas), nunca misturados às fichas de Negócios nem ao Guia. Guarda-se o bairro, nunca rua e número. Lugar em nome de pessoa física entra sem telefone. A lista não traz telefone; a página traz, sempre com "Número da lista oficial, não verificado". Lista e página dizem a fonte que veio em cada lugar e que ele não confirmou os dados.
 
 ## Telas e estados
 
@@ -49,6 +50,18 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 - **Ações:** digitar atualiza o endereço após a espera e limpar o campo limpa tudo na hora; Enter cancela o temporizador, busca na hora e grava o recente; tocar num recente busca e grava; "Perguntar" leva o termo como título da pergunta, sem cobrir rascunho que já exista; "Limpar" apaga todos e devolve o foco ao campo; abrir resultado grava o termo atual e leva à rota do item; "Ver mais negócios" leva aos negócios da cidade; Voltar retorna à origem com a rolagem guardada ou ao Explorar quando aberta direto pela URL.
 - **Estados:** sem texto mostra recentes ou próximo passo; termo curto pede ao menos duas letras; carregando com esqueletos de linha; resultado antigo não aparece enquanto não corresponde ao texto atual; sem resultado diz o termo e oferece "Ver negócios"; erro com tentar de novo; sem conexão com aviso próprio; sem permissão pela guarda da aba.
 
+### Saúde e escolas (`/app/lugares`)
+
+- **Mostra:** título pela área ("Médicos, hospitais e postos", "Escolas e creches" ou "Saúde e escolas"), campo de busca, Especialidade (ou Etapa) e Bairro com a contagem de cada opção, a chave "Só SUS e rede pública" (ou "Só escola pública"), o total e os lugares de 30 em 30, com "Mostrar mais". No fim, a fonte. Só bairro reconhecido no catálogo da cidade vira opção.
+- **Ações:** os filtros e o termo ficam no endereço (`area`, `q`, `faz`, `bairro`, `publica`), então Voltar da página do lugar devolve a mesma lista; termo novo tira especialidade e bairro.
+- **Estados:** sem termo e sem área, pede que a pessoa escreva; carregando com esqueletos; sem resultado, "Tirar filtros" ou "Perguntar às famílias"; erro com tentar de novo; falha ao carregar mais mantém o que já veio.
+
+### Página do lugar (`/app/lugar/$id`)
+
+- **Mostra:** nome, tipo e rede, o aviso de que o lugar não confirmou os dados com a fonte e a data dela, especialidades ou etapas de ensino, bairro e cidade, e o telefone não verificado (ou "Telefone não informado").
+- **Ações:** "Perguntar às famílias" leva "Alguém conhece <nome>?" como título, sem cobrir rascunho; "Ligar" só quando há telefone. Sem mapa: o banco não guarda rua nem número.
+- **Estados:** carregando; "Lugar não encontrado" com caminho para a lista; erro com tentar de novo.
+
 ## Critérios de aceite
 
 - Provar que conta diferente não lê Início nem recentes da conta anterior (caso positivo e negativo), inclusive com troca de cookie entre abas, campo de conta ausente ou torto e foco que relê a sessão.
@@ -58,6 +71,7 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 - Provar com relógio controlado que a Busca espera a pausa, Enter cancela o temporizador, limpar tudo é imediato e resultado antigo não corresponde ao texto novo.
 - Provar que a cena escolhe a luz pela hora e que o ícone desenha com `viewBox` 0 0 960 960.
 - Provar em 375, 768, 1024, 1366 (768 e 600 de altura) e 1920, normal e com texto a 200%, que a coluna e o menu lateral respeitam as medidas em rem, a tecla `/` não rouba campo de texto e leva à Busca com cursor no campo quando não há campo, a folha curta abre no centro e a longa ao lado, a guarda rola em janela baixa, o MenuCriar falho avisa com nova tentativa, e que o celular (375) não muda.
+- Provar que visitante e membro de outra cidade não leem lista, contagens dos filtros nem página de lugar, e que membro da cidade filtra por especialidade, bairro e rede pública e volta à mesma lista.
 
 ## Fora do escopo
 
