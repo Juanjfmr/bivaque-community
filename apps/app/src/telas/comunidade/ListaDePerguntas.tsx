@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import {
   type FiltroDePerguntas,
   type PerguntaDaLista,
@@ -60,6 +60,9 @@ import { quandoDe } from "@/src/telas/comum"
 import { BotaoSalvarDaPergunta } from "./BotaoSalvarDaPergunta"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 import { FalhaDaLista, LinhaDaLista } from "./LinhasDaPergunta"
+
+/* sem rede, a seção só não aparece */
+const SempreVoltam = lazy(() => import("./SempreVoltam").catch(() => ({ default: () => null })))
 
 const FILTROS: readonly { id: FiltroDePerguntas; rotulo: string }[] = [
   { id: "ajuda", rotulo: "Precisam de ajuda" },
@@ -543,6 +546,12 @@ export function ListaDePerguntas({
                   onVer={() => abrir(destaque.id)}
                 />
               </div>
+            )}
+
+            {recorteInicial && !aoLado && !cidadeVazia && (
+              <Suspense>
+                <SempreVoltam abrir={abrir} />
+              </Suspense>
             )}
 
             {!emColuna &&

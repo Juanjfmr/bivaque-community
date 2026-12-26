@@ -70,6 +70,25 @@ function respostas(cheio: boolean): Record<string, unknown> {
     "/api/app/mercado/salvos": { anuncios: [], proximo: null },
     "/api/app/perguntas": { perguntas, proximo: null, cidade: "Manaus", resolvidas: 0 },
     "/api/app/perguntas/salvas": { perguntas: [] },
+    "/api/app/perguntas/sempre-voltam": {
+      perguntas: cheio
+        ? [
+            {
+              id: "p2",
+              titulo: "Quem limpa ar-condicionado no sábado?",
+              respostas: 2,
+              resumo: false,
+              negocios: 1,
+              negocio: {
+                id: "n4",
+                nome: "Clima Frio",
+                categoria: "assistencia_tecnica",
+                foto: null,
+              },
+            },
+          ]
+        : [],
+    },
     "/api/app/voce/avatar": { temFoto: false, url: null },
     "/api/app/voce/bairro": { bairro: cheio ? "São Lázaro" : null, cidadeIbge: "1302603" },
     "/api/app/voce/indicacoes": { indicacoes: [] },

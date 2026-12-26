@@ -3928,6 +3928,19 @@ export type Database = {
           is_removed: boolean
         }[]
       }
+      list_recurring_questions: {
+        Args: { p_locality_id: string }
+        Returns: {
+          business_category: Database["public"]["Enums"]["provider_category"]
+          business_count: number
+          business_id: string
+          business_name: string
+          has_summary: boolean
+          id: string
+          reply_count: number
+          title: string
+        }[]
+      }
       list_reply_businesses: {
         Args: { p_request_id: string }
         Returns: {

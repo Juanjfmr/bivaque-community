@@ -2,7 +2,7 @@
 jornada: F04
 titulo: Comunidade e perguntas
 status: rascunho
-conferido_em: 2026-12-25
+conferido_em: 2026-12-26
 ---
 
 # F04 — Comunidade e perguntas
@@ -30,6 +30,7 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - **R12.** O nome de quem pergunta e de quem responde aparece (decisão do dono). Nenhuma tela promete que o nome não aparece: Perguntar diz "Seu nome aparece com a pergunta" e a caixa de resposta diz "Seu nome aparece na resposta". O texto compartilhado leva só o título e o link, sem o nome.
 - **R13.** Uma resposta pode citar um negócio da cidade, escolhido por quem responde e gravado junto com ela; não se troca depois de publicada. Não podem citar: o dono e a família dele, e a família cuja indicação daquele negócio a moderação retirou. Negócio removido, de outra cidade ou com relato de segurança aberto também não pode ser citado, e a recusa (403) pede para tirar o negócio, com o texto mantido. A citação segue a resposta: some com ela, com a remoção pela moderação e com o bloqueio de quem respondeu. Se quem lê bloqueou o dono, ou o negócio saiu do ar, o cartão diz "Este negócio não está mais disponível.", sem nome. O cartão nunca traz telefone: "Mandar no WhatsApp" envia o nome, o tipo e o link do negócio, e o contato continua só na página do negócio, para quem pode vê-lo (F07 R1). Citar conta como indicação na ficha, com a união por família da F07 R2.
 - **R14.** O servidor informa quantas famílias seguem a pergunta (R7), só o número: nunca quem, nem para a autoria. A família de quem perguntou e contas em exclusão não contam. Quem não lê a pergunta não recebe a contagem. O número não muda com bloqueios de quem lê, para não revelar que a pessoa bloqueada segue. Se a contagem falhar, a pergunta abre sem ela.
+- **R15.** "Perguntas que sempre voltam" mostra até seis perguntas que já existem na cidade; nada é escrito nem agrupado para a seção. Entra a que tem o "Resumo do Bivaque" (R11) ou a que já tem resposta de outra pessoa e é seguida por três famílias (R14) ou respondida por três pessoas. A ordem é a de quanta gente acompanha. Pergunta só de grupo, ocultada por quem lê, removida ou de outra cidade não entra. O cartão diz quantos negócios as respostas citam, ou quantas respostas há, ou "Resumo do Bivaque", com a foto do primeiro negócio citado que ainda está no ar; nunca diz quem segue. Tocar abre a pergunta.
 
 ## Telas e estados
 
@@ -38,6 +39,7 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - **Mostra:** título "Comunidade" com o subtítulo "Famílias de <cidade>" quando a cidade da conta já foi lida (senão o texto genérico), abas Perguntas e Desapegos (a aba na URL), assunto ("Todos os assuntos" ou um da lista fechada, em `?topico=` na URL; valor desconhecido é ignorado) e situação (Precisam de ajuda, Resolvidas, Minhas), busca, cidade, perguntas paginadas e o marcador de salvar (o de cada linha diz de qual pergunta é; o carregamento aparece só no botão tocado). A busca avisa quando chega ao limite de 20 perguntas.
 - **Ações:** trocar filtro, buscar, limpar busca, salvar ou tirar dos salvos, abrir pergunta, abrir Conversas e fazer uma pergunta.
 - **Destaque (celular):** no filtro "Precisam de ajuda", as perguntas sem resposta passam uma a uma no mural "Ninguém respondeu ainda", com "1 de N" sobre as já carregadas. "Eu conheço alguém" abre a pergunta e "Não conheço" vai à próxima, só neste aparelho. "Eu conheço alguém" já abre a pergunta na escolha do negócio. Com mais de uma família seguindo, o cartão diz "N famílias querem saber.". Abaixo vêm "Já têm resposta" e "Também esperam resposta".
+- **Perguntas que sempre voltam:** trilho abaixo do destaque (no computador, acima da lista), só no recorte inicial e fora da lista lateral. Sem pergunta que entre, ou com falha de leitura, a seção não aparece (R15).
 - **Topo e Criar (celular):** a lupa abre a busca no próprio topo; perguntar fica no botão flutuante "Criar", com as mesmas ações do computador.
 - **Nenhuma pergunta na cidade:** sem abertas, sem resolvidas e sem perguntas da própria pessoa, a busca, os filtros e o Criar somem e ficam "Nenhuma pergunta ainda" e "Fazer a primeira pergunta". As abas continuam, pois são o caminho até os Desapegos. A tela não promete anonimato: o app mostra quem perguntou.
 - **Estados:** carregando com esqueleto, vazio com próximo passo por filtro, erro recuperável, sem conexão, sem permissão com saída pela entrada e erro de releitura avisando sem apagar a lista.
@@ -86,4 +88,4 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - Fila sem conexão: o servidor não oferece essa capacidade para perguntas.
 - Desapegos: especificação própria em [F06 — Desapegos](F06-desapegos.md).
 - Link do verbete no Guia: rota de outro lote; fica como texto até existir.
-- Perguntas fixas, mural de espera e "Apareceu para você": sem leitura no servidor de perguntas.
+- Perguntas fixas que juntam mais de uma pergunta numa página própria e "Apareceu para você": sem leitura no servidor de perguntas.
