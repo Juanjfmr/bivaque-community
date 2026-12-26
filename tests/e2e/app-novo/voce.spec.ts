@@ -69,12 +69,15 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
     const conversaId = await abrirInteresse(outra.page, anuncioId)
 
     // Contribuições em abas: excluir o desapego pede confirmação e tira só ele.
-    const descartavel = textoUnico("Luminária para excluir")
+    const descartavel = textoUnico("Luminária de leitura")
     await criarAnuncio(page, { titulo: descartavel, comFoto: false })
     await page.goto("/app/voce?opcao=contribuicoes&aba=desapegos")
     const cartao = page.getByRole("article").filter({ hasText: descartavel })
-    await cartao.getByRole("button", { name: "Excluir" }).click()
-    await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click()
+    await cartao.getByRole("button", { name: "Excluir", exact: true }).click()
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Excluir", exact: true })
+      .click()
     await expect(page.getByText("Desapego excluído.", { exact: true })).toBeVisible()
     await expect(page.getByText(descartavel, { exact: true })).toHaveCount(0)
 
