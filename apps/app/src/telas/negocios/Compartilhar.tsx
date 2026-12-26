@@ -5,9 +5,9 @@ import {
   ArteNome,
   Botao,
   Campo,
+  CartaoCompartilhar,
   Folha,
   FolhaCabecalho,
-  SeloB,
   useAvisos,
 } from "@/src/ds"
 import { formaDaCategoria, iconeDaCategoria } from "@/src/inicio/categorias"
@@ -25,7 +25,6 @@ export default function Compartilhar({
   negocio: Negocio
 }) {
   const avisar = useAvisos()
-  const [semFoto, setSemFoto] = useState(false)
   const [manual, setManual] = useState(false)
   const texto = textoParaCompartilhar(negocio)
   const foto = negocio.fotos[0]?.url
@@ -55,39 +54,21 @@ export default function Compartilhar({
       <div className="min-h-0 overflow-y-auto pb-6">
         <FolhaCabecalho titulo="Compartilhar" descricao="Confira a prévia antes de enviar." />
         <div className="grid gap-3 px-6 pt-2">
-          <article
-            aria-label="Prévia do cartão"
-            className="overflow-hidden rounded-folha bg-card shadow-[inset_0_0_0_1px_var(--bv-linha)]"
-          >
-            <div className="relative h-44 overflow-hidden bg-muted">
-              {foto !== undefined && !semFoto ? (
-                <img
-                  src={foto}
-                  alt=""
-                  onError={() => setSemFoto(true)}
-                  className="absolute inset-0 size-full object-cover"
-                />
-              ) : (
-                <ArteNome
-                  id={negocio.id}
-                  nome={negocio.nome}
-                  forma={formaDaCategoria(negocio.categoria)}
-                  icone={iconeDaCategoria(negocio.categoria)}
-                  className="absolute inset-0"
-                />
-              )}
-            </div>
-            <div className="p-4">
-              <h3 className="disp line-clamp-3 text-titulo-3 wrap-break-word">{negocio.nome}</h3>
-              <p className="mt-1 text-corpo-p text-muted-foreground wrap-break-word">
-                {segmento(negocio)}
-              </p>
-              <p className="mt-3 flex items-center gap-2 text-corpo-p font-semibold text-primary">
-                <SeloB className="size-6" />
-                {["Bivaque", negocio.cidade].filter(Boolean).join(" · ")}
-              </p>
-            </div>
-          </article>
+          <CartaoCompartilhar
+            nome={negocio.nome}
+            detalhe={segmento(negocio)}
+            assinatura={["Bivaque", negocio.cidade].filter(Boolean).join(" · ")}
+            {...(foto === undefined ? {} : { foto })}
+            semFoto={
+              <ArteNome
+                id={negocio.id}
+                nome={negocio.nome}
+                forma={formaDaCategoria(negocio.categoria)}
+                icone={iconeDaCategoria(negocio.categoria)}
+                className="absolute inset-0"
+              />
+            }
+          />
           {manual && (
             <Campo id="compartilhar-texto" rotulo="Selecione o texto para copiar">
               <AreaDeTexto

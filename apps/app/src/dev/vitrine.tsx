@@ -544,6 +544,12 @@ function Retorno() {
         onAcao={() => setPedido(false)}
         onDepois={() => setPedido(false)}
       />
+      <ds.CartaoCompartilhar
+        nome="Doce Alma"
+        detalhe="Alimentação"
+        assinatura="Bivaque · Manaus"
+        semFoto={<ds.ArteNome id="1" nome="Doce Alma" forma="sol" className="absolute inset-0" />}
+      />
       <div className="relative h-90">
         <ds.CartaoIndicar
           nome="Doce Alma"
