@@ -5,6 +5,7 @@ import type { InicioDaCidade } from "@/lib/dados/inicio"
 import { type Lente, opcoesDeLente } from "@/lib/lentes"
 import { rotuloDoPreco } from "@/src/desapegos/anuncio"
 import {
+  AreaToque,
   ArteNome,
   AtalhoObjeto,
   Botao,
@@ -424,17 +425,16 @@ export function Explorar() {
                   Explorar
                 </span>
               ) : (
-                <button
-                  type="button"
+                <AreaToque
                   aria-haspopup="dialog"
                   onClick={() => setFolhaDaCidade("aberta")}
-                  className="toque flex min-h-12 w-full min-w-0 items-center gap-1.5 rounded-pilula bg-background pr-2 pl-3.5 text-left"
+                  className="flex min-w-0 items-center gap-1 rounded-pilula bg-background pr-2 pl-4"
                 >
                   <Icon name="location_on" className="text-titulo-3 text-primary" />
                   <span className="min-w-0 wrap-break-word">{cidade}</span>
                   <span className="sr-only">. Trocar</span>
                   <Icon name="arrow_drop_down" className="text-titulo-3" />
-                </button>
+                </AreaToque>
               )}
             </h1>
             <span className="flex-1" />

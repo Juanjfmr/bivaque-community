@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { caminhoDaCidade } from "@/src/cidade/consulta"
-import { Botao, Folha, FolhaCabecalho, Icon, type NomeIcone } from "@/src/ds"
+import { AreaToque, Botao, Folha, FolhaCabecalho, Icon, type NomeIcone } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import { usePerfilDaConta } from "@/src/voce/consulta"
 import { EscolhaDeCidade } from "./EscolhaDeCidade"
@@ -20,12 +20,11 @@ function OpcaoDeCidade({
   onClick: () => void
 }) {
   return (
-    <button
-      type="button"
+    <AreaToque
       aria-pressed={atual}
       onClick={onClick}
       className={cn(
-        "toque flex w-full items-center gap-3 rounded-folha p-4 text-left",
+        "flex items-center gap-3 rounded-folha p-4",
         atual ? "bg-secondary" : "bg-card",
       )}
     >
@@ -42,7 +41,7 @@ function OpcaoDeCidade({
         <span className="block text-corpo-p text-muted-foreground">{detalhe}</span>
       </span>
       {atual && <Icon name="check_circle" fill className="text-primary" />}
-    </button>
+    </AreaToque>
   )
 }
 
