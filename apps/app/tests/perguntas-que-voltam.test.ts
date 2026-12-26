@@ -22,9 +22,7 @@ describe("perguntas que sempre voltam", () => {
   it("o cartão diz o que a pergunta tem de verdade", () => {
     expect(detalheDaPergunta({ ...PERGUNTA, negocios: 2 })).toBe("2 contatos indicados")
     expect(detalheDaPergunta({ ...PERGUNTA, respostas: 1 })).toBe("1 resposta")
-    expect(detalheDaPergunta({ ...PERGUNTA, respostas: 0, resumo: true })).toBe(
-      "Resumo do Bivaque",
-    )
+    expect(detalheDaPergunta({ ...PERGUNTA, respostas: 0, resumo: true })).toBe("Resumo do Bivaque")
   })
 
   it("lê o contrato e recusa o que foge dele", async () => {
