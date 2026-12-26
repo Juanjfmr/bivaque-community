@@ -147,7 +147,7 @@ export function ComoAtende({ modos }: { modos: readonly string[] }) {
   const itens = modosDe(modos)
   if (itens.length === 0) return null
   return (
-    <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3" aria-label="Como atende">
+    <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3" aria-label="Como atende">
       {itens.map((modo) => (
         <li key={modo.id} className="flex min-w-0 items-center gap-2 text-corpo-p font-medium">
           <Icon name={modo.icone} className="flex-none text-titulo-3 text-primary" />

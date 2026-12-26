@@ -71,8 +71,11 @@ test("criar a página do negócio, telefone privado e público, e a visibilidade
     await page.getByRole("button", { name: "Salvar", exact: true }).click()
     await expect(page.locator('[data-linha="pagamento"]')).toContainText("Pix")
     await daCidade.page.reload()
-    // No computador a lista ao lado mostra o mesmo aviso.
-    await expect(daCidade.page.getByText("Não atende hoje", { exact: true }).last()).toBeVisible()
+    // No computador a lista ao lado traz também os avisos de outros negócios: vale o da ficha.
+    const avisoDaFicha = daCidade.page.locator(
+      'span:text-is("Não atende hoje"):not([data-lista] span)',
+    )
+    await expect(avisoDaFicha).toBeVisible()
     await expect(daCidade.page.getByText("Dá garantia", { exact: true })).toBeVisible()
     const alheia = await daCidade.page.request.patch("/api/app/negocio/atendimento", {
       headers: { origin: new URL(page.url()).origin },
@@ -83,7 +86,7 @@ test("criar a página do negócio, telefone privado e público, e a visibilidade
     await expect(page.getByText("Aviso retirado.", { exact: true })).toBeVisible()
     await daCidade.page.reload()
     await expect(daCidade.page.getByText("Dá garantia", { exact: true })).toBeVisible()
-    await expect(daCidade.page.getByText("Não atende hoje", { exact: true })).toHaveCount(0)
+    await expect(avisoDaFicha).toHaveCount(0)
 
     expect(privada.negocio.telefone, "o telefone privado não sai para outra conta").toBeNull()
 

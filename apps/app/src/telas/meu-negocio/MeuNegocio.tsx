@@ -188,7 +188,11 @@ function ListaDePartes({
               icone={parte.icone}
               titulo={parte.nome}
               desc={texto}
-              {...(parte.id === "ficha" ? { className: "[&_b+span]:truncate" } : {})}
+              className={cn(
+                parte.id === "ficha" && "[&_b+span]:truncate",
+                (temRascunho || (parte.progresso && !preenchida)) &&
+                  "[&_b+span]:font-semibold [&_b+span]:text-aviso",
+              )}
               atual={parteAberta === parte.id}
               onClick={() => aoAbrir(parte.id)}
               direita={

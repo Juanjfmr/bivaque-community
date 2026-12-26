@@ -1,6 +1,6 @@
-import { useId, useRef, useState } from "react"
+import { useId, useState } from "react"
 import { formatarTelefone } from "@/lib/dados/negocios"
-import { AreaDeTexto, Botao, BotaoIcone, ErroDoCampo, Icon, vibrar } from "@/src/ds"
+import { AreaDeTexto, Botao, BotaoDeArquivo, BotaoIcone, ErroDoCampo, Icon, vibrar } from "@/src/ds"
 import {
   ARQUIVO_DE_CONTATO_MAX,
   agendaDoAparelho,
@@ -26,7 +26,6 @@ export function TrazerContato({
   const [digitando, setDigitando] = useState(agenda === null)
   const [texto, setTexto] = useState("")
   const [erro, setErro] = useState("")
-  const arquivo = useRef<HTMLInputElement>(null)
   const idDoErro = useId()
 
   const usar = (escolhido: ContatoEscolhido) => {
@@ -40,6 +39,13 @@ export function TrazerContato({
     const lido = lerContato(valor)
     if (lido !== null) usar(lido)
     else setErro("Não achamos um telefone com DDD aqui.")
+  }
+  const abrirArquivo = (arquivo: File) => {
+    if (arquivo.size > ARQUIVO_DE_CONTATO_MAX) {
+      setErro("Escolha o arquivo de um contato só.")
+      return
+    }
+    void arquivo.text().then(tentar, () => setErro("O arquivo não abriu. Cole o contato."))
   }
   const escolher = async () => {
     if (agenda === null) return
@@ -133,29 +139,16 @@ export function TrazerContato({
             >
               Usar este contato
             </Botao>
-            <Botao type="button" variante="texto" onClick={() => arquivo.current?.click()}>
+            <BotaoDeArquivo
+              rotulo="Arquivo de contato"
+              accept=".vcf,text/vcard,text/x-vcard"
+              aoEscolher={abrirArquivo}
+            >
               Abrir arquivo de contato
-            </Botao>
+            </BotaoDeArquivo>
           </div>
         </>
       )}
-      <input
-        ref={arquivo}
-        hidden
-        type="file"
-        aria-label="Arquivo de contato"
-        accept=".vcf,text/vcard,text/x-vcard"
-        onChange={(evento) => {
-          const escolhido = evento.target.files?.[0]
-          evento.target.value = ""
-          if (escolhido === undefined) return
-          if (escolhido.size > ARQUIVO_DE_CONTATO_MAX) {
-            setErro("Escolha o arquivo de um contato só.")
-            return
-          }
-          void escolhido.text().then(tentar, () => setErro("O arquivo não abriu. Cole o contato."))
-        }}
-      />
       {mostrado !== "" && (
         <div id={idDoErro}>
           <ErroDoCampo>{mostrado}</ErroDoCampo>
