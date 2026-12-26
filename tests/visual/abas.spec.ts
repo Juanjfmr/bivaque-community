@@ -7,7 +7,7 @@ import { expect, type Page, test } from "@playwright/test"
 const AGORA = new Date("2026-03-10T14:00:00Z") // 10h em Manaus
 
 const NEGOCIOS = [
-  ["Doce Alma", "alimentacao", "Alimentação"],
+  ["Doce Aroma", "alimentacao", "Alimentação"],
   ["Bruno Banho e Tosa", "pets", "Pets"],
   ["Açaí da Ceci", "alimentacao", "Alimentação"],
   ["Educar Reforço", "educacao_e_aulas", "Educação"],
@@ -50,6 +50,21 @@ function respostas(cheio: boolean): Record<string, unknown> {
       lente: "cidade",
       bairro: cheio ? "São Lázaro" : null,
     },
+    "/api/app/inicio/hoje": {
+      ofertas: cheio
+        ? [
+            {
+              id: "o1",
+              negocio: "n0",
+              nome: "Doce Aroma",
+              bairro: "São Lázaro",
+              texto: "Bolo de pote de chocolate",
+              preco: "R$ 12",
+              minha: false,
+            },
+          ]
+        : [],
+    },
     "/api/app/negocios": {
       negocios,
       categorias: [
@@ -70,6 +85,25 @@ function respostas(cheio: boolean): Record<string, unknown> {
     "/api/app/mercado/salvos": { anuncios: [], proximo: null },
     "/api/app/perguntas": { perguntas, proximo: null, cidade: "Manaus", resolvidas: 0 },
     "/api/app/perguntas/salvas": { perguntas: [] },
+    "/api/app/perguntas/sempre-voltam": {
+      perguntas: cheio
+        ? [
+            {
+              id: "p2",
+              titulo: "Quem limpa ar-condicionado no sábado?",
+              respostas: 2,
+              resumo: false,
+              negocios: 1,
+              negocio: {
+                id: "n4",
+                nome: "Clima Frio",
+                categoria: "assistencia_tecnica",
+                foto: null,
+              },
+            },
+          ]
+        : [],
+    },
     "/api/app/voce/avatar": { temFoto: false, url: null },
     "/api/app/voce/bairro": { bairro: cheio ? "São Lázaro" : null, cidadeIbge: "1302603" },
     "/api/app/voce/indicacoes": { indicacoes: [] },

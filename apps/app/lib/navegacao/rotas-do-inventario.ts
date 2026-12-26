@@ -18,6 +18,7 @@ export const NOMES_DAS_33: readonly NomeDeRota[] = ROTAS.filter(
     rota.nome !== "pedido-novo" &&
     rota.nome !== "meu-negocio" &&
     rota.nome !== "sugerir-negocio" &&
+    rota.nome !== "indicar" &&
     rota.nome !== "perguntar" &&
     rota.nome !== "anunciar" &&
     rota.nome !== "editar-anuncio" &&

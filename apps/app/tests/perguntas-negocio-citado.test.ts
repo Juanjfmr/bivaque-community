@@ -68,7 +68,7 @@ describe("a resposta com negócio", () => {
   })
 
   it("a última palavra serve de busca, menos a curta e a comum", () => {
-    expect(ultimaPalavra("Chama a Doce Alma")).toBe("Alma")
+    expect(ultimaPalavra("Chama a Doce Aroma")).toBe("Aroma")
     expect(ultimaPalavra("fala com")).toBe("")
     expect(ultimaPalavra("")).toBe("")
   })

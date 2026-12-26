@@ -544,6 +544,25 @@ function Retorno() {
         onAcao={() => setPedido(false)}
         onDepois={() => setPedido(false)}
       />
+      <ds.CartaoCompartilhar
+        nome="Doce Aroma"
+        detalhe="Alimentação"
+        assinatura="Bivaque · Manaus"
+        semFoto={<ds.ArteNome id="1" nome="Doce Aroma" forma="sol" className="absolute inset-0" />}
+      />
+      <div className="relative h-90">
+        <ds.CartaoIndicar
+          nome="Doce Aroma"
+          detalhe="Alimentação, São Lázaro"
+          indicacoes="3 famílias indicam"
+          semFoto={
+            <ds.ArteNome id="1" nome="Doce Aroma" forma="sol" className="absolute inset-0" />
+          }
+          aoDecidir={nada}
+          aoSair={nada}
+          aoAbrir={nada}
+        />
+      </div>
       <ds.Novidades
         onFechar={nada}
         itens={[

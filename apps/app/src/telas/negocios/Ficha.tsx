@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, useParams, useRouter } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { Negocio } from "@/lib/dados/negocios"
 import { caminhoComParametros, type NomeDeRota } from "@/lib/navegacao/rotas"
 import {
@@ -60,6 +60,9 @@ import { type FolhaDaIndicacaoAberta, SecaoDeIndicacao, VozesDasFamilias } from 
 import { ListaDeNegocios } from "./Lista"
 import { MontarMensagem, useMensagem } from "./MontarMensagem"
 import { OutrosNegocios } from "./OutrosNegocios"
+
+const carregarCompartilhar = () => import("./Compartilhar")
+const Compartilhar = lazy(carregarCompartilhar)
 
 const SEM_TELEFONE = "Este negócio ainda não informou telefone."
 
@@ -196,6 +199,7 @@ function FichaDoNegocio({
     assumindo && !ehDonaDaFicha(negocio) ? "negocio" : null,
   )
   const [indicando, setIndicando] = useState<FolhaDaIndicacaoAberta>(null)
+  const [compartilhando, setCompartilhando] = useState<"nunca" | "aberta" | "fechada">("nunca")
   const [fimDaCapa, solido] = usePassou()
   const caixa = useRef<HTMLDivElement>(null)
   const mensagem = useMensagem(negocio)
@@ -240,7 +244,12 @@ function FichaDoNegocio({
       avisar({ texto: `${falhou} ${texto}`, tipo: "erro" })
     }
   }
-  const compartilhar = () => compartilharTexto(negocio.nome, textoParaCompartilhar(negocio), avisar)
+  /* a folha só carrega no toque; se ela não vier, vai direto o texto */
+  const compartilhar = () =>
+    carregarCompartilhar().then(
+      () => setCompartilhando("aberta"),
+      () => compartilharTexto(negocio.nome, textoParaCompartilhar(negocio), avisar),
+    )
   const acoes = acoesDaFicha(negocio)
   const itens: ItemMenu[] = [
     { icone: "share", rotulo: "Compartilhar", aoEscolher: () => void compartilhar() },
@@ -413,6 +422,15 @@ function FichaDoNegocio({
         )}
       </BarraAcao>
 
+      {compartilhando !== "nunca" && (
+        <Suspense>
+          <Compartilhar
+            aberta={compartilhando === "aberta"}
+            onFechar={() => setCompartilhando("fechada")}
+            negocio={negocio}
+          />
+        </Suspense>
+      )}
       <FolhaDoNegocio
         aberta={folha === "negocio"}
         onFechar={() => setFolha(null)}

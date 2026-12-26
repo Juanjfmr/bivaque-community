@@ -41,9 +41,9 @@ describe("MuralPergunta", () => {
 
 describe("ArteNome", () => {
   it("usa as iniciais e a mesma cor para o mesmo negócio", () => {
-    expect(iniciaisDoNegocio("Doce Alma")).toBe("DA")
+    expect(iniciaisDoNegocio("Doce Aroma")).toBe("DA")
     const arte = () =>
-      renderToStaticMarkup(createElement(ArteNome, { id: "n1", nome: "Doce Alma" }))
+      renderToStaticMarkup(createElement(ArteNome, { id: "n1", nome: "Doce Aroma" }))
     expect(arte()).toBe(arte())
     expect(arte()).toMatch(/--bv-nome-[1-8]/)
   })

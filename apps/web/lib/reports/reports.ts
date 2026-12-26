@@ -42,6 +42,7 @@ export const REPORT_TARGET_TYPES = [
   "recommendation_reply",
   "provider_neighbor_note",
   "listing",
+  "provider_day_offer",
 ] as const satisfies readonly Database["public"]["Enums"]["report_target_type"][]
 
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number]
@@ -66,6 +67,7 @@ export const TARGET_PRESENTATION: Record<ReportTargetType, { title: string; ques
   recommendation_reply: { title: "Denunciar resposta", question: "esta resposta" },
   provider_neighbor_note: { title: "Denunciar nota", question: "esta nota" },
   listing: { title: "Denunciar anúncio", question: "este anúncio" },
+  provider_day_offer: { title: "Denunciar aviso de hoje", question: "este aviso" },
 }
 
 const TARGET_LABELS: Record<OwnReportTargetType, string> = {
@@ -78,6 +80,7 @@ const TARGET_LABELS: Record<OwnReportTargetType, string> = {
   provider_neighbor_note: "Nota da vizinhança",
   provider_profile: "Negócio",
   listing: "Anúncio",
+  provider_day_offer: "Aviso de hoje",
 }
 
 // Leitura em LOTE dos alvos, por tipo: uma consulta por tipo presente na página,
@@ -181,6 +184,18 @@ async function readTargets(
       if (error) throw error
       for (const linha of (data ?? []) as Array<{ id: string; title: string }>) {
         previas.set(linha.id, linha.title)
+      }
+      return previas
+    }
+    case "provider_day_offer": {
+      // "O que tem hoje": a RLS só devolve a que está no ar, na cidade de quem lê.
+      const { data, error } = await supabase
+        .from("provider_day_offers")
+        .select("id, body")
+        .in("id", ids)
+      if (error) throw error
+      for (const linha of (data ?? []) as Array<{ id: string; body: string }>) {
+        previas.set(linha.id, linha.body)
       }
       return previas
     }
@@ -350,6 +365,7 @@ const TARGET_HREF: Record<OwnReportTargetType, (id: string) => string | null> = 
   provider_neighbor_note: () => null,
   provider_profile: (id) => `/app/negocio/${id}`,
   listing: (id) => `/app/anuncio/${id}`,
+  provider_day_offer: () => null,
 }
 
 type ReportRow = {
