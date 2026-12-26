@@ -67,6 +67,11 @@ const FolhaDaCidade = lazy(() =>
   import("@/src/telas/cidade/FolhaDaCidade").then((modulo) => ({ default: modulo.FolhaDaCidade })),
 )
 
+/* sem rede, a seção só não aparece */
+const DesdeAUltimaVisita = lazy(() =>
+  import("./DesdeAUltimaVisita").catch(() => ({ default: () => null })),
+)
+
 function Perguntas({
   dados,
   ir,
@@ -553,6 +558,14 @@ export function Explorar() {
             descricao="O que fazer antes e depois de chegar."
             onClick={() => ir("mudanca")}
           />
+        )}
+
+        {dados !== null && !vazio && (
+          <Suspense>
+            <div className={cn("min-w-0 empty:hidden", !umaColuna && "col-span-2")}>
+              <DesdeAUltimaVisita />
+            </div>
+          </Suspense>
         )}
 
         {dados !== null && vazio && (

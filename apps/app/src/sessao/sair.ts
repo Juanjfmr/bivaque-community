@@ -3,6 +3,7 @@ import { sairDaConta } from "@/lib/dados/voce"
 import { apagarRascunhoDeAjuda, limparMemoriaDeAjuda } from "@/src/ajuda/rascunho"
 import { limparRecentes } from "@/src/busca/recentes"
 import { apagarRascunhosDoDesapego } from "@/src/desapegos/rascunhosDaConta"
+import { apagarVisita } from "@/src/inicio/visita"
 import { apagarRascunhoPerguntar } from "@/src/perguntas/rascunho"
 import {
   avisarSaidaDeConta,
@@ -18,6 +19,7 @@ export function limparContaNoAparelho(escopo: string, cliente: ClienteDeCache): 
   apagarRascunhoPerguntar(escopo)
   apagarRascunhosDoDesapego(escopo)
   apagarRascunhoDeAjuda(escopo)
+  apagarVisita(escopo)
   limparMemoriaDeAjuda()
   limparCache(cliente)
   avisarSaidaDeConta(escopo)

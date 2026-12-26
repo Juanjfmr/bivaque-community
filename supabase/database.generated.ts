@@ -3727,6 +3727,16 @@ export type Database = {
         Args: { p_group_id: string; p_reason?: string }
         Returns: undefined
       }
+      latest_question_news: {
+        Args: { p_locality_id: string; p_since: string }
+        Returns: {
+          author_id: string
+          reason: string
+          reply_id: string
+          request_id: string
+          title: string
+        }[]
+      }
       leave_community: { Args: { p_community_id: string }; Returns: undefined }
       list_abandoned_cold_start_photos: {
         Args: { p_after?: string }

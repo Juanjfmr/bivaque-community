@@ -162,9 +162,10 @@ function limparAoAvisoDeSaida(armazenamento: Storage | null, escopo: string): vo
   apagarRascunhosDoDesapego(escopo, armazenamento)
   if (armazenamento === null) return
   try {
-    // Mesma chave de `src/perguntas/rascunho.ts` e `src/ajuda/rascunho.ts`: aqui não se importa a tela.
+    // Mesmas chaves de `perguntas/rascunho.ts`, `ajuda/rascunho.ts` e `inicio/visita.ts`: aqui não se importa a tela.
     armazenamento.removeItem(`bivaque:perguntar:${escopo}`)
     armazenamento.removeItem(`bivaque:ajuda:${escopo}`)
+    armazenamento.removeItem(`bivaque:visita:${escopo}`)
   } catch {
     // Aparelho sem armazenamento: não há rascunho a apagar.
   }
