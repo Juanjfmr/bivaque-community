@@ -173,6 +173,32 @@ describe("lista: busca e salvos não declaram vazio antes do cursor", () => {
   })
 })
 
+describe("lista: Quem já chamou, conta", () => {
+  const nota = (n: number, bairro: string | null = null) =>
+    resumo({ id: `n${n}`, nome: `Negócio ${n}`, nota: { texto: `Frase ${n}`, bairro } })
+
+  it("mostra até três frases com a família, sem nome de quem escreveu", () => {
+    const html = renderizar(
+      clienteComPaginas([pagina({ negocios: [nota(1, "Centro"), nota(2), nota(3), nota(4)] })]),
+    )
+    expect(html).toContain("Quem já chamou, conta")
+    expect(html).toContain("“Frase 1”")
+    expect(html).toContain("Família de Centro")
+    expect(html).toContain("Uma família de Cidade Nova")
+    expect(html).toContain("“Frase 3”")
+    expect(html).not.toContain("“Frase 4”")
+  })
+
+  it("some sem frase e com filtro", () => {
+    const semNota = [pagina({ negocios: [resumo({ id: "n1", nome: "Climatiza" })] })]
+    expect(renderizar(clienteComPaginas(semNota))).not.toContain("Quem já chamou")
+    tela.localizacao.search = { q: "negócio" }
+    expect(renderizar(clienteComPaginas([pagina({ negocios: [nota(1)] })]))).not.toContain(
+      "Quem já chamou",
+    )
+  })
+})
+
 describe("lista: recusa de acesso vence o cache", () => {
   it("403 retira os resultados e ações mesmo com lista anterior em cache", () => {
     const cliente = clienteComPaginas([

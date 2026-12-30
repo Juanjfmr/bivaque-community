@@ -62,6 +62,7 @@ import { escopoDaConta } from "@/src/sessao/cache"
 import { CriarFlutuante } from "@/src/telas/CriarFlutuante"
 import { CaminhoDosLugares } from "@/src/telas/lugares/CaminhoDosLugares"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
+import { QuemJaChamou } from "./QuemJaChamou"
 
 function comoNegocio(negocio: ResumoDoNegocio): Negocio {
   return {
@@ -461,6 +462,14 @@ export function ListaDeNegocios({
                   )}
                 </MuralDeNegocios>
               </section>
+            )}
+            {!aoLado && !emColuna && !temFiltro && (
+              <QuemJaChamou
+                negocios={visiveis}
+                cidade={cidade}
+                desenho={(negocio) => <Arte negocio={negocio} mini />}
+                aoAbrir={abrir}
+              />
             )}
 
             {(mostrarContagem || temFiltro) && !cidadeSemNegocio && (

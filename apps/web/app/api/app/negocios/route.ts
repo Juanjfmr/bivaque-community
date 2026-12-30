@@ -8,7 +8,11 @@ import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/ro
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { type Pausa, pausasDosNegocios } from "../../../../lib/providers/app-atendimento"
-import { contarIndicacoes } from "../../../../lib/providers/app-indicacoes"
+import {
+  contarIndicacoes,
+  type NotaDaLista,
+  notasDosNegocios,
+} from "../../../../lib/providers/app-indicacoes"
 import {
   alcanceDaCidade,
   consultaNegocios,
@@ -131,10 +135,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     } catch {
       log.error("app_negocios_pauses_failed")
     }
+    // A frase de quem indicou também é apoio.
+    let notas: ReadonlyMap<string, NotaDaLista> = new Map()
+    try {
+      notas = await notasDosNegocios(
+        client,
+        pagina.map((n) => n.id),
+      )
+    } catch {
+      log.error("app_negocios_notes_failed")
+    }
     const negocios = pagina.map((n) => ({
       ...resumoDoNegocio(n, indicacoes.get(n.id) ?? 0),
       foto: fotos.get(n.id) ?? null,
       pausa: pausas.get(n.id) ?? null,
+      nota: notas.get(n.id) ?? null,
       ...(lote || soSalvos ? { salvo: salvos.has(n.id) } : {}),
     }))
     const ultimo = pagina.at(-1)

@@ -79,6 +79,8 @@ type Opcoes = {
   erroOcultos?: boolean
   pausas?: { provider_id: string; closed_today: boolean; back_on: string | null }[]
   erroPausas?: boolean
+  notas?: { provider_id: string; quote: string; neighborhood: string | null }[]
+  erroNotas?: boolean
   erroIndicacoes?: boolean
   /** Ids que a tabela de favoritos devolve para a própria pessoa. */
   favoritos?: string[]
@@ -110,6 +112,11 @@ function cliente(opcoes: Opcoes = {}) {
       return opcoes.erroPausas
         ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
         : { data: opcoes.pausas ?? [], error: null }
+    }
+    if (nome === "provider_referral_quotes") {
+      return opcoes.erroNotas
+        ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
+        : { data: opcoes.notas ?? [], error: null }
     }
     if (nome === "hidden_provider_ids") {
       return opcoes.erroOcultos
@@ -375,6 +382,7 @@ describe("F07 — rotas sob a sessão", () => {
         indicacoes: 7,
         foto: null,
         pausa: null,
+        nota: null,
       },
     ])
     expect(dados.categorias).toContainEqual({
@@ -423,6 +431,17 @@ describe("F07 — rotas sob a sessão", () => {
     const resposta = await listar(req("negocios"))
     expect(resposta.status).toBe(200)
     expect((await resposta.json()).negocios[0].pausa).toBeNull()
+  })
+
+  it("a lista traz a frase de quem indicou sem dizer quem, e falha nela não derruba", async () => {
+    const notas = [{ provider_id: ID, quote: "Veio no dia", neighborhood: "Centro", author: "x" }]
+    autenticar(cliente({ notas }))
+    const comNota = await (await listar(req("negocios"))).json()
+    expect(comNota.negocios[0].nota).toEqual({ texto: "Veio no dia", bairro: "Centro" })
+    autenticar(cliente({ erroNotas: true }))
+    const resposta = await listar(req("negocios"))
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).negocios[0].nota).toBeNull()
   })
 
   it("a ficha diz como atende, o que aceita de pagamento e quando volta das férias", async () => {

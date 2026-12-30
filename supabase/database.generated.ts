@@ -4418,6 +4418,14 @@ export type Database = {
           provider_id: string
         }[]
       }
+      provider_referral_quotes: {
+        Args: { p_provider_ids: string[] }
+        Returns: {
+          neighborhood: string
+          provider_id: string
+          quote: string
+        }[]
+      }
       provision_member_entry: {
         Args: {
           p_arrival_date?: string
