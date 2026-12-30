@@ -60,6 +60,7 @@ import { quandoDe } from "@/src/telas/comum"
 import { BotaoSalvarDaPergunta } from "./BotaoSalvarDaPergunta"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 import { FalhaDaLista, LinhaDaLista } from "./LinhasDaPergunta"
+import { RostoDoNegocio } from "./RostoDoNegocio"
 
 /* sem rede, a seção só não aparece */
 const SempreVoltam = lazy(() => import("./SempreVoltam").catch(() => ({ default: () => null })))
@@ -579,6 +580,12 @@ export function ListaDePerguntas({
                             <div key={pergunta.id} data-pergunta={pergunta.id}>
                               <LinhaPergunta
                                 titulo={pergunta.titulo}
+                                trecho={pergunta.destaque?.trecho}
+                                miniatura={
+                                  pergunta.destaque?.negocio && (
+                                    <RostoDoNegocio negocio={pergunta.destaque.negocio} />
+                                  )
+                                }
                                 detalhe={detalhe.filter((parte) => parte !== "").join(", ")}
                                 marca={marca.filter((parte) => parte !== "").join(", ")}
                                 direita={

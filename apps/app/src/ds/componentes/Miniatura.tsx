@@ -30,7 +30,7 @@ export function Miniatura({
   aoFalharImagem,
 }: {
   negocio: Negocio
-  tamanho?: 56 | 88 | 156
+  tamanho?: 56 | 64 | 88 | 156
   /** substitui o desenho padrão quando não há foto */
   semFoto?: ReactNode
   /** a URL assinada pode ter vencido: quem lê a ficha decide reler */
@@ -38,7 +38,7 @@ export function Miniatura({
 }) {
   const [falhou, setFalhou] = useState(false)
   const capa = capaDe(negocio)
-  const lado = { 56: "size-14", 88: "size-22", 156: "size-39" }[tamanho]
+  const lado = { 56: "size-14", 64: "size-16", 88: "size-22", 156: "size-39" }[tamanho]
   const quantas = negocio.fotos?.length ?? 0
   if (capa && !falhou) {
     const temVideo = negocio.fotos?.some((f) => f.tipo === "video")

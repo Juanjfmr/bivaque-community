@@ -2,9 +2,10 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import type { ListaDePerguntas } from "@/lib/dados/perguntas"
-import { ArteNome, iniciaisDoNegocio, MuralPergunta } from "@/src/ds"
+import { ArteNome, iniciaisDoNegocio, LinhaPergunta, MuralPergunta } from "@/src/ds"
 import { formaDaCategoria } from "@/src/inicio/categorias"
 import { semNenhumaPergunta } from "@/src/perguntas/consulta"
+import { RostoDoNegocio } from "@/src/telas/comunidade/RostoDoNegocio"
 
 const nada = () => undefined
 
@@ -36,6 +37,29 @@ describe("MuralPergunta", () => {
     )
     expect(html).not.toContain("1 de")
     expect(html).not.toContain("Não conheço")
+  })
+})
+
+describe("LinhaPergunta", () => {
+  const base = { titulo: "Pediatra?", detalhe: "2 respostas, há 3 h", onClick: nada }
+
+  it("mostra o trecho da resposta e o rosto do negócio", () => {
+    const negocio = { id: "n1", nome: "Clínica Sol", categoria: "saude_e_bem_estar" }
+    const comRosto = (foto: string | null) =>
+      renderToStaticMarkup(
+        createElement(LinhaPergunta, {
+          ...base,
+          trecho: "Vá na Sol.",
+          miniatura: createElement(RostoDoNegocio, { negocio: { ...negocio, foto } }),
+        }),
+      )
+    expect(comRosto(null)).toContain("Vá na Sol.")
+    expect(comRosto(null)).toContain("CS")
+    expect(comRosto("https://exemplo.test/f.jpg")).toContain("https://exemplo.test/f.jpg")
+  })
+
+  it("sem resposta fica só a pergunta e a situação (negativo)", () => {
+    expect(renderToStaticMarkup(createElement(LinhaPergunta, base))).not.toContain("line-clamp-2")
   })
 })
 

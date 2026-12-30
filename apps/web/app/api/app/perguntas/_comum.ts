@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
 import { log } from "../../../../lib/logger"
+import { primeirasFotos } from "../../../../lib/providers/app-negocios-fotos"
 
 /**
  * O que as rotas de perguntas compartilham entre si.
@@ -93,6 +94,82 @@ export async function negociosCitados(
       },
     ]),
   )
+}
+
+const LIMITE_DO_TRECHO = 200
+
+/** A resposta que a lista mostra: o trecho e o negócio citado. Nunca quem escreveu. */
+export type DestaqueDaPergunta = Readonly<{
+  trecho: string
+  negocio: Readonly<{ id: string; nome: string; categoria: string; foto: string | null }> | null
+}>
+
+/**
+ * A resposta mais útil de cada pergunta; no empate, a mais antiga. A leitura é da
+ * sessão, sob RLS, e resposta removida não vem. Falha vira ausência: a lista vale sem
+ * o trecho.
+ */
+export async function destaquesDasPerguntas(
+  client: SupabaseClient<Database>,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, DestaqueDaPergunta>> {
+  const destaques = new Map<string, DestaqueDaPergunta>()
+  if (ids.length === 0) return destaques
+  try {
+    const { data, error } = await client
+      .from("recommendation_replies")
+      .select("id,request_id,body,provider_id")
+      .in("request_id", [...ids])
+      .eq("is_deleted", false)
+      .order("created_at")
+      .order("id")
+    if (error) throw error
+    const porPergunta = new Map<string, NonNullable<typeof data>>()
+    for (const resposta of data ?? []) {
+      const juntas = porPergunta.get(resposta.request_id)
+      if (juntas) juntas.push(resposta)
+      else porPergunta.set(resposta.request_id, [resposta])
+    }
+    const escolhidas = await Promise.all(
+      [...porPergunta].map(async ([perguntaId, respostas]) => {
+        let melhor = respostas[0]
+        if (respostas.length > 1) {
+          const util = await uteisDasRespostas(client, perguntaId)
+          for (const resposta of respostas) {
+            if (melhor && util(resposta.id).total > util(melhor.id).total) melhor = resposta
+          }
+        }
+        // O banco decide se quem lê pode ver o negócio citado.
+        const citado = melhor?.provider_id
+          ? (await negociosCitados(client, perguntaId)).get(melhor.id)
+          : undefined
+        return { perguntaId, corpo: melhor?.body ?? "", citado }
+      }),
+    )
+    const negocios = [...new Set(escolhidas.flatMap(({ citado }) => citado?.id ?? []))]
+    const fotos = await primeirasFotos(client, negocios).catch(() => {
+      log.error("app_pergunta_destaque_photos_failed")
+      return new Map<string, string>()
+    })
+    for (const { perguntaId, corpo, citado } of escolhidas) {
+      destaques.set(perguntaId, {
+        trecho: corpo.replace(/\s+/g, " ").trim().slice(0, LIMITE_DO_TRECHO),
+        negocio: citado?.id
+          ? {
+              id: citado.id,
+              nome: citado.nome,
+              categoria: citado.categoria,
+              foto: fotos.get(citado.id) ?? null,
+            }
+          : null,
+      })
+    }
+  } catch (falha) {
+    log.error("app_pergunta_destaque_failed", {
+      error: falha instanceof Error ? falha.message : "unknown",
+    })
+  }
+  return destaques
 }
 
 /**

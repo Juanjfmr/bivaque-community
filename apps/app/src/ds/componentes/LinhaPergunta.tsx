@@ -4,14 +4,20 @@ import type { ReactNode } from "react"
 export function LinhaPergunta({
   titulo,
   detalhe,
+  trecho,
   marca,
+  miniatura,
   direita,
   onClick,
 }: {
   titulo: string
   detalhe: string
+  /** a resposta mais útil, em até duas linhas */
+  trecho?: string | undefined
   /** "Sua pergunta", "Resolvida" */
   marca?: string | undefined
+  /** o negócio que a resposta indica */
+  miniatura?: ReactNode
   direita?: ReactNode
   onClick: () => void
 }) {
@@ -20,15 +26,23 @@ export function LinhaPergunta({
       <button
         type="button"
         onClick={onClick}
-        className="toque block min-w-0 flex-1 rounded-grande py-4 text-left"
+        className="toque flex min-w-0 flex-1 items-start gap-4 rounded-grande py-4 text-left"
       >
-        {marca && (
-          <span className="mb-1 block text-corpo-p font-semibold text-primary">{marca}</span>
-        )}
-        <b className="block text-corpo-g font-semibold text-pretty wrap-break-word">{titulo}</b>
-        <span className="mt-1 block text-corpo-p text-muted-foreground wrap-break-word">
-          {detalhe}
+        <span className="min-w-0 flex-1">
+          {marca && (
+            <span className="mb-1 block text-corpo-p font-semibold text-primary">{marca}</span>
+          )}
+          <b className="block text-corpo-g font-semibold text-pretty wrap-break-word">{titulo}</b>
+          {trecho && (
+            <span className="mt-1 line-clamp-2 text-muted-foreground wrap-break-word">
+              {trecho}
+            </span>
+          )}
+          <span className="mt-1 block text-corpo-p text-muted-foreground wrap-break-word">
+            {detalhe}
+          </span>
         </span>
+        {miniatura}
       </button>
       {direita && <span className="-mr-3 flex-none pt-2">{direita}</span>}
     </div>

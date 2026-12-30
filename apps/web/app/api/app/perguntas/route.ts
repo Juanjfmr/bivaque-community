@@ -14,7 +14,12 @@ import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { lerNovaPergunta } from "../../../../lib/recommendations/create"
 import { interpretarErroDoBanco } from "../eventos/_comum"
-import { apresentarPergunta, contarQuemSegue, nomesDeAutores } from "./_comum"
+import {
+  apresentarPergunta,
+  contarQuemSegue,
+  destaquesDasPerguntas,
+  nomesDeAutores,
+} from "./_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -130,13 +135,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     // Só a pergunta sem resposta mostra quantas famílias querem saber.
     const semResposta = linhas.filter((linha) => linha.reply_count === 0).map((linha) => linha.id)
-    const [nomes, seguem] = await Promise.all([
+    const comResposta = linhas.filter((linha) => linha.reply_count > 0).map((linha) => linha.id)
+    const [nomes, seguem, destaques] = await Promise.all([
       nomesDeAutores(client, [...autores.values()]),
       contarQuemSegue(client, semResposta),
+      destaquesDasPerguntas(client, comResposta),
     ])
 
-    const perguntas = linhas.map((linha) =>
-      apresentarPergunta(
+    const perguntas = linhas.map((linha) => ({
+      ...apresentarPergunta(
         {
           id: linha.id,
           title: linha.title,
@@ -152,7 +159,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         userId,
         seguem.get(linha.id) ?? 0,
       ),
-    )
+      destaque: destaques.get(linha.id) ?? null,
+    }))
     return responder(
       request,
       {

@@ -49,6 +49,26 @@ const PERGUNTA = {
 }
 
 describe("lista de perguntas", () => {
+  it("lê o trecho e o negócio; torto vira sem trecho, e a pergunta continua", async () => {
+    const negocio = { id: "n1", nome: "Clínica Sol", categoria: "saude_e_bem_estar", foto: null }
+    responder({
+      perguntas: [
+        { ...PERGUNTA, destaque: { trecho: "Vá na Sol.", negocio } },
+        { ...PERGUNTA, id: "q2", destaque: { trecho: "Sem negócio.", negocio: null } },
+        { ...PERGUNTA, id: "q3", destaque: "torto" },
+      ],
+      proximo: null,
+      cidade: "Manaus",
+      resolvidas: 0,
+    })
+    const { perguntas } = await lerPerguntas()
+    expect(perguntas.map(({ destaque }) => destaque)).toEqual([
+      { trecho: "Vá na Sol.", negocio },
+      { trecho: "Sem negócio.", negocio: null },
+      null,
+    ])
+  })
+
   it("pede o filtro padrão e traduz a página", async () => {
     const buscar = responder({
       perguntas: [PERGUNTA],
@@ -70,6 +90,7 @@ describe("lista de perguntas", () => {
       autor: "Ana",
       autorId: "u-ana",
       grupo: null,
+      destaque: null,
     })
     expect(lista.proximo).toBe("20")
     expect(lista.cidade).toBe("Manaus")

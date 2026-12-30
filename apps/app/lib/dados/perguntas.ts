@@ -14,6 +14,12 @@ export type FiltroDePerguntas = "ajuda" | "resolvidas" | "minhas"
 
 export type GrupoDaPergunta = Readonly<{ id: string; nome: string }>
 
+/** A resposta mais útil, só o texto e o negócio citado; nunca quem respondeu. */
+export type DestaqueDaPergunta = Readonly<{
+  trecho: string
+  negocio: Readonly<{ id: string; nome: string; categoria: string; foto: string | null }> | null
+}>
+
 export type PerguntaDaLista = Readonly<{
   id: string
   titulo: string
@@ -31,6 +37,7 @@ export type PerguntaDaLista = Readonly<{
   seguem: number
   /** Origem dupla (RUN-178): o grupo em que a pergunta também foi feita. */
   grupo: GrupoDaPergunta | null
+  destaque: DestaqueDaPergunta | null
 }>
 
 export type ListaDePerguntas = Readonly<{
@@ -183,6 +190,28 @@ function grupoDaPergunta(valor: unknown): GrupoDaPergunta | null {
   return { id: exigirTexto(grupo, "id"), nome: texto(grupo["nome"]) ?? "" }
 }
 
+/** Campo aditivo: ausente ou torto é "sem trecho", e a pergunta continua valendo. */
+function lerDestaque(valor: unknown): DestaqueDaPergunta | null {
+  if (valor === null || typeof valor !== "object") return null
+  const { trecho, negocio } = valor as Corpo
+  const lido = texto(trecho)
+  if (lido === null) return null
+  const citado = negocio === null || typeof negocio !== "object" ? {} : (negocio as Corpo)
+  const id = texto(citado["id"])
+  return {
+    trecho: lido,
+    negocio:
+      id === null
+        ? null
+        : {
+            id,
+            nome: texto(citado["nome"]) ?? "",
+            categoria: texto(citado["categoria"]) ?? "",
+            foto: texto(citado["foto"]),
+          },
+  }
+}
+
 function lerPergunta(linha: unknown): PerguntaDaLista {
   const pergunta = exigirRegistro(linha)
   return {
@@ -197,6 +226,7 @@ function lerPergunta(linha: unknown): PerguntaDaLista {
     respostas: exigirNumero(pergunta, "respostas"),
     seguem: contagem(pergunta["seguem"]),
     grupo: grupoDaPergunta(pergunta["grupo"]),
+    destaque: lerDestaque(pergunta["destaque"]),
   }
 }
 

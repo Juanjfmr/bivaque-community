@@ -84,6 +84,14 @@ test("responder indicando um negócio: a autora vê o cartão, sem telefone, e q
 
     await resposta.getByRole("button", { name: /Climatiza Manaus/ }).click()
     await expect(page.getByRole("heading", { name: "Climatiza Manaus", level: 1 })).toBeVisible()
+
+    // Na lista do celular, a pergunta traz o trecho da resposta, sem dizer quem respondeu.
+    if ((page.viewportSize()?.width ?? 0) < 1000) {
+      await page.goto("/app/comunidade?filtro=minhas")
+      const linha = page.locator(`[data-pergunta="${perguntaId}"]`)
+      await expect(linha.getByText("Indico este negócio.")).toBeVisible()
+      await expect(linha.getByText(outra.persona.nome)).toHaveCount(0)
+    }
   } finally {
     await outra.context.close()
   }
