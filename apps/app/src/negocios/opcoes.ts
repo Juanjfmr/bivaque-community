@@ -1,0 +1,77 @@
+import type { ResumoDoNegocio } from "@/lib/dados/negocios"
+
+/** O que dá para escolher na lista de Negócios: atendimento, ordem e o atalho de cada categoria. */
+
+/** Na ordem do painel de filtros. Os códigos de "como atende" são os do servidor. */
+export const ATENDIMENTOS = [
+  { id: "foto", rotulo: "Com fotos" },
+  { id: "entrega", rotulo: "Faz entrega" },
+  { id: "retirada", rotulo: "Retirada no local" },
+  { id: "encomenda", rotulo: "Por encomenda" },
+  { id: "em_casa", rotulo: "Atende em casa" },
+  { id: "hora_marcada", rotulo: "Hora marcada" },
+  { id: "orcamento_gratis", rotulo: "Orçamento grátis" },
+  { id: "garantia", rotulo: "Dá garantia" },
+  { id: "emergencia", rotulo: "Atende emergência" },
+  { id: "cartao", rotulo: "Aceita cartão" },
+] as const
+
+export function ehAtendimento(codigo: string): boolean {
+  return ATENDIMENTOS.some((item) => item.id === codigo)
+}
+
+export function rotuloDoAtendimento(codigo: string): string {
+  return ATENDIMENTOS.find((item) => item.id === codigo)?.rotulo ?? codigo
+}
+
+export function temAtendimento(negocio: ResumoDoNegocio, codigo: string): boolean {
+  if (codigo === "foto") return negocio.foto !== undefined
+  if (codigo === "cartao") return negocio.aceitaCartao === true
+  return negocio.modos?.includes(codigo) === true
+}
+
+const ATALHO_DA_CATEGORIA: Readonly<Record<string, string>> = {
+  casa_e_reformas: "em_casa",
+  assistencia_tecnica: "em_casa",
+  beleza: "em_casa",
+  alimentacao: "entrega",
+  eventos_e_festas: "entrega",
+}
+
+export function atalhoDaCategoria(categoria: string | null): string | null {
+  return categoria === null ? "foto" : (ATALHO_DA_CATEGORIA[categoria] ?? null)
+}
+
+export const ORDENS = [
+  {
+    id: "completos",
+    rotulo: "Mais completos",
+    descricao: "Citados por famílias, depois quem mostra mais do trabalho",
+  },
+  { id: "nome", rotulo: "De A a Z", descricao: "Em ordem alfabética" },
+  { id: "indicados", rotulo: "Mais indicados", descricao: "Pelas famílias da cidade" },
+] as const
+
+export type OrdemDosNegocios = (typeof ORDENS)[number]["id"]
+
+export function ehOrdemDosNegocios(valor: unknown): valor is OrdemDosNegocios {
+  return ORDENS.some((ordem) => ordem.id === valor)
+}
+
+/** A lista chega de A a Z; quem empata continua assim. Pagamento nunca entra. */
+export function ordenarNegocios(
+  negocios: readonly ResumoDoNegocio[],
+  ordem: OrdemDosNegocios,
+): readonly ResumoDoNegocio[] {
+  if (ordem === "nome") return negocios
+  const nota = (negocio: ResumoDoNegocio) =>
+    ordem === "indicados" ? negocio.indicacoes : (negocio.completo ?? 0)
+  return [...negocios].sort((a, b) => nota(b) - nota(a))
+}
+
+/** "Mais indicados" só existe depois da primeira indicação. */
+export function ordensDisponiveis(negocios: readonly ResumoDoNegocio[]) {
+  return ORDENS.filter(
+    (ordem) => ordem.id !== "indicados" || negocios.some((negocio) => negocio.indicacoes > 0),
+  )
+}

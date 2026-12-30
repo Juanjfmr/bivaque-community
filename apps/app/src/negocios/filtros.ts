@@ -1,10 +1,11 @@
 /**
  * Filtros da aba Negócios no endereço: busca (`q`), categoria do servidor
- * (`categoria`), grupo do Explorar (`grupo`), salvos (`salvo=1`). Lógica pura,
+ * (`categoria`), grupo do Explorar (`grupo`), salvos (`salvo=1`), tipo de serviço
+ * (`tipo`), atendimento (`atende`), bairros (`bairro`) e ordem (`ordem`). Lógica pura,
  * sem roteador: é aqui que a leitura e a escrita da URL são provadas por teste.
  *
- * O servidor só filtra por categoria; busca e salvos são recortes sobre a lista
- * carregada (o diretório pede em lote, com o favorito de cada item).
+ * Todo filtro é recorte sobre a lista da cidade inteira, que o diretório pede em
+ * lote, com o favorito de cada item: trocar um filtro não espera a rede.
  */
 import type { ResumoDoNegocio } from "@/lib/dados/negocios"
 import { lerGrupoDaUrl } from "@/lib/navegacao/grupos"
@@ -14,13 +15,18 @@ import {
   type GrupoDeCategoria,
   negocioDoGrupo,
 } from "@/src/inicio/categorias"
-import { corresponde } from "./busca"
+import { corresponde, segmento } from "./busca"
+import { ehAtendimento, ehOrdemDosNegocios, type OrdemDosNegocios, temAtendimento } from "./opcoes"
 
 export type FiltrosDeNegocios = Readonly<{
   q: string
   categoria: string | null
   grupo: string | null
   salvo: boolean
+  tipos: readonly string[]
+  atendimento: readonly string[]
+  bairros: readonly string[]
+  ordem: OrdemDosNegocios
 }>
 
 export const FILTROS_DE_NEGOCIOS_VAZIOS: FiltrosDeNegocios = {
@@ -28,6 +34,33 @@ export const FILTROS_DE_NEGOCIOS_VAZIOS: FiltrosDeNegocios = {
   categoria: null,
   grupo: null,
   salvo: false,
+  tipos: [],
+  atendimento: [],
+  bairros: [],
+  ordem: "completos",
+}
+
+/** Várias escolhas em um parâmetro só; bairro e tipo nunca têm a barra. */
+const SEPARADOR = "|"
+const LIMITE_DE_ESCOLHAS = 20
+
+function listaDe(busca: string | Readonly<Record<string, unknown>>, chave: string): string[] {
+  const bruto = valorDe(busca, chave)
+  if (typeof bruto !== "string") return []
+  const itens = bruto.split(SEPARADOR).map((item) => item.trim())
+  return [...new Set(itens)]
+    .filter((item) => item !== "" && item.length <= 80)
+    .slice(0, LIMITE_DE_ESCOLHAS)
+}
+
+/** As escolhas novas, para a URL e para o objeto do roteador. */
+function escolhasNaBusca(filtros: FiltrosDeNegocios): Record<string, string> {
+  return {
+    ...(filtros.tipos.length > 0 ? { tipo: filtros.tipos.join(SEPARADOR) } : {}),
+    ...(filtros.atendimento.length > 0 ? { atende: filtros.atendimento.join(SEPARADOR) } : {}),
+    ...(filtros.bairros.length > 0 ? { bairro: filtros.bairros.join(SEPARADOR) } : {}),
+    ...(filtros.ordem === "completos" ? {} : { ordem: filtros.ordem }),
+  }
 }
 
 function valorDe(busca: string | Readonly<Record<string, unknown>>, chave: string): unknown {
@@ -51,7 +84,17 @@ export function lerFiltrosDeNegocios(
   const grupo = lerGrupoDaUrl(busca)
   const salvoBruto = valorDe(busca, "salvo")
   const salvo = salvoBruto === "1" || salvoBruto === 1 || salvoBruto === true
-  return { q, categoria, grupo: grupo?.id ?? null, salvo }
+  const ordem = valorDe(busca, "ordem")
+  return {
+    q,
+    categoria,
+    grupo: grupo?.id ?? null,
+    salvo,
+    tipos: listaDe(busca, "tipo"),
+    atendimento: listaDe(busca, "atende").filter(ehAtendimento),
+    bairros: listaDe(busca, "bairro"),
+    ordem: ehOrdemDosNegocios(ordem) ? ordem : "completos",
+  }
 }
 
 /**
@@ -83,7 +126,7 @@ export function parametrosDosFiltros(filtros: FiltrosDeNegocios): Record<string,
     parametros["categoria"] = filtros.categoria
   if (filtros.grupo !== null && grupoDe(filtros.grupo) !== null) parametros["grupo"] = filtros.grupo
   if (filtros.salvo) parametros["salvo"] = "1"
-  return parametros
+  return { ...parametros, ...escolhasNaBusca(filtros) }
 }
 
 export function buscaComFiltros(filtros: FiltrosDeNegocios): string {
@@ -106,37 +149,14 @@ export function buscaDoRoteador(
     busca["categoria"] = filtros.categoria
   if (filtros.grupo !== null && grupoDe(filtros.grupo) !== null) busca["grupo"] = filtros.grupo
   if (filtros.salvo) busca["salvo"] = true
-  return busca
+  return { ...busca, ...escolhasNaBusca(filtros) }
 }
 
 export function urlComFiltros(caminho: string, filtros: FiltrosDeNegocios): string {
   return `${caminho}${buscaComFiltros(filtros)}`
 }
 
-/**
- * A categoria que a consulta manda ao servidor. Grupo com um código vira a
- * categoria dele; grupo com dois códigos (ou nenhum) consulta sem categoria e
- * o recorte do grupo é feito na lista carregada, porque o servidor aceita uma
- * categoria por pedido.
- */
-export function categoriaDaConsulta(filtros: FiltrosDeNegocios): string | null {
-  if (filtros.categoria !== null) return filtros.categoria
-  const grupo = grupoDe(filtros.grupo)
-  return grupo !== null && grupo.codigos.length === 1 ? (grupo.codigos[0] ?? null) : null
-}
-
-/**
- * Grupo com dois códigos não cabe numa categoria só do servidor: a busca,
- * salvos e esse grupo são recortados sobre as páginas carregadas. Nesses
- * casos a lista percorre as páginas seguintes sozinha até o cursor acabar.
- */
-export function recorteLocal(filtros: FiltrosDeNegocios): boolean {
-  if (filtros.q.trim() !== "" || filtros.salvo) return true
-  const grupo = grupoDe(filtros.grupo)
-  return grupo !== null && grupo.codigos.length !== 1
-}
-
-/** Recorte local: grupo, categoria, salvos e busca; a ordem da lista é mantida. */
+/** Recorte: grupo, categoria, salvos, busca, tipo, atendimento (todos) e bairro (qualquer); a ordem da lista é mantida. */
 export function filtrarNegocios(
   negocios: readonly ResumoDoNegocio[],
   filtros: FiltrosDeNegocios,
@@ -146,6 +166,13 @@ export function filtrarNegocios(
     if (filtros.categoria !== null && negocio.categoria !== filtros.categoria) return false
     if (filtros.salvo && negocio.salvo !== true) return false
     if (filtros.q !== "" && !corresponde(negocio, filtros.q)) return false
+    if (filtros.tipos.length > 0 && !filtros.tipos.includes(segmento(negocio))) return false
+    if (!filtros.atendimento.every((codigo) => temAtendimento(negocio, codigo))) return false
+    if (
+      filtros.bairros.length > 0 &&
+      !filtros.bairros.some((bairro) => negocio.bairros?.includes(bairro))
+    )
+      return false
     return true
   })
 }
@@ -153,6 +180,29 @@ export function filtrarNegocios(
 /** Há algum filtro ativo que justifique o botão de limpar. */
 export function temFiltroAtivo(filtros: FiltrosDeNegocios): boolean {
   return (
-    filtros.q.trim() !== "" || filtros.categoria !== null || filtros.grupo !== null || filtros.salvo
+    filtros.q.trim() !== "" ||
+    filtros.categoria !== null ||
+    filtros.grupo !== null ||
+    filtros.salvo ||
+    escolhidos(filtros) > 0
   )
+}
+
+/** Quantas escolhas o chip Filtros conta: tipo, atendimento e bairro. */
+export function escolhidos(filtros: FiltrosDeNegocios): number {
+  return filtros.tipos.length + filtros.atendimento.length + filtros.bairros.length
+}
+
+/** Trocar de categoria tira o que só existia na anterior; "Com fotos" vale em todas. */
+export function comCategoria(
+  filtros: FiltrosDeNegocios,
+  categoria: string | null,
+): FiltrosDeNegocios {
+  return {
+    ...filtros,
+    categoria,
+    grupo: null,
+    tipos: [],
+    atendimento: filtros.atendimento.filter((codigo) => codigo === "foto"),
+  }
 }

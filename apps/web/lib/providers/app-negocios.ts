@@ -52,6 +52,76 @@ export function resumoDoNegocio(perfil: Perfil, indicacoes: number) {
   }
 }
 
+type DadosDaLista = Readonly<{
+  bairros: readonly string[]
+  modos: readonly string[]
+  pagamentos: readonly string[]
+  temHorario: boolean
+  servicos: number
+  fotos: number
+}>
+
+const SEM_DADOS: DadosDaLista = {
+  bairros: [],
+  modos: [],
+  pagamentos: [],
+  temHorario: false,
+  servicos: 0,
+  fotos: 0,
+}
+
+/** O que os filtros e a ordem da lista usam, em uma leitura só, pela RLS da sessão. */
+export async function dadosDaLista(
+  client: Cliente,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, DadosDaLista>> {
+  if (ids.length === 0) return new Map()
+  const { data, error } = await client
+    .from("provider_profiles")
+    .select(
+      "id,neighborhoods_served,service_modes,payment_methods,opening_hours,provider_catalog_items(count),provider_portfolio_photos(count)",
+    )
+    .in("id", [...ids])
+  if (error) throw error
+  return new Map(
+    (data ?? []).map((linha) => [
+      linha.id,
+      {
+        bairros: linha.neighborhoods_served ?? [],
+        modos: linha.service_modes ?? [],
+        pagamentos: linha.payment_methods ?? [],
+        temHorario: linha.opening_hours !== null,
+        servicos: linha.provider_catalog_items[0]?.count ?? 0,
+        fotos: linha.provider_portfolio_photos[0]?.count ?? 0,
+      },
+    ]),
+  )
+}
+
+/**
+ * O que a lista manda de cada negócio para filtrar e ordenar. `completo` é a ordem "Mais
+ * completos": citados por famílias primeiro, depois quem mostra mais do trabalho. Não olha
+ * plano nem pagamento (ADR-20260925, ADR 0001).
+ */
+export function recorteDoNegocio(
+  resumo: Readonly<{ descricao: string | null; indicacoes: number }>,
+  dados: DadosDaLista = SEM_DADOS,
+) {
+  return {
+    bairros: dados.bairros,
+    modos: dados.modos,
+    aceitaCartao: dados.pagamentos.some((forma) => forma === "debito" || forma === "credito"),
+    totalFotos: dados.fotos,
+    completo:
+      (resumo.indicacoes > 0 ? 20 : 0) +
+      (dados.fotos > 0 ? 10 : 0) +
+      (resumo.descricao === null ? 0 : 2) +
+      (dados.servicos > 0 ? 1 : 0) +
+      (dados.temHorario ? 1 : 0) +
+      (dados.bairros.length > 0 ? 1 : 0),
+  }
+}
+
 /**
  * O bairro da linha de resultado. `neighborhoods_served` é onde o negócio atende: só com um
  * único bairro dá para dizer "o bairro dele"; com vários, a linha fica na cidade.

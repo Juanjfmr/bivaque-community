@@ -23,6 +23,13 @@ export type ResumoDoNegocio = Readonly<{
   pausa?: Pausa
   /** Uma nota de quem indicou; só a lista manda, e sem dizer quem escreveu. */
   nota?: NotaDaLista
+  /** O que os filtros e a ordem da lista usam; servidor antigo não manda. */
+  bairros?: readonly string[]
+  modos?: readonly string[]
+  aceitaCartao?: boolean
+  totalFotos?: number
+  /** Nota da ordem "Mais completos", calculada no servidor. */
+  completo?: number
 }>
 export type Negocio = ResumoDoNegocio &
   Readonly<{
@@ -207,6 +214,11 @@ function resumo(valor: unknown): ResumoDoNegocio {
     ...(typeof corpo["foto"] === "string" && corpo["foto"] !== "" ? { foto: corpo["foto"] } : {}),
     ...(pausa === null ? {} : { pausa }),
     ...(nota === null ? {} : { nota }),
+    ...(Array.isArray(corpo["bairros"]) ? { bairros: codigos(corpo, "bairros") } : {}),
+    ...(Array.isArray(corpo["modos"]) ? { modos: codigos(corpo, "modos") } : {}),
+    ...(typeof corpo["aceitaCartao"] === "boolean" ? { aceitaCartao: corpo["aceitaCartao"] } : {}),
+    ...(typeof corpo["totalFotos"] === "number" ? { totalFotos: corpo["totalFotos"] } : {}),
+    ...(typeof corpo["completo"] === "number" ? { completo: corpo["completo"] } : {}),
     id: texto(corpo, "id"),
     nome: texto(corpo, "nome"),
     categoria: texto(corpo, "categoria"),

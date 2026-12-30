@@ -16,6 +16,8 @@ import {
 import {
   alcanceDaCidade,
   consultaNegocios,
+  dadosDaLista,
+  recorteDoNegocio,
   resumoDoNegocio,
 } from "../../../../lib/providers/app-negocios"
 import { contarComFotos, primeirasFotos } from "../../../../lib/providers/app-negocios-fotos"
@@ -93,6 +95,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const { data, error } = await query.order("id", { ascending: true }).limit(limite + 1)
     if (error) throw error
     const pagina = (data ?? []).slice(0, limite)
+    const ids = pagina.map((n) => n.id)
     const salvos = new Set<string>()
     if (soSalvos) for (const n of pagina) salvos.add(n.id)
     else if (lote && pagina.length) {
@@ -100,26 +103,20 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         .from("provider_favorites")
         .select("provider_id")
         .eq("user_id", auth.sessao.usuario.id)
-        .in(
-          "provider_id",
-          pagina.map((n) => n.id),
-        )
+        .in("provider_id", ids)
       if (favoritos.error) throw favoritos.error
       for (const f of favoritos.data ?? []) salvos.add(f.provider_id)
     }
-    const indicacoes = await contarIndicacoes(
-      client,
-      pagina.map((n) => n.id),
-    )
+    const [indicacoes, dados] = await Promise.all([
+      contarIndicacoes(client, ids),
+      dadosDaLista(client, ids),
+    ])
     // Foto é enfeite da lista: se falhar, os negócios aparecem sem ela.
     let fotos: ReadonlyMap<string, string> = new Map()
     let comFotos = 0
     try {
       ;[fotos, comFotos] = await Promise.all([
-        primeirasFotos(
-          client,
-          pagina.map((n) => n.id),
-        ),
+        primeirasFotos(client, ids),
         soSalvos ? 0 : contarComFotos(client, { alcance, ocultos: idsOcultos, categoria }),
       ])
     } catch {
@@ -128,30 +125,28 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // O aviso de pausa também é apoio: sem ele, a página do negócio ainda informa.
     let pausas: ReadonlyMap<string, Pausa> = new Map()
     try {
-      pausas = await pausasDosNegocios(
-        client,
-        pagina.map((n) => n.id),
-      )
+      pausas = await pausasDosNegocios(client, ids)
     } catch {
       log.error("app_negocios_pauses_failed")
     }
     // A frase de quem indicou também é apoio.
     let notas: ReadonlyMap<string, NotaDaLista> = new Map()
     try {
-      notas = await notasDosNegocios(
-        client,
-        pagina.map((n) => n.id),
-      )
+      notas = await notasDosNegocios(client, ids)
     } catch {
       log.error("app_negocios_notes_failed")
     }
-    const negocios = pagina.map((n) => ({
-      ...resumoDoNegocio(n, indicacoes.get(n.id) ?? 0),
-      foto: fotos.get(n.id) ?? null,
-      pausa: pausas.get(n.id) ?? null,
-      nota: notas.get(n.id) ?? null,
-      ...(lote || soSalvos ? { salvo: salvos.has(n.id) } : {}),
-    }))
+    const negocios = pagina.map((n) => {
+      const resumo = resumoDoNegocio(n, indicacoes.get(n.id) ?? 0)
+      return {
+        ...resumo,
+        ...recorteDoNegocio(resumo, dados.get(n.id)),
+        foto: fotos.get(n.id) ?? null,
+        pausa: pausas.get(n.id) ?? null,
+        nota: notas.get(n.id) ?? null,
+        ...(lote || soSalvos ? { salvo: salvos.has(n.id) } : {}),
+      }
+    })
     const ultimo = pagina.at(-1)
     return responder(
       request,

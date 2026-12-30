@@ -11,7 +11,6 @@ import { FalhaDaApi } from "@/lib/api/cliente"
 import type { ListaDeNegocios as ListaDaApi, ResumoDoNegocio } from "@/lib/dados/negocios"
 import { ProvedorDeAvisos } from "@/src/ds"
 import { chaveDaLista, opcoesDaLista } from "@/src/negocios/consulta"
-import { FILTROS_DE_NEGOCIOS_VAZIOS, type FiltrosDeNegocios } from "@/src/negocios/filtros"
 import { deveBuscarProximaPagina } from "@/src/negocios/paginacao"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { ListaDeNegocios } from "@/src/telas/negocios/Lista"
@@ -116,7 +115,7 @@ function clienteDeTela(): QueryClient {
 }
 
 describe("lista: busca e salvos não declaram vazio antes do cursor", () => {
-  it("com busca e cursor, mostra Procurando em mais negócios e não o vazio", () => {
+  it("com busca e cursor, mostra que ainda carrega, e não o vazio", () => {
     const cliente = clienteComPaginas([
       pagina({
         negocios: [resumo({ id: "n1", nome: "Climatiza" })],
@@ -125,7 +124,7 @@ describe("lista: busca e salvos não declaram vazio antes do cursor", () => {
     ])
     tela.localizacao.search = { q: "chaveiro" }
     const html = renderizar(cliente)
-    expect(html).toContain("Procurando em mais negócios")
+    expect(html).toContain("Carregando os negócios")
     expect(html).not.toContain("Nenhum negócio com esses filtros")
     expect(html).not.toContain("Mostrando")
   })
@@ -140,20 +139,17 @@ describe("lista: busca e salvos não declaram vazio antes do cursor", () => {
     tela.localizacao.search = { q: "chaveiro" }
     const html = renderizar(cliente)
     expect(html).toContain("Nenhum negócio com esses filtros")
-    expect(html).not.toContain("Procurando em mais negócios")
+    expect(html).not.toContain("Carregando os negócios")
   })
 
-  it("sem filtro mantém Ver mais e a contagem não parece o total da cidade", () => {
-    const cliente = clienteComPaginas([
-      pagina({
-        negocios: [resumo({ id: "n1", nome: "Climatiza" })],
-        proximo: "cursor-2",
-      }),
-    ])
-    const html = renderizar(cliente)
-    expect(html).toContain("Ver mais")
-    expect(html).toContain("Mostrando 1 negócio")
-    expect(html).not.toContain("Procurando em mais negócios")
+  it("sem filtro também espera a cidade inteira, porque a ordem depende dela", () => {
+    const html = renderizar(
+      clienteComPaginas([
+        pagina({ negocios: [resumo({ id: "n1", nome: "Climatiza" })], proximo: "cursor-2" }),
+      ]),
+    )
+    expect(html).toContain("Carregando os negócios")
+    expect(html).not.toContain("1 negócio")
   })
 
   it("falha no meio mostra resultado parcial identificado e Tentar de novo", () => {
@@ -199,6 +195,71 @@ describe("lista: Quem já chamou, conta", () => {
   })
 })
 
+describe("lista: filtros, fotos e ordem", () => {
+  const comum = { categoria: "assistencia_tecnica", categoriaNome: "Assistência técnica" }
+  const lista = () =>
+    clienteComPaginas([
+      pagina({
+        negocios: [
+          resumo({ ...comum, id: "n1", nome: "Alfa", bairros: ["Centro"], completo: 1 }),
+          resumo({
+            ...comum,
+            id: "n2",
+            nome: "Beta",
+            bairros: ["Flores"],
+            completo: 12,
+            foto: "b.jpg",
+          }),
+        ],
+      }),
+    ])
+
+  it("a barra tem Filtros, Categoria, Com fotos e Bairro, sem Salvos", () => {
+    const html = renderizar(lista())
+    for (const chip of ["Filtros", "Categoria", "Com fotos", "Bairro"])
+      expect(html).toContain(`>${chip}</span>`)
+    expect(html).not.toContain(">Salvos</span>")
+    tela.localizacao.search = { salvo: true }
+    expect(renderizar(lista())).toContain(">Salvos</span>")
+  })
+
+  it("abre por Mais completos e muda a ordem pela URL", () => {
+    const ordem = (html: string) =>
+      html.indexOf('data-negocio="n2"') < html.indexOf('data-negocio="n1"')
+    const padrao = renderizar(lista())
+    expect(padrao).toContain("Ordenar por: Mais completos")
+    expect(ordem(padrao)).toBe(true)
+    tela.localizacao.search = { ordem: "nome" }
+    expect(ordem(renderizar(lista()))).toBe(false)
+  })
+
+  it("mural leva a Ver todos com fotos; o filtro mostra só quem tem", () => {
+    const quatro = ["a", "b", "c", "d"].map((id) => resumo({ id, nome: id, foto: `${id}.jpg` }))
+    const html = renderizar(clienteComPaginas([pagina({ negocios: quatro })]))
+    expect(html).toContain("Ver todos com fotos")
+    expect(html).toContain("4 com fotos")
+    tela.localizacao.search = { atende: "foto" }
+    const filtrada = renderizar(lista())
+    expect(filtrada).toContain('data-negocio="n2"')
+    expect(filtrada).not.toContain('data-negocio="n1"')
+  })
+
+  it("sem resultado, oferece tirar o filtro que mais devolve", () => {
+    tela.localizacao.search = { bairro: "Centro", atende: "foto" }
+    const html = renderizar(lista())
+    expect(html).toContain("Tire um destes para ver mais opções:")
+    expect(html).toContain("Tirar Centro: 1 negócio")
+  })
+
+  it("lista longa desenha um trecho e oferece Ver mais", () => {
+    const muitos = Array.from({ length: 60 }, (_, i) => resumo({ id: `n${i}`, nome: `N ${i}` }))
+    const html = renderizar(clienteComPaginas([pagina({ negocios: muitos })]))
+    expect(html.match(/data-negocio=/g)).toHaveLength(40)
+    expect(html).toContain("60 negócios")
+    expect(html).toContain("Ver mais")
+  })
+})
+
 describe("lista: recusa de acesso vence o cache", () => {
   it("403 retira os resultados e ações mesmo com lista anterior em cache", () => {
     const cliente = clienteComPaginas([
@@ -214,15 +275,6 @@ describe("lista: recusa de acesso vence o cache", () => {
     expect(html).not.toContain("Climatiza")
     expect(html).not.toContain("Remover dos salvos")
     expect(html).not.toContain("Ver mais")
-  })
-
-  it("mostra quantos têm foto, e esconde a contagem com recorte feito no aparelho", () => {
-    const paginas = () => [
-      pagina({ negocios: [resumo({ id: "n1", nome: "Climatiza" })], comFotos: 1 }),
-    ]
-    expect(renderizar(clienteComPaginas(paginas()))).toContain("1 com fotos")
-    tela.localizacao.search = { q: "clima" }
-    expect(renderizar(clienteComPaginas(paginas()))).not.toContain("com fotos")
   })
 
   it("401 vence o cache com a frase de sessão vencida", () => {
@@ -330,7 +382,7 @@ function jsonDe(negocio: ResumoDoNegocio): Record<string, unknown> {
 }
 
 describe("paginação automática pelo QueryClient real", () => {
-  it("com busca percorre uma página por vez até o cursor acabar", async () => {
+  it("percorre uma página por vez até o cursor acabar", async () => {
     const primeiro = resumo({ id: "n1", nome: "Alfa" })
     const segundo = resumo({ id: "n2", nome: "Chaveiro Bom" })
     const terceiro = resumo({ id: "n3", nome: "Chaveiro Central" })
@@ -341,11 +393,9 @@ describe("paginação automática pelo QueryClient real", () => {
     ])
     const cliente = new QueryClient()
     const observador = new InfiniteQueryObserver(cliente, opcoesDaLista(CONTA, null))
-    const filtros: FiltrosDeNegocios = { ...FILTROS_DE_NEGOCIOS_VAZIOS, q: "chaveiro" }
     const cancelar = observador.subscribe((resultado) => {
       if (
         deveBuscarProximaPagina({
-          filtros,
           temDados: resultado.data !== undefined,
           temMais: resultado.hasNextPage,
           buscandoProxima: resultado.isFetchingNextPage,
@@ -372,47 +422,14 @@ describe("paginação automática pelo QueryClient real", () => {
     }
   })
 
-  it("sem filtro não percorre sozinho: uma página e Ver mais", async () => {
-    const primeiro = resumo({ id: "n1", nome: "Climatiza" })
-    const fetch = instalarFetch([corpoDaPagina([jsonDe(primeiro)], "c1")])
-    const cliente = new QueryClient()
-    const observador = new InfiniteQueryObserver(cliente, opcoesDaLista(CONTA, null))
-    const filtros = FILTROS_DE_NEGOCIOS_VAZIOS
-    const cancelar = observador.subscribe((resultado) => {
-      if (
-        deveBuscarProximaPagina({
-          filtros,
-          temDados: resultado.data !== undefined,
-          temMais: resultado.hasNextPage,
-          buscandoProxima: resultado.isFetchingNextPage,
-          erroProxima: resultado.isFetchNextPageError,
-          pausada: resultado.fetchStatus === "paused",
-          semPermissao: false,
-        })
-      ) {
-        void observador.fetchNextPage()
-      }
-    })
-    try {
-      await vi.waitFor(() => expect(observador.getCurrentResult().data?.pages.length).toBe(1))
-      await new Promise((resolve) => setTimeout(resolve, 30))
-      expect(fetch.fetch).toHaveBeenCalledTimes(1)
-      expect(observador.getCurrentResult().hasNextPage).toBe(true)
-    } finally {
-      cancelar()
-    }
-  })
-
   it("falha no meio interrompe o percurso e deixa o resultado parcial na tela", async () => {
     const primeiro = resumo({ id: "n1", nome: "Climatiza" })
     instalarFetch([corpoDaPagina([jsonDe(primeiro)], "c1"), "falha"])
     const cliente = clienteDeTela()
     const observador = new InfiniteQueryObserver(cliente, opcoesDaLista(CONTA, null))
-    const filtros: FiltrosDeNegocios = { ...FILTROS_DE_NEGOCIOS_VAZIOS, q: "climatiza" }
     const cancelar = observador.subscribe((resultado) => {
       if (
         deveBuscarProximaPagina({
-          filtros,
           temDados: resultado.data !== undefined,
           temMais: resultado.hasNextPage,
           buscandoProxima: resultado.isFetchingNextPage,

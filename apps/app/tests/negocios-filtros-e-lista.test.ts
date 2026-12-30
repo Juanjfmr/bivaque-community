@@ -3,13 +3,22 @@ import type { ListaDeNegocios, ResumoDoNegocio } from "@/lib/dados/negocios"
 import { juntarNegocios } from "@/src/negocios/consulta"
 import {
   buscaComFiltros,
-  categoriaDaConsulta,
+  buscaDoRoteador,
+  comCategoria,
+  escolhidos,
   FILTROS_DE_NEGOCIOS_VAZIOS,
   filtrarNegocios,
   lerFiltrosDeNegocios,
   temFiltroAtivo,
   urlComFiltros,
 } from "@/src/negocios/filtros"
+import { ordenarNegocios, ordensDisponiveis } from "@/src/negocios/opcoes"
+import {
+  opcoesDeAtendimento,
+  opcoesDeBairro,
+  opcoesDeTipo,
+  oQueTirar,
+} from "@/src/negocios/recorte"
 
 function resumo(partes: Partial<ResumoDoNegocio> & { id: string; nome: string }): ResumoDoNegocio {
   return {
@@ -51,12 +60,14 @@ describe("filtros de Negócios na URL", () => {
         salvo: "1",
       }),
     ).toEqual({
+      ...FILTROS_DE_NEGOCIOS_VAZIOS,
       q: "chaveiro",
       categoria: "casa_e_reformas",
       grupo: "reparos",
       salvo: true,
     })
     expect(lerFiltrosDeNegocios("?q=limpeza&categoria=pets&salvo=1")).toEqual({
+      ...FILTROS_DE_NEGOCIOS_VAZIOS,
       q: "limpeza",
       categoria: "pets",
       grupo: null,
@@ -79,6 +90,7 @@ describe("filtros de Negócios na URL", () => {
   it("filtro no padrão some do endereço; filtro ativo volta e é lido de novo", () => {
     expect(urlComFiltros("/negocios", FILTROS_DE_NEGOCIOS_VAZIOS)).toBe("/negocios")
     const url = urlComFiltros("/negocios", {
+      ...FILTROS_DE_NEGOCIOS_VAZIOS,
       q: "chaveiro",
       categoria: "casa_e_reformas",
       grupo: null,
@@ -87,6 +99,7 @@ describe("filtros de Negócios na URL", () => {
     expect(url).toBe("/negocios?q=chaveiro&categoria=casa_e_reformas&salvo=1")
     const busca = url.slice("/negocios".length)
     expect(lerFiltrosDeNegocios(busca)).toEqual({
+      ...FILTROS_DE_NEGOCIOS_VAZIOS,
       q: "chaveiro",
       categoria: "casa_e_reformas",
       grupo: null,
@@ -104,25 +117,7 @@ describe("filtros de Negócios na URL", () => {
   })
 })
 
-describe("recorte que o servidor aceita", () => {
-  it("a categoria vai sozinha para a consulta; grupo de um código vira a categoria dele", () => {
-    expect(
-      categoriaDaConsulta({
-        q: "",
-        categoria: "pets",
-        grupo: null,
-        salvo: false,
-      }),
-    ).toBe("pets")
-    expect(categoriaDaConsulta({ q: "", categoria: null, grupo: "saude", salvo: false })).toBe(
-      "saude_e_bem_estar",
-    )
-    expect(
-      categoriaDaConsulta({ q: "", categoria: null, grupo: "reparos", salvo: false }),
-    ).toBeNull()
-    expect(categoriaDaConsulta({ q: "", categoria: null, grupo: null, salvo: false })).toBeNull()
-  })
-
+describe("recorte da lista", () => {
   it("grupo com dois códigos filtra no cliente pelos dois códigos", () => {
     const lista = [
       resumo({ id: "n1", nome: "Ar-Condicionado", categoria: "assistencia_tecnica" }),
@@ -130,6 +125,7 @@ describe("recorte que o servidor aceita", () => {
       resumo({ id: "n3", nome: "Passeio", categoria: "pets" }),
     ]
     const filtrados = filtrarNegocios(lista, {
+      ...FILTROS_DE_NEGOCIOS_VAZIOS,
       q: "",
       categoria: null,
       grupo: "reparos",
@@ -144,11 +140,24 @@ describe("recorte que o servidor aceita", () => {
       resumo({ id: "n2", nome: "Beta", salvo: false }),
       resumo({ id: "n3", nome: "Alfa Gás", salvo: true }),
     ]
-    const salvos = filtrarNegocios(lista, { q: "", categoria: null, grupo: null, salvo: true })
+    const salvos = filtrarNegocios(lista, {
+      ...FILTROS_DE_NEGOCIOS_VAZIOS,
+      q: "",
+      categoria: null,
+      grupo: null,
+      salvo: true,
+    })
     expect(salvos.map((n) => n.id)).toEqual(["n1", "n3"])
-    const busca = filtrarNegocios(lista, { q: "alfa", categoria: null, grupo: null, salvo: false })
+    const busca = filtrarNegocios(lista, {
+      ...FILTROS_DE_NEGOCIOS_VAZIOS,
+      q: "alfa",
+      categoria: null,
+      grupo: null,
+      salvo: false,
+    })
     expect(busca.map((n) => n.id)).toEqual(["n1", "n3"])
     const buscaVazia = filtrarNegocios(lista, {
+      ...FILTROS_DE_NEGOCIOS_VAZIOS,
       q: "palavra que não existe",
       categoria: null,
       grupo: null,
@@ -162,6 +171,108 @@ describe("recorte que o servidor aceita", () => {
     expect(temFiltroAtivo({ ...FILTROS_DE_NEGOCIOS_VAZIOS, q: "   " })).toBe(false)
     expect(temFiltroAtivo({ ...FILTROS_DE_NEGOCIOS_VAZIOS, salvo: true })).toBe(true)
     expect(temFiltroAtivo({ ...FILTROS_DE_NEGOCIOS_VAZIOS, grupo: "reparos" })).toBe(true)
+  })
+})
+
+describe("tipo, atendimento, bairro e ordem", () => {
+  const F = FILTROS_DE_NEGOCIOS_VAZIOS
+  const lista = [
+    resumo({
+      id: "n1",
+      nome: "Alfa",
+      descricao: "Segmento: Costura. Ajusta farda",
+      bairros: ["Centro", "Flores"],
+      modos: ["em_casa"],
+      indicacoes: 1,
+      completo: 20,
+    }),
+    resumo({
+      id: "n2",
+      nome: "Beta",
+      descricao: "Segmento: Pintura.",
+      bairros: ["Flores"],
+      aceitaCartao: true,
+      foto: "f.jpg",
+      indicacoes: 3,
+      completo: 12,
+    }),
+    resumo({ id: "n3", nome: "Gama", categoria: "pets", categoriaNome: "Pets" }),
+  ]
+  const ids = (filtros: Partial<typeof F>) =>
+    filtrarNegocios(lista, { ...F, ...filtros }).map((n) => n.id)
+
+  it("vão para a URL e voltam; valor torto não vira filtro", () => {
+    const filtros = {
+      ...F,
+      tipos: ["Costura", "Pintura"],
+      atendimento: ["foto"],
+      bairros: ["Centro"],
+      ordem: "nome" as const,
+    }
+    expect(lerFiltrosDeNegocios(buscaComFiltros(filtros))).toEqual(filtros)
+    expect(lerFiltrosDeNegocios(buscaDoRoteador(filtros))).toEqual(filtros)
+    expect(escolhidos(filtros)).toBe(4)
+    expect(temFiltroAtivo(filtros)).toBe(true)
+    expect(
+      lerFiltrosDeNegocios({ atende: "foto|inventado|foto", bairro: 3, ordem: "paga" }),
+    ).toEqual({ ...F, atendimento: ["foto"] })
+  })
+
+  it("bairro e tipo somam opções; atendimento exige todas", () => {
+    expect(ids({ bairros: ["Centro", "Flores"] })).toEqual(["n1", "n2"])
+    expect(ids({ tipos: ["Pintura"] })).toEqual(["n2"])
+    expect(ids({ atendimento: ["foto", "cartao"] })).toEqual(["n2"])
+    expect(ids({ atendimento: ["foto", "em_casa"] })).toEqual([])
+  })
+
+  it("trocar de categoria tira tipo e atendimento da anterior e mantém bairro e fotos", () => {
+    const antes = {
+      ...F,
+      categoria: "pets",
+      tipos: ["x"],
+      atendimento: ["foto", "entrega"],
+      bairros: ["Centro"],
+    }
+    expect(comCategoria(antes, "beleza")).toEqual({
+      ...F,
+      categoria: "beleza",
+      atendimento: ["foto"],
+      bairros: ["Centro"],
+    })
+  })
+
+  it("ordena por completos, nome ou indicados, e quem empata fica de A a Z", () => {
+    const nomes = (ordem: typeof F.ordem) => ordenarNegocios(lista, ordem).map((n) => n.id)
+    expect(nomes("completos")).toEqual(["n1", "n2", "n3"])
+    expect(nomes("indicados")).toEqual(["n2", "n1", "n3"])
+    expect(nomes("nome")).toEqual(["n1", "n2", "n3"])
+    expect(ordensDisponiveis([resumo({ id: "x", nome: "X" })]).map((o) => o.id)).toEqual([
+      "completos",
+      "nome",
+    ])
+  })
+
+  it("as opções contam o que sobra e somem quando não separam nada", () => {
+    const casa = { ...F, categoria: "casa_e_reformas" }
+    expect(opcoesDeTipo(lista, casa).map((o) => [o.valor, o.conta])).toEqual([
+      ["Costura", 1],
+      ["Pintura", 1],
+    ])
+    expect(opcoesDeTipo(lista, F)).toEqual([])
+    expect(opcoesDeBairro(lista, F).map((o) => [o.valor, o.conta])).toEqual([
+      ["Centro", 1],
+      ["Flores", 2],
+    ])
+    expect(opcoesDeAtendimento(lista, F).map((o) => o.valor)).toEqual(["foto", "em_casa", "cartao"])
+    expect(opcoesDeAtendimento([lista[1] as ResumoDoNegocio], F)).toEqual([])
+  })
+
+  it("quando nada sobra, diz o que tirar, do que mais devolve ao que menos", () => {
+    const saidas = oQueTirar(lista, { ...F, bairros: ["Flores"], atendimento: ["foto", "em_casa"] })
+    expect(saidas.map((s) => [s.rotulo, s.conta])).toEqual([
+      ["Com fotos", 1],
+      ["Atende em casa", 1],
+    ])
   })
 })
 
