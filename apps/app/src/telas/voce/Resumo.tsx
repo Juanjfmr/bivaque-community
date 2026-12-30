@@ -1,6 +1,15 @@
 import { useNavigate } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useRef, useState } from "react"
-import { Avatar, Botao, CartaoChave, Esqueleto, LinhaAjuste, Lista, useDisposicao } from "@/src/ds"
+import {
+  Avatar,
+  Botao,
+  CartaoChave,
+  Esqueleto,
+  LinhaAjuste,
+  Lista,
+  useAvisos,
+  useDisposicao,
+} from "@/src/ds"
 import {
   useAvatarDaConta,
   useBairroDaConta,
@@ -10,6 +19,7 @@ import {
 import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
 import { dataPorExtenso, iniciaisDoNome } from "@/src/voce/formato"
 import { ITEM_CONVERSAS, OPCOES_DE_VOCE } from "@/src/voce/opcoes"
+import { useSairDaConta } from "@/src/voce/useSairDaConta"
 import { type SituacaoDaVerificacao, situacaoDaVerificacao } from "@/src/voce/verificacao"
 import { PerguntasSeguidas, Publicado, SalvosDoResumo } from "./BlocosDoResumo"
 import { Capa } from "./Capa"
@@ -72,6 +82,8 @@ function ResumoNoCelular({
   saida: string | null
 }) {
   const navegar = useNavigate()
+  const avisar = useAvisos()
+  const { sair, saindo } = useSairDaConta((texto) => avisar({ texto, tipo: "erro" }))
   const verificacao = useVerificacaoDaConta()
   const nivel = verificacao.data?.nivel
   const raiz = useRef<HTMLDivElement>(null)
@@ -203,11 +215,12 @@ function ResumoNoCelular({
             />
           ))}
           <LinhaAjuste
-            icone="logout"
-            titulo="Sair da conta"
-            desc="Também os documentos e a privacidade"
+            icone="docs"
+            titulo="Documentos"
+            desc="Privacidade, termos de uso e código de conduta"
             onClick={ir("/voce?opcao=conta")}
           />
+          <LinhaAjuste icone="logout" titulo={saindo ? "Saindo" : "Sair da conta"} onClick={sair} />
           <LinhaAjuste
             icone="delete_forever"
             titulo="Excluir conta"

@@ -168,6 +168,7 @@ describe("tela Você (resumo)", () => {
       "Pessoas bloqueadas",
       "Força e unidade",
       "Ajuda",
+      "Documentos",
       "Sair da conta",
       "Excluir conta",
       "Ajustes",
