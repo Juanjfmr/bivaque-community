@@ -38,8 +38,8 @@ function neighborhoodIn(address, known) {
   return best
 }
 
-// Único ponto que decide quem fica sem endereço: por enquanto, o que pode ser a casa de
-// uma pessoa. Sai o marcado como pessoa física e, no particular, o nome que não seja
+// Único ponto que decide quem fica sem endereço: o que pode ser a casa de uma pessoa
+// (decisão do dono, 30/12). Sai o marcado como pessoa física e, no particular, o nome que não seja
 // claramente de estabelecimento (na dúvida, só o bairro). Escola, rede pública, hospital
 // e farmácia mostram. Para mostrar todos, devolva sempre `true` e rode a carga de novo;
 // as linhas já gravadas são preenchidas.
