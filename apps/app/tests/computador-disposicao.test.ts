@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { rotaPorNome } from "@/lib/navegacao/rotas"
+import { acoesDeCriar } from "@/src/criar/acoes"
 import { disposicaoPara, larguraEmRem, modoDaFolha } from "@/src/ds/disposicao"
-import { ACOES_DE_CRIAR, temColunasProprias } from "@/src/navegacao/abas"
+import { temColunasProprias } from "@/src/navegacao/abas"
 
 describe("colunas e menu decididos em rem", () => {
   it("abaixo de 62,5rem é uma coluna, sem menu lateral", () => {
@@ -111,15 +112,24 @@ describe("rotas com coluna própria e ações do Criar", () => {
   })
 
   it("o Criar só oferece ações que já têm tela no app", () => {
-    expect(ACOES_DE_CRIAR.map((acao) => acao.rotulo)).toEqual([
+    expect(acoesDeCriar(false).map((acao) => acao.rotulo)).toEqual([
       "Fazer uma pergunta",
-      "Sugerir um negócio",
+      "Indicar um negócio",
       "Anunciar um desapego",
-      "Cuidar do meu negócio",
+      "Divulgar meu negócio",
     ])
-    for (const acao of ACOES_DE_CRIAR) {
+    for (const acao of acoesDeCriar(false)) {
       expect(rotaPorNome(acao.nome)?.caminho, acao.nome).toBeTruthy()
     }
-    expect(ACOES_DE_CRIAR.some((acao) => /indicar|divulgar/i.test(acao.rotulo))).toBe(false)
+  })
+
+  it("quem já tem negócio cuida dele, em vez de divulgar", () => {
+    const [comNegocio, semNegocio] = [true, false].map((tem) => acoesDeCriar(tem).at(-1))
+    expect(comNegocio).toMatchObject({
+      nome: "meu-negocio",
+      rotulo: "Cuidar do meu negócio",
+      texto: "Mude horário, fotos e descrição",
+    })
+    expect(semNegocio).toMatchObject({ nome: "meu-negocio", rotulo: "Divulgar meu negócio" })
   })
 })

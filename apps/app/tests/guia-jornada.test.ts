@@ -7,6 +7,7 @@ import type { EntradaDoGuia, GuiaDaCidade, VerbeteDoGuia } from "@/lib/dados/gui
 import { CATEGORIAS_DO_GUIA } from "@/lib/dados/guia"
 import { caminhoComParametros, rotaPeloCaminho, rotaPorNome } from "@/lib/navegacao/rotas"
 import { caminhoDoAviso, TELAS_DE_DESTINO } from "@/src/avisos/destino"
+import { acoesDeCriar } from "@/src/criar/acoes"
 import { ProvedorDeAvisos } from "@/src/ds"
 import { progressoInicial } from "@/src/entrada/estrutura/fluxo"
 import {
@@ -65,7 +66,7 @@ import {
   siteSeguro,
   telefoneLigavel,
 } from "@/src/guia/validacao"
-import { ACOES_DE_CRIAR, abaDoCaminho, temColunasProprias } from "@/src/navegacao/abas"
+import { abaDoCaminho, temColunasProprias } from "@/src/navegacao/abas"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { caminhoDeEntrada, decidirAcesso, rotaDaGuarda } from "@/src/sessao/guarda"
@@ -475,7 +476,7 @@ describe("guarda, rotas, abas e entradas do Guia", () => {
       titulo: "Guia da cidade",
       icone: "menu_book",
     })
-    expect(ACOES_DE_CRIAR.map((acao) => acao.nome)).not.toContain("guia")
+    expect(acoesDeCriar(false).map((acao) => acao.nome)).not.toContain("guia")
     expect(BLOCOS_COM_TELA.guia).toBe(true)
     expect(BLOCOS_COM_TELA.evento).toBe(false)
     expect(BLOCOS_COM_TELA.grupo).toBe(false)

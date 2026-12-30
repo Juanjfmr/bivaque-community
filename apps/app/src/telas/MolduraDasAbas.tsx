@@ -1,15 +1,9 @@
 import { useIsFetching } from "@tanstack/react-query"
 import { Outlet, useLocation, useNavigate, useRouterState } from "@tanstack/react-router"
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef } from "react"
-import { rotaPorNome } from "@/lib/navegacao/rotas"
-import { type AcaoDoCriar, BarraNav, ProvedorDeAvisos, useDisposicao } from "@/src/ds"
+import { BarraNav, ProvedorDeAvisos, useDisposicao } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
-import {
-  ABAS_PRINCIPAIS,
-  ACOES_DE_CRIAR,
-  abaDoCaminho,
-  temColunasProprias,
-} from "@/src/navegacao/abas"
+import { ABAS_PRINCIPAIS, abaDoCaminho, temColunasProprias } from "@/src/navegacao/abas"
 import {
   campoDeBuscaFocavel,
   elementoDaBusca,
@@ -26,15 +20,8 @@ import {
 import { rotaDaGuarda } from "@/src/sessao/guarda"
 import { GuardaDeAba } from "./GuardaDeAba"
 
-/* a marca carrega em separado: não pesa na abertura do app */
 // Só o computador tem o menu lateral: o celular não paga por ele na abertura.
-const MenuLateral = lazy(() =>
-  import("@/src/ds/componentes/MenuLateral").then((modulo) => ({ default: modulo.MenuLateral })),
-)
-
-const Marca = lazy(() =>
-  import("@/src/ds/componentes/Selo").then((modulo) => ({ default: modulo.SeloB })),
-)
+const MenuDoComputador = lazy(() => import("./MenuDoComputador"))
 
 /** Moldura das quatro abas: menu lateral no computador, barra no celular, rolagem própria por aba e leitura confortável. */
 export function MolduraDasAbas() {
@@ -54,17 +41,6 @@ export function MolduraDasAbas() {
   const abaAtual = abaDoCaminho(localizacao.pathname)
   const disposicao = useDisposicao()
   const emColunas = disposicao.nivel >= 1 && temColunasProprias(localizacao.pathname)
-  const acoesDeCriar: AcaoDoCriar[] = ACOES_DE_CRIAR.flatMap((acao) => {
-    const rota = rotaPorNome(acao.nome)
-    if (rota === undefined) return []
-    return [
-      {
-        rotulo: acao.rotulo,
-        icone: acao.icone,
-        aoEscolher: () => void navegar({ href: rota.caminho }),
-      },
-    ]
-  })
 
   const aplicarRolagem = useCallback(() => {
     const caixa = area.current
@@ -156,22 +132,7 @@ export function MolduraDasAbas() {
       <div className={cn("h-full", disposicao.nivel >= 1 && "pl-[var(--bv-largura-menu,6rem)]")}>
         {disposicao.nivel >= 1 && (
           <Suspense fallback={null}>
-            <MenuLateral
-              abas={ABAS_PRINCIPAIS.map((item) => ({
-                id: item.aba,
-                icone: item.icone,
-                rotulo: item.rotulo,
-              }))}
-              atual={abaAtual}
-              aoTrocar={aoTrocar}
-              marca={
-                <Suspense fallback={<span className="block size-10" aria-hidden="true" />}>
-                  <Marca className="size-10" />
-                </Suspense>
-              }
-              nome="Bivaque"
-              acoes={acoesDeCriar}
-            />
+            <MenuDoComputador atual={abaAtual} aoTrocar={aoTrocar} />
           </Suspense>
         )}
         <main

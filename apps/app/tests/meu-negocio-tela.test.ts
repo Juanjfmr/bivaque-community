@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { MinhaFicha } from "@/lib/dados/negocios"
 import type { AtendimentoDoNegocio, ContaDoNegocio } from "@/lib/dados/prestador"
 import { rotaPeloCaminho, rotaPorNome } from "@/lib/navegacao/rotas"
+import { acoesDeCriar } from "@/src/criar/acoes"
 import { ProvedorDeAvisos } from "@/src/ds"
 import {
   chaveDaContaDoNegocio,
@@ -12,7 +13,7 @@ import {
   chaveDoAtendimento,
 } from "@/src/meu-negocio/consulta"
 import { guardarRascunhoDaParte, limparRascunhos } from "@/src/meu-negocio/rascunho"
-import { ACOES_DE_CRIAR, abaDoCaminho, temColunasProprias } from "@/src/navegacao/abas"
+import { abaDoCaminho, temColunasProprias } from "@/src/navegacao/abas"
 import { chaveDaLista } from "@/src/negocios/consulta"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
@@ -324,7 +325,7 @@ describe("tela de Meu negócio", () => {
     expect(rotaPeloCaminho("/meu-negocio")?.nome).toBe("meu-negocio")
     expect(abaDoCaminho("/meu-negocio")).toBe("voce")
     expect(temColunasProprias("/meu-negocio")).toBe(true)
-    expect(ACOES_DE_CRIAR.find((acao) => acao.nome === "meu-negocio")?.rotulo).toBe(
+    expect(acoesDeCriar(true).find((acao) => acao.nome === "meu-negocio")?.rotulo).toBe(
       "Cuidar do meu negócio",
     )
     expect(OPCOES_DE_VOCE.find((opcao) => opcao.id === "meu-negocio")).toMatchObject({
