@@ -1,15 +1,10 @@
 import { Browser } from "@capacitor/browser"
 import { Capacitor } from "@capacitor/core"
-import { useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { origemDaApi } from "@/lib/nativo/sessao"
 import { Botao, ErroDoCampo, LinkDeTexto, Lista } from "@/src/ds"
-import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
-import { escopoDaConta } from "@/src/sessao/cache"
-import { tentarSairDaConta } from "@/src/voce/envio"
-import { mensagemDaFalha } from "@/src/voce/falha"
-import { limparRascunhosDoPerfil } from "@/src/voce/rascunho-perfil"
+import { useSairDaConta } from "@/src/voce/useSairDaConta"
 import { TituloDaOpcao } from "./TituloDaOpcao"
 
 const DOCUMENTOS = [
@@ -45,39 +40,9 @@ function DocumentosLegais() {
 
 /** Conta e privacidade (`/voce?opcao=conta`): documentos legais, sair e excluir a conta. */
 export function Conta() {
-  const escopo = escopoDaConta()
-  const cliente = useQueryClient()
   const navegar = useNavigate()
-  const guarda = useRef(criarGuardaDeEnvio(chaveDeEnvio(escopo, "sair"))).current
-  const montado = useRef(true)
-  const [saindo, setSaindo] = useState(false)
   const [erro, setErro] = useState("")
-
-  useEffect(() => {
-    montado.current = true
-    return () => {
-      montado.current = false
-    }
-  }, [])
-
-  const sair = async () => {
-    setErro("")
-    if (saindo || guarda.ocupado()) return
-    setSaindo(true)
-    const resultado = await tentarSairDaConta({
-      guarda,
-      cliente,
-      mensagem: (falha) => mensagemDaFalha(falha, "sair"),
-    })
-    if (resultado.tipo === "enviado") {
-      limparRascunhosDoPerfil()
-      void navegar({ href: "/", replace: true })
-      return
-    }
-    if (!montado.current) return
-    setSaindo(false)
-    if (resultado.tipo === "falha") setErro(resultado.mensagem)
-  }
+  const { sair, saindo } = useSairDaConta(setErro)
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pt-2 pb-4">
@@ -106,7 +71,10 @@ export function Conta() {
           carregando={saindo}
           textoCarregando="Saindo"
           disabled={saindo}
-          onClick={() => void sair()}
+          onClick={() => {
+            setErro("")
+            sair()
+          }}
         >
           Sair da conta
         </Botao>

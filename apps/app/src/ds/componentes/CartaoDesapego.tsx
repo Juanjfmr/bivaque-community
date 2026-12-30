@@ -86,8 +86,10 @@ export function CartaoDesapego({
                   Perto de você, em {bairro}
                 </span>
               )}
-              <b className="disp mt-1 block text-titulo-1 text-balance wrap-break-word">{titulo}</b>
-              <span className="num block text-corpo">{rotulo}</span>
+              <b className="disp mt-1 block text-titulo-2 text-balance wrap-break-word">{titulo}</b>
+              <span className="num block text-corpo">
+                {[rotulo, ha].filter(Boolean).join(", ")}
+              </span>
             </span>
           </span>
         </button>

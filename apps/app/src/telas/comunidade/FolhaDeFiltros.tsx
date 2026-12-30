@@ -143,7 +143,7 @@ export function FolhaDeFiltros({
   const erroPrecos = erroMin !== "" ? erroMin : erroMax
 
   return (
-    <Folha aberta={aberta} onFechar={onFechar} alta>
+    <Folha aberta={aberta} onFechar={onFechar} noComputador="lado">
       <Formulario
         onSubmit={aplicar}
         className="min-h-0 flex-1"

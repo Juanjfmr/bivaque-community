@@ -26,17 +26,3 @@ export function mensagemDoAviso(falha: unknown, acao: AcaoDosAvisos): string {
     ? "Não foi possível marcar como lido. Tente de novo."
     : "Não foi possível marcar todos como lidos. Tente de novo."
 }
-
-const DATA_HORA = new Intl.DateTimeFormat("pt-BR", {
-  day: "2-digit",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-})
-
-/** Quando o aviso chegou; data inválida devolve "" — a linha não inventa hora. */
-export function quandoDoAviso(iso: string): string {
-  const data = new Date(iso)
-  if (Number.isNaN(data.getTime())) return ""
-  return DATA_HORA.format(data)
-}

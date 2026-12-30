@@ -3,6 +3,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { FalhaDaApi } from "@/lib/api/cliente"
+import { ProvedorDeAvisos } from "@/src/ds"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
 import { ApagarConta } from "@/src/telas/voce/ApagarConta"
@@ -60,7 +61,13 @@ function clienteDeTela(estado: "conta" | "visitante" | "entrada" = "conta"): Que
 }
 
 function renderizar(cliente: QueryClient, elemento: ReturnType<typeof createElement>): string {
-  return renderToStaticMarkup(createElement(QueryClientProvider, { client: cliente }, elemento))
+  return renderToStaticMarkup(
+    createElement(
+      QueryClientProvider,
+      { client: cliente },
+      createElement(ProvedorDeAvisos, null, elemento),
+    ),
+  )
 }
 
 function falhar(cliente: QueryClient, queryKey: readonly unknown[], erro: unknown) {

@@ -157,6 +157,18 @@ describe("conteúdo", () => {
     expect(saida).toContain('role="alert"')
     expect(saida).toContain("Tentar de novo")
   })
+
+  it("estado vazio só leva o + quando a ação cria alguma coisa", () => {
+    const vazio = (acao: string) =>
+      renderToStaticMarkup(
+        createElement(Estado, { tipo: "vazio", titulo: "Nada aqui", acao, onAcao: nada }),
+      )
+    expect(vazio("Fazer uma pergunta")).toContain('data-icon="add"')
+    expect(vazio("Sugerir um lugar")).toContain('data-icon="add"')
+    for (const acao of ["Limpar", "Explorar a cidade", "Ver desapegos"]) {
+      expect(vazio(acao), acao).not.toContain('data-icon="add"')
+    }
+  })
 })
 
 describe("cn", () => {

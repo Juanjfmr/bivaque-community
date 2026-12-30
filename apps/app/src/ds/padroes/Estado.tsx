@@ -13,6 +13,9 @@ const ICONE: Record<Exclude<TipoEstado, "vazio">, NomeIcone> = {
   sucesso: "check_circle",
 }
 
+/** Só leva o "+" a ação que cria alguma coisa. */
+const CRIA = /^(Fazer|Publicar|Anunciar|Indicar|Sugerir|Perguntar|Criar|Convidar)\b/
+
 /** Textos que a moldura usa antes de qualquer tela de jornada carregar. */
 export const TEXTOS_DO_MOLDE = {
   acoes: {
@@ -80,7 +83,9 @@ export function Estado({
       {acao && onAcao && (
         <Botao
           className="mt-6"
-          icone={tipo === "erro" ? "refresh" : tipo === "vazio" ? "add" : undefined}
+          icone={
+            tipo === "erro" ? "refresh" : tipo === "vazio" && CRIA.test(acao) ? "add" : undefined
+          }
           onClick={onAcao}
         >
           {acao}

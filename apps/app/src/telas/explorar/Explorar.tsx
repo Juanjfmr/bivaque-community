@@ -141,6 +141,76 @@ function Perguntas({
   )
 }
 
+function NegociosDaCidade({
+  dados,
+  abrir,
+  verTodos,
+}: {
+  dados: InicioDaCidade
+  abrir: (id: string) => void
+  verTodos: (href: string) => void
+}) {
+  const [recorte, setRecorte] = useState("cidade")
+  const { bairro, negociosDoBairro } = dados
+  const doBairro = bairro !== null && recorte === "bairro" ? negociosDoBairro : null
+  const negocios = doBairro === null ? dados.negocios : doBairro.itens
+  const total = doBairro === null ? dados.totalDeNegocios : doBairro.total
+  return (
+    <section aria-label="Negócios" className="min-w-0">
+      <TituloSecao
+        titulo={doBairro === null ? "Negócios da cidade" : `Negócios no bairro ${bairro}`}
+        {...(total === null ? {} : { sub: contar(total, "negócio", "negócios") })}
+        acao={TEXTOS.acoes.verTodos}
+        onAcao={() =>
+          verTodos(
+            doBairro === null
+              ? "/negocios"
+              : `/negocios?${new URLSearchParams({ bairro: bairro ?? "" })}`,
+          )
+        }
+      />
+      {bairro !== null && negociosDoBairro !== null && (
+        <Pilulas
+          ops={[
+            ["cidade", `Toda ${dados.cidade}`],
+            ["bairro", bairro],
+          ]}
+          valor={recorte}
+          icones={{ cidade: "location_city" }}
+          onChange={setRecorte}
+          rotulo="Onde procurar os negócios"
+          className="pb-2"
+        />
+      )}
+      {negocios.length === 0 ? (
+        <p className="px-4 text-corpo-p text-muted-foreground">
+          Nenhum negócio disse que atende o bairro {bairro}.
+        </p>
+      ) : (
+        <Trilho key={recorte} rotulo="Negócios">
+          {negocios.map((negocio) => (
+            <CartaoVitrine
+              key={negocio.id}
+              nome={negocio.nome}
+              detalhe={rotuloDaCategoria(negocio.categoria)}
+              semFoto={
+                <ArteNome
+                  id={negocio.id}
+                  nome={negocio.nome}
+                  forma={formaDaCategoria(negocio.categoria)}
+                  icone={iconeDaCategoria(negocio.categoria)}
+                  className="absolute inset-0"
+                />
+              }
+              onAbrir={() => abrir(negocio.id)}
+            />
+          ))}
+        </Trilho>
+      )}
+    </section>
+  )
+}
+
 function saudacaoDaHora(hora = new Date().getHours()): string {
   return hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite"
 }
@@ -225,32 +295,11 @@ export function Explorar() {
     ) : null
   const blocoNegocios =
     dados !== null && !vazio && dados.negocios.length > 0 ? (
-      <section aria-label="Negócios" className="min-w-0">
-        <TituloSecao
-          titulo="Negócios da cidade"
-          acao={TEXTOS.acoes.verTodos}
-          onAcao={() => void navegar({ href: "/negocios" })}
-        />
-        <Trilho rotulo="Negócios">
-          {dados.negocios.map((negocio) => (
-            <CartaoVitrine
-              key={negocio.id}
-              nome={negocio.nome}
-              detalhe={rotuloDaCategoria(negocio.categoria)}
-              semFoto={
-                <ArteNome
-                  id={negocio.id}
-                  nome={negocio.nome}
-                  forma={formaDaCategoria(negocio.categoria)}
-                  icone={iconeDaCategoria(negocio.categoria)}
-                  className="absolute inset-0"
-                />
-              }
-              onAbrir={() => ir("negocio", { id: negocio.id })}
-            />
-          ))}
-        </Trilho>
-      </section>
+      <NegociosDaCidade
+        dados={dados}
+        abrir={(id) => ir("negocio", { id })}
+        verTodos={(href) => void navegar({ href })}
+      />
     ) : null
   const blocoGuia =
     dados !== null && !vazio ? (
@@ -385,7 +434,7 @@ export function Explorar() {
               onClick={vazio ? () => perguntar() : abrirBuscaDaCidade}
               className="min-h-12 text-corpo-p"
             />
-            <BotaoIcone icone="notifications" rotulo="Avisos" onClick={() => ir("avisos")} />
+            <BotaoIcone icone="notifications" rotulo="Notificações" onClick={() => ir("avisos")} />
             <BotaoPerfil
               {...(nome === "" ? {} : { iniciais: iniciaisDoNome(nome) })}
               onClick={() => ir("voce")}
@@ -456,7 +505,7 @@ export function Explorar() {
             <BotaoIcone
               variante="vidro"
               icone="notifications"
-              rotulo="Avisos"
+              rotulo="Notificações"
               onClick={() => ir("avisos")}
             />
             <BotaoPerfil

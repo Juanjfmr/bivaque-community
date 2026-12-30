@@ -105,6 +105,20 @@ describe("avisos: tela", () => {
     expect(html).toContain("Conversas")
   })
 
+  it("a tela se chama Notificações e o aviso não repete data nem hora", () => {
+    const html = renderizar(
+      clienteComLista({
+        avisos: [aviso({ criadaEm: "2026-12-23T12:00:00.000Z" })],
+        proximo: null,
+        naoLidos: 1,
+      }),
+      createElement(Avisos),
+    )
+    expect(html).toContain("Notificações</h1>")
+    expect(html).toContain("Antes</h")
+    expect(html).not.toMatch(/23 de dez|\d{2}:\d{2}/)
+  })
+
   it("diz de qual pergunta o aviso fala; sem assunto, fica só a frase", () => {
     const comAssunto = (assunto: string | null) =>
       renderizar(

@@ -12,6 +12,8 @@ const inicio = {
   eventos: [],
   anuncios: [],
   negocios: [],
+  totalDeNegocios: null,
+  negociosDoBairro: null,
   grupos: [],
   proximo: null,
   lente: "cidade",

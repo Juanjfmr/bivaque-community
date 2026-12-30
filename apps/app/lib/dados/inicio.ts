@@ -50,6 +50,10 @@ export type InicioDaCidade = Readonly<{
   eventos: EventoDoInicio[]
   anuncios: AnuncioDoInicio[]
   negocios: NegocioDoInicio[]
+  /** Quantos a cidade tem; `null` quando o servidor não contou. */
+  totalDeNegocios: number | null
+  /** Os que atendem o bairro do membro; `null` sem bairro ou sem a leitura. */
+  negociosDoBairro: Readonly<{ total: number; itens: NegocioDoInicio[] }> | null
   grupos: GrupoDoInicio[]
   proximo: number | null
   /** A lente que o servidor aplicou: Bairro só com bairro no perfil. */
@@ -166,6 +170,14 @@ function chegadaDoMembro(corpo: Linha): ChegadaDoInicio | null {
   return { data: exigirTexto(valor as Linha, "data") }
 }
 
+function negociosDoBairro(corpo: Linha): InicioDaCidade["negociosDoBairro"] {
+  const valor = corpo["negocios_bairro"]
+  if (valor === undefined || valor === null) return null
+  if (typeof valor !== "object" || Array.isArray(valor)) return invalido()
+  const itens = lista(valor as Linha, "itens", negocio)
+  return { itens, total: numeroOuNulo(valor as Linha, "total") ?? itens.length }
+}
+
 function lenteDaResposta(corpo: Linha): Lente {
   const valor = corpo["lente"]
   if (valor === undefined || valor === null) return "cidade"
@@ -200,6 +212,8 @@ export async function lerInicio(
     eventos: lista(corpo, "eventos", evento),
     anuncios: lista(corpo, "anuncios", anuncio),
     negocios: lista(corpo, "negocios", negocio),
+    totalDeNegocios: numeroOuNulo(corpo, "negocios_total"),
+    negociosDoBairro: negociosDoBairro(corpo),
     grupos: lista(corpo, "grupos", grupo),
     proximo,
     lente: lenteDaResposta(corpo),

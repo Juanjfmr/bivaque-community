@@ -18,6 +18,8 @@ function pagina(partes: Partial<InicioDaCidade>): InicioDaCidade {
     eventos: [],
     anuncios: [],
     negocios: [],
+    totalDeNegocios: null,
+    negociosDoBairro: null,
     grupos: [],
     proximo: null,
     lente: "cidade",

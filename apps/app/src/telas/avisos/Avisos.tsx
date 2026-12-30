@@ -15,7 +15,6 @@ import {
   estadoDaFalha,
   mensagemDoAviso,
   pausadaSemDado,
-  quandoDoAviso,
   telaDaLeitura,
 } from "@/src/avisos/estado"
 import { comAvisosLidos, gruposDosAvisos } from "@/src/avisos/lista"
@@ -64,14 +63,7 @@ const ICONE_DO_TIPO: Readonly<Record<string, NomeIcone>> = {
   provider_suggestion_reviewed: "storefront",
 }
 
-function descricaoDoAviso(aviso: AvisoRecebido): string {
-  const quando = quandoDoAviso(aviso.criadaEm)
-  const total = aviso.total > 1 ? `${aviso.total} avisos` : ""
-  return [quando, total].filter((parte) => parte !== "").join(" · ")
-}
-
 function TextoDoAviso({ aviso }: { aviso: AvisoRecebido }) {
-  const descricao = descricaoDoAviso(aviso)
   return (
     <span className="min-w-0 flex-1">
       <span
@@ -85,8 +77,8 @@ function TextoDoAviso({ aviso }: { aviso: AvisoRecebido }) {
       {aviso.assunto !== null && (
         <span className="line-clamp-2 text-corpo-p wrap-break-word">{aviso.assunto}</span>
       )}
-      {descricao !== "" && (
-        <span className="block text-corpo-p text-muted-foreground">{descricao}</span>
+      {aviso.total > 1 && (
+        <span className="block text-corpo-p text-muted-foreground">{aviso.total} avisos</span>
       )}
     </span>
   )
@@ -450,7 +442,7 @@ export function Avisos() {
           <Explorar />
         </div>
         <Folha aberta alta onFechar={() => void voltarDaTela(router, origem, "/")}>
-          <FolhaCabecalho titulo="Avisos" />
+          <FolhaCabecalho titulo="Notificações" />
           <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pb-4">
             <CaixaDeAvisos aoIrParaConversas={irParaConversas} />
           </div>
@@ -464,7 +456,7 @@ export function Avisos() {
         cabecalho={
           <header className="flex flex-wrap items-start justify-between gap-2 px-4 pt-2">
             <div className="min-w-0">
-              <h1 className="disp text-titulo-1">Avisos</h1>
+              <h1 className="disp text-titulo-1">Notificações</h1>
               <p className="mt-1 text-corpo text-muted-foreground">
                 O que aconteceu na cidade enquanto você estava fora.
               </p>
