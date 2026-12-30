@@ -15,18 +15,26 @@ const OUTRA_CONTA = "b".repeat(32)
 const tela = vi.hoisted(() => ({
   localizacao: { pathname: "/avisos", search: {}, searchStr: "", state: {} as unknown },
   navegar: vi.fn(),
+  rem: 90,
 }))
 
 vi.mock("@tanstack/react-router", () => ({
   useLocation: () => tela.localizacao,
   useNavigate: () => tela.navegar,
+  useRouter: () => ({}),
 }))
+/* a página do computador; no celular o conteúdo mora numa folha, que só existe com DOM */
+vi.mock("@/src/ds/disposicao", async (original) => {
+  const real = await original<typeof import("@/src/ds/disposicao")>()
+  return { ...real, useDisposicao: () => real.disposicaoPara(tela.rem) }
+})
 
 function aviso(partes: Partial<AvisoRecebido> = {}): AvisoRecebido {
   return {
     id: "a1",
     texto: "enviou uma mensagem direta",
     destino: "/app/conversa/c1000000-0000-4000-8000-000000000001",
+    assunto: null,
     lida: false,
     criadaEm: "2026-12-23T12:00:00.000Z",
     tipo: "direct_message",
@@ -77,6 +85,7 @@ beforeEach(() => {
   fixarEscopoDaConta(CONTA)
   tela.localizacao = { pathname: "/avisos", search: {}, searchStr: "", state: {} }
   tela.navegar.mockClear()
+  tela.rem = 90
 })
 
 afterEach(() => {
@@ -94,6 +103,33 @@ describe("avisos: tela", () => {
     expect(html).toContain("Não lida")
     expect(html).toContain("Marcar todas como lidas")
     expect(html).toContain("Conversas")
+  })
+
+  it("diz de qual pergunta o aviso fala; sem assunto, fica só a frase", () => {
+    const comAssunto = (assunto: string | null) =>
+      renderizar(
+        clienteComLista({
+          avisos: [aviso({ texto: "Ana respondeu à sua pergunta", assunto })],
+          proximo: null,
+          naoLidos: 1,
+        }),
+        createElement(Avisos),
+      )
+    expect(comAssunto("Quem faz frete?")).toContain(">Quem faz frete?</span>")
+    expect(comAssunto("Quem faz frete?")).toContain(
+      "Marcar como lida · Ana respondeu à sua pergunta · Quem faz frete?",
+    )
+    expect(comAssunto(null)).toContain('"Marcar como lida · Ana respondeu à sua pergunta"')
+  })
+
+  it("no celular fica por cima do Explorar, que não recebe toque", () => {
+    tela.rem = 23
+    const html = renderizar(
+      clienteComLista({ avisos: [aviso()], proximo: null, naoLidos: 1 }),
+      createElement(Avisos),
+    )
+    expect(html).toContain("<div inert")
+    expect(html).not.toContain("O que aconteceu na cidade enquanto você estava fora.")
   })
 
   it("destino sem tela no app aparece sem link e com Marcar como lida", () => {
