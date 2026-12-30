@@ -1323,7 +1323,7 @@ test("membro: não encontrado, sem conexão, erro e sem permissão (simulados)",
   afirmarFotos(falhas)
 })
 
-test("membro nível 1: criar página de negócio recebe 403 de nível dois", async ({
+test("membro nível 1: criar página de negócio mostra o passo que falta", async ({
   page,
   baseURL,
 }, testInfo) => {
@@ -1339,18 +1339,13 @@ test("membro nível 1: criar página de negócio recebe 403 de nível dois", asy
     testInfo,
     falhas,
     "91-nivel-dois-necessario",
-    "Crie sua página de negócio",
+    "Falta um passo",
     async () => {
       await page.goto("/app/meu-negocio?novo=1")
-      await expect(page.getByRole("heading", { name: "Crie sua página de negócio" })).toBeVisible()
-      await page.getByLabel("Nome do negócio").fill("Oficina Sintética")
-      await page.getByLabel("Categoria").selectOption("assistencia_tecnica")
-      await page.getByRole("button", { name: "Criar minha página" }).click()
       await expect(
-        page.getByText(
-          "Esta ação pede a verificação de documento. Confirme seu e-mail funcional ou envie um documento.",
-        ),
+        page.getByText("Falta um passo para criar a página do seu negócio", { exact: true }),
       ).toBeVisible()
+      await expect(page.getByLabel("Nome do negócio")).toHaveCount(0)
     },
   )
 
