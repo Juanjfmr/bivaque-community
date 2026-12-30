@@ -54,6 +54,44 @@ describe("pílulas de lente no Explorar", () => {
     expect(html).not.toContain("Onde procurar os desapegos")
   })
 
+  it("diz há quanto tempo a pergunta espera, com a contagem fechada", () => {
+    const espera = (id: string, horas: number) => ({
+      id,
+      title: `Pergunta ${id}`,
+      respostas: 0,
+      resolvida: false,
+      criadaEm: new Date(Date.now() - horas * 3_600_000).toISOString(),
+      grupo: null,
+    })
+    const respondida = { ...espera("p3", 5), respostas: 2 }
+    const html = renderizarExplorar(
+      cidadeVazia({ perguntas: [espera("p1", 3), espera("p2", 4), respondida], proximo: 2 }),
+    )
+    expect(html).toContain("há 3 h")
+    expect(html).toContain("1 de 2")
+    expect(html).not.toContain("ou mais")
+    expect(html).toContain("2 respostas, há 5 h")
+  })
+
+  it("sem a data do servidor, o mural não inventa tempo (negativo)", () => {
+    const html = renderizarExplorar(
+      cidadeVazia({
+        perguntas: [
+          {
+            id: "p1",
+            title: "Frete?",
+            respostas: 0,
+            resolvida: false,
+            criadaEm: null,
+            grupo: null,
+          },
+        ],
+      }),
+    )
+    expect(html).toContain("Frete?")
+    expect(html).not.toMatch(/há \d/)
+  })
+
   it("desapego do Início aparece em trilho com preço e bairro", () => {
     const html = renderizarExplorar(
       cidadeVazia({

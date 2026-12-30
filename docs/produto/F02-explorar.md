@@ -41,6 +41,7 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 - **R26.** Sem internet, o app não guarda envio para depois e nenhum texto promete isso: a tela "Sem conexão" diz que o app não envia nada sozinho e pede para tentar de novo quando a internet voltar.
 - **R27.** Os arquivos do build do app (`/app/assets`) têm o hash no nome e ficam guardados no navegador: ícone que aparece depois de a internet cair é desenhado do mesmo jeito. Arquivo de build que não existe responde 404, nunca o `index.html`.
 - **R28.** A faixa da época aparece pela data do aparelho: Natal (1 a 24/12), "Época de mudança" (25/12 a 14/1 e 20/6 a 14/7) e "Volta às aulas" (15/1 a 20/2 e 15/7 a 5/8). Traz três caminhos que abrem Negócios já filtrado, "Perguntar às famílias" com a pergunta escrita (sem apagar um rascunho) e, fora do Natal, "Anunciar um desapego". O X tira a faixa naquela época, só neste aparelho e nesta conta. Quem tem o cartão Minha Mudança não vê a "Época de mudança"; a cidade vazia não mostra faixa.
+- **R29.** O mural de perguntas passa por até seis que esperam resposta, com "1 de N" e os pontos, e diz há quanto tempo a pergunta espera ("há 3 h"). "Já têm resposta" diz quantas respostas e quando a pergunta foi feita. No Explorar não aparece o nome de quem perguntou.
 
 ## Telas e estados
 

@@ -75,7 +75,9 @@ describe("erro das páginas do Início", () => {
 describe("páginas do Início", () => {
   function primeiraPagina(): InicioDaCidade {
     return pagina({
-      perguntas: [{ id: "p1", title: "Escola", respostas: 0, resolvida: false, grupo: null }],
+      perguntas: [
+        { id: "p1", title: "Escola", respostas: 0, resolvida: false, criadaEm: null, grupo: null },
+      ],
       eventos: [{ id: "e1", title: "Café", local: null, comecaEm: null }],
       anuncios: [
         { id: "a1", title: "Berço", tipo: "item", precoCentavos: 100, bairro: null, foto: null },
@@ -92,8 +94,8 @@ describe("páginas do Início", () => {
   function segundaPagina(): InicioDaCidade {
     return pagina({
       perguntas: [
-        { id: "p1", title: "Escola", respostas: 0, resolvida: false, grupo: null },
-        { id: "p2", title: "Creche", respostas: 1, resolvida: false, grupo: null },
+        { id: "p1", title: "Escola", respostas: 0, resolvida: false, criadaEm: null, grupo: null },
+        { id: "p2", title: "Creche", respostas: 1, resolvida: false, criadaEm: null, grupo: null },
       ],
       eventos: [
         { id: "e1", title: "Café", local: null, comecaEm: null },

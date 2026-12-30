@@ -2,7 +2,8 @@ import { cn } from "../cn"
 import { Botao } from "./Botao"
 import { BotaoNome } from "./BotaoNome"
 
-const LIMITE_DE_PONTOS = 6
+/** Quantas passam no mural: uma sequência curta, que a pessoa vê onde acaba. */
+export const LIMITE_DO_MURAL = 6
 
 /** A pergunta de outra família em destaque, na largura toda da tela. Sem resposta, deixa passar para a próxima. */
 export function MuralPergunta({
@@ -24,8 +25,8 @@ export function MuralPergunta({
   autor?: { nome: string; onAbrir: () => void } | undefined
   rotulo: string
   respostas?: number
-  /** em qual das que esperam a pessoa está; `temMais` quando a lista ainda não veio inteira */
-  posicao?: { atual: number; total: number; temMais?: boolean } | undefined
+  /** em qual das do mural a pessoa está */
+  posicao?: { atual: number; total: number } | undefined
   onOutra?: () => void
   onConheco: () => void
   onVer: () => void
@@ -42,9 +43,8 @@ export function MuralPergunta({
           <p className="num flex items-center gap-2" aria-live="polite">
             <span className="opacity-75">
               {posicao.atual} de {posicao.total}
-              {posicao.temMais ? " ou mais" : ""}
             </span>
-            {posicao.total <= LIMITE_DE_PONTOS && (
+            {posicao.total <= LIMITE_DO_MURAL && (
               <span className="flex gap-1" aria-hidden="true">
                 {Array.from({ length: posicao.total }, (_, i) => (
                   <span

@@ -79,6 +79,12 @@ export function contagemDeComentarios(dados: DadosDaCidade | null): ReadonlyMap<
   return contagem
 }
 
+/** Há quanto tempo, a partir do instante que o servidor mandou; vazio quando ele não veio. */
+export function haQuanto(criadaEm: string | null): string {
+  const instante = Date.parse(criadaEm ?? "")
+  return Number.isNaN(instante) ? "" : quandoDe(instante)
+}
+
 /** "há 5 min", "há 3 h", "ontem", "há 4 dias" (protótipo: gAgo). */
 export function quandoDe(valor: unknown): string {
   const at = typeof valor === "number" && Number.isFinite(valor) ? valor : 0

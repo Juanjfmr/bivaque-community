@@ -27,6 +27,7 @@ describe("MuralPergunta", () => {
       }),
     )
     expect(html).toContain("1 de 3")
+    expect(html.match(/size-1\.5/g)).toHaveLength(3)
     expect(html).toContain("Eu conheço alguém")
     expect(html).toContain("Não conheço")
   })
