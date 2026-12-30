@@ -431,6 +431,9 @@ export function Desapegos({
                         preco={pertoDeCasa.precoCents === null ? 0 : pertoDeCasa.precoCents / 100}
                         precoTexto={rotuloDoPreco(pertoDeCasa.precoCents)}
                         {...(pertoDeCasa.bairro !== null ? { bairro: pertoDeCasa.bairro } : {})}
+                        {...(pertoDeCasa.criadoEm === null
+                          ? {}
+                          : { ha: haQuanto(pertoDeCasa.criadoEm) })}
                         fotos={pertoDeCasa.foto === null ? [] : [pertoDeCasa.foto]}
                         onAbrir={() => abrir(pertoDeCasa.id)}
                       >

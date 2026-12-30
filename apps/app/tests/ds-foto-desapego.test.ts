@@ -35,11 +35,12 @@ describe("foto do desapego", () => {
         titulo: "Sofá",
         preco: 0,
         bairro: "Centro",
+        ha: "há 2 h",
         onAbrir: () => {},
       }),
     )
     expect(html).toContain("Perto de você, em Centro")
     expect(html).toContain("Sofá")
-    expect(html).toContain("Grátis")
+    expect(html).toContain("Grátis, há 2 h")
   })
 })
