@@ -30,6 +30,14 @@ export function temAtendimento(negocio: ResumoDoNegocio, codigo: string): boolea
   return negocio.modos?.includes(codigo) === true
 }
 
+/** Até dois fatos na linha: primeiro o que a pessoa filtrou, depois como o negócio atende. */
+export function fatosDaLinha(negocio: ResumoDoNegocio, escolhidos: readonly string[]) {
+  const doNegocio = ATENDIMENTOS.filter(
+    ({ id }) => id !== "foto" && temAtendimento(negocio, id),
+  ).map(({ id, rotulo }) => ({ texto: rotulo, destaque: escolhidos.includes(id) }))
+  return doNegocio.sort((a, b) => Number(b.destaque) - Number(a.destaque)).slice(0, 2)
+}
+
 const ATALHO_DA_CATEGORIA: Readonly<Record<string, string>> = {
   casa_e_reformas: "em_casa",
   assistencia_tecnica: "em_casa",

@@ -70,6 +70,17 @@ const SEM_DADOS: DadosDaLista = {
   fotos: 0,
 }
 
+/** Quais têm celular público, para o botão Chamar. O número só sai na página de cada um. */
+export async function comWhatsApp(
+  client: Cliente,
+  ids: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (ids.length === 0) return new Set()
+  const { data, error } = await client.rpc("providers_with_whatsapp", { p_provider_ids: [...ids] })
+  if (error) throw error
+  return new Set((data ?? []).map((linha) => linha.provider_id))
+}
+
 /** O que os filtros e a ordem da lista usam, em uma leitura só, pela RLS da sessão. */
 export async function dadosDaLista(
   client: Cliente,

@@ -15,12 +15,13 @@ import {
 } from "../../../../lib/providers/app-indicacoes"
 import {
   alcanceDaCidade,
+  comWhatsApp,
   consultaNegocios,
   dadosDaLista,
   recorteDoNegocio,
   resumoDoNegocio,
 } from "../../../../lib/providers/app-negocios"
-import { contarComFotos, primeirasFotos } from "../../../../lib/providers/app-negocios-fotos"
+import { contarComFotos, fotosDaLista } from "../../../../lib/providers/app-negocios-fotos"
 import { validateCategory } from "../../../../lib/providers/showcase"
 import { ehUuid } from "../eventos/_comum"
 
@@ -29,6 +30,9 @@ export const dynamic = "force-dynamic"
 
 /** Máximo de negócios ocultos que a listagem tira pela URL (os mais recentes). */
 const TETO_DE_IDS_OCULTOS = 200
+
+/** A linha da lista em lote mostra o trabalho com três fotos. */
+const FOTOS_POR_LINHA = 3
 
 /** Máximo de favoritos que `salvos=1` leva à consulta (os guardados por último). */
 const TETO_DE_SALVOS = 200
@@ -112,11 +116,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       dadosDaLista(client, ids),
     ])
     // Foto é enfeite da lista: se falhar, os negócios aparecem sem ela.
-    let fotos: ReadonlyMap<string, string> = new Map()
+    let fotos: ReadonlyMap<string, readonly string[]> = new Map()
     let comFotos = 0
     try {
       ;[fotos, comFotos] = await Promise.all([
-        primeirasFotos(client, ids),
+        fotosDaLista(client, ids, lote ? FOTOS_POR_LINHA : 1),
         soSalvos ? 0 : contarComFotos(client, { alcance, ocultos: idsOcultos, categoria }),
       ])
     } catch {
@@ -136,12 +140,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     } catch {
       log.error("app_negocios_notes_failed")
     }
+    // Sem saber do contato, a linha fica sem o botão Chamar; a página do negócio ainda o tem.
+    let comContato: ReadonlySet<string> = new Set()
+    try {
+      comContato = await comWhatsApp(client, ids)
+    } catch {
+      log.error("app_negocios_contacts_failed")
+    }
     const negocios = pagina.map((n) => {
       const resumo = resumoDoNegocio(n, indicacoes.get(n.id) ?? 0)
       return {
         ...resumo,
         ...recorteDoNegocio(resumo, dados.get(n.id)),
-        foto: fotos.get(n.id) ?? null,
+        foto: fotos.get(n.id)?.[0] ?? null,
+        ...(lote ? { fotos: fotos.get(n.id) ?? [] } : {}),
+        temWhatsApp: comContato.has(n.id),
         pausa: pausas.get(n.id) ?? null,
         nota: notas.get(n.id) ?? null,
         ...(lote || soSalvos ? { salvo: salvos.has(n.id) } : {}),

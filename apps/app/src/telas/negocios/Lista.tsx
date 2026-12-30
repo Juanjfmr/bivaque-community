@@ -14,7 +14,7 @@ import {
   Esqueleto,
   Estado,
   Icon,
-  LinhaNegocio,
+  LinhaCatalogo,
   Lista,
   MuralDeNegocios,
   type Negocio,
@@ -49,6 +49,7 @@ import {
 } from "@/src/negocios/navegacao"
 import {
   atalhoDaCategoria,
+  fatosDaLinha,
   ORDENS,
   ordenarNegocios,
   rotuloDoAtendimento,
@@ -65,6 +66,7 @@ import {
 } from "@/src/negocios/origem"
 import { aindaVaiCarregarLista, deveBuscarProximaPagina } from "@/src/negocios/paginacao"
 import { alternar, opcoesDeAtendimento, opcoesDeTipo, oQueTirar } from "@/src/negocios/recorte"
+import { useChamar } from "@/src/negocios/useChamar"
 import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { CriarFlutuante } from "@/src/telas/CriarFlutuante"
@@ -80,6 +82,7 @@ const FolhasDaLista = lazy(() =>
 /** Linhas desenhadas de cada vez; o resto entra ao chegar no fim. */
 const PASSO_DE_LINHAS = 40
 const NO_MURAL = 6
+const VALIDADE_DAS_FOTOS_MS = 4 * 60_000
 
 /** Quantas linhas cada recorte já mostrou, para a volta da ficha cair no mesmo lugar. */
 const linhasMostradas = new Map<string, number>()
@@ -89,6 +92,11 @@ function comoNegocio(negocio: ResumoDoNegocio): Negocio {
     nome: negocio.nome,
     tipo: segmento(negocio),
     icone: iconeDaCategoria(negocio.categoria),
+    /* com vários bairros atendidos, nenhum é "o" bairro do negócio */
+    ...(negocio.bairros?.length === 1 ? { bairro: negocio.bairros[0] } : {}),
+    fotos: (negocio.fotosDaLinha ?? (negocio.foto === undefined ? [] : [negocio.foto])).map(
+      (src) => ({ tipo: "foto", src, largura: 1, altura: 1 }),
+    ),
   }
 }
 
@@ -178,6 +186,7 @@ export function ListaDeNegocios({
   const filtros = lerFiltrosDaLocalizacao(localizacao)
   const consulta = useNegocios(null)
   const alternarSalvo = useAlternarSalvo()
+  const { chamar, chamando } = useChamar()
   const [texto, setTexto] = useState(filtros.q)
   const raiz = useRef<HTMLElement>(null)
   const rolagemAplicada = useRef(false)
@@ -275,6 +284,12 @@ export function ListaDeNegocios({
     consulta.isFetchNextPageError,
     consulta.fetchStatus,
   ])
+
+  /* a URL assinada da foto vale 5 minutos: a lista parada mais do que isso é relida */
+  const relerFotos = () => {
+    if (consulta.isFetching || Date.now() - consulta.dataUpdatedAt < VALIDADE_DAS_FOTOS_MS) return
+    void consulta.refetch()
+  }
 
   const irPara = (novos: FiltrosDeNegocios) => {
     const destino = destinoDosFiltrosDaLista({
@@ -657,13 +672,15 @@ export function ListaDeNegocios({
               >
                 {linhas.map((negocio) => (
                   <div key={negocio.id} data-negocio={negocio.id} data-linha={negocio.id}>
-                    <LinhaNegocio
+                    <LinhaCatalogo
                       negocio={comoNegocio(negocio)}
                       status={statusDaPausa(negocio.pausa, negocio.categoria)}
-                      compacta={!emColuna}
-                      {...(emColuna ? {} : { semFoto: <Arte negocio={negocio} mini /> })}
+                      atributos={fatosDaLinha(negocio, filtros.atendimento)}
+                      totalFotos={negocio.totalFotos}
+                      semFoto={<Arte negocio={negocio} mini />}
                       salvo={negocio.salvo === true}
                       atual={aoLado && idDaRota === negocio.id}
+                      {...(negocio.nota === undefined ? {} : { fala: negocio.nota.texto })}
                       {...(negocio.indicacoes > 0
                         ? {
                             indicacoes: {
@@ -677,6 +694,11 @@ export function ListaDeNegocios({
                         : {})}
                       aoAbrir={() => abrir(negocio.id)}
                       aoAlternarSalvo={() => alternarSalvo(negocio.id, negocio.salvo === true)}
+                      {...(negocio.temWhatsApp === true
+                        ? { onChamar: () => void chamar(negocio.id) }
+                        : {})}
+                      chamando={chamando === negocio.id}
+                      aoFalharImagem={relerFotos}
                     />
                   </div>
                 ))}

@@ -4426,6 +4426,12 @@ export type Database = {
           quote: string
         }[]
       }
+      providers_with_whatsapp: {
+        Args: { p_provider_ids: string[] }
+        Returns: {
+          provider_id: string
+        }[]
+      }
       provision_member_entry: {
         Args: {
           p_arrival_date?: string

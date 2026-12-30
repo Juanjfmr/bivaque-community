@@ -174,9 +174,11 @@ describe("lista: Quem já chamou, conta", () => {
     resumo({ id: `n${n}`, nome: `Negócio ${n}`, nota: { texto: `Frase ${n}`, bairro } })
 
   it("mostra até três frases com a família, sem nome de quem escreveu", () => {
-    const html = renderizar(
+    const tudo = renderizar(
       clienteComPaginas([pagina({ negocios: [nota(1, "Centro"), nota(2), nota(3), nota(4)] })]),
     )
+    /* a lista logo abaixo também mostra a frase de cada negócio */
+    const html = tudo.slice(tudo.indexOf("Quem já chamou"), tudo.indexOf("Todos em"))
     expect(html).toContain("Quem já chamou, conta")
     expect(html).toContain("“Frase 1”")
     expect(html).toContain("Família de Centro")
@@ -257,6 +259,45 @@ describe("lista: filtros, fotos e ordem", () => {
     expect(html.match(/data-negocio=/g)).toHaveLength(40)
     expect(html).toContain("60 negócios")
     expect(html).toContain("Ver mais")
+  })
+})
+
+describe("lista: a linha mostra o trabalho e chama", () => {
+  const linha = (partes: Partial<ResumoDoNegocio>) => {
+    tela.localizacao.search = { q: "climatiza" }
+    return renderizar(
+      clienteComPaginas([
+        pagina({ negocios: [resumo({ id: "n1", nome: "Climatiza", ...partes })] }),
+      ]),
+    )
+  }
+
+  it("traz três fotos com o total, bairro, famílias, frase e como atende", () => {
+    const html = linha({
+      foto: "1.jpg",
+      fotosDaLinha: ["1.jpg", "2.jpg", "3.jpg"],
+      totalFotos: 9,
+      bairros: ["Centro"],
+      modos: ["em_casa", "garantia", "emergencia"],
+      indicacoes: 2,
+      nota: { texto: "Veio no dia", bairro: null },
+    })
+    for (const parte of ["3.jpg", ">+6<", "Centro", "2 famílias indicam", "“Veio no dia"])
+      expect(html).toContain(parte)
+    expect(html).toContain("Atende em casa")
+    expect(html).not.toContain("Atende emergência")
+  })
+
+  it("com vários bairros atendidos não escolhe um; sem foto usa as iniciais", () => {
+    const html = linha({ bairros: ["Centro", "Flores"] })
+    expect(html).not.toContain("Assistência técnica, Centro")
+    expect(html).not.toContain("<img")
+  })
+
+  it("só quem tem WhatsApp público ganha o botão Chamar, e o número nunca está na lista", () => {
+    expect(linha({ temWhatsApp: true })).toContain("Chamar Climatiza no WhatsApp")
+    expect(linha({ temWhatsApp: false })).not.toContain("Chamar Climatiza")
+    expect(linha({})).not.toContain("Chamar Climatiza")
   })
 })
 

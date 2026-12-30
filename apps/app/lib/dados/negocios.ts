@@ -28,6 +28,10 @@ export type ResumoDoNegocio = Readonly<{
   modos?: readonly string[]
   aceitaCartao?: boolean
   totalFotos?: number
+  /** Até três fotos, com URL assinada curta, para a linha da lista. */
+  fotosDaLinha?: readonly string[]
+  /** Há celular público; o número só vem na página do negócio. */
+  temWhatsApp?: boolean
   /** Nota da ordem "Mais completos", calculada no servidor. */
   completo?: number
 }>
@@ -218,6 +222,7 @@ function resumo(valor: unknown): ResumoDoNegocio {
     ...(Array.isArray(corpo["modos"]) ? { modos: codigos(corpo, "modos") } : {}),
     ...(typeof corpo["aceitaCartao"] === "boolean" ? { aceitaCartao: corpo["aceitaCartao"] } : {}),
     ...(typeof corpo["totalFotos"] === "number" ? { totalFotos: corpo["totalFotos"] } : {}),
+    ...(typeof corpo["temWhatsApp"] === "boolean" ? { temWhatsApp: corpo["temWhatsApp"] } : {}),
     ...(typeof corpo["completo"] === "number" ? { completo: corpo["completo"] } : {}),
     id: texto(corpo, "id"),
     nome: texto(corpo, "nome"),
@@ -328,7 +333,10 @@ export async function lerNegocios(
   if (opcoes.depois) busca.set("depois", opcoes.depois)
   const corpo = await ler(`/api/app/negocios${busca.size === 0 ? "" : `?${busca}`}`, opcoes)
   return {
-    negocios: lista(corpo, "negocios").map(resumo),
+    negocios: lista(corpo, "negocios").map((valor) => {
+      const fotosDaLinha = codigos(registro(valor), "fotos")
+      return { ...resumo(valor), ...(fotosDaLinha.length > 0 ? { fotosDaLinha } : {}) }
+    }),
     categorias: lista(corpo, "categorias").map((valor) => {
       const categoria = registro(valor)
       return { id: texto(categoria, "id"), nome: texto(categoria, "nome") }

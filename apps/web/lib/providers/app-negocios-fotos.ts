@@ -3,34 +3,46 @@ import type { Database } from "supabase/database.generated"
 
 type Cliente = SupabaseClient<Database>
 
-/** A primeira foto de cada ficha da página, com URL assinada curta. */
-export async function primeirasFotos(
+/** As primeiras fotos de cada ficha da página, na ordem da ficha, com URL assinada curta. */
+export async function fotosDaLista(
   client: Cliente,
   ids: readonly string[],
-): Promise<ReadonlyMap<string, string>> {
-  const urls = new Map<string, string>()
-  if (ids.length === 0) return urls
+  porNegocio: number,
+): Promise<ReadonlyMap<string, readonly string[]>> {
+  if (ids.length === 0) return new Map()
   const { data, error } = await client
     .from("provider_portfolio_photos")
     .select("provider_id,photo_path")
     .in("provider_id", [...ids])
     .order("position")
   if (error) throw error
-  const primeira = new Map<string, string>()
+  const caminhos = new Map<string, string[]>()
   for (const linha of data ?? []) {
-    if (!primeira.has(linha.provider_id)) primeira.set(linha.provider_id, linha.photo_path)
+    const doNegocio = caminhos.get(linha.provider_id) ?? []
+    if (doNegocio.length < porNegocio)
+      caminhos.set(linha.provider_id, [...doNegocio, linha.photo_path])
   }
-  if (primeira.size === 0) return urls
+  if (caminhos.size === 0) return new Map()
   const assinadas = await client.storage
     .from("provider-photos")
-    .createSignedUrls([...primeira.values()], 300)
+    .createSignedUrls([...caminhos.values()].flat(), 300)
   if (assinadas.error) throw assinadas.error
   const porCaminho = new Map(assinadas.data.map((item) => [item.path, item.signedUrl]))
-  for (const [id, caminho] of primeira) {
-    const url = porCaminho.get(caminho)
-    if (url) urls.set(id, url)
+  const urls = new Map<string, readonly string[]>()
+  for (const [id, doNegocio] of caminhos) {
+    const abertas = doNegocio.flatMap((caminho) => porCaminho.get(caminho) || [])
+    if (abertas.length > 0) urls.set(id, abertas)
   }
   return urls
+}
+
+/** A primeira foto de cada ficha da página, com URL assinada curta. */
+export async function primeirasFotos(
+  client: Cliente,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  const fotos = await fotosDaLista(client, ids, 1)
+  return new Map([...fotos].flatMap(([id, [primeira]]) => (primeira ? [[id, primeira]] : [])))
 }
 
 /**
