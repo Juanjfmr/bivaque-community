@@ -110,8 +110,8 @@ function Dados({ perfil }: { perfil: PerfilDeMembro }) {
           <Estado
             tipo="vazio"
             ilustracao="docs"
-            titulo="Nenhuma publicação ainda"
-            descricao="As publicações e os encontros que você pode ver aparecem aqui."
+            titulo="Nada para mostrar no perfil"
+            descricao="Perguntas e respostas não ficam no perfil: elas estão na Comunidade."
           />
         )}
       </div>
