@@ -46,10 +46,13 @@ select results_eq(
         'om', 'portal_payload', 'nome_completo', 'rg', 'passaporte',
         'data_nascimento', 'nome_mae', 'telefone', 'celular'
       )
-      -- Única exceção, deliberada: o endereço que o anunciante ESCOLHE publicar
+      -- Primeira exceção, deliberada: o endereço que o anunciante ESCOLHE publicar
       -- no anúncio (ADR-20260925-endereco-por-escolha). Continua proibido
       -- guardar endereço da pessoa em perfil ou em qualquer outra tabela.
       and not (table_name = 'listings' and column_name = 'address')
+      -- Segunda e última: o endereço de posto, hospital e escola nas bases públicas
+      -- (decisão 0004). É de lugar, não de membro, e a carga decide quem fica sem.
+      and not (table_name = 'local_services' and column_name = 'address')
   $$,
   array[0::bigint],
   'GUARD: no PII columns (cpf/rank/address/om/portal_payload/etc) exist in public schema'

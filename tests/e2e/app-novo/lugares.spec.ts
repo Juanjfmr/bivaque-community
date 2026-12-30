@@ -50,12 +50,31 @@ test("saúde e escolas: da busca à lista com filtros e à página do lugar", as
     await expect(page.getByText("Este lugar ainda não confirmou os dados")).toBeVisible()
     await expect(page.getByText(/Fonte: Fonte sintética de teste, em 22\/12\/2026/)).toBeVisible()
     await expect(page.getByText("Número da lista oficial, não verificado")).toBeVisible()
+    await expect(page.getByText("Rua Inventada, 10, Centro, Manaus")).toBeVisible()
     const id = page.url().split("/").at(-1)
+
+    // O Maps abre fora, pelo nome e endereço; nada vai ao Google antes do toque.
+    await page.context().route("https://www.google.com/**", (rota) => rota.fulfill({ body: "ok" }))
+    const [mapa] = await Promise.all([
+      page.context().waitForEvent("page"),
+      page.getByRole("button", { name: "Abrir no Maps" }).click(),
+    ])
+    await mapa.waitForURL(/google\.com\/maps\/search/)
+    expect(new URL(mapa.url()).searchParams.get("query")).toBe(
+      `Posto ${palavra}, Rua Inventada, 10, Centro, Manaus`,
+    )
+    await mapa.close()
 
     // Voltar devolve a lista com os filtros que estavam ligados.
     await page.getByRole("button", { name: "Voltar" }).click()
     await expect(page.getByLabel("Bairro")).toHaveValue("Centro")
     await expect(page.getByRole("status")).toContainText("1 lugar")
+
+    // Lugar sem endereço na carga mostra só o bairro, sem Maps.
+    await page.goto(`/app/lugares?area=saude&q=${palavra}`)
+    await page.getByRole("button", { name: new RegExp(`Consultório ${palavra}`) }).click()
+    await expect(page.getByText("Centro, Manaus", { exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Abrir no Maps" })).toHaveCount(0)
 
     await page.goto(`/app/lugar/${id}`)
     await page.getByRole("button", { name: "Perguntar às famílias" }).click()

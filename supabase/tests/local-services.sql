@@ -2,14 +2,14 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(12);
 
 \ir fixtures/foundation.inc
 
 insert into public.local_services
-  (locality_id, source_key, kind, name, service_type, source, source_date, search_text)
+  (locality_id, source_key, kind, name, service_type, address, source, source_date, search_text)
 values ('00000000-0000-4000-8000-000000000001', 'cnes-1', 'health', 'Clínica de teste',
-  'Clínica', 'fixture', '2026-12-22', 'clinica');
+  'Clínica', 'Rua Inventada, 1', 'fixture', '2026-12-22', 'clinica');
 
 select is(has_table_privilege('authenticated', 'public.local_services', 'INSERT'), false,
   'authenticated nao insere');
@@ -34,12 +34,19 @@ update public.local_services set phone = '9284000000' where source_key = 'cnes-1
 select is((select phone from public.local_services where source_key = 'cnes-1'), null,
   'telefone suprimido nao volta na recarga');
 
+select throws_ok($$update public.local_services set address = repeat('a', 201)$$, '23514', null,
+  'endereco comprido demais e recusado');
+
 set local role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', true);
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 select is((select count(*) from public.local_services), 1::bigint, 'membro da cidade le');
+select is((select address from public.local_services), 'Rua Inventada, 1',
+  'membro da cidade le o endereco');
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
 select is((select count(*) from public.local_services), 0::bigint, 'membro de outra cidade nao le');
+select is((select address from public.local_services), null,
+  'membro de outra cidade nao le o endereco');
 
 select * from finish();
 rollback;

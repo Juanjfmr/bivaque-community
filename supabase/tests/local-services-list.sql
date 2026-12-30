@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 \ir fixtures/foundation.inc
 
@@ -86,6 +86,8 @@ select is((pg_temp.lista(array['%', '.*', 'a(b']) ->> 'total')::int, 0,
   'caractere de padrao nao casa nada');
 select is(pg_temp.lista('{pediatra}') -> 'items' -> 0 ? 'phone', false,
   'a lista nao leva telefone');
+select is(pg_temp.lista('{pediatra}') -> 'items' -> 0 ? 'address', false,
+  'a lista nao leva endereco');
 
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
 select is((pg_temp.lista('{pediatra}') ->> 'total')::int, 0, 'membro de outra cidade nao le');

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Carga de saúde e escolas. O JSON entra por caminho em argumento, nunca pelo
 // repositório. Pode rodar de novo: a chave de origem atualiza em vez de duplicar.
-// Rua e número não são gravados. Entra sem telefone o lugar de pessoa física, o que
-// divide o número com um deles e o consultório com celular (pode ser pessoal).
+// O endereço entra (decisão 0004), menos onde `showsAddress` diz que não. Entra sem
+// telefone o lugar de pessoa física, o que divide o número com um deles e o
+// consultório com celular (pode ser pessoal).
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -34,6 +35,40 @@ function neighborhoodIn(address, known) {
     if (at >= 0 && at + needle.length > end) [best, end] = [name, at + needle.length]
   }
   return best
+}
+
+// Único ponto que decide quem fica sem endereço: por enquanto, o consultório em nome
+// de pessoa física, que pode ser a casa dela. Para mostrar todos, devolva sempre `true`
+// e rode a carga de novo; as linhas já gravadas são preenchidas.
+export const showsAddress = (item) => item.pessoaFisica !== true
+
+const LOWER = new Set("da de do das dos e em na no para com a o".split(" "))
+const titleCase = (text) =>
+  text
+    .split(/\s+/)
+    .map((word, i) => {
+      if (/^(?:ii|iii|iv|vi|vii|viii|ix|xi|xii|xiii|xiv|xv)$/i.test(word)) return word.toUpperCase()
+      if (i && LOWER.has(word.toLowerCase())) return word.toLowerCase()
+      return word.slice(0, 1).toUpperCase() + word.slice(1).toLowerCase()
+    })
+    .join(" ")
+
+// Rua e número, sem CEP, "s/n" nem o bairro que o INEP repete no fim: a tela já mostra
+// o bairro. Ele só sai depois de número, "S/N" ou ponto, para não cortar nome de rua.
+function streetOf(address, neighborhood) {
+  let text = String(address ?? "").split(/\.?\s*\d{5}-?\d{3}/)[0]
+  const tail = neighborhood ? words_of(neighborhood).trim().split(" ") : []
+  while (tail.length) {
+    const words = text.trim().split(/\s+/)
+    const before = words.slice(0, -tail.length)
+    const same = words_of(words.slice(-tail.length).join(" ")).trim() === tail.join(" ")
+    if (!same || !/(?:\d\w*|s\/?n|\.)$/i.test(before.at(-1) ?? "")) break
+    text = before.join(" ")
+  }
+  const street = titleCase(
+    text.replace(/[\s,]*\bs\/?n\b[\s.,]*/gi, ", ").replace(/^[\s.,]+|[\s.,]+$/g, ""),
+  )
+  return street.length < 2 ? null : clean(street, 200)
 }
 
 const digitsOf = (item) => String(item.telefone ?? "").replace(/\D/g, "")
@@ -85,6 +120,7 @@ function toRow(item, kind, known, personPhones) {
     service_type: type,
     specialties,
     neighborhood,
+    address: showsAddress(item) ? streetOf(item.endereco, neighborhood) : null,
     phone,
     has_childcare: childcare,
     takes_sus: sus,
@@ -123,6 +159,8 @@ export function prepareServices(dataset) {
       creches: count((r) => r.has_childcare),
       com_telefone: count((r) => r.phone),
       com_bairro: count((r) => r.neighborhood),
+      com_endereco: count((r) => r.address),
+      pessoa_fisica_sem_endereco: dataset.saude.filter((item) => !showsAddress(item)).length,
     },
   }
 }
