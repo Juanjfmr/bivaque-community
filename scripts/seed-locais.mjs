@@ -7,6 +7,7 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { REVIEWED_ESTABLISHMENTS } from "./locais-estabelecimentos.mjs"
 import { schoolType, specialtyLabels, spokenWords } from "./locais-rotulos.mjs"
 import { configuration, resolveLocality } from "./seed-negocios-manaus.mjs"
 
@@ -49,7 +50,7 @@ const PERSON_TITLE = /\b(dr|dra|doutor|doutora)\b/i
 export const showsAddress = (item) => {
   if (item.pessoaFisica === true) return false
   if (item.rede === "pública" || ALWAYS_ESTABLISHMENT.test(item.tipo)) return true
-  if (item.id.startsWith("inep-")) return true
+  if (item.id.startsWith("inep-") || REVIEWED_ESTABLISHMENTS.has(item.id)) return true
   return ESTABLISHMENT.test(item.nome) && !PERSON_TITLE.test(item.nome)
 }
 
