@@ -1,7 +1,7 @@
 import { useParams } from "@tanstack/react-router"
 import { useEffect, useRef } from "react"
 import type { LugarDaFicha } from "@/lib/dados/lugares"
-import { iconeDoLugar, telefoneDoLugar } from "@/src/busca/locais"
+import { iconeDoLugar, mapaDoLugar, ondeFica, telefoneDoLugar } from "@/src/busca/locais"
 import { BarraAcao, BarraVoltar, Botao, Esqueleto, Estado, Icon, usePassou } from "@/src/ds"
 import { useLugar } from "@/src/lugares/consulta"
 import { useAbrirLugares, usePerguntarSobre, useVoltarPara } from "@/src/lugares/navegacao"
@@ -66,6 +66,7 @@ function Detalhe({
   const perguntarSobre = usePerguntarSobre()
   const titulo = useRef<HTMLHeadingElement>(null)
   const telefone = telefoneDoLugar(lugar.telefone)
+  const mapa = mapaDoLugar(lugar, cidade)
 
   useEffect(() => titulo.current?.focus({ preventScroll: true }), [])
 
@@ -114,12 +115,22 @@ function Detalhe({
 
         <section className="pt-8">
           <h2 className="disp text-titulo-2 leading-7">Onde fica</h2>
-          <p className="flex items-start gap-3 pt-3 text-corpo">
+          <div className="flex items-start gap-3 pt-3 text-corpo">
             <Icon name="location_on" className="flex-none text-primary" />
-            <span className="min-w-0 wrap-break-word">
-              {[lugar.bairro, cidade].filter(Boolean).join(", ")}
-            </span>
-          </p>
+            <div className="min-w-0">
+              <p className="wrap-break-word">{ondeFica(lugar, cidade)}</p>
+              {mapa !== null && (
+                <Botao
+                  variante="tonal"
+                  icone="map"
+                  className="mt-3"
+                  onClick={() => window.open(mapa, "_blank", "noopener,noreferrer")}
+                >
+                  Abrir no Maps
+                </Botao>
+              )}
+            </div>
+          </div>
           <p className="flex items-start gap-3 pt-3 text-corpo">
             <Icon name="smartphone" className="flex-none text-primary" />
             {telefone === null ? (

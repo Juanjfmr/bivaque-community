@@ -19,7 +19,7 @@ export type LugarDaLista = Readonly<{
 }>
 
 export type LugarDaFicha = LugarDaLista &
-  Readonly<{ telefone: string | null; publica: boolean; data: string }>
+  Readonly<{ endereco: string | null; telefone: string | null; publica: boolean; data: string }>
 
 export type OpcaoComConta = readonly [nome: string, quantos: number]
 
@@ -130,6 +130,7 @@ export async function lerLugar(
     cidade: texto(corpo, "cidade"),
     lugar: {
       ...lugarDaLista(l),
+      endereco: textoOuNulo(l, "address"),
       telefone: textoOuNulo(l, "phone"),
       publica: l["is_public"] === true,
       data: texto(l, "source_date"),

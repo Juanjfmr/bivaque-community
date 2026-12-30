@@ -53,6 +53,7 @@ cabeçalho, status, seções e índice.
 | [0001](0001-indicacao-direta-na-ficha.md) | Indicação direta na ficha do negócio | aceita |
 | [0002](0002-sugestao-de-negocio-por-membro.md) | Sugestão de negócio por membro, com revisão do operador | aceita |
 | [0003](0003-util-na-resposta.md) | "Útil" na resposta, só com o número | aceita |
+| [0004](0004-endereco-de-saude-e-escolas.md) | Endereço de postos, hospitais e escolas | aceita |
 
 ## Decisões antigas
 

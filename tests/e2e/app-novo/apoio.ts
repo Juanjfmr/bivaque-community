@@ -159,6 +159,7 @@ export async function semearLugares(palavra: string): Promise<{ apagar: () => Pr
     service_type: "Clínica",
     specialties: [],
     neighborhood: "Centro",
+    address: null,
     phone: null,
     takes_sus: false,
     is_public: false,
@@ -176,6 +177,7 @@ export async function semearLugares(palavra: string): Promise<{ apagar: () => Pr
     linha(2, "Posto", {
       service_type: "Posto de saúde",
       specialties: ["Clínico geral", "Pediatra", "Dentista"],
+      address: "Rua Inventada, 10",
       phone: "9230000001",
       takes_sus: true,
       is_public: true,

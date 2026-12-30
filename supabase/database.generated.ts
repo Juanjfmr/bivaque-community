@@ -1471,6 +1471,7 @@ export type Database = {
       }
       local_services: {
         Row: {
+          address: string | null
           created_at: string
           has_childcare: boolean
           id: string
@@ -1491,6 +1492,7 @@ export type Database = {
           takes_sus: boolean
         }
         Insert: {
+          address?: string | null
           created_at?: string
           has_childcare?: boolean
           id?: string
@@ -1511,6 +1513,7 @@ export type Database = {
           takes_sus?: boolean
         }
         Update: {
+          address?: string | null
           created_at?: string
           has_childcare?: boolean
           id?: string

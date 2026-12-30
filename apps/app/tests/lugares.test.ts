@@ -66,11 +66,18 @@ describe("leitura dos lugares", () => {
     responder({ cidade: "Manaus", total: 1 })
     await expect(lerLugares(FILTROS_VAZIOS)).rejects.toBeInstanceOf(FalhaDaApi)
   })
-  it("a página traz telefone, fonte e a data dela", async () => {
-    responder({ cidade: "Manaus", lugar: { ...local, phone: "", source_date: "2026-12-22" } })
+  it("a página traz endereço, telefone, fonte e a data dela", async () => {
+    responder({
+      cidade: "Manaus",
+      lugar: { ...local, address: "Rua Inventada, 1", phone: "", source_date: "2026-12-22" },
+    })
     expect(await lerLugar("l")).toMatchObject({
       cidade: "Manaus",
-      lugar: { telefone: null, publica: false, data: "2026-12-22" },
+      lugar: { endereco: "Rua Inventada, 1", telefone: null, publica: false, data: "2026-12-22" },
     })
+  })
+  it("lugar sem endereço, ou servidor sem o campo, vira nulo (negativo)", async () => {
+    responder({ cidade: "Manaus", lugar: { ...local, source_date: "2026-12-22" } })
+    expect((await lerLugar("l")).lugar.endereco).toBeNull()
   })
 })

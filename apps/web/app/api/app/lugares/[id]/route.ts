@@ -21,7 +21,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
     const { data, error } = await client
       .from("local_services")
       .select(
-        "id,kind,name,service_type,specialties,neighborhood,phone,takes_sus,is_public,source,source_date",
+        "id,kind,name,service_type,specialties,neighborhood,address,phone,takes_sus,is_public,source,source_date",
       )
       .eq("id", id)
       .eq("locality_id", cidade.id)

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest"
-import type { LugarDaLista } from "@/lib/dados/lugares"
+import type { LugarDaFicha, LugarDaLista } from "@/lib/dados/lugares"
 import {
   contagemDoBloco,
   fontesDosLugares,
   lugaresAntesDosNegocios,
+  mapaDoLugar,
+  ondeFica,
   resumoDoLugar,
   telefoneDoLugar,
   termosDaBusca,
@@ -72,5 +74,31 @@ describe("bloco Saúde e escolas", () => {
     expect(telefoneDoLugar("32321234")).toEqual({ visivel: "32321234", href: "tel:32321234" })
     expect(telefoneDoLugar("123")).toBeNull()
     expect(telefoneDoLugar(null)).toBeNull()
+  })
+})
+
+describe("onde fica o lugar", () => {
+  const ficha = (partes: Partial<LugarDaFicha> = {}): LugarDaFicha => ({
+    ...lugar(),
+    endereco: "Rua Inventada, 10",
+    telefone: null,
+    publica: false,
+    data: "2026-12-22",
+    ...partes,
+  })
+
+  it("junta endereço, bairro e cidade e procura no Maps pelo nome, sem coordenada", () => {
+    expect(ondeFica(ficha(), "Manaus")).toBe("Rua Inventada, 10, Centro, Manaus")
+    const link = new URL(mapaDoLugar(ficha({ nome: "Clínica A & B" }), "Manaus") ?? "")
+    expect(link.origin + link.pathname).toBe("https://www.google.com/maps/search/")
+    expect([...link.searchParams]).toEqual([
+      ["api", "1"],
+      ["query", "Clínica A & B, Rua Inventada, 10, Centro, Manaus"],
+    ])
+  })
+
+  it("sem endereço fica só o bairro e não há Maps (negativo)", () => {
+    expect(ondeFica(ficha({ endereco: null }), "Manaus")).toBe("Centro, Manaus")
+    expect(mapaDoLugar(ficha({ endereco: null }), "Manaus")).toBeNull()
   })
 })

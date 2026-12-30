@@ -1,4 +1,4 @@
-import type { LugarDaLista } from "@/lib/dados/lugares"
+import type { LugarDaFicha, LugarDaLista } from "@/lib/dados/lugares"
 import { formatarTelefone } from "@/lib/dados/negocios"
 import type { NomeIcone } from "@/src/ds"
 
@@ -71,6 +71,18 @@ export function iconeDoLugar(lugar: LugarDaLista): NomeIcone {
 /** As fontes que vieram com os lugares, sem repetir. */
 export function fontesDosLugares(lugares: readonly LugarDaLista[]): string {
   return [...new Set(lugares.map((l) => l.fonte))].join("; ")
+}
+
+/** Rua e número, bairro e cidade numa linha; o que faltar sai. */
+export function ondeFica(lugar: LugarDaFicha, cidade: string): string {
+  return [lugar.endereco, lugar.bairro, cidade].filter(Boolean).join(", ")
+}
+
+/** O Maps procura pelo nome e endereço, só quando a pessoa toca; sem endereço, não há link. */
+export function mapaDoLugar(lugar: LugarDaFicha, cidade: string): string | null {
+  if (lugar.endereco === null) return null
+  const busca = encodeURIComponent(`${lugar.nome}, ${ondeFica(lugar, cidade)}`)
+  return `https://www.google.com/maps/search/?api=1&query=${busca}`
 }
 
 /** O telefone da base pública (8 a 13 dígitos, com ou sem 55), pronto para ler e discar. */
