@@ -17,6 +17,8 @@ export type AvisoRecebido = Readonly<{
   id: string
   /** A frase pronta do servidor ("comentou na sua publicação"). */
   texto: string
+  /** O título da pergunta de que o aviso fala, quando o servidor o mandou. */
+  assunto: string | null
   /** Caminho `/app/...` da jornada correspondente. */
   destino: string
   lida: boolean
@@ -126,6 +128,7 @@ function lerAviso(valor: unknown): AvisoRecebido {
   return {
     id: exigirTexto(aviso, "id"),
     texto: exigirTexto(aviso, "texto"),
+    assunto: typeof aviso["assunto"] === "string" ? aviso["assunto"] || null : null,
     destino: exigirTexto(aviso, "destino"),
     lida: exigirBooleano(aviso, "lida"),
     criadaEm: exigirTexto(aviso, "criadaEm"),

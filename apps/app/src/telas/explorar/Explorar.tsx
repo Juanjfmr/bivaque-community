@@ -50,6 +50,7 @@ import { abrirJaIndicando, irParaPerguntar } from "@/src/perguntas/navegacao"
 import { guardarRascunhoPerguntar, lerRascunhoPerguntar } from "@/src/perguntas/rascunho"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { CriarFlutuante } from "@/src/telas/CriarFlutuante"
+import { haQuanto } from "@/src/telas/comum"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { usePerfilDaConta } from "@/src/voce/consulta"
 import { iniciaisDoNome } from "@/src/voce/formato"
@@ -74,6 +75,8 @@ const DesdeAUltimaVisita = lazy(() =>
 
 const OQueTemHoje = lazy(() => import("./OQueTemHoje").catch(() => ({ default: () => null })))
 
+const FaixaDaEpoca = lazy(() => import("./FaixaDaEpoca").catch(() => ({ default: () => null })))
+
 function Perguntas({
   dados,
   ir,
@@ -94,12 +97,12 @@ function Perguntas({
         titulo={destaque.title}
         rotulo={esperando.length > 0 ? "Ninguém respondeu ainda" : "Uma família perguntou"}
         respostas={destaque.respostas}
-        {...(destaque.grupo !== null ? { detalhe: `No grupo ${destaque.grupo}` } : {})}
-        posicao={
-          esperando.length > 1
-            ? { atual: atual + 1, total: esperando.length, temMais: dados.proximo !== null }
-            : undefined
+        detalhe={
+          [haQuanto(destaque.criadaEm), destaque.grupo === null ? "" : `no grupo ${destaque.grupo}`]
+            .filter((parte) => parte !== "")
+            .join(", ") || undefined
         }
+        posicao={esperando.length > 1 ? { atual: atual + 1, total: esperando.length } : undefined}
         onOutra={() => setVez(atual + 1)}
         onConheco={() => {
           abrirJaIndicando(destaque.id)
@@ -114,7 +117,12 @@ function Perguntas({
             <LinhaAjuste
               key={pergunta.id}
               titulo={pergunta.title}
-              desc={contar(pergunta.respostas, "resposta", "respostas")}
+              desc={[
+                contar(pergunta.respostas, "resposta", "respostas"),
+                haQuanto(pergunta.criadaEm),
+              ]
+                .filter((parte) => parte !== "")
+                .join(", ")}
               onClick={() => ir("pergunta", { id: pergunta.id })}
               className="px-0 py-4"
             />
@@ -574,6 +582,14 @@ export function Explorar() {
           <Suspense>
             <div className={cn("min-w-0 empty:hidden", !umaColuna && "col-span-2")}>
               <OQueTemHoje />
+            </div>
+          </Suspense>
+        )}
+
+        {dados !== null && !vazio && (
+          <Suspense>
+            <div className={cn("min-w-0 empty:hidden", !umaColuna && "col-span-2")}>
+              <FaixaDaEpoca chegando={dados.chegada !== null} perguntar={perguntar} />
             </div>
           </Suspense>
         )}

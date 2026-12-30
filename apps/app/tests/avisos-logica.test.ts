@@ -20,6 +20,7 @@ function aviso(partes: Partial<AvisoRecebido> = {}): AvisoRecebido {
     id: "a1",
     texto: "comentou na sua publicação",
     destino: "/app/conversa/c1000000-0000-4000-8000-000000000001",
+    assunto: null,
     lida: false,
     criadaEm: "2026-12-23T12:00:00.000Z",
     tipo: "comment",

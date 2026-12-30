@@ -16,6 +16,8 @@ export type PerguntaDoInicio = Readonly<{
   title: string
   respostas: number
   resolvida: boolean
+  /** `null` em servidor antigo e na busca, que não a manda. */
+  criadaEm: string | null
   grupo: string | null
 }>
 export type EventoDoInicio = Readonly<{
@@ -105,6 +107,7 @@ const pergunta = (l: Linha): PerguntaDoInicio => ({
   title: exigirTexto(l, "title"),
   respostas: numeroOuNulo(l, "reply_count") ?? 0,
   resolvida: l["is_resolved"] === true,
+  criadaEm: textoOuNulo(l, "created_at"),
   grupo: textoOuNulo(l, "group_name"),
 })
 const evento = (l: Linha): EventoDoInicio => ({

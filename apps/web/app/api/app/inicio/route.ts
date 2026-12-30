@@ -242,6 +242,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           title: linha.title,
           reply_count: linha.reply_count,
           is_resolved: linha.is_resolved,
+          created_at: linha.created_at,
           group_name: linha.group_name,
         })),
         eventos: eventosDaPagina.map((linha) => {

@@ -31,11 +31,12 @@ const nextConfig: NextConfig = {
   // domínio da web. Arquivos do build (`/app/assets`, `/app/fonts`, …) são
   // servidos direto do `public`; endereço sem arquivo cai no `index.html` do
   // app, que resolve a rota pelo próprio roteador. `/api` e `/auth` nunca são
-  // capturados por estas regras.
+  // capturados por estas regras. Arquivo do build que não existe responde 404:
+  // o `index.html` no lugar dele ficaria guardado por um ano (ver `headers`).
   async rewrites() {
     return [
       { source: "/app", destination: "/app/index.html" },
-      { source: "/app/:caminho*", destination: "/app/index.html" },
+      { source: "/app/:caminho((?!assets/).*)", destination: "/app/index.html" },
     ]
   },
   // SEC-007: nenhuma resposta do Next (páginas, rotas /api e o app em /app) pode
@@ -93,6 +94,13 @@ const nextConfig: NextConfig = {
             value: cspDoApp(),
           },
         ],
+      },
+      // Os arquivos do build do app têm o hash no nome e nunca mudam. Sem esta
+      // regra o Next serve `public/` com `max-age=0`, e o navegador pede o arquivo
+      // de ícones de novo a cada ícone que aparece: sem internet, eles somem.
+      {
+        source: "/app/assets/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ]
   },

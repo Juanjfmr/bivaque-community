@@ -1,4 +1,4 @@
-import { type Aba, type NomeDeRota, rotaPeloCaminho, rotaPorNome } from "@/lib/navegacao/rotas"
+import { type Aba, rotaPeloCaminho, rotaPorNome } from "@/lib/navegacao/rotas"
 import type { NomeIcone } from "@/src/ds"
 
 export type AbaPrincipal = Readonly<{
@@ -49,43 +49,3 @@ const TELAS_DE_COLUNA = [
 export function temColunasProprias(caminho: string): boolean {
   return TELAS_DE_COLUNA.some((padrao) => padrao.test(caminho))
 }
-
-export type NomeDeCriar = Extract<
-  NomeDeRota,
-  "perguntar" | "sugerir-negocio" | "anunciar" | "meu-negocio"
->
-
-/** O botão Criar: só o que já tem tela no app. O texto de apoio, só do celular, mora em
- *  CriarNoCelular: aqui ele pesaria na abertura. */
-export const ACOES_DE_CRIAR: readonly {
-  nome: NomeDeCriar
-  rotulo: string
-  icone: NomeIcone
-}[] = [
-  {
-    nome: "perguntar",
-    rotulo: "Fazer uma pergunta",
-    icone: "forum",
-  },
-  {
-    nome: "sugerir-negocio",
-    rotulo: "Sugerir um negócio",
-    icone: "thumb_up",
-  },
-  {
-    nome: "anunciar",
-    rotulo: "Anunciar um desapego",
-    icone: "sell",
-  },
-  {
-    nome: "meu-negocio",
-    rotulo: "Cuidar do meu negócio",
-    icone: "storefront",
-  },
-]
-
-export type AcaoDeCriar = Readonly<{
-  rotulo: string
-  icone: NomeIcone
-  aoEscolher: () => void
-}>

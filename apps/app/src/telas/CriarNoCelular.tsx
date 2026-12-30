@@ -1,17 +1,8 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
-import { rotaPorNome } from "@/lib/navegacao/rotas"
+import { useAcoesDeCriar } from "@/src/criar/acoes"
 import { FabMenu } from "@/src/ds"
-import { ACOES_DE_CRIAR, type NomeDeCriar } from "@/src/navegacao/abas"
 import { estadoComOrigem } from "@/src/perguntas/navegacao"
-import { useVerificacaoDaConta } from "@/src/voce/consulta"
-
-const TEXTO_DE_CRIAR: Record<NomeDeCriar, string> = {
-  perguntar: "As famílias da cidade respondem",
-  "sugerir-negocio": "Alguém que você chamaria de novo",
-  anunciar: "Venda ou doe o que não usa mais",
-  "meu-negocio": "Apareça quando alguém precisar",
-}
 
 export type PropsDoCriar = {
   /** no Explorar o botão já nasce pequeno e sai da frente quando a lista desce */
@@ -22,7 +13,7 @@ export type PropsDoCriar = {
 export default function CriarNoCelular({ discreto = false }: PropsDoCriar) {
   const navegar = useNavigate()
   const localizacao = useLocation()
-  const nivel = useVerificacaoDaConta().data?.nivel
+  const { nivel, acoes } = useAcoesDeCriar()
   const raiz = useRef<HTMLDivElement>(null)
   const [aberto, setAberto] = useState(false)
   const [descendo, setDescendo] = useState(false)
@@ -50,24 +41,20 @@ export default function CriarNoCelular({ discreto = false }: PropsDoCriar) {
     }
   }, [])
 
-  const opcoes = ACOES_DE_CRIAR.flatMap((acao) => {
-    const rota = rotaPorNome(acao.nome)
-    if (rota === undefined) return []
+  const opcoes = acoes.map((acao) => {
     const trancada = acao.nome === "anunciar" && nivel === 1
-    return [
-      {
-        icone: acao.icone,
-        titulo: acao.rotulo,
-        texto: trancada ? "Falta confirmar que você é militar" : TEXTO_DE_CRIAR[acao.nome],
-        trancada,
-        onEscolher: () =>
-          void navegar({
-            href: rota.caminho,
-            state: (anterior: unknown) =>
-              estadoComOrigem(anterior, localizacao.pathname + localizacao.searchStr),
-          }),
-      },
-    ]
+    return {
+      icone: acao.icone,
+      titulo: acao.rotulo,
+      texto: trancada ? "Falta confirmar que você é militar" : acao.texto,
+      trancada,
+      onEscolher: () =>
+        void navegar({
+          href: acao.caminho,
+          state: (anterior: unknown) =>
+            estadoComOrigem(anterior, localizacao.pathname + localizacao.searchStr),
+        }),
+    }
   })
 
   return (

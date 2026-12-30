@@ -25,7 +25,15 @@ const NEGOCIOS = [
 
 const PERGUNTAS = [
   { id: "p1", titulo: "Condução escolar que passe no São Lázaro de manhã?", respostas: 0 },
-  { id: "p2", titulo: "Quem limpa ar-condicionado no sábado?", respostas: 2 },
+  {
+    id: "p2",
+    titulo: "Quem limpa ar-condicionado no sábado?",
+    respostas: 2,
+    destaque: {
+      trecho: "A Clima Frio veio aqui em casa no sábado de manhã e deixou tudo limpo.",
+      negocio: { id: "n4", nome: "Clima Frio", categoria: "assistencia_tecnica", foto: null },
+    },
+  },
 ].map((p) => ({ ...p, criadaEm: AGORA.toISOString() }))
 
 function respostas(cheio: boolean): Record<string, unknown> {
@@ -41,7 +49,12 @@ function respostas(cheio: boolean): Record<string, unknown> {
     "/api/app/entry/verification": { nivel: 1, status: "verified", membroDaCidade: true },
     "/api/app/inicio": {
       cidade: "Manaus",
-      perguntas: perguntas.map((p) => ({ id: p.id, title: p.titulo, reply_count: p.respostas })),
+      perguntas: perguntas.map((p) => ({
+        id: p.id,
+        title: p.titulo,
+        reply_count: p.respostas,
+        created_at: p.criadaEm,
+      })),
       eventos: [],
       anuncios: [],
       negocios: negocios.map((n) => ({ id: n.id, display_name: n.nome, category: n.categoria })),
@@ -65,6 +78,8 @@ function respostas(cheio: boolean): Record<string, unknown> {
           ]
         : [],
     },
+    // Sem ficha, o Criar oferece "Divulgar meu negócio".
+    "/api/app/negocio": { negocio: null, categorias: [], tipoDaConta: "membro" },
     "/api/app/negocios": {
       negocios,
       categorias: [

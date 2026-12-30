@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { CAMINHO_DAS_CONVERSAS } from "@/src/conversas/navegacao"
 import { lerFiltrosDosDesapegos, urlDosDesapegos } from "@/src/desapegos/filtros-url"
-import { abrirAnunciar } from "@/src/desapegos/navegacao"
+import { abrirAnunciar, irParaFiltrosDosDesapegos } from "@/src/desapegos/navegacao"
 import {
   Botao,
   BotaoIcone,
@@ -24,22 +24,26 @@ import { Desapegos, desapegosDisponiveis } from "./comunidade/Desapegos"
 import { ListaDePerguntas } from "./comunidade/ListaDePerguntas"
 
 /** A busca aberta no topo do celular; o texto mora na URL e a lista responde a ela. */
-function BuscaDoTopo({ aoFechar }: { aoFechar: () => void }) {
-  const navegar = useNavigate()
-  const localizacao = useLocation()
-  const filtros = lerFiltrosDaComunidade(localizacao.searchStr)
-  const [texto, setTexto] = useState(filtros.q)
+function BuscaDoTopo({
+  id,
+  rotulo,
+  q,
+  aoBuscar,
+  aoFechar,
+}: {
+  id: string
+  rotulo: string
+  q: string
+  aoBuscar: (q: string) => void
+  aoFechar: () => void
+}) {
+  const [texto, setTexto] = useState(q)
   useEffect(() => {
-    if (filtros.q !== texto.trim()) setTexto(filtros.q)
-  }, [filtros.q, texto])
+    if (q !== texto.trim()) setTexto(q)
+  }, [q, texto])
   const buscar = (valor: string) => {
     setTexto(valor)
-    void irParaFiltrosDaLista({
-      navegar,
-      aoLado: false,
-      caminho: localizacao.pathname,
-      novos: { ...filtros, q: valor.trim() },
-    })
+    aoBuscar(valor.trim())
   }
   return (
     <div className="flex min-h-14 items-center gap-1">
@@ -47,18 +51,18 @@ function BuscaDoTopo({ aoFechar }: { aoFechar: () => void }) {
         icone="arrow_back"
         rotulo="Fechar busca"
         onClick={() => {
-          if (filtros.q !== "") buscar("")
+          if (q !== "") buscar("")
           aoFechar()
         }}
         className="-ml-3"
       />
       <CampoBusca
-        id="perguntas-busca"
-        autoFocus={filtros.q === ""}
+        id={id}
+        autoFocus={q === ""}
         valor={texto}
         onChange={buscar}
-        rotulo="Buscar pergunta"
-        placeholder="Buscar pergunta"
+        rotulo={rotulo}
+        placeholder={rotulo}
         className="min-w-0 flex-1"
       />
     </div>
@@ -81,16 +85,27 @@ export function Comunidade() {
   const lista = usePerguntas("ajuda", !emDesapegos && filtros.q === "")
   const { vazia, conferindo } = useCidadeSemPerguntas(!emDesapegos && filtros.q === "")
   const [buscaAberta, setBuscaAberta] = useState(false)
-  const buscando = !emColuna && !emDesapegos && (buscaAberta || filtros.q !== "")
+  const dosDesapegos = lerFiltrosDosDesapegos(localizacao.searchStr)
+  const termo = emDesapegos ? dosDesapegos.q : filtros.q
+  const buscando = !emColuna && (buscaAberta || termo !== "")
   const temPerguntas = lista.data !== undefined && !vazia && !conferindo
   const cidade = lista.data?.pages[0]?.cidade || (bairroDaConta.data?.cidade ?? "")
+  const buscar = (q: string) => {
+    const caminho = localizacao.pathname
+    if (emDesapegos) {
+      const novos = { ...dosDesapegos, q }
+      void irParaFiltrosDosDesapegos({ navegar, aoLado: false, caminho, novos })
+    } else {
+      void irParaFiltrosDaLista({ navegar, aoLado: false, caminho, novos: { ...filtros, q } })
+    }
+  }
   const perguntar = () => {
     void irParaPerguntar({ navegar, origem: urlDaComunidade(filtros) })
   }
   const anunciar = () => {
     void abrirAnunciar({
       navegar,
-      origem: urlDosDesapegos(lerFiltrosDosDesapegos(localizacao.searchStr)),
+      origem: urlDosDesapegos(dosDesapegos),
     })
   }
   const trocarAba = (valor: string) => {
@@ -116,7 +131,14 @@ export function Comunidade() {
   const topoDoCelular = (
     <header className="bg-background px-4 pt-1 pb-2 [@media(min-height:40rem)]:sticky [@media(min-height:40rem)]:top-0 [@media(min-height:40rem)]:z-20">
       {buscando ? (
-        <BuscaDoTopo aoFechar={() => setBuscaAberta(false)} />
+        <BuscaDoTopo
+          key={filtros.aba}
+          id={emDesapegos ? "desapegos-busca" : "perguntas-busca"}
+          rotulo={emDesapegos ? "Buscar desapego" : "Buscar pergunta"}
+          q={termo}
+          aoBuscar={buscar}
+          aoFechar={() => setBuscaAberta(false)}
+        />
       ) : (
         <div className="flex min-h-14 items-center gap-2">
           <div className="min-w-0 flex-1 wrap-break-word">
@@ -137,7 +159,7 @@ export function Comunidade() {
             rotulo="Conversas"
             onClick={() => void navegar({ href: CAMINHO_DAS_CONVERSAS })}
           />
-          {!emDesapegos && temPerguntas && (
+          {(emDesapegos || temPerguntas) && (
             <BotaoIcone
               icone="search"
               variante="tonal"

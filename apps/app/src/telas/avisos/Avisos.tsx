@@ -1,5 +1,5 @@
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query"
-import { useLocation, useNavigate } from "@tanstack/react-router"
+import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import {
   type AvisoRecebido,
@@ -21,21 +21,26 @@ import {
 import { comAvisosLidos, gruposDosAvisos } from "@/src/avisos/lista"
 import { mensagemDaFalha } from "@/src/conversas/estado"
 import { CAMINHO_DAS_CONVERSAS } from "@/src/conversas/navegacao"
+import { voltarDaTela } from "@/src/desapegos/navegacao"
 import {
   AreaToque,
   Botao,
   BotaoIcone,
   Esqueleto,
   Estado,
+  Folha,
+  FolhaCabecalho,
   Icon,
   type NomeIcone,
   NumeroAnimado,
   TEXTOS,
   useAvisos,
+  useDisposicao,
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
+import { Explorar } from "@/src/telas/explorar/Explorar"
 
 const ICONE_DO_TIPO: Readonly<Record<string, NomeIcone>> = {
   comment: "forum",
@@ -77,6 +82,9 @@ function TextoDoAviso({ aviso }: { aviso: AvisoRecebido }) {
       >
         {aviso.texto}
       </span>
+      {aviso.assunto !== null && (
+        <span className="line-clamp-2 text-corpo-p wrap-break-word">{aviso.assunto}</span>
+      )}
       {descricao !== "" && (
         <span className="block text-corpo-p text-muted-foreground">{descricao}</span>
       )}
@@ -122,7 +130,7 @@ function CartaoDeAviso({
       )}
       <BotaoIcone
         icone="check"
-        rotulo={`Marcar como lida · ${aviso.texto}`}
+        rotulo={["Marcar como lida", aviso.texto, aviso.assunto].filter(Boolean).join(" · ")}
         aria-busy={marcando || undefined}
         disabled={marcando}
         className="text-primary"
@@ -166,12 +174,19 @@ function LinhaJaLida({
 }
 
 /**
- * Avisos (`/avisos`): os não lidos em Hoje, Ontem e Antes, os lidos no fim,
+ * O conteúdo dos Avisos: os não lidos em Hoje, Ontem e Antes, os lidos no fim,
  * marcar um grupo ou todos como lidos e abrir o destino que ele devolve — só quando a tela existe no app novo.
  * Destino sem tela (evento, grupo, publicação, pedido, chamados) aparece
  * sem link, nunca como botão morto.
  */
-export function Avisos() {
+export function CaixaDeAvisos({
+  cabecalho,
+  aoIrParaConversas,
+}: {
+  cabecalho?: ReactNode
+  /** na folha, Conversas fica no fim, ao lado das preferências */
+  aoIrParaConversas?: () => void
+}) {
   const localizacao = useLocation()
   const navegar = useNavigate()
   const escopo = escopoDaConta()
@@ -394,26 +409,16 @@ export function Avisos() {
   }
 
   return (
-    <div className="-mx-4 min-w-0 pb-4">
-      <header className="flex flex-wrap items-start justify-between gap-2 px-4 pt-2">
-        <div className="min-w-0">
-          <h1 className="disp text-titulo-1">Avisos</h1>
-          <p className="mt-1 text-corpo text-muted-foreground">
-            O que aconteceu na cidade enquanto você estava fora.
-          </p>
-        </div>
-        <Botao
-          variante="tonal"
-          tamanho="p"
-          icone="chat"
-          onClick={() => void navegar({ href: CAMINHO_DAS_CONVERSAS })}
-        >
-          Conversas
-        </Botao>
-      </header>
+    <>
+      {cabecalho}
       {conteudo}
-      {lista !== null && (
-        <div className="grid justify-items-center px-4 pt-3">
+      {(lista !== null || aoIrParaConversas !== undefined) && (
+        <div className="flex flex-wrap justify-center gap-x-2 px-4 pt-3">
+          {aoIrParaConversas !== undefined && (
+            <Botao variante="texto" icone="chat" onClick={aoIrParaConversas}>
+              Conversas
+            </Botao>
+          )}
           <Botao
             variante="texto"
             icone="tune"
@@ -423,6 +428,53 @@ export function Avisos() {
           </Botao>
         </div>
       )}
+    </>
+  )
+}
+
+/**
+ * Avisos (`/avisos`): no celular, uma folha alta por cima do Explorar; no
+ * computador, uma página.
+ */
+export function Avisos() {
+  const navegar = useNavigate()
+  const router = useRouter()
+  const localizacao = useLocation()
+  const { umaColuna } = useDisposicao()
+  const irParaConversas = () => void navegar({ href: CAMINHO_DAS_CONVERSAS })
+  if (umaColuna) {
+    const { origem } = localizacao.state as { origem?: unknown }
+    return (
+      <>
+        <div inert>
+          <Explorar />
+        </div>
+        <Folha aberta alta onFechar={() => void voltarDaTela(router, origem, "/")}>
+          <FolhaCabecalho titulo="Avisos" />
+          <div className="min-w-0 pb-4">
+            <CaixaDeAvisos aoIrParaConversas={irParaConversas} />
+          </div>
+        </Folha>
+      </>
+    )
+  }
+  return (
+    <div className="-mx-4 min-w-0 pb-4">
+      <CaixaDeAvisos
+        cabecalho={
+          <header className="flex flex-wrap items-start justify-between gap-2 px-4 pt-2">
+            <div className="min-w-0">
+              <h1 className="disp text-titulo-1">Avisos</h1>
+              <p className="mt-1 text-corpo text-muted-foreground">
+                O que aconteceu na cidade enquanto você estava fora.
+              </p>
+            </div>
+            <Botao variante="tonal" tamanho="p" icone="chat" onClick={irParaConversas}>
+              Conversas
+            </Botao>
+          </header>
+        }
+      />
     </div>
   )
 }

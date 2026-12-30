@@ -18,6 +18,7 @@ function pergunta(id: string, partes: Partial<PerguntaDaLista> = {}): PerguntaDa
     respostas: 0,
     seguem: 0,
     grupo: null,
+    destaque: null,
     ...partes,
   }
 }

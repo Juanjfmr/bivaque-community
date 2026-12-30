@@ -67,7 +67,7 @@ pedir a exclusão com o prazo que o servidor informa. Só o próprio dono vê es
 
 ### Salvos (`/salvos`)
 
-- **Mostra:** seções de Perguntas que você segue, Desapegos, Negócios salvos e referências do Guia salvas.
+- **Mostra:** seções de Perguntas que você segue, Desapegos, Negócios salvos e referências do Guia salvas. A aba Você fica acesa.
 - **Ações:** abrir pergunta, anúncio ou negócio; tirar dos salvos; ver mais; caminhar para a Comunidade, Desapegos ou Negócios no vazio.
 - **Estados:** os mesmos de Minhas contribuições por seção; negócios salvos procuram nas próximas páginas enquanto o cursor continua; falha sem itens na página seguinte mostra erro com “Tentar de novo”, e o vazio só aparece depois de ler todas as páginas.
 

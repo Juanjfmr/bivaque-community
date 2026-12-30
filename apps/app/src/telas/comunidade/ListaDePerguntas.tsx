@@ -16,6 +16,7 @@ import {
   Escolha,
   Esqueleto,
   Estado,
+  LIMITE_DO_MURAL,
   LinhaPergunta,
   Lista,
   MuralPergunta,
@@ -56,10 +57,11 @@ import { abrirPerfil } from "@/src/perguntas/perfil"
 import { estadoDaSalva } from "@/src/perguntas/salvar"
 import { useAlternarSalvaPergunta } from "@/src/perguntas/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
-import { quandoDe } from "@/src/telas/comum"
+import { haQuanto } from "@/src/telas/comum"
 import { BotaoSalvarDaPergunta } from "./BotaoSalvarDaPergunta"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 import { FalhaDaLista, LinhaDaLista } from "./LinhasDaPergunta"
+import { RostoDoNegocio } from "./RostoDoNegocio"
 
 /* sem rede, a seção só não aparece */
 const SempreVoltam = lazy(() => import("./SempreVoltam").catch(() => ({ default: () => null })))
@@ -74,11 +76,6 @@ const ASSUNTOS: readonly (readonly [string, string])[] = [
   ["todos", "Todos os assuntos"],
   ...TOPICOS_DAS_PERGUNTAS.map((topico) => [topico.id, topico.rotulo] as const),
 ]
-
-function haQuanto(criadaEm: string): string {
-  const instante = Date.parse(criadaEm)
-  return Number.isNaN(instante) ? "" : quandoDe(instante)
-}
 
 function situacaoDasRespostas(pergunta: PerguntaDaLista): string {
   return pergunta.respostas > 0
@@ -206,7 +203,9 @@ export function ListaDePerguntas({
   const [vez, setVez] = useState(0)
   const emDestaque = !aoLado && !emColuna && filtros.filtro === "ajuda"
   const esperando = emDestaque
-    ? (juntada?.perguntas.filter((pergunta) => pergunta.respostas === 0 && !pergunta.propria) ?? [])
+    ? (juntada?.perguntas ?? [])
+        .filter((pergunta) => pergunta.respostas === 0 && !pergunta.propria)
+        .slice(0, LIMITE_DO_MURAL)
     : []
   const posicaoDoDestaque = esperando.length === 0 ? 0 : vez % esperando.length
   const destaque = esperando[posicaoDoDestaque] ?? null
@@ -534,7 +533,6 @@ export function ListaDePerguntas({
                       ? {
                           atual: posicaoDoDestaque + 1,
                           total: esperando.length,
-                          temMais: lista.hasNextPage,
                         }
                       : undefined
                   }
@@ -579,6 +577,12 @@ export function ListaDePerguntas({
                             <div key={pergunta.id} data-pergunta={pergunta.id}>
                               <LinhaPergunta
                                 titulo={pergunta.titulo}
+                                trecho={pergunta.destaque?.trecho}
+                                miniatura={
+                                  pergunta.destaque?.negocio && (
+                                    <RostoDoNegocio negocio={pergunta.destaque.negocio} />
+                                  )
+                                }
                                 detalhe={detalhe.filter((parte) => parte !== "").join(", ")}
                                 marca={marca.filter((parte) => parte !== "").join(", ")}
                                 direita={

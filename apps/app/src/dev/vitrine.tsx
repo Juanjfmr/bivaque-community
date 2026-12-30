@@ -406,7 +406,6 @@ function Conteudo() {
         <ds.Etiqueta icone="check" tom="sucesso">
           Feito
         </ds.Etiqueta>
-        <ds.SeloFila compacto />
         <ds.NumeroAnimado valor={1234} />
         <ds.TextoMorph texto="Salvo" />
       </Caso>
@@ -575,6 +574,18 @@ function Retorno() {
             onAbrir: nada,
           },
         ]}
+      />
+      <ds.FaixaMomento
+        titulo="Volta às aulas"
+        texto="Resolva antes da primeira semana."
+        servicos={[
+          { nome: "Condução escolar", icone: "directions_bus", onAbrir: nada },
+          { nome: "Reforço escolar", icone: "school", onAbrir: nada },
+          { nome: "Ajuste de uniforme", icone: "checkroom", onAbrir: nada },
+        ]}
+        onPerguntar={nada}
+        onDesapegar={nada}
+        onFechar={nada}
       />
       <Caso estado="Carregando">
         <ds.Spinner />

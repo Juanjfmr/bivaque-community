@@ -1,7 +1,7 @@
 import type { AnuncioDoInicio, NegocioDoInicio, PerguntaDoInicio } from "@/lib/dados/inicio"
 import { rotuloDePreco } from "@/lib/formato"
 import type { Lente } from "@/lib/lentes"
-import type { Negocio } from "@/src/ds"
+import { LIMITE_DO_MURAL, type Negocio } from "@/src/ds"
 import { iconeDaCategoria, rotuloDaCategoria } from "./categorias"
 
 const DIA_MS = 86_400_000
@@ -45,7 +45,7 @@ export function tituloDaChegada(dias: number): string {
 export const LIMITE_DE_PERGUNTAS = 3
 
 /**
- * O destaque passa por todas as que esperam resposta, uma de cada vez (`vez`);
+ * O destaque passa pelas primeiras que esperam resposta, uma de cada vez (`vez`);
  * sem nenhuma esperando, fica a primeira da lista. As respondidas vêm depois,
  * até três, sem repetir o destaque.
  */
@@ -57,7 +57,7 @@ export function separarPerguntas(
   esperando: PerguntaDoInicio[]
   respondidas: PerguntaDoInicio[]
 } {
-  const esperando = perguntas.filter((p) => p.respostas === 0)
+  const esperando = perguntas.filter((p) => p.respostas === 0).slice(0, LIMITE_DO_MURAL)
   const destaque =
     esperando.length > 0 ? (esperando[vez % esperando.length] ?? null) : (perguntas[0] ?? null)
   const respondidas = perguntas

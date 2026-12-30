@@ -24,6 +24,8 @@ type LinhaDeAviso = {
   id: string
   tipo: string
   texto: string
+  /** O título da pergunta; `null` nos outros avisos ou quando ela não pode ser lida. */
+  assunto: string | null
   destino: string
   lida: boolean
   criadaEm: string
@@ -164,6 +166,36 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       }
     }
 
+    // O título da pergunta diz do que o aviso fala. Vem pela RLS da sessão: apagada,
+    // fora do alcance ou com falha de leitura, o aviso fica só com a frase.
+    const idsDasPerguntas = [
+      ...new Set(
+        avisosDoBanco
+          .filter(
+            (aviso) =>
+              aviso.alvoTipo === "recommendation_request" &&
+              (aviso.tipo === "recommendation_reply" ||
+                (aviso.tipo === "recommendation_request" && aviso.acao !== "digest")),
+          )
+          .map((aviso) => aviso.alvoId),
+      ),
+    ]
+    const titulos = new Map<string, string>()
+    if (idsDasPerguntas.length > 0) {
+      const lidas = await client
+        .from("recommendation_requests")
+        .select("id,title")
+        .in("id", idsDasPerguntas)
+        .eq("is_deleted", false)
+      if (lidas.error) {
+        log.error("app avisos: question titles unreadable", {
+          error: lidas.error.message ?? "unknown",
+          userId,
+        })
+      }
+      for (const pergunta of lidas.data ?? []) titulos.set(pergunta.id, pergunta.title)
+    }
+
     const grupos = new Map<string, LinhaDeAviso>()
     for (const aviso of avisosDoBanco) {
       const chave = `${aviso.tipo}|${aviso.acao}|${aviso.alvoTipo}|${aviso.alvoId}`
@@ -176,6 +208,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             aviso,
             aviso.atorId === null ? null : (nomesDosAtores.get(aviso.atorId) ?? null),
           ),
+          assunto: aviso.acao === "digest" ? null : (titulos.get(aviso.alvoId) ?? null),
           destino: destinoDoAviso(aviso, alvosDaDenuncia.get(aviso.alvoId) ?? null),
           lida: aviso.lida,
           criadaEm: aviso.criadaEm,

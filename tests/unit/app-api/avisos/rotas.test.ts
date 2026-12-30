@@ -69,7 +69,9 @@ type Options = {
   // Conteúdo que a tela do app lê: a consulta de visibilidade aplica `id in` e
   // `is_deleted = false` sobre estas linhas, como o banco faria. Listing não
   // tem coluna própria na consulta: a RLS decide e o stub só devolve o que está aqui.
-  conteudos?: Partial<Record<TabelaDeConteudo, { id: string; is_deleted?: boolean }[]>>
+  conteudos?: Partial<
+    Record<TabelaDeConteudo, { id: string; title?: string; is_deleted?: boolean }[]>
+  >
   errorTable?: string
   erroNaEscrita?: { code?: string; message: string }
 }
@@ -116,7 +118,7 @@ function mockClient(options: Options = {}) {
         const linhas = options.conteudos?.[table as TabelaDeConteudo] ?? []
         const visiveis = linhas
           .filter((linha) => filtros.every((filtro) => confere(linha, filtro)))
-          .map((linha) => ({ id: linha.id }))
+          .map((linha) => ({ id: linha.id, title: linha.title }))
         return { data: visiveis, count: null, error: null }
       }
       if (table === "dm_blocks") return { data: options.bloqueios ?? [], count: null, error: null }
@@ -324,6 +326,7 @@ describe("rotas de avisos do app", () => {
           id: AVISO,
           tipo: "comment",
           texto: "Ana comentou na sua publicação",
+          assunto: null,
           destino: `/app/publicacao/${linha.target_id}`,
           lida: false,
           criadaEm: DATA,
@@ -335,6 +338,44 @@ describe("rotas de avisos do app", () => {
       expect(corpo["proximo"]).toBeNull()
       // Nenhum campo além do texto nomeia o ator.
       expect(JSON.stringify(corpo)).not.toContain(OUTRA_PESSOA)
+    })
+
+    it("o aviso de pergunta leva o título; apagada, resumo do dia ou falha ficam sem ele", async () => {
+      const pergunta = "90000000-0000-4000-8000-000000000071"
+      const avisos = [
+        {
+          ...linha,
+          type: "recommendation_reply",
+          action: "replied",
+          target_type: "recommendation_request",
+          target_id: pergunta,
+        },
+        {
+          ...linha,
+          id: "50000000-0000-4000-8000-000000000072",
+          type: "recommendation_request",
+          action: "digest",
+          target_type: "recommendation_request",
+          target_id: pergunta,
+        },
+      ]
+      const ler = async (opcoes: Options) => {
+        autenticar(mockClient({ avisos, ...opcoes }))
+        const resposta = await listar(req("GET"))
+        expect(resposta.status).toBe(200)
+        return ((await json(resposta))["avisos"] as { assunto: string | null }[]).map(
+          (aviso) => aviso.assunto,
+        )
+      }
+      const lida = { id: pergunta, title: "Quem faz frete?", is_deleted: false }
+      expect(await ler({ conteudos: { recommendation_requests: [lida] } })).toEqual([
+        "Quem faz frete?",
+        null,
+      ])
+      expect(
+        await ler({ conteudos: { recommendation_requests: [{ ...lida, is_deleted: true }] } }),
+      ).toEqual([null, null])
+      expect(await ler({ errorTable: "recommendation_requests" })).toEqual([null, null])
     })
 
     it("ator nulo ou perfil ilegível vira Alguém na frente da frase", async () => {

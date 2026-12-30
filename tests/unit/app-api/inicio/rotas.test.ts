@@ -101,6 +101,7 @@ function cliente(falha = "", semCidade = false, quantidade = 1, opcoes: Opcoes =
         title: "Escola",
         reply_count: 2,
         is_resolved: false,
+        created_at: "2026-11-07T12:00:00Z",
         group_name: null,
         display_name: "Eletricista",
         category: "casa_e_reformas",
@@ -170,6 +171,7 @@ describe("início do app", () => {
       title: "Escola",
       reply_count: 2,
       is_resolved: false,
+      created_at: "2026-11-07T12:00:00Z",
       group_name: null,
     })
     expect(mock.filtros).toContainEqual(["group_memberships", "user_id", "pessoa"])
