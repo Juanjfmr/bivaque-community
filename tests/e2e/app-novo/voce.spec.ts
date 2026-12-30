@@ -27,6 +27,16 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
   await page.getByLabel("Apresentação").fill("Perfil atualizado pela jornada 11a.")
   const bairro = page.locator("select#perfil-bairro")
   await expect(bairro).toBeVisible()
+  // CEP simulado: nenhuma chamada sai para o serviço de verdade.
+  await page.route("**/api/app/cep", (rota) =>
+    rota.fulfill({ json: { estado: "achado", bairro: "Flores" } }),
+  )
+  await page.getByRole("button", { name: "Preencher pelo CEP" }).click()
+  await page.getByLabel("CEP, para achar o bairro").fill("69000-000")
+  await expect(page.getByText("Achado pelo CEP", { exact: true })).toBeVisible()
+  await expect(bairro).toHaveValue("Flores")
+  await bairro.selectOption("Centro")
+  await expect(page.getByText("Achado pelo CEP", { exact: true })).toHaveCount(0)
   await bairro.selectOption("Flores")
   await page.getByRole("button", { name: "Salvar alterações" }).click()
   await expect(page.getByText("Perfil atualizado.", { exact: true })).toBeVisible()

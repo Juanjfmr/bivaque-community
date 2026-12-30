@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Botao, Campo, Entrada, Esqueleto, Selecao } from "@/src/ds"
+import { Botao, Campo, Entrada, Esqueleto, Icon, Selecao } from "@/src/ds"
 import { carregarBairros, vilaDaCidade } from "@/src/entrada/bairros"
 import { ufDoCodigo } from "@/src/entrada/cidades-conhecidas"
 import type { useBairroDoPerfil } from "@/src/voce/consulta"
@@ -44,7 +44,7 @@ export function CampoDoBairro({
   const cidade = consulta.data?.cidadeIbge ?? null
   const [bairros, setBairros] = useState<readonly string[]>([])
   const [escrevendo, setEscrevendo] = useState(false)
-  const [peloCep, setPeloCep] = useState(false)
+  const [peloCep, setPeloCep] = useState<"nao" | "buscando" | "achado">("nao")
 
   // Sem a lista, a pessoa ainda escreve o bairro.
   useEffect(() => {
@@ -79,23 +79,40 @@ export function CampoDoBairro({
 
   const vila = cidade === null ? null : vilaDaCidade(cidade)
   const comLista = bairros.length > 0
-  if (peloCep) {
+  if (peloCep === "buscando") {
     return (
       <CampoCep
         id={ID}
-        onSemCep={() => setPeloCep(false)}
+        onSemCep={() => setPeloCep("nao")}
         onAchou={(nome) => {
           alterar(bairroDaLista(bairros, nome))
           setEscrevendo(false)
-          setPeloCep(false)
+          setPeloCep("achado")
         }}
       />
     )
   }
+  const mudar = (bairro: string) => {
+    setPeloCep("nao")
+    alterar(bairro)
+  }
+  const achado = peloCep === "achado" && valor !== ""
   const preencherPeloCep = (
-    <Botao variante="texto" tamanho="p" disabled={disabled} onClick={() => setPeloCep(true)}>
-      Preencher pelo CEP
-    </Botao>
+    <div className="flex flex-wrap items-center gap-2">
+      {achado && (
+        <p role="status" className="flex items-center gap-1 text-corpo-p text-ok">
+          <Icon name="check_circle" fill /> Achado pelo CEP
+        </p>
+      )}
+      <Botao
+        variante="texto"
+        tamanho="p"
+        disabled={disabled}
+        onClick={() => setPeloCep("buscando")}
+      >
+        {achado ? "Outro CEP" : "Preencher pelo CEP"}
+      </Botao>
+    </div>
   )
   if (comLista && !escrevendo) {
     return (
@@ -114,9 +131,9 @@ export function CampoDoBairro({
             disabled={disabled}
             onChange={(evento) => {
               if (evento.target.value === OUTRO) {
-                alterar("")
+                mudar("")
                 setEscrevendo(true)
-              } else alterar(evento.target.value)
+              } else mudar(evento.target.value)
             }}
           >
             <option value="">Ainda não sei</option>
@@ -142,7 +159,7 @@ export function CampoDoBairro({
           maxLength={80}
           autoComplete="off"
           disabled={disabled}
-          onChange={(evento) => alterar(evento.target.value)}
+          onChange={(evento) => mudar(evento.target.value)}
         />
       </Campo>
       {preencherPeloCep}
@@ -153,7 +170,7 @@ export function CampoDoBairro({
           disabled={disabled}
           onClick={() => {
             // O texto pela metade não vira opção da lista.
-            alterar("")
+            mudar("")
             setEscrevendo(false)
           }}
         >
