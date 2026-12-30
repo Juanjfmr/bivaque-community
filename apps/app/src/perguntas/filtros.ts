@@ -19,12 +19,12 @@ export type FiltrosDaComunidade = Readonly<{
 
 export const FILTROS_DA_COMUNIDADE_PADRAO: FiltrosDaComunidade = {
   aba: "perguntas",
-  filtro: "ajuda",
+  filtro: "todas",
   topico: "",
   q: "",
 }
 
-const FILTROS: readonly FiltroDePerguntas[] = ["ajuda", "resolvidas", "minhas"]
+const FILTROS: readonly FiltroDePerguntas[] = ["todas", "ajuda", "resolvidas", "minhas"]
 
 /** Onde o Voltar de uma pergunta pode cair: a Comunidade, o formulário ou a Minha Mudança. */
 const RAIZES_DE_VOLTA = ["/comunidade", "/perguntar", "/mudanca", "/guia", "/lugares"] as const
@@ -63,7 +63,7 @@ export function lerFiltrosDaComunidade(
   const aba: AbaDaComunidade =
     valor(busca, "aba") === "desapegos" && desapegosDisponiveis ? "desapegos" : "perguntas"
   const brutoFiltro = valor(busca, "filtro")
-  const filtro = ehFiltro(brutoFiltro) ? brutoFiltro : "ajuda"
+  const filtro = ehFiltro(brutoFiltro) ? brutoFiltro : "todas"
   const brutoTopico = valor(busca, "topico")
   const topico = TOPICOS_DAS_PERGUNTAS.find((item) => item.id === brutoTopico)?.id ?? ""
   const brutoQ = valor(busca, "q")

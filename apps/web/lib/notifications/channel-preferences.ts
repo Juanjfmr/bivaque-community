@@ -109,6 +109,9 @@ export function outboxDeliveryAllowed(input: {
     if (key === null) return true
     return typeEnabled(key, input.preference)
   }
+  // Horário de silêncio não é repetido aqui: `private.push_channel_enabled` o
+  // aplica na fila, na reserva do lote e em `reserve_push_deliveries`, que é
+  // chamada na hora de cada envio.
   // Push has no preference key of its own: without a mapped type there is no
   // row to enable, so nothing is sent (mirrors private.push_channel_enabled).
   if (matrixChannel === "push" && preferenceKeyForOutboxType(input.type) === null) return false

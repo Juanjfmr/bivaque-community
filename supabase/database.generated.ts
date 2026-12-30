@@ -1774,9 +1774,11 @@ export type Database = {
           comments: boolean
           events: boolean
           indications: boolean
+          invitation_updates: boolean
           mentions: boolean
           messages: boolean
           product_news: boolean
+          quiet_hours: boolean
           updated_at: string
           user_id: string
         }
@@ -1785,9 +1787,11 @@ export type Database = {
           comments?: boolean
           events?: boolean
           indications?: boolean
+          invitation_updates?: boolean
           mentions?: boolean
           messages?: boolean
           product_news?: boolean
+          quiet_hours?: boolean
           updated_at?: string
           user_id: string
         }
@@ -1796,9 +1800,11 @@ export type Database = {
           comments?: boolean
           events?: boolean
           indications?: boolean
+          invitation_updates?: boolean
           mentions?: boolean
           messages?: boolean
           product_news?: boolean
+          quiet_hours?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -4415,6 +4421,20 @@ export type Database = {
         Returns: {
           back_on: string
           closed_today: boolean
+          provider_id: string
+        }[]
+      }
+      provider_referral_quotes: {
+        Args: { p_provider_ids: string[] }
+        Returns: {
+          neighborhood: string
+          provider_id: string
+          quote: string
+        }[]
+      }
+      providers_with_whatsapp: {
+        Args: { p_provider_ids: string[] }
+        Returns: {
           provider_id: string
         }[]
       }

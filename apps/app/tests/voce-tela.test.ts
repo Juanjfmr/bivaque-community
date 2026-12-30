@@ -158,22 +158,24 @@ describe("tela Você (resumo)", () => {
     expect(html).toContain("https://exemplo.invalid/foto.jpg")
     expect(html).toContain("Conta confirmada")
     for (const caminho of [
-      "Minhas contribuições",
       "Ver salvos",
       "Editar perfil",
       "Chave Familiar",
       "Alguém em casa tem um negócio?",
       "Vai mudar de cidade?",
       "Conversas",
-      "Guia da cidade",
       "Preferências de aviso",
       "Pessoas bloqueadas",
       "Força e unidade",
       "Ajuda",
       "Sair da conta",
       "Excluir conta",
+      "Ajustes",
     ]) {
       expect(html, caminho).toContain(caminho)
+    }
+    for (const fora of ["Minhas contribuições", "Guia da cidade"]) {
+      expect(html, fora).not.toContain(fora)
     }
     expect(html).not.toContain("Confirmar que sou militar")
     expect(html).not.toContain("e-mail funcional")

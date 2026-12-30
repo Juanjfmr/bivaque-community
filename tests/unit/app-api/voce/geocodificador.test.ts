@@ -35,7 +35,7 @@ describe("geocodificarCep", () => {
     expect(resultado).toEqual({
       estado: "encontrado",
       coordenada: { latitude: -3.119, longitude: -60.0217, fonte: "brasilapi" },
-      endereco: { cidade: null, bairro: null },
+      endereco: { cidade: null, bairro: null, uf: null },
     })
     expect(buscar).toHaveBeenCalledTimes(1)
     expect(vi.mocked(buscar).mock.calls[0]?.[0]).toBe(
@@ -93,7 +93,7 @@ describe("geocodificarCep", () => {
     expect(resultado).toEqual({
       estado: "encontrado",
       coordenada: { latitude: -3.1, longitude: -60, fonte: "google" },
-      endereco: { cidade: null, bairro: null },
+      endereco: { cidade: null, bairro: null, uf: null },
     })
     const chamadas = vi.mocked(buscar).mock.calls
     expect(chamadas).toHaveLength(2)
@@ -163,7 +163,7 @@ describe("geocodificarCep", () => {
 
     expect(resultado).toEqual({
       estado: "sem-coordenada",
-      endereco: { cidade: null, bairro: null },
+      endereco: { cidade: null, bairro: null, uf: null },
     })
   })
 
@@ -174,7 +174,7 @@ describe("geocodificarCep", () => {
 
     expect(resultado).toEqual({
       estado: "sem-coordenada",
-      endereco: { cidade: null, bairro: null },
+      endereco: { cidade: null, bairro: null, uf: null },
     })
   })
 
@@ -221,7 +221,7 @@ describe("geocodificarCep", () => {
     // Cidade e bairro vêm da fonte mesmo sem posição: é o que o anúncio publica.
     expect(resultado).toEqual({
       estado: "sem-coordenada",
-      endereco: { cidade: "Manaus", bairro: "Flores" },
+      endereco: { cidade: "Manaus", bairro: "Flores", uf: null },
     })
     // O Google é tentado antes de concluir que não há posição.
     expect(buscar).toHaveBeenCalledTimes(2)
@@ -242,7 +242,7 @@ describe("geocodificarCep", () => {
     expect(resultado).toEqual({
       estado: "encontrado",
       coordenada: { latitude: -3.1, longitude: -60, fonte: "google" },
-      endereco: { cidade: null, bairro: null },
+      endereco: { cidade: null, bairro: null, uf: null },
     })
   })
 
@@ -261,7 +261,7 @@ describe("geocodificarCep", () => {
     // O Google disse que conhece o CEP: sem posição não é CEP inexistente.
     expect(resultado).toEqual({
       estado: "sem-coordenada",
-      endereco: { cidade: null, bairro: null },
+      endereco: { cidade: null, bairro: null, uf: null },
     })
   })
 

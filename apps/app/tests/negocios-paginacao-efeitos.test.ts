@@ -2,7 +2,6 @@ import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { ResumoDoNegocio } from "@/lib/dados/negocios"
 import { chaveDaLista, opcoesDaLista } from "@/src/negocios/consulta"
-import { FILTROS_DE_NEGOCIOS_VAZIOS, type FiltrosDeNegocios } from "@/src/negocios/filtros"
 import { aindaVaiCarregarLista, deveBuscarProximaPagina } from "@/src/negocios/paginacao"
 
 const CONTA = "a".repeat(32)
@@ -48,26 +47,22 @@ function esperar(ms: number): Promise<void> {
 }
 
 /** O mesmo passo que o efeito da Lista executa quando os dados/`isFetching` mudam. */
-function motorDaLista(
-  observador: {
-    getCurrentResult(): {
-      data?: unknown
-      hasNextPage: boolean
-      isFetchingNextPage: boolean
-      isFetching: boolean
-      isFetchNextPageError: boolean
-      fetchStatus: string
-    }
-    fetchNextPage(): Promise<unknown>
-    subscribe(listener: (resultado: unknown) => void): () => void
-  },
-  filtros: { atual: FiltrosDeNegocios },
-) {
+function motorDaLista(observador: {
+  getCurrentResult(): {
+    data?: unknown
+    hasNextPage: boolean
+    isFetchingNextPage: boolean
+    isFetching: boolean
+    isFetchNextPageError: boolean
+    fetchStatus: string
+  }
+  fetchNextPage(): Promise<unknown>
+  subscribe(listener: (resultado: unknown) => void): () => void
+}) {
   const passo = () => {
     const resultado = observador.getCurrentResult()
     if (resultado.isFetching) return
     const deve = deveBuscarProximaPagina({
-      filtros: filtros.atual,
       temDados: resultado.data !== undefined,
       temMais: resultado.hasNextPage,
       buscandoProxima: resultado.isFetchingNextPage,
@@ -89,7 +84,7 @@ afterEach(() => {
 })
 
 describe("paginação automática com QueryClient real", () => {
-  it("trocar de recorte para busca continua o percurso até acabar o cursor", async () => {
+  it("percorre a cidade inteira sozinha, uma página por vez", async () => {
     let pedidos = 0
     let emVoo = 0
     let maxEmVoo = 0
@@ -110,18 +105,8 @@ describe("paginação automática com QueryClient real", () => {
 
     const cliente = new QueryClient()
     const observador = new InfiniteQueryObserver(cliente, opcoesDaLista(CONTA, null))
-    const filtros = { atual: FILTROS_DE_NEGOCIOS_VAZIOS as FiltrosDeNegocios }
-    const motor = motorDaLista(observador, filtros)
+    const motor = motorDaLista(observador)
     try {
-      await vi.waitFor(() => expect(observador.getCurrentResult().data?.pages.length).toBe(1))
-      await esperar(20)
-      // Sem recorte local, não percorre sozinho: só a primeira página.
-      expect(pedidos).toBe(1)
-      expect(observador.getCurrentResult().hasNextPage).toBe(true)
-
-      // A pessoa busca: o efeito roda de novo e agora o cursor é percorrido.
-      filtros.atual = { ...FILTROS_DE_NEGOCIOS_VAZIOS, q: "chaveiro" }
-      motor.passo()
       await vi.waitFor(() => {
         expect(observador.getCurrentResult().data?.pages.length).toBe(3)
         expect(observador.getCurrentResult().hasNextPage).toBe(false)
@@ -163,10 +148,7 @@ describe("paginação automática com QueryClient real", () => {
 
     const cliente = new QueryClient()
     const observador = new InfiniteQueryObserver(cliente, opcoesDaLista(CONTA, null))
-    const filtros = {
-      atual: { ...FILTROS_DE_NEGOCIOS_VAZIOS, q: "climatiza" } as FiltrosDeNegocios,
-    }
-    const motor = motorDaLista(observador, filtros)
+    const motor = motorDaLista(observador)
     try {
       await vi.waitFor(() => expect(tentativas.some((item) => item.startsWith("c1#"))).toBe(true))
       expect(observador.getCurrentResult().isFetchingNextPage).toBe(true)
@@ -202,10 +184,7 @@ describe("paginação automática com QueryClient real", () => {
 
     const cliente = new QueryClient()
     const observador = new InfiniteQueryObserver(cliente, opcoesDaLista(CONTA, null))
-    const filtros = {
-      atual: { ...FILTROS_DE_NEGOCIOS_VAZIOS, q: "climatiza" } as FiltrosDeNegocios,
-    }
-    const motor = motorDaLista(observador, filtros)
+    const motor = motorDaLista(observador)
     try {
       await vi.waitFor(() => {
         expect(observador.getCurrentResult().isFetchNextPageError).toBe(true)
@@ -214,8 +193,7 @@ describe("paginação automática com QueryClient real", () => {
       await esperar(40)
       expect(pedidos).toBe(2)
 
-      // Trocar de recorte não reabre o percurso sozinho enquanto o erro está de pé.
-      filtros.atual = { ...FILTROS_DE_NEGOCIOS_VAZIOS, salvo: true }
+      // Redesenhar a tela não reabre o percurso sozinho enquanto o erro está de pé.
       motor.passo()
       await esperar(20)
       expect(pedidos).toBe(2)
@@ -229,7 +207,6 @@ describe("paginação automática com QueryClient real", () => {
 
 describe("decisão de foco pendente da lista", () => {
   const base = {
-    filtros: FILTROS_DE_NEGOCIOS_VAZIOS,
     temMais: true,
     buscando: false,
     erroProxima: false,
@@ -242,24 +219,18 @@ describe("decisão de foco pendente da lista", () => {
 
   it("lista terminada sem a linha descarta o foco pendente", () => {
     expect(aindaVaiCarregarLista({ ...base, temMais: false })).toBe(false)
-    expect(
-      aindaVaiCarregarLista({ ...base, temMais: false, filtros: { ...base.filtros, q: "x" } }),
-    ).toBe(false)
   })
 
-  it("recorte local com cursor ainda pode trazer a linha; erro ou pausa descartam", () => {
-    const busca = { ...base.filtros, q: "chaveiro" }
-    expect(aindaVaiCarregarLista({ ...base, filtros: busca })).toBe(true)
-    expect(aindaVaiCarregarLista({ ...base, filtros: busca, erroProxima: true })).toBe(false)
-    expect(aindaVaiCarregarLista({ ...base, filtros: busca, pausada: true })).toBe(false)
-    expect(aindaVaiCarregarLista({ ...base, filtros: busca, temMais: false })).toBe(false)
+  it("lista com cursor ainda pode trazer a linha; erro ou pausa descartam", () => {
+    expect(aindaVaiCarregarLista({ ...base })).toBe(true)
+    expect(aindaVaiCarregarLista({ ...base, erroProxima: true })).toBe(false)
+    expect(aindaVaiCarregarLista({ ...base, pausada: true })).toBe(false)
+    expect(aindaVaiCarregarLista({ ...base, temMais: false })).toBe(false)
   })
 
   it("sem dados ainda não busca a próxima: a decisão de paginar espera o dado", () => {
-    const busca = { ...base.filtros, q: "chaveiro" }
     expect(
       deveBuscarProximaPagina({
-        filtros: busca,
         temDados: false,
         temMais: true,
         buscandoProxima: false,

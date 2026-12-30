@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { ResumoDoNegocio } from "@/lib/dados/negocios"
 import { rotaPorNome } from "@/lib/navegacao/rotas"
 import {
@@ -13,7 +13,8 @@ import {
   contar,
   Esqueleto,
   Estado,
-  LinhaNegocio,
+  Icon,
+  LinhaCatalogo,
   Lista,
   MuralDeNegocios,
   type Negocio,
@@ -27,18 +28,18 @@ import { formaDaCategoria, iconeDaCategoria } from "@/src/inicio/categorias"
 import { lerTopoDaLista } from "@/src/navegacao/rolagem-coluna"
 import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { statusDaPausa } from "@/src/negocios/atendimento"
-import { segmento, textoComFotos } from "@/src/negocios/busca"
+import { segmento } from "@/src/negocios/busca"
 import { juntarNegocios, useNegocios } from "@/src/negocios/consulta"
 import { estadoDaFalha } from "@/src/negocios/falha"
 import {
   buscaDoRoteador,
-  categoriaDaConsulta,
+  comCategoria,
+  escolhidos,
   FILTROS_DE_NEGOCIOS_VAZIOS,
   type FiltrosDeNegocios,
   filtrarNegocios,
   grupoDe,
   lerFiltrosDaLocalizacao,
-  recorteLocal,
   temFiltroAtivo,
 } from "@/src/negocios/filtros"
 import {
@@ -46,6 +47,13 @@ import {
   destinoDosFiltrosDaLista,
   estadoComOrigemDaSugestao,
 } from "@/src/negocios/navegacao"
+import {
+  atalhoDaCategoria,
+  fatosDaLinha,
+  ORDENS,
+  ordenarNegocios,
+  rotuloDoAtendimento,
+} from "@/src/negocios/opcoes"
 import {
   chaveDaMemoriaDaLista,
   consumirLinhaDeOrigem,
@@ -57,17 +65,38 @@ import {
   guardarOrigemDaLista,
 } from "@/src/negocios/origem"
 import { aindaVaiCarregarLista, deveBuscarProximaPagina } from "@/src/negocios/paginacao"
+import { alternar, opcoesDeAtendimento, opcoesDeTipo, oQueTirar } from "@/src/negocios/recorte"
+import { useChamar } from "@/src/negocios/useChamar"
 import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { CriarFlutuante } from "@/src/telas/CriarFlutuante"
 import { CaminhoDosLugares } from "@/src/telas/lugares/CaminhoDosLugares"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
+import type { FolhaDaLista } from "./FolhasDaLista"
+import { QuemJaChamou } from "./QuemJaChamou"
+
+const FolhasDaLista = lazy(() =>
+  import("./FolhasDaLista").then((modulo) => ({ default: modulo.FolhasDaLista })),
+)
+
+/** Linhas desenhadas de cada vez; o resto entra ao chegar no fim. */
+const PASSO_DE_LINHAS = 40
+const NO_MURAL = 6
+const VALIDADE_DAS_FOTOS_MS = 4 * 60_000
+
+/** Quantas linhas cada recorte já mostrou, para a volta da ficha cair no mesmo lugar. */
+const linhasMostradas = new Map<string, number>()
 
 function comoNegocio(negocio: ResumoDoNegocio): Negocio {
   return {
     nome: negocio.nome,
     tipo: segmento(negocio),
     icone: iconeDaCategoria(negocio.categoria),
+    /* com vários bairros atendidos, nenhum é "o" bairro do negócio */
+    ...(negocio.bairros?.length === 1 ? { bairro: negocio.bairros[0] } : {}),
+    fotos: (negocio.fotosDaLinha ?? (negocio.foto === undefined ? [] : [negocio.foto])).map(
+      (src) => ({ tipo: "foto", src, largura: 1, altura: 1 }),
+    ),
   }
 }
 
@@ -83,6 +112,20 @@ function Arte({ negocio, mini = false }: { negocio: ResumoDoNegocio; mini?: bool
   )
 }
 
+/** Um de cada tipo, com foto; faltando foto, completa com as iniciais dos primeiros. */
+function escolherMural(negocios: readonly ResumoDoNegocio[]): readonly ResumoDoNegocio[] {
+  const tipos = new Set<string>()
+  const variados = negocios.filter((negocio) => {
+    if (negocio.foto === undefined || tipos.has(segmento(negocio))) return false
+    tipos.add(segmento(negocio))
+    return true
+  })
+  if (variados.length >= 4) return variados.slice(0, NO_MURAL)
+  if (negocios.length < 4) return []
+  const resto = negocios.filter((negocio) => !variados.includes(negocio))
+  return [...variados, ...resto].slice(0, NO_MURAL)
+}
+
 function elementoRolavel(inicio: HTMLElement | null): HTMLElement | null {
   if (typeof window === "undefined" || inicio === null) return null
   let atual = inicio.parentElement
@@ -94,6 +137,32 @@ function elementoRolavel(inicio: HTMLElement | null): HTMLElement | null {
     atual = atual.parentElement
   }
   return null
+}
+
+/** Fim do trecho desenhado: rolar até aqui, ou tocar, mostra mais. */
+function MaisLinhas({ aoVer }: { aoVer: () => void }) {
+  const fim = useRef<HTMLDivElement>(null)
+  const ver = useRef(aoVer)
+  ver.current = aoVer
+  useEffect(() => {
+    const alvo = fim.current
+    if (alvo === null || typeof IntersectionObserver === "undefined") return
+    const observador = new IntersectionObserver(
+      ([entrada]) => {
+        if (entrada?.isIntersecting) ver.current()
+      },
+      { rootMargin: "600px" },
+    )
+    observador.observe(alvo)
+    return () => observador.disconnect()
+  }, [])
+  return (
+    <div ref={fim} className="px-4 pt-4">
+      <Botao variante="texto" cheio onClick={aoVer}>
+        Ver mais
+      </Botao>
+    </div>
+  )
 }
 
 /**
@@ -115,14 +184,20 @@ export function ListaDeNegocios({
   const disposicao = useDisposicao()
   const emColuna = !disposicao.umaColuna
   const filtros = lerFiltrosDaLocalizacao(localizacao)
-  const consulta = useNegocios(categoriaDaConsulta(filtros))
+  const consulta = useNegocios(null)
   const alternarSalvo = useAlternarSalvo()
+  const { chamar, chamando } = useChamar()
   const [texto, setTexto] = useState(filtros.q)
   const raiz = useRef<HTMLElement>(null)
   const rolagemAplicada = useRef(false)
   const memoriaDaChave = useRef<string | null>(null)
   const [linhaParaFocar, setLinhaParaFocar] = useState<string | null>(null)
+  const [folha, setFolha] = useState<FolhaDaLista | null>(null)
   const chaveMemoria = chaveDaMemoriaDaLista(escopo, filtros)
+  const [folhaJaAberta, setFolhaJaAberta] = useState(false)
+  if (folha !== null && !folhaJaAberta) setFolhaJaAberta(true)
+  const [, redesenhar] = useState(0)
+  const mostradas = linhasMostradas.get(chaveMemoria) ?? PASSO_DE_LINHAS
   const rolagem = useRolagemGuardada(`negocios:${chaveMemoria}`, localizacao.pathname)
   const prefixoDoNegocio = "/negocio/"
   const idDaRota =
@@ -141,9 +216,7 @@ export function ListaDeNegocios({
     if (filtros.q !== texto.trim()) setTexto(filtros.q)
   }, [filtros.q, texto])
 
-  const recorteEhLocal = recorteLocal(filtros)
   const podeBuscarProxima = deveBuscarProximaPagina({
-    filtros,
     temDados: juntada !== null,
     temMais: consulta.hasNextPage,
     buscandoProxima: consulta.isFetchingNextPage,
@@ -194,7 +267,6 @@ export function ListaDeNegocios({
     // A linha só pode aparecer numa página futura; se a lista já terminou, descarta.
     if (
       aindaVaiCarregarLista({
-        filtros,
         temMais: consulta.hasNextPage,
         buscando: consulta.isFetching,
         erroProxima: consulta.isFetchNextPageError,
@@ -212,6 +284,12 @@ export function ListaDeNegocios({
     consulta.isFetchNextPageError,
     consulta.fetchStatus,
   ])
+
+  /* a URL assinada da foto vale 5 minutos: a lista parada mais do que isso é relida */
+  const relerFotos = () => {
+    if (consulta.isFetching || Date.now() - consulta.dataUpdatedAt < VALIDADE_DAS_FOTOS_MS) return
+    void consulta.refetch()
+  }
 
   const irPara = (novos: FiltrosDeNegocios) => {
     const destino = destinoDosFiltrosDaLista({
@@ -275,14 +353,20 @@ export function ListaDeNegocios({
     erroDeAcesso ?? (consulta.isError && juntada === null && !pausada ? consulta.error : null)
   const erroDePagina = consulta.isFetchNextPageError && !semPermissao
   const semConexaoNaBusca =
-    juntada !== null && recorteEhLocal && consulta.hasNextPage && consulta.fetchStatus === "paused"
+    juntada !== null && consulta.hasNextPage && consulta.fetchStatus === "paused"
   const resultadoParcial = juntada !== null && (erroDePagina || semConexaoNaBusca)
-  const procurando =
-    juntada !== null && recorteEhLocal && !semPermissao && consulta.hasNextPage && !resultadoParcial
+  const procurando = juntada !== null && !semPermissao && consulta.hasNextPage && !resultadoParcial
   const grupo = grupoDe(filtros.grupo)
   const categorias = juntada?.categorias ?? []
   const categoriaEscolhida = categorias.find((item) => item.id === filtros.categoria)?.nome
-  const visiveis = juntada === null ? [] : filtrarNegocios(juntada.negocios, filtros)
+  const daCidade = juntada?.negocios ?? []
+  const visiveis = ordenarNegocios(filtrarNegocios(daCidade, filtros), filtros.ordem)
+  const temTipos = opcoesDeTipo(daCidade, filtros).length > 0
+  const temBairros = daCidade.some((negocio) => (negocio.bairros?.length ?? 0) > 0)
+  const atalho = atalhoDaCategoria(filtros.categoria)
+  const mostrarAtalho =
+    atalho !== null &&
+    opcoesDeAtendimento(daCidade, filtros).some((opcao) => opcao.valor === atalho)
   const idsDaLista = visiveis.map((negocio) => negocio.id)
   useTeclado(
     idsDaLista,
@@ -317,15 +401,31 @@ export function ListaDeNegocios({
   /* cidade ainda sem negócio nenhum: não há o que buscar nem filtrar */
   const cidadeSemNegocio = mostrarVazio && !temFiltro
   /* o mural abre a lista inteira; com recorte, a lista responde direto */
-  const mural =
-    !aoLado && !emColuna && !temFiltro && visiveis.length >= 4 ? visiveis.slice(0, 6) : []
+  const mural = !aoLado && !emColuna && !temFiltro ? escolherMural(visiveis) : []
+  const comFotos = visiveis.filter((negocio) => negocio.foto !== undefined).length
+  /* a linha aberta ao lado e a de onde a pessoa voltou precisam existir na tela */
+  const linhas = visiveis.slice(
+    0,
+    Math.max(
+      mostradas,
+      idsDaLista.indexOf(idDaRota) + 5,
+      linhaParaFocar === null ? 0 : idsDaLista.indexOf(linhaParaFocar) + 5,
+    ),
+  )
+  const mostrarMais = () => {
+    linhasMostradas.set(chaveMemoria, linhas.length + PASSO_DE_LINHAS)
+    redesenhar((vez) => vez + 1)
+  }
+  const saidas = mostrarVazio && temFiltro ? oQueTirar(daCidade, filtros).slice(0, 2) : []
   const rotuloDaContagem = temMais
     ? `Mostrando ${contar(visiveis.length, "negócio", "negócios")}`
     : contar(visiveis.length, "negócio", "negócios")
-  const comFotos = textoComFotos(juntada?.comFotos ?? 0, {
-    temMais,
-    recorteLocal: recorteEhLocal,
-  })
+  const ordemEscolhida = ORDENS.find((ordem) => ordem.id === filtros.ordem)?.rotulo ?? ""
+  const textoDasFotos = comFotos === 0 ? "" : `, ${comFotos} com fotos`
+  const rotuloDaEscolha = (escolhas: readonly string[], padrao: string) =>
+    escolhas.length === 0
+      ? padrao
+      : `${escolhas[0]}${escolhas.length > 1 ? ` +${escolhas.length - 1}` : ""}`
 
   return (
     <section
@@ -375,25 +475,62 @@ export function ListaDeNegocios({
         role="toolbar"
         aria-label="Filtros"
       >
+        <Chip
+          on={escolhidos(filtros) > 0}
+          icone="tune"
+          conta={escolhidos(filtros)}
+          aria-haspopup="dialog"
+          onClick={() => setFolha("filtros")}
+        >
+          Filtros
+        </Chip>
         <ChipEscolha
           rotulo="Categoria"
           todos="Todas as categorias"
           valor={filtros.categoria}
           ops={categorias.map((categoria) => [categoria.id, categoria.nome] as const)}
-          onChange={(categoria) => irPara({ ...filtros, categoria, grupo: null })}
+          onChange={(categoria) => irPara(comCategoria(filtros, categoria))}
         />
         {grupo !== null && (
           <Chip on icone={grupo.icone} onClick={() => irPara({ ...filtros, grupo: null })}>
             {grupo.rotulo}
           </Chip>
         )}
-        <Chip
-          on={filtros.salvo}
-          icone="bookmark"
-          onClick={() => irPara({ ...filtros, salvo: !filtros.salvo })}
-        >
-          Salvos
-        </Chip>
+        {filtros.salvo && (
+          <Chip on icone="bookmark" onClick={() => irPara({ ...filtros, salvo: false })}>
+            Salvos
+          </Chip>
+        )}
+        {temTipos && (
+          <Chip
+            menu
+            on={filtros.tipos.length > 0}
+            aria-haspopup="dialog"
+            onClick={() => setFolha("tipo")}
+          >
+            {rotuloDaEscolha(filtros.tipos, "Tipo")}
+          </Chip>
+        )}
+        {mostrarAtalho && (
+          <Chip
+            on={filtros.atendimento.includes(atalho)}
+            onClick={() =>
+              irPara({ ...filtros, atendimento: alternar(filtros.atendimento, atalho) })
+            }
+          >
+            {rotuloDoAtendimento(atalho)}
+          </Chip>
+        )}
+        {temBairros && (
+          <Chip
+            menu
+            on={filtros.bairros.length > 0}
+            aria-haspopup="dialog"
+            onClick={() => setFolha("bairro")}
+          >
+            {rotuloDaEscolha(filtros.bairros, "Bairro")}
+          </Chip>
+        )}
       </div>
 
       <div
@@ -428,7 +565,7 @@ export function ListaDeNegocios({
         {juntada !== null && procurando && (
           <div className={cn("px-4 pt-2", emColuna && "px-0")}>
             <p role="status" className="text-corpo-p text-muted-foreground">
-              Procurando em mais negócios
+              Carregando os negócios
             </p>
             <Esqueleto variante="linha" />
             <Esqueleto variante="linha" />
@@ -446,13 +583,14 @@ export function ListaDeNegocios({
                   <p className="num mt-2 text-corpo text-muted-foreground">
                     {rotuloDaContagem}
                     {naCidade}
-                    {comFotos}
+                    {textoDasFotos}
                   </p>
                 </div>
                 <MuralDeNegocios itens={mural}>
                   {(negocio, altura) => (
                     <CartaoMural
                       arte={<Arte negocio={negocio} />}
+                      foto={negocio.foto}
                       nome={negocio.nome}
                       tipo={segmento(negocio)}
                       altura={altura}
@@ -460,7 +598,29 @@ export function ListaDeNegocios({
                     />
                   )}
                 </MuralDeNegocios>
+                {comFotos > 0 && (
+                  <div className="px-4 pt-3">
+                    <Botao
+                      variante="tonal"
+                      cheio
+                      icone="photo_library"
+                      onClick={() =>
+                        irPara({ ...FILTROS_DE_NEGOCIOS_VAZIOS, atendimento: ["foto"] })
+                      }
+                    >
+                      Ver todos com fotos
+                    </Botao>
+                  </div>
+                )}
               </section>
+            )}
+            {!aoLado && !emColuna && !temFiltro && (
+              <QuemJaChamou
+                negocios={visiveis}
+                cidade={cidade}
+                desenho={(negocio) => <Arte negocio={negocio} mini />}
+                aoAbrir={abrir}
+              />
             )}
 
             {(mostrarContagem || temFiltro) && !cidadeSemNegocio && (
@@ -479,14 +639,28 @@ export function ListaDeNegocios({
                     <p className="num text-corpo-p text-muted-foreground" aria-live="polite">
                       {rotuloDaContagem}
                       {/* com o mural aberto, o total com fotos já está no alto */}
-                      {mural.length === 0 && comFotos}
+                      {mural.length === 0 && textoDasFotos}
                     </p>
                   )}
-                  {temFiltro && (
-                    <Botao variante="texto" tamanho="p" onClick={limpar}>
-                      {TEXTOS.acoes.limpar}
-                    </Botao>
-                  )}
+                  <div className="ml-auto flex flex-wrap items-center">
+                    {temFiltro && (
+                      <Botao variante="texto" tamanho="p" onClick={limpar}>
+                        {TEXTOS.acoes.limpar}
+                      </Botao>
+                    )}
+                    {visiveis.length > 1 && (
+                      <Botao
+                        variante="texto"
+                        tamanho="p"
+                        aria-haspopup="dialog"
+                        aria-label={`Ordenar por: ${ordemEscolhida}`}
+                        onClick={() => setFolha("ordem")}
+                      >
+                        {ordemEscolhida}
+                        <Icon name="arrow_drop_down" />
+                      </Botao>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -496,15 +670,17 @@ export function ListaDeNegocios({
                 variante={emColuna ? "linhas" : "soltas"}
                 className={emColuna ? "mx-0 mt-2" : "mt-1"}
               >
-                {visiveis.map((negocio) => (
+                {linhas.map((negocio) => (
                   <div key={negocio.id} data-negocio={negocio.id} data-linha={negocio.id}>
-                    <LinhaNegocio
+                    <LinhaCatalogo
                       negocio={comoNegocio(negocio)}
                       status={statusDaPausa(negocio.pausa, negocio.categoria)}
-                      compacta={!emColuna}
-                      {...(emColuna ? {} : { semFoto: <Arte negocio={negocio} mini /> })}
+                      atributos={fatosDaLinha(negocio, filtros.atendimento)}
+                      totalFotos={negocio.totalFotos}
+                      semFoto={<Arte negocio={negocio} mini />}
                       salvo={negocio.salvo === true}
                       atual={aoLado && idDaRota === negocio.id}
+                      {...(negocio.nota === undefined ? {} : { fala: negocio.nota.texto })}
                       {...(negocio.indicacoes > 0
                         ? {
                             indicacoes: {
@@ -518,10 +694,18 @@ export function ListaDeNegocios({
                         : {})}
                       aoAbrir={() => abrir(negocio.id)}
                       aoAlternarSalvo={() => alternarSalvo(negocio.id, negocio.salvo === true)}
+                      {...(negocio.temWhatsApp === true
+                        ? { onChamar: () => void chamar(negocio.id) }
+                        : {})}
+                      chamando={chamando === negocio.id}
+                      aoFalharImagem={relerFotos}
                     />
                   </div>
                 ))}
               </Lista>
+            )}
+            {linhas.length < visiveis.length && (
+              <MaisLinhas key={linhas.length} aoVer={mostrarMais} />
             )}
 
             {mostrarVazio && (
@@ -531,12 +715,34 @@ export function ListaDeNegocios({
                 titulo={temFiltro ? TEXTOS.estados.semNegocio : "Nenhum negócio ainda"}
                 descricao={
                   temFiltro
-                    ? "Tire um filtro para ver mais opções."
+                    ? saidas.length > 0
+                      ? "Tire um destes para ver mais opções:"
+                      : "Tire um filtro para ver mais opções."
                     : "Conhece alguém que trabalha bem? Sua indicação abre a lista da cidade."
                 }
                 {...(temFiltro
                   ? { acao: TEXTOS.acoes.limpar, onAcao: limpar }
                   : { acao: "Indicar um negócio", onAcao: abrirSugestao })}
+                {...(saidas.length === 0
+                  ? {}
+                  : {
+                      acaoSecundaria: (
+                        <div className="flex flex-wrap justify-center gap-2">
+                          {saidas.map((saida) => (
+                            <Chip
+                              key={saida.rotulo}
+                              icone="close"
+                              claro
+                              contaNaOpcao={saida.conta}
+                              aria-label={`Tirar ${saida.rotulo}: ${contar(saida.conta, "negócio", "negócios")}`}
+                              onClick={() => irPara(saida.filtros)}
+                            >
+                              {saida.rotulo}
+                            </Chip>
+                          ))}
+                        </div>
+                      ),
+                    })}
                 className="mx-auto max-w-2xl"
               />
             )}
@@ -544,24 +750,8 @@ export function ListaDeNegocios({
             {resultadoParcial && (
               <div role="alert" className={cn("px-4 pt-4", emColuna && "px-0")}>
                 <p className="text-corpo-p text-fechado">
-                  {recorteEhLocal
-                    ? "Resultado parcial: não foi possível procurar em mais negócios."
-                    : "Não foi possível carregar mais."}
+                  Resultado parcial: não foi possível carregar todos os negócios.
                 </p>
-              </div>
-            )}
-
-            {consulta.hasNextPage && !recorteEhLocal && !erroDePagina && (
-              <div className={cn("min-w-0 px-4 pt-4", emColuna && "px-0")}>
-                <Botao
-                  variante="texto"
-                  cheio
-                  carregando={consulta.isFetchingNextPage}
-                  textoCarregando="Carregando"
-                  onClick={() => void consulta.fetchNextPage()}
-                >
-                  Ver mais
-                </Botao>
               </div>
             )}
 
@@ -578,14 +768,18 @@ export function ListaDeNegocios({
                 </Botao>
               </div>
             )}
-            {!emColuna && !temFiltro && !temMais && visiveis.length > 0 && (
-              <p className="num px-4 pt-6 text-center text-rotulo font-normal text-muted-foreground">
-                {visiveis.length === 1
-                  ? "Esse é o único negócio"
-                  : `Esses são todos os ${contar(visiveis.length, "negócio", "negócios")}`}
-                {cidade === "" ? "." : ` de ${cidade}.`}
-              </p>
-            )}
+            {!emColuna &&
+              !temFiltro &&
+              !temMais &&
+              linhas.length > 0 &&
+              linhas.length === visiveis.length && (
+                <p className="num px-4 pt-6 text-center text-rotulo font-normal text-muted-foreground">
+                  {visiveis.length === 1
+                    ? "Esse é o único negócio"
+                    : `Esses são todos os ${contar(visiveis.length, "negócio", "negócios")}`}
+                  {cidade === "" ? "." : ` de ${cidade}.`}
+                </p>
+              )}
             {!cidadeSemNegocio && juntada.negocios.length > 0 && (
               <div className={cn("px-4 pt-4", emColuna && "px-0")}>
                 <Botao variante="tonal" icone="add_business" onClick={abrirSugestao}>
@@ -597,6 +791,18 @@ export function ListaDeNegocios({
         )}
       </div>
       {!cidadeSemNegocio && juntada !== null && <CriarFlutuante />}
+      <Suspense fallback={null}>
+        {folhaJaAberta && (
+          <FolhasDaLista
+            folha={folha}
+            onFechar={() => setFolha(null)}
+            negocios={daCidade}
+            categorias={categorias}
+            filtros={filtros}
+            aoAplicar={irPara}
+          />
+        )}
+      </Suspense>
     </section>
   )
 }

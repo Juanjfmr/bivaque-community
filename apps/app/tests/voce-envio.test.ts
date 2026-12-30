@@ -35,6 +35,8 @@ function preferencias(): PreferenciasDeAviso {
     productNews: false,
     indications: true,
     messages: true,
+    convites: true,
+    silencio: false,
     resumoCidade: "off",
     channels: [
       { notificationType: "comments", channel: "in_app", enabled: true },
@@ -165,7 +167,7 @@ describe("convite de família", () => {
 
 describe("preferências de aviso", () => {
   it("grava o conjunto inteiro pelo PATCH e devolve o estado gravado", async () => {
-    const gravadas: PreferenciasDeAviso = { ...preferencias(), events: true }
+    const gravadas: PreferenciasDeAviso = { ...preferencias(), events: true, silencio: true }
     const buscar = vi.fn(
       async () => new Response(JSON.stringify({ preferencias: gravadas }), { status: 200 }),
     )
@@ -183,6 +185,8 @@ describe("preferências de aviso", () => {
       comments: true,
       events: true,
       productNews: false,
+      convites: true,
+      silencio: true,
       resumoCidade: "off",
       channels: gravadas.channels,
     })

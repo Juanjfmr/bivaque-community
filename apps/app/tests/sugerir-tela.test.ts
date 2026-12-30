@@ -84,6 +84,10 @@ afterEach(() => {
 })
 
 describe("tela de sugerir um negócio", () => {
+  it("oferece achar o bairro pelo CEP", () => {
+    expect(renderizar(clienteDeTela(), createElement(Sugerir))).toContain("Preencher pelo CEP")
+  })
+
   it("mostra cidade atual, aviso antes do envio e campos; sem foto no nível 1", () => {
     const html = renderizar(clienteDeTela(1), createElement(Sugerir))
     expect(html).toContain("Sugerir novo negócio")

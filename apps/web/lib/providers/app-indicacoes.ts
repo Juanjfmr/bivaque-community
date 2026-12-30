@@ -53,6 +53,24 @@ export async function contarIndicacoes(cliente: SupabaseClient<Database>, ids: s
   return new Map(data.map(({ provider_id, total }) => [provider_id, total]))
 }
 
+export type NotaDaLista = Readonly<{ texto: string; bairro: string | null }>
+
+/** Uma nota de indicação por negócio, para a lista: sem autor, sem id e sem dia. */
+export async function notasDosNegocios(
+  cliente: SupabaseClient<Database>,
+  ids: string[],
+): Promise<ReadonlyMap<string, NotaDaLista>> {
+  if (ids.length === 0) return new Map()
+  const { data, error } = await cliente.rpc("provider_referral_quotes", { p_provider_ids: ids })
+  if (error) throw error
+  return new Map(
+    (data ?? []).map((linha) => [
+      linha.provider_id,
+      { texto: linha.quote, bairro: linha.neighborhood ?? null },
+    ]),
+  )
+}
+
 function indicacaoPublica({ id, nota, bairro, dia }: Indicacao): Indicacao {
   return { id, nota, bairro, dia }
 }

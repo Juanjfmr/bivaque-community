@@ -451,7 +451,7 @@ export function Avisos() {
         </div>
         <Folha aberta alta onFechar={() => void voltarDaTela(router, origem, "/")}>
           <FolhaCabecalho titulo="Avisos" />
-          <div className="min-w-0 pb-4">
+          <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pb-4">
             <CaixaDeAvisos aoIrParaConversas={irParaConversas} />
           </div>
         </Folha>

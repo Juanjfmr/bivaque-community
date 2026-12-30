@@ -65,6 +65,11 @@ export function ehSecaoDoVoce(valor: string | null): valor is SecaoDoVoce {
   return valor !== null && (SECOES_DO_VOCE as readonly string[]).includes(valor)
 }
 
+/** O nome da opção na folha do celular, o mesmo da lista. */
+export function tituloDaSecao(secao: SecaoDoVoce): string {
+  return OPCOES_DE_VOCE.find((item) => item.id === secao)?.titulo ?? "Verificação"
+}
+
 /** Atalho da caixa de conversas na área Você. */
 export const ITEM_CONVERSAS: ItemDoMenu = {
   id: "conversas",

@@ -82,13 +82,13 @@ export function Comunidade() {
   const filtros = lerFiltrosDaComunidade(localizacao.searchStr, desapegosDisponiveis)
   const bairroDaConta = useBairroDaConta()
   const emDesapegos = filtros.aba === "desapegos"
-  const lista = usePerguntas("ajuda", !emDesapegos && filtros.q === "")
-  const { vazia, conferindo } = useCidadeSemPerguntas(!emDesapegos && filtros.q === "")
+  const lista = usePerguntas("todas", !emDesapegos && filtros.q === "")
+  const vazia = useCidadeSemPerguntas(!emDesapegos && filtros.q === "")
   const [buscaAberta, setBuscaAberta] = useState(false)
   const dosDesapegos = lerFiltrosDosDesapegos(localizacao.searchStr)
   const termo = emDesapegos ? dosDesapegos.q : filtros.q
   const buscando = !emColuna && (buscaAberta || termo !== "")
-  const temPerguntas = lista.data !== undefined && !vazia && !conferindo
+  const temPerguntas = lista.data !== undefined && !vazia
   const cidade = lista.data?.pages[0]?.cidade || (bairroDaConta.data?.cidade ?? "")
   const buscar = (q: string) => {
     const caminho = localizacao.pathname

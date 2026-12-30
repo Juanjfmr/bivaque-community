@@ -10,7 +10,7 @@ import { enviar, FalhaDaApi, ler } from "../api/cliente"
  * bug que o `apps/app/AGENTS.md` chama pelo nome.
  */
 
-export type FiltroDePerguntas = "ajuda" | "resolvidas" | "minhas"
+export type FiltroDePerguntas = "todas" | "ajuda" | "resolvidas" | "minhas"
 
 export type GrupoDaPergunta = Readonly<{ id: string; nome: string }>
 

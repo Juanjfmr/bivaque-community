@@ -45,6 +45,7 @@ import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { useTextoParado } from "@/src/perguntas/useTextoParado"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { useSessao } from "@/src/sessao/useSessao"
+import { CampoCep } from "@/src/telas/voce/CampoCep"
 import { SemConexao } from "./FalhaDeLeitura"
 import { MinhasSugestoes } from "./MinhasSugestoes"
 import { TrazerContato } from "./TrazerContato"
@@ -64,6 +65,7 @@ export function Sugerir() {
   const [nome, setNome] = useState(inicial.nome)
   const [categoria, setCategoria] = useState(inicial.categoria)
   const [bairro, setBairro] = useState(inicial.bairro)
+  const [peloCep, setPeloCep] = useState<"nao" | "buscando" | "achado">("nao")
   const [contato, setContato] = useState<ContatoEscolhido | null>(null)
   const telefone = contato?.telefone ?? ""
   // Só avisa de número perdido quem voltou a um rascunho, não quem está começando agora.
@@ -157,6 +159,7 @@ export function Sugerir() {
     setContato((atual) => (atual === contatoEnviado ? null : atual))
     setTentou(false)
     setErro("")
+    setPeloCep("nao")
     setRecebida(true)
     invalidarSugestoes(cliente, escopo)
   }
@@ -276,21 +279,47 @@ export function Sugerir() {
               </Selecao>
             </Campo>
 
-            <Campo
-              id="sugestao-bairro"
-              rotulo="Bairro"
-              ajuda="O bairro onde o negócio atende."
-              erro={mostrar("bairro")}
-            >
-              <Entrada
+            {peloCep === "buscando" ? (
+              <CampoCep
                 id="sugestao-bairro"
-                value={bairro}
-                maxLength={60}
-                autoComplete="off"
-                placeholder="Ex.: Centro"
-                onChange={(evento) => setBairro(evento.target.value)}
+                onSemCep={() => setPeloCep("nao")}
+                onAchou={(nome) => {
+                  setBairro(nome.slice(0, 60))
+                  setPeloCep("achado")
+                }}
               />
-            </Campo>
+            ) : (
+              <div className="grid gap-1">
+                <Campo
+                  id="sugestao-bairro"
+                  rotulo="Bairro"
+                  ajuda="O bairro onde o negócio atende."
+                  erro={mostrar("bairro")}
+                >
+                  <Entrada
+                    id="sugestao-bairro"
+                    value={bairro}
+                    maxLength={60}
+                    autoComplete="off"
+                    placeholder="Ex.: Centro"
+                    onChange={(evento) => {
+                      setPeloCep("nao")
+                      setBairro(evento.target.value)
+                    }}
+                  />
+                </Campo>
+                <div className="flex flex-wrap items-center gap-2">
+                  {peloCep === "achado" && (
+                    <p role="status" className="flex items-center gap-1 text-corpo-p text-ok">
+                      <Icon name="check_circle" fill /> Achado pelo CEP
+                    </p>
+                  )}
+                  <Botao variante="texto" tamanho="p" onClick={() => setPeloCep("buscando")}>
+                    {peloCep === "achado" ? "Outro CEP" : "Preencher pelo CEP"}
+                  </Botao>
+                </div>
+              </div>
+            )}
 
             {nivel === 2 && (
               <fieldset className="grid min-w-0 gap-2">

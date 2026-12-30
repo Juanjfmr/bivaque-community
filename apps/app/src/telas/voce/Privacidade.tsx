@@ -5,6 +5,7 @@ import { Botao, Esqueleto, Icon, type NomeIcone } from "@/src/ds"
 import { useAfilicaoDaConta, usePerfilDaConta, useVerificacaoDaConta } from "@/src/voce/consulta"
 import { telaDaLeitura } from "@/src/voce/falha"
 import { AvisoDeReleitura, FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
+import { TituloDaOpcao } from "./TituloDaOpcao"
 
 function Linha({
   icone,
@@ -107,7 +108,7 @@ export function Privacidade() {
   const bio = (perfil.bio ?? "").trim()
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
-      <h1 className="disp text-titulo-2">O que as outras famílias veem</h1>
+      <TituloDaOpcao>O que as outras famílias veem</TituloDaOpcao>
 
       <section
         aria-label="Seu perfil para as outras famílias"

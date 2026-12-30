@@ -18,6 +18,7 @@ import {
 } from "@/src/voce/familia"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
 import { FaltaUmPasso } from "./FaltaUmPasso"
+import { TituloDaOpcao } from "./TituloDaOpcao"
 
 /** Família (`/voce?opcao=familia`): o vínculo real, o convite por e-mail e os pendentes. */
 export function Familia() {
@@ -147,7 +148,7 @@ export function Familia() {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pt-2 pb-4">
-      <h1 className="disp text-titulo-2">Família</h1>
+      <TituloDaOpcao>Família</TituloDaOpcao>
 
       <section
         aria-labelledby="titulo-vinculo-familiar"

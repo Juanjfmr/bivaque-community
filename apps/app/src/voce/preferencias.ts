@@ -13,20 +13,20 @@ export type RotuloDoCanal = Readonly<{ canal: CanalDoAviso; rotulo: string }>
 export const TIPOS_DE_AVISO: readonly RotuloDoTipo[] = [
   {
     tipo: "comments",
-    rotulo: "Comentários",
-    ajuda: "Quando alguém comenta ou responde ao que você publicou.",
+    rotulo: "Respostas",
+    ajuda: "Quando alguém responde ou comenta no que você publicou.",
   },
+  {
+    tipo: "indications",
+    rotulo: "Perguntas que você pode responder",
+    ajuda: "Quando alguém da sua cidade pergunta.",
+  },
+  { tipo: "messages", rotulo: "Mensagens", ajuda: "Quando você recebe uma mensagem." },
   {
     tipo: "product_news",
     rotulo: "Novidades do Bivaque",
     ajuda: "Mudanças e novidades do aplicativo.",
   },
-  {
-    tipo: "indications",
-    rotulo: "Perguntas e indicações",
-    ajuda: "Respostas e indicações na comunidade.",
-  },
-  { tipo: "messages", rotulo: "Mensagens", ajuda: "Quando você recebe uma mensagem." },
 ] as const
 
 export const CANAIS_DE_AVISO: readonly RotuloDoCanal[] = [

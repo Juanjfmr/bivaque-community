@@ -41,6 +41,8 @@ const negocio = {
   neighborhoods_served: ["Centro", "Flores"],
   service_modes: ["garantia", "em_casa"],
   payment_methods: ["pix"],
+  provider_catalog_items: [{ count: 1 }],
+  provider_portfolio_photos: [{ count: 2 }],
   owner_user_id: "outro",
   seed_referrals_count: 4,
   instagram_handle: null,
@@ -79,6 +81,10 @@ type Opcoes = {
   erroOcultos?: boolean
   pausas?: { provider_id: string; closed_today: boolean; back_on: string | null }[]
   erroPausas?: boolean
+  notas?: { provider_id: string; quote: string; neighborhood: string | null }[]
+  erroNotas?: boolean
+  comWhatsApp?: string[]
+  erroWhatsApp?: boolean
   erroIndicacoes?: boolean
   /** Ids que a tabela de favoritos devolve para a própria pessoa. */
   favoritos?: string[]
@@ -110,6 +116,16 @@ function cliente(opcoes: Opcoes = {}) {
       return opcoes.erroPausas
         ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
         : { data: opcoes.pausas ?? [], error: null }
+    }
+    if (nome === "providers_with_whatsapp") {
+      return opcoes.erroWhatsApp
+        ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
+        : { data: (opcoes.comWhatsApp ?? []).map((id) => ({ provider_id: id })), error: null }
+    }
+    if (nome === "provider_referral_quotes") {
+      return opcoes.erroNotas
+        ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
+        : { data: opcoes.notas ?? [], error: null }
     }
     if (nome === "hidden_provider_ids") {
       return opcoes.erroOcultos
@@ -373,8 +389,15 @@ describe("F07 — rotas sob a sessão", () => {
         descricao: "Instalação e manutenção",
         reivindicado: true,
         indicacoes: 7,
+        bairros: ["Centro", "Flores"],
+        modos: ["garantia", "em_casa"],
+        aceitaCartao: false,
+        totalFotos: 2,
+        completo: 35,
         foto: null,
+        temWhatsApp: false,
         pausa: null,
+        nota: null,
       },
     ])
     expect(dados.categorias).toContainEqual({
@@ -423,6 +446,39 @@ describe("F07 — rotas sob a sessão", () => {
     const resposta = await listar(req("negocios"))
     expect(resposta.status).toBe(200)
     expect((await resposta.json()).negocios[0].pausa).toBeNull()
+  })
+
+  it("a lista traz a frase de quem indicou sem dizer quem, e falha nela não derruba", async () => {
+    const notas = [{ provider_id: ID, quote: "Veio no dia", neighborhood: "Centro", author: "x" }]
+    autenticar(cliente({ notas }))
+    const comNota = await (await listar(req("negocios"))).json()
+    expect(comNota.negocios[0].nota).toEqual({ texto: "Veio no dia", bairro: "Centro" })
+    autenticar(cliente({ erroNotas: true }))
+    const resposta = await listar(req("negocios"))
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).negocios[0].nota).toBeNull()
+  })
+
+  it("diz quem tem WhatsApp sem mandar o número, e falha nisso só tira o botão", async () => {
+    const mock = cliente({ comWhatsApp: [ID] })
+    autenticar(mock)
+    const dados = await (await listar(req("negocios?lote=1"))).json()
+    expect(dados.negocios[0].temWhatsApp).toBe(true)
+    expect(JSON.stringify(dados)).not.toContain("999999999")
+    expect(mock.rpc.mock.calls.map(([nome]) => nome)).not.toContain("get_provider_contact_phones")
+    autenticar(cliente({ erroWhatsApp: true }))
+    const resposta = await listar(req("negocios?lote=1"))
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).negocios[0].temWhatsApp).toBe(false)
+  })
+
+  it("só a lista em lote traz as fotos da linha, sem o caminho nem a que não assina", async () => {
+    autenticar(cliente({ comFoto: true }))
+    const lote = await (await listar(req("negocios?lote=1"))).json()
+    expect(lote.negocios[0].fotos).toEqual(["https://midia.example.invalid/capa"])
+    expect(JSON.stringify(lote)).not.toContain("privado/")
+    autenticar(cliente({ comFoto: true }))
+    expect((await (await listar(req("negocios"))).json()).negocios[0]).not.toHaveProperty("fotos")
   })
 
   it("a ficha diz como atende, o que aceita de pagamento e quando volta das férias", async () => {

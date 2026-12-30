@@ -33,3 +33,24 @@ export function juntarPerguntas(paginas: readonly ListaDePerguntas[]): ListaDePe
     resolvidas: primeira.resolvidas,
   }
 }
+
+type Pergunta = ListaDePerguntas["perguntas"][number]
+
+/**
+ * As perguntas da própria pessoa antes das outras. `proprias` traz também as
+ * que ainda não apareceram nas páginas carregadas; `null` mantém a ordem.
+ */
+export function comAsMinhasPrimeiro(
+  perguntas: readonly Pergunta[],
+  proprias: readonly ListaDePerguntas[] | null,
+): readonly Pergunta[] {
+  if (proprias === null) return perguntas
+  const minhas = juntarPerguntas(proprias)?.perguntas ?? []
+  const jaVieram = new Set(minhas.map((pergunta) => pergunta.id))
+  const outras = perguntas.filter((pergunta) => !jaVieram.has(pergunta.id))
+  return [
+    ...minhas,
+    ...outras.filter((pergunta) => pergunta.propria),
+    ...outras.filter((pergunta) => !pergunta.propria),
+  ]
+}

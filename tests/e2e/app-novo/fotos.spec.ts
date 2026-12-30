@@ -520,7 +520,8 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       async () => {
         await page.goto("/app/voce?opcao=ajuda")
         await page.getByRole("button", { name: "Falar com a gente" }).click()
-        await expect(page.locator("[data-folha]")).toBeVisible()
+        // No celular a própria Ajuda já é uma folha; esta abre por cima.
+        await expect(page.locator("[data-folha]").last()).toBeVisible()
       },
     )
     await fotografar(page, testInfo, falhas, "35-salvos", "Salvos", async () => {

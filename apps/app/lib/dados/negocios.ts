@@ -6,6 +6,8 @@ export type Pausa = Readonly<{
   /** Dia da volta das férias (AAAA-MM-DD); `null` sem férias em curso. */
   voltaEm: string | null
 }>
+/** O bairro só vem quando a família autorizou e ele é civil. */
+export type NotaDaLista = Readonly<{ texto: string; bairro: string | null }>
 export type ResumoDoNegocio = Readonly<{
   id: string
   nome: string
@@ -19,6 +21,19 @@ export type ResumoDoNegocio = Readonly<{
   foto?: string
   /** Só vem quando há aviso em curso. */
   pausa?: Pausa
+  /** Uma nota de quem indicou; só a lista manda, e sem dizer quem escreveu. */
+  nota?: NotaDaLista
+  /** O que os filtros e a ordem da lista usam; servidor antigo não manda. */
+  bairros?: readonly string[]
+  modos?: readonly string[]
+  aceitaCartao?: boolean
+  totalFotos?: number
+  /** Até três fotos, com URL assinada curta, para a linha da lista. */
+  fotosDaLinha?: readonly string[]
+  /** Há celular público; o número só vem na página do negócio. */
+  temWhatsApp?: boolean
+  /** Nota da ordem "Mais completos", calculada no servidor. */
+  completo?: number
 }>
 export type Negocio = ResumoDoNegocio &
   Readonly<{
@@ -173,6 +188,11 @@ function pausaDe(valor: unknown): Pausa | null {
   const voltaEm = typeof volta === "string" && /^\d{4}-\d{2}-\d{2}$/.test(volta) ? volta : null
   return hoje || voltaEm !== null ? { hoje, voltaEm } : null
 }
+function notaDaListaDe(valor: unknown): NotaDaLista | null {
+  if (valor === null || valor === undefined) return null
+  const corpo = registro(valor)
+  return { texto: texto(corpo, "texto"), bairro: opcional(corpo, "bairro") }
+}
 function atendimentoDaFichaDe(corpo: Corpo): AtendimentoDaFicha {
   return {
     modos: codigos(corpo, "modos"),
@@ -183,6 +203,7 @@ function atendimentoDaFichaDe(corpo: Corpo): AtendimentoDaFicha {
 function resumo(valor: unknown): ResumoDoNegocio {
   const corpo = registro(valor)
   const pausa = pausaDe(corpo["pausa"])
+  const nota = notaDaListaDe(corpo["nota"])
   if (
     typeof corpo["reivindicado"] !== "boolean" ||
     typeof corpo["indicacoes"] !== "number" ||
@@ -196,6 +217,13 @@ function resumo(valor: unknown): ResumoDoNegocio {
     ...(typeof corpo["salvo"] === "boolean" ? { salvo: corpo["salvo"] } : {}),
     ...(typeof corpo["foto"] === "string" && corpo["foto"] !== "" ? { foto: corpo["foto"] } : {}),
     ...(pausa === null ? {} : { pausa }),
+    ...(nota === null ? {} : { nota }),
+    ...(Array.isArray(corpo["bairros"]) ? { bairros: codigos(corpo, "bairros") } : {}),
+    ...(Array.isArray(corpo["modos"]) ? { modos: codigos(corpo, "modos") } : {}),
+    ...(typeof corpo["aceitaCartao"] === "boolean" ? { aceitaCartao: corpo["aceitaCartao"] } : {}),
+    ...(typeof corpo["totalFotos"] === "number" ? { totalFotos: corpo["totalFotos"] } : {}),
+    ...(typeof corpo["temWhatsApp"] === "boolean" ? { temWhatsApp: corpo["temWhatsApp"] } : {}),
+    ...(typeof corpo["completo"] === "number" ? { completo: corpo["completo"] } : {}),
     id: texto(corpo, "id"),
     nome: texto(corpo, "nome"),
     categoria: texto(corpo, "categoria"),
@@ -305,7 +333,10 @@ export async function lerNegocios(
   if (opcoes.depois) busca.set("depois", opcoes.depois)
   const corpo = await ler(`/api/app/negocios${busca.size === 0 ? "" : `?${busca}`}`, opcoes)
   return {
-    negocios: lista(corpo, "negocios").map(resumo),
+    negocios: lista(corpo, "negocios").map((valor) => {
+      const fotosDaLinha = codigos(registro(valor), "fotos")
+      return { ...resumo(valor), ...(fotosDaLinha.length > 0 ? { fotosDaLinha } : {}) }
+    }),
     categorias: lista(corpo, "categorias").map((valor) => {
       const categoria = registro(valor)
       return { id: texto(categoria, "id"), nome: texto(categoria, "nome") }

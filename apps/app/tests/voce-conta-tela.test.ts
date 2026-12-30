@@ -75,6 +75,8 @@ function preferencias() {
     productNews: false,
     indications: true,
     messages: true,
+    convites: true,
+    silencio: false,
     resumoCidade: "off",
     channels: [
       { notificationType: "comments", channel: "in_app", enabled: true },
@@ -193,20 +195,24 @@ describe("tela de preferências de avisos", () => {
     })
     const html = renderizar(cliente, createElement(Preferencias))
     expect(html).toContain("Preferências de aviso")
-    expect(html).toContain("Comentários")
+    expect(html).toContain("Respostas")
     expect(html).not.toContain("Encontros")
     expect(html).toContain("Novidades do Bivaque")
-    expect(html).toContain("Perguntas e indicações")
+    expect(html).toContain("Perguntas que você pode responder")
     expect(html).toContain("Mensagens")
-    expect(html).toContain("Resumo da cidade")
+    expect(html).toContain("O que tem hoje")
     expect(html).toContain("Diário")
     expect(html).toContain("Semanal")
     expect(html).toContain("Avisar no celular")
     expect(html).toContain("Avisar por e-mail")
     expect(html).toContain("Escolher por onde cada aviso chega")
     expect(html).toContain("Concluir")
-    // O servidor não guarda horário de silêncio: a tela não promete.
-    expect(html).not.toContain("silêncio")
+    expect(html).toContain("Chave Familiar")
+    expect(html).toContain("Horário de silêncio")
+    // Sem envio que as respeite, estas não aparecem.
+    for (const texto of ["O que você procura", "Lembretes", "Novas cidades"]) {
+      expect(html).not.toContain(texto)
+    }
     expect(html).toContain("Até a primeira mudança valem as escolhas padrão.")
   })
 

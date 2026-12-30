@@ -65,12 +65,19 @@ export type PreferenciasDeAviso = Readonly<{
   productNews: boolean
   indications: boolean
   messages: boolean
+  /** Convite da Chave Familiar aceito. */
+  convites: boolean
+  /** Das 22h às 7h, sem aviso no celular. */
+  silencio: boolean
   resumoCidade: "off" | "daily" | "weekly"
   channels: readonly CanalDaPreferencia[]
 }>
 
 /** O tipo do aviso no servidor e a chave da preferência não têm o mesmo nome. */
-export type ChaveDaPreferencia = Exclude<keyof PreferenciasDeAviso, "channels" | "resumoCidade">
+export type ChaveDaPreferencia = Exclude<
+  keyof PreferenciasDeAviso,
+  "channels" | "resumoCidade" | "convites" | "silencio"
+>
 
 export function chaveDaPreferencia(tipo: TipoDoAviso): ChaveDaPreferencia {
   return tipo === "product_news" ? "productNews" : tipo
@@ -151,6 +158,8 @@ function lerPreferenciasDoCorpo(corpo: Corpo): PreferenciasDeAviso {
     productNews: exigirBooleano(preferencias, "productNews"),
     indications: exigirBooleano(preferencias, "indications"),
     messages: exigirBooleano(preferencias, "messages"),
+    convites: exigirBooleano(preferencias, "convites"),
+    silencio: exigirBooleano(preferencias, "silencio"),
     resumoCidade,
     channels: canais.map((valor) => {
       const canal = exigirRegistro(valor)

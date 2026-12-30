@@ -32,10 +32,11 @@ const TOPICOS = new Set<string>(INDICATION_CATEGORIES.map((item) => item.id))
 
 /**
  * Os filtros da tela viram os argumentos de `list_indications`, no servidor:
- * "Para ajudar" é pergunta aberta de outra pessoa, "Resolvidas" é resolvida, e
+ * "Todas" é a cidade inteira, "Para ajudar" é pergunta aberta de outra pessoa, "Resolvidas" é resolvida, e
  * "Minhas" é a autoria de quem lê. `null` é "não filtra".
  */
 const FILTROS = {
+  todas: { p_resolved: null, p_mine: null },
   ajuda: { p_resolved: false, p_mine: false },
   resolvidas: { p_resolved: true, p_mine: null },
   minhas: { p_resolved: null, p_mine: true },

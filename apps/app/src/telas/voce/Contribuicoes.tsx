@@ -17,6 +17,7 @@ import { telaDaLeitura } from "@/src/voce/falha"
 import { MeusDesapegos } from "./MeusDesapegos"
 import { MinhasIndicacoes } from "./MinhasIndicacoes"
 import { MinhasPerguntas } from "./MinhasPerguntas"
+import { TituloDaOpcao } from "./TituloDaOpcao"
 
 const ROTULOS: Readonly<Record<AbaDasContribuicoes, string>> = {
   indicacoes: "Indicações",
@@ -53,7 +54,7 @@ export function Contribuicoes() {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-3 px-4 pt-2 pb-4">
-      <h1 className="disp text-titulo-2">Minhas contribuições</h1>
+      <TituloDaOpcao>Minhas contribuições</TituloDaOpcao>
       <Abas
         value={aba}
         onValueChange={(valor) => {
