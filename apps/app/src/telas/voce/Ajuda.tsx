@@ -23,6 +23,7 @@ import {
   SemConexaoDaSecao,
   SemPermissaoDaSecao,
 } from "../voce/Estados"
+import { TituloDaOpcao } from "./TituloDaOpcao"
 
 function VerMais({
   temMais,
@@ -212,7 +213,7 @@ export function Ajuda() {
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pt-2 pb-4">
       <header className="grid gap-1">
-        <h1 className="disp text-titulo-2">Ajuda</h1>
+        <TituloDaOpcao>Ajuda</TituloDaOpcao>
         <p className="text-corpo text-muted-foreground">
           Toque na sua dúvida, ou fale com a gente.
         </p>

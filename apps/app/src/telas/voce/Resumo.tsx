@@ -52,8 +52,10 @@ function Secao({ id, titulo, children }: { id: string; titulo: string; children:
   )
 }
 
-/* o que já aparece nas outras partes do resumo do celular não se repete na lista da conta */
-const EM_OUTRO_LUGAR = ["editar", "contribuicoes", "salvos", "meu-negocio", "mudanca", "familia"]
+/* as opções do meio da lista da conta, na ordem em que aparecem */
+const OPCOES_DA_CONTA = ["privacidade", "avisos", "conversas", "bloqueados", "forca-om", "ajuda"]
+  .map((id) => [ITEM_CONVERSAS, ...OPCOES_DE_VOCE].find((opcao) => opcao.id === id))
+  .filter((opcao) => opcao !== undefined)
 
 /** O Você do celular: capa, quem é, o próximo passo e as listas da conta. */
 function ResumoNoCelular({
@@ -181,12 +183,6 @@ function ResumoNoCelular({
             desc="Informe o mês e o app organiza a chegada."
             onClick={ir("/mudanca")}
           />
-          <LinhaAjuste
-            icone="list"
-            titulo="Minhas contribuições"
-            desc="Perguntas, desapegos e sugestões de negócio"
-            onClick={ir("/voce?opcao=contribuicoes")}
-          />
         </Lista>
       </Secao>
 
@@ -198,17 +194,14 @@ function ResumoNoCelular({
             {...(nome === "" ? {} : { desc: [nome, local].filter((p) => p !== "").join(", ") })}
             onClick={ir("/voce?opcao=editar")}
           />
-          {[ITEM_CONVERSAS, ...OPCOES_DE_VOCE]
-            .filter((opcao) => !EM_OUTRO_LUGAR.includes(opcao.id) && opcao.id !== "conta")
-            .map((opcao) => (
-              <LinhaAjuste
-                key={opcao.id}
-                icone={opcao.icone}
-                titulo={opcao.titulo}
-                {...(opcao.id === "cidade" && cidade !== "" ? { desc: cidade } : {})}
-                onClick={ir(opcao.href)}
-              />
-            ))}
+          {OPCOES_DA_CONTA.map((opcao) => (
+            <LinhaAjuste
+              key={opcao.id}
+              icone={opcao.icone}
+              titulo={opcao.titulo}
+              onClick={ir(opcao.href)}
+            />
+          ))}
           <LinhaAjuste
             icone="logout"
             titulo="Sair da conta"
@@ -220,6 +213,17 @@ function ResumoNoCelular({
             titulo="Excluir conta"
             variante="perigo"
             onClick={ir("/apagar-conta")}
+          />
+        </Lista>
+      </Secao>
+
+      <Secao id="titulo-ajustes" titulo="Ajustes">
+        <Lista variante="linhas" className="mx-0">
+          <LinhaAjuste
+            icone="location_on"
+            titulo="Cidade"
+            {...(cidade === "" ? {} : { desc: cidade })}
+            onClick={ir("/voce?opcao=cidade")}
           />
         </Lista>
       </Secao>

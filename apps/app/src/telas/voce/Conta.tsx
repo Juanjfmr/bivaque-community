@@ -10,6 +10,7 @@ import { escopoDaConta } from "@/src/sessao/cache"
 import { tentarSairDaConta } from "@/src/voce/envio"
 import { mensagemDaFalha } from "@/src/voce/falha"
 import { limparRascunhosDoPerfil } from "@/src/voce/rascunho-perfil"
+import { TituloDaOpcao } from "./TituloDaOpcao"
 
 const DOCUMENTOS = [
   ["/privacidade", "Política de Privacidade"],
@@ -80,7 +81,7 @@ export function Conta() {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pt-2 pb-4">
-      <h1 className="disp text-titulo-2">Conta e privacidade</h1>
+      <TituloDaOpcao>Conta e privacidade</TituloDaOpcao>
 
       <section aria-labelledby="titulo-documentos" className="grid gap-2">
         <h2 id="titulo-documentos" className="disp text-titulo-3">

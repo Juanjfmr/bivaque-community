@@ -120,7 +120,7 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
 
   // Ajuda enviada pela conta: sem contato, a resposta chega nos avisos.
   await page.goto("/app/voce?opcao=ajuda")
-  await expect(page.getByRole("heading", { name: "Ajuda", level: 1 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Ajuda", exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Falar com a gente" }).click()
   await expect(page.getByRole("heading", { name: "Falar com a gente" })).toBeVisible()
   await page.getByText("Dúvida ou sugestão", { exact: true }).click()

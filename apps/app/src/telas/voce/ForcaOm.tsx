@@ -19,6 +19,7 @@ import {
 import { tentarSalvarAfilicao } from "@/src/voce/envio"
 import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
+import { TituloDaOpcao } from "./TituloDaOpcao"
 
 /**
  * Força e unidade (OM) (`/voce?opcao=forca-om`): o dono declara e escolhe, em duas chaves
@@ -81,7 +82,7 @@ export function ForcaOm() {
   if (tela === "indisponivel") {
     return (
       <div className="mx-auto grid w-full max-w-2xl gap-2 px-4 pt-2 pb-4">
-        <h1 className="disp text-titulo-2">Força e unidade</h1>
+        <TituloDaOpcao>Força e unidade</TituloDaOpcao>
         <p className="text-corpo text-muted-foreground">
           A Força e a unidade não estão disponíveis para esta conta.
         </p>
@@ -138,7 +139,7 @@ export function ForcaOm() {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
-      <h1 className="disp text-titulo-2">Força e unidade</h1>
+      <TituloDaOpcao>Força e unidade</TituloDaOpcao>
       <p className="rounded-folha bg-card p-4 text-corpo wrap-break-word">
         Só aparece se você quiser. Quem vê: membros da sua cidade com a conta confirmada.
       </p>

@@ -18,6 +18,7 @@ import {
 } from "@/src/voce/verificacao"
 import { EmailFuncional } from "./EmailFuncional"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
+import { TituloDaOpcao } from "./TituloDaOpcao"
 
 /** A verificação da conta (`/voce?opcao=verificacao`): o próximo passo real de cada nível. */
 export function Verificacao() {
@@ -179,7 +180,7 @@ export function Verificacao() {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
-      <h1 className="disp text-titulo-2">Verificação</h1>
+      <TituloDaOpcao>Verificação</TituloDaOpcao>
       <section aria-labelledby="titulo-situacao" className="grid gap-2 rounded-folha bg-card p-4">
         <h2 id="titulo-situacao" className="disp text-titulo-3 wrap-break-word">
           {situacao.titulo}

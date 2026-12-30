@@ -28,6 +28,7 @@ import { usePerfilDaConta } from "@/src/voce/consulta"
 import { telaDaLeitura } from "@/src/voce/falha"
 import { dataPorExtenso } from "@/src/voce/formato"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
+import { TituloDaOpcao } from "./TituloDaOpcao"
 
 type Destino = Readonly<{ id: string; nome: string; uf: string }>
 
@@ -71,7 +72,7 @@ export function MudarCidade() {
   const perfil = consulta.data.perfil
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
-      <h1 className="disp text-titulo-2">Sua cidade</h1>
+      <TituloDaOpcao>Sua cidade</TituloDaOpcao>
       <p className="flex items-center gap-3 rounded-folha bg-card p-4 text-subtitulo font-semibold wrap-break-word">
         <Icon name="location_on" className="flex-none text-primary" />
         {perfil.cidade.nome === "" ? "Cidade não informada" : perfil.cidade.nome}

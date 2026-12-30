@@ -36,6 +36,7 @@ import {
 } from "@/src/voce/rascunho-perfil"
 import { CampoDoBairro } from "./CampoDoBairro"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
+import { TituloDaOpcao } from "./TituloDaOpcao"
 
 /** Editar o próprio perfil e a foto (`/voce?opcao=editar`). Texto preservado na falha. */
 export function EditarPerfil() {
@@ -211,7 +212,7 @@ export function EditarPerfil() {
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
       <header className="grid gap-1">
-        <h1 className="disp text-titulo-2">Editar perfil</h1>
+        <TituloDaOpcao>Editar perfil</TituloDaOpcao>
         <p className="text-corpo text-muted-foreground">Escolha como quer aparecer no Bivaque.</p>
       </header>
       <form

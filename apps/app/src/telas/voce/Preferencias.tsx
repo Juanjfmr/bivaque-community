@@ -24,6 +24,7 @@ import {
   TIPOS_DE_AVISO,
 } from "@/src/voce/preferencias"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
+import { TituloDaOpcao } from "./TituloDaOpcao"
 
 /** Um interruptor por canal, para quem quer decidir de uma vez só. */
 const CANAIS_GERAIS = [
@@ -160,7 +161,7 @@ export function Preferencias() {
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pt-2 pb-4">
       <header className="grid gap-1">
-        <h1 className="disp text-titulo-2">Preferências de aviso</h1>
+        <TituloDaOpcao>Preferências de aviso</TituloDaOpcao>
         <p className="text-corpo text-muted-foreground">
           Escolha o que você quer receber e por onde os avisos chegam.
         </p>
