@@ -74,6 +74,8 @@ const DesdeAUltimaVisita = lazy(() =>
 
 const OQueTemHoje = lazy(() => import("./OQueTemHoje").catch(() => ({ default: () => null })))
 
+const FaixaDaEpoca = lazy(() => import("./FaixaDaEpoca").catch(() => ({ default: () => null })))
+
 function Perguntas({
   dados,
   ir,
@@ -574,6 +576,14 @@ export function Explorar() {
           <Suspense>
             <div className={cn("min-w-0 empty:hidden", !umaColuna && "col-span-2")}>
               <OQueTemHoje />
+            </div>
+          </Suspense>
+        )}
+
+        {dados !== null && !vazio && (
+          <Suspense>
+            <div className={cn("min-w-0 empty:hidden", !umaColuna && "col-span-2")}>
+              <FaixaDaEpoca chegando={dados.chegada !== null} perguntar={perguntar} />
             </div>
           </Suspense>
         )}

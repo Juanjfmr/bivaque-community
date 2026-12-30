@@ -575,6 +575,18 @@ function Retorno() {
           },
         ]}
       />
+      <ds.FaixaMomento
+        titulo="Volta às aulas"
+        texto="Resolva antes da primeira semana."
+        servicos={[
+          { nome: "Condução escolar", icone: "directions_bus", onAbrir: nada },
+          { nome: "Reforço escolar", icone: "school", onAbrir: nada },
+          { nome: "Ajuste de uniforme", icone: "checkroom", onAbrir: nada },
+        ]}
+        onPerguntar={nada}
+        onDesapegar={nada}
+        onFechar={nada}
+      />
       <Caso estado="Carregando">
         <ds.Spinner />
         <ds.CarregandoFormas className="size-12" />
