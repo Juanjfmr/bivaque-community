@@ -4,7 +4,7 @@ import { rotuloDaCategoriaDaSugestao, rotuloDaSituacaoDaSugestao } from "@/src/n
 import { juntarSugestoes, useMinhasSugestoes } from "@/src/negocios/sugestoes"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
 
-/** As próprias sugestões: nome, categoria, bairro e "Recebida" ou "Analisada". */
+/** As próprias sugestões, com "Recebida" ou "Analisada". Sem nenhuma, a parte não aparece. */
 export function MinhasSugestoes() {
   const consulta = useMinhasSugestoes()
   const semAcesso = consulta.isError && estadoDaFalha(consulta.error) === "sem-permissao"
@@ -17,9 +17,11 @@ export function MinhasSugestoes() {
   const temMais = dados !== null && consulta.hasNextPage && !semAcesso && !erroDePagina
   const sugestoes = dados?.sugestoes ?? []
 
+  if (dados !== null && sugestoes.length === 0 && !temMais && !erroDePagina) return null
+
   return (
     <section aria-label="Suas sugestões" className="grid gap-3">
-      <h2 className="disp text-titulo-2">Suas sugestões</h2>
+      <h2 className="disp text-titulo-3">Suas sugestões</h2>
 
       {carregando && <Esqueleto variante="linha" />}
 
@@ -35,10 +37,6 @@ export function MinhasSugestoes() {
           tituloSemPermissao="Não foi possível ver suas sugestões"
           className="rounded-folha bg-card"
         />
-      )}
-
-      {dados !== null && sugestoes.length === 0 && (
-        <p className="text-corpo text-muted-foreground">Você ainda não sugeriu nenhum negócio.</p>
       )}
 
       {sugestoes.length > 0 && (

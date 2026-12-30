@@ -35,7 +35,7 @@ import { formaDaCategoria, iconeDaCategoria, rotuloDaCategoria } from "@/src/ini
 import { useAbrirLugares } from "@/src/lugares/navegacao"
 import { destinoDeVoltaDaBusca } from "@/src/navegacao/voltar"
 import { buscaDoRoteador, FILTROS_DE_NEGOCIOS_VAZIOS } from "@/src/negocios/filtros"
-import { destinoDaSugestao } from "@/src/negocios/navegacao"
+import { destinoDaSugestao, estadoComOrigemDaSugestao } from "@/src/negocios/navegacao"
 import { irParaPerguntar } from "@/src/perguntas/navegacao"
 import { sugerirTituloDaPergunta } from "@/src/perguntas/rascunho"
 import { escopoDaConta } from "@/src/sessao/cache"
@@ -171,7 +171,7 @@ export function Busca() {
   }
   const sugerir = () => {
     const destino = destinoDaSugestao()
-    if (destino !== null) void navegar({ to: destino })
+    if (destino !== null) void navegar({ to: destino, state: estadoComOrigemDaSugestao })
   }
   const verNegocios = () => {
     const destino = rotaPorNome("negocios")?.caminho

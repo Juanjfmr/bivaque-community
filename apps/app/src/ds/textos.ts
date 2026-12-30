@@ -59,7 +59,7 @@ export const TEXTOS = {
     informacoesPublicas: "Informações públicas. Confirme com o negócio.",
     poucaInformacao: "Ainda temos poucas informações sobre este negócio.",
     removerNegocio: "Tirar meu negócio do Bivaque",
-    sugestao: "A gente confere e avisa quando o negócio aparecer no app.",
+    sugestao: "A gente confere antes de publicar e avisa quando terminar.",
     endereco: "Só aparecem negócios com bairro informado.",
     visitante: "Você está vendo sem conta. Crie a sua para perguntar, salvar e indicar.",
   },
