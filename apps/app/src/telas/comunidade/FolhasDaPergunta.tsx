@@ -50,7 +50,7 @@ export function FolhaEditarPergunta({
   }
 
   return (
-    <Folha aberta={aberta} onFechar={onFechar} alta>
+    <Folha aberta={aberta} onFechar={onFechar} noComputador="lado">
       <div className="min-h-0 overflow-y-auto pb-6">
         <FolhaCabecalho
           titulo="Editar pergunta"

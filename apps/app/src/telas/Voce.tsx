@@ -60,7 +60,7 @@ export function Voce() {
           <Resumo />
         </div>
         {secao !== null && (
-          <Folha aberta alta onFechar={fechar}>
+          <Folha aberta alta={secao === "contribuicoes"} onFechar={fechar}>
             <div
               key={secao}
               className="min-h-0 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]"

@@ -300,7 +300,12 @@ export function FolhasDaLista({
   }, [folha])
   const atual = folha ?? ultima
   return (
-    <Folha aberta={folha !== null} onFechar={onFechar} alta={atual !== "ordem"}>
+    <Folha
+      aberta={folha !== null}
+      onFechar={onFechar}
+      alta={atual === "filtros" || atual === "bairro"}
+      noComputador={atual === "ordem" ? "centro" : "lado"}
+    >
       {atual === "ordem" ? (
         <>
           <FolhaCabecalho titulo="Ordenar por" />
