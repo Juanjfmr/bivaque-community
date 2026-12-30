@@ -115,6 +115,14 @@ describe("carga de saúde e escolas", () => {
       casos.map((caso) => caso.mostra),
     )
   })
+  it("estabelecimento revisado pelo código mostra, menos se marcado como pessoa física", () => {
+    const item = { ...base, id: "cnes-973", nome: "Nome Sintético", tipo: "Clínica" }
+    const endereco = "Rua Inventada, 5"
+    const linha = (extra: object) =>
+      prepareServices({ saude: [{ ...item, endereco, ...extra }], escolas: [] }).rows[0].address
+    expect(linha({})).toBe(endereco)
+    expect(linha({ pessoaFisica: true })).toBeNull()
+  })
   it("tira do endereço da escola o CEP, o s/n e o bairro repetido, sem cortar a rua", () => {
     const casos = [
       [
