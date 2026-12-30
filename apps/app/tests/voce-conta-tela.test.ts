@@ -219,6 +219,37 @@ describe("tela de preferências de avisos", () => {
   })
 })
 
+describe("voltar ao que estava fazendo depois de confirmar", () => {
+  const comNivel = (nivel: 1 | 2) => {
+    const cliente = clienteDeTela()
+    cliente.setQueryData(chaveDaVerificacao(CONTA), {
+      status: "verified",
+      membroDaCidade: true,
+      documento: "none",
+      nivel,
+    })
+    return renderizar(cliente, createElement(Verificacao))
+  }
+  afterEach(() => {
+    tela.localizacao.state = {}
+  })
+
+  it("com a conta confirmada oferece continuar; antes disso e sem destino, não", () => {
+    tela.localizacao.state = { confirmarPor: "email", continuarEm: "/anunciar" }
+    expect(comNivel(2)).toContain("Continuar de onde parei")
+    expect(comNivel(1)).not.toContain("Continuar de onde parei")
+    tela.localizacao.state = {}
+    expect(comNivel(2)).not.toContain("Continuar de onde parei")
+  })
+
+  it("endereço de fora nunca vira destino (negativo)", () => {
+    for (const continuarEm of ["//fora.invalid", "/\\fora", "https://fora.invalid", 3]) {
+      tela.localizacao.state = { continuarEm }
+      expect(comNivel(2)).not.toContain("Continuar de onde parei")
+    }
+  })
+})
+
 describe("tela de família", () => {
   const convite = {
     id: "c1",
@@ -229,6 +260,7 @@ describe("tela de família", () => {
 
   it("titular que pode convidar vê o formulário e o convite pendente real", () => {
     const cliente = clienteDeTela()
+    cliente.setQueryData(CHAVE_DA_SESSAO, { estado: "conta", escopo: CONTA, nivel: 2 })
     cliente.setQueryData(chaveDaFamilia(CONTA), {
       vinculoAceito: false,
       podeConvidar: true,
@@ -242,6 +274,20 @@ describe("tela de família", () => {
     expect(html).toContain("jo***@gm***.com")
     expect(html).toContain("Válido até")
     expect(html).toContain("Cancelar convite")
+  })
+
+  it("só com o CPF, a tela avisa o passo que falta em vez do formulário que seria recusado", () => {
+    const cliente = clienteDeTela()
+    cliente.setQueryData(chaveDaFamilia(CONTA), {
+      vinculoAceito: false,
+      podeConvidar: true,
+      pendentes: [],
+    })
+    const html = renderizar(cliente, createElement(Familia))
+    expect(html).toContain("Falta um passo para convidar a família")
+    expect(html).toContain("E-mail funcional")
+    expect(html).not.toContain("E-mail do familiar")
+    expect(html).not.toContain("Você pode convidar familiares")
   })
 
   it("quem não pode convidar não vê o formulário; vínculo aceito é dito como é", () => {

@@ -38,7 +38,9 @@ function motivoDaFalha(falha: FalhaDaApi, acao: AcaoQueFalha): string | null {
   }
   if (falha.codigo === "recusado") {
     if (falha.motivoDoServidor === "nivel-dois-necessario")
-      return "Para enviar a foto, sua conta precisa da verificação de documento. Você pode enviar sem foto."
+      return acao === "reivindicacao"
+        ? "Assumir um negócio pede a verificação de documento. Confirme seu e-mail funcional ou envie um documento."
+        : "Para enviar a foto, sua conta precisa da verificação de documento. Você pode enviar sem foto."
     if (acao === "indicacao") return "Sua conta não pode indicar este negócio."
     if (acao === "denuncia") return "Sua conta não pode denunciar esta nota."
     if (acao === "sugestao") return "Sua conta não pode enviar sugestões de negócio agora."

@@ -7,6 +7,7 @@ import { escopoDaConta } from "@/src/sessao/cache"
 import { chaveDaFamilia, useFamiliaDaConta } from "@/src/voce/consulta"
 import { tentarEnviarConvite, tentarRevogarConvite } from "@/src/voce/envio"
 import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
+import { useFaltaUmPasso } from "@/src/voce/falta-um-passo"
 import {
   AVISO_DO_CONVITE,
   emailDeConviteValido,
@@ -16,11 +17,13 @@ import {
   textoDoVinculo,
 } from "@/src/voce/familia"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
+import { FaltaUmPasso } from "./FaltaUmPasso"
 
 /** Família (`/voce?opcao=familia`): o vínculo real, o convite por e-mail e os pendentes. */
 export function Familia() {
   const escopo = escopoDaConta()
   const consulta = useFamiliaDaConta()
+  const nivelDaConta = useFaltaUmPasso()
   const cliente = useQueryClient()
   const guardaConvite = useRef(
     criarGuardaDeEnvio(chaveDeEnvio(escopo, "familia", "convite")),
@@ -81,6 +84,8 @@ export function Familia() {
   }
 
   const dados = consulta.data
+  // Só quem convida ganha algo ao confirmar: familiar continua sem convidar.
+  const nivelQueFalta = dados.podeConvidar ? nivelDaConta : null
   const enviarConvite = async () => {
     setErroEmail("")
     setErroLista("")
@@ -153,11 +158,24 @@ export function Familia() {
         </h2>
         <p className="text-corpo wrap-break-word">{textoDoVinculo(dados.vinculoAceito)}</p>
         <p className="text-corpo-p text-muted-foreground wrap-break-word">
-          {textoDeQuemConvida(dados.podeConvidar)}
+          {nivelQueFalta === null
+            ? textoDeQuemConvida(dados.podeConvidar)
+            : "Para convidar, confirme antes que você é militar."}
         </p>
       </section>
 
-      {dados.podeConvidar && (
+      {nivelQueFalta !== null && (
+        <section aria-label="Convidar familiar" className="rounded-folha bg-card pt-4">
+          <FaltaUmPasso
+            acao="convidar"
+            nivel={nivelQueFalta}
+            depois="/voce?opcao=familia"
+            cabecalho={(titulo) => <h2 className="disp px-6 pb-2 text-titulo-3">{titulo}</h2>}
+          />
+        </section>
+      )}
+
+      {dados.podeConvidar && nivelQueFalta === null && (
         <form
           noValidate
           className="grid gap-3 rounded-folha bg-card p-4"
@@ -209,7 +227,7 @@ export function Familia() {
         <ErroDoCampo>{erroLista}</ErroDoCampo>
         {dados.pendentes.length === 0 ? (
           <p className="text-corpo text-muted-foreground">
-            {dados.podeConvidar
+            {dados.podeConvidar && nivelQueFalta === null
               ? "Nenhum convite pendente. Quem você convidar por e-mail aparece aqui até aceitar."
               : "Nenhum convite pendente."}
           </p>

@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query"
+import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { Botao, Campo, CampoArquivo, Entrada, Esqueleto } from "@/src/ds"
 import { mensagemDoCpf } from "@/src/entrada/respostas"
@@ -8,6 +9,7 @@ import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
 import { chaveDaFamilia, chaveDaVerificacao, useVerificacaoDaConta } from "@/src/voce/consulta"
 import { tentarConfirmarCpf, tentarEnviarDocumento } from "@/src/voce/envio"
 import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
+import { lerEstadoParaConfirmar } from "@/src/voce/falta-um-passo"
 import {
   cpfValidoNaConta,
   erroDoArquivoDeDocumento,
@@ -22,6 +24,8 @@ export function Verificacao() {
   const escopo = escopoDaConta()
   const consulta = useVerificacaoDaConta()
   const cliente = useQueryClient()
+  const navegar = useNavigate()
+  const { comDocumento, continuarEm } = lerEstadoParaConfirmar(useLocation().state)
   const guardaCpf = useRef(criarGuardaDeEnvio(chaveDeEnvio(escopo, "verificacao", "cpf"))).current
   const guardaDocumento = useRef(
     criarGuardaDeEnvio(chaveDeEnvio(escopo, "verificacao", "documento")),
@@ -48,6 +52,12 @@ export function Verificacao() {
   useEffect(() => {
     if (documentoAberto) tituloDoDocumento.current?.focus()
   }, [documentoAberto])
+
+  /* quem escolheu o documento em "Falta um passo" chega direto nele */
+  const chegou = consulta.data !== undefined
+  useEffect(() => {
+    if (comDocumento && chegou) tituloDoDocumento.current?.focus()
+  }, [comDocumento, chegou])
 
   const tela = telaDaLeitura(consulta)
   if (tela === "carregando") {
@@ -184,6 +194,12 @@ export function Verificacao() {
         <p role="status" className="text-corpo font-semibold text-ok wrap-break-word">
           {mensagem}
         </p>
+      )}
+
+      {nivel === 2 && continuarEm !== null && (
+        <Botao cheio onClick={() => void navegar({ href: continuarEm, replace: true })}>
+          Continuar de onde parei
+        </Botao>
       )}
 
       {podeCpf && (

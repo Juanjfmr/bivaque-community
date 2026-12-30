@@ -428,6 +428,7 @@ export function FormularioDeDesapego({
         <RodapeFormulario
           rotulo={rotuloDoEnvio}
           motivo={motivoDoRodape}
+          erro={erro}
           bloqueado={bloqueado || fotoOcupada}
           enviando={enviando}
         />
@@ -591,11 +592,6 @@ export function FormularioDeDesapego({
           </>
         )}
 
-        {erro !== "" && (
-          <p role="alert" className="text-corpo-p text-fechado">
-            {erro}
-          </p>
-        )}
         {anteriorId !== "" && (
           <div role="alert" className="grid gap-1 rounded-folha bg-card p-3">
             <p className="text-corpo-p">

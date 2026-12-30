@@ -62,6 +62,8 @@ import { escopoDaConta } from "@/src/sessao/cache"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { FolhaDenunciar } from "@/src/telas/FolhaDeDenuncia"
+import { FolhaFaltaUmPasso } from "@/src/telas/voce/FaltaUmPasso"
+import { useFaltaUmPasso } from "@/src/voce/falta-um-passo"
 import { Desapegos } from "./Desapegos"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 import { JaVendeu } from "./JaVendeu"
@@ -115,6 +117,8 @@ function DetalheDoAnuncio({
   const [ocupada, setOcupada] = useState<AcaoDoSituacao | "excluir" | null>(null)
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
   const [pedindo, setPedindo] = useState(false)
+  const nivelQueFalta = useFaltaUmPasso()
+  const [avisandoPasso, setAvisandoPasso] = useState(false)
   const [denunciando, setDenunciando] = useState(false)
   const [enviandoDenuncia, setEnviandoDenuncia] = useState(false)
   const [denunciaEnviada, setDenunciaEnviada] = useState(false)
@@ -203,6 +207,10 @@ function DetalheDoAnuncio({
   }
 
   const interessar = () => {
+    if (nivelQueFalta !== null) {
+      setAvisandoPasso(true)
+      return
+    }
     if (guardaInteresse.ocupado()) return
     setPedindo(true)
     void guardaInteresse
@@ -406,6 +414,15 @@ function DetalheDoAnuncio({
         aceitar="Excluir"
         executar={excluir}
       />
+      {nivelQueFalta !== null && (
+        <FolhaFaltaUmPasso
+          aberta={avisandoPasso}
+          onFechar={() => setAvisandoPasso(false)}
+          acao="conversar"
+          nivel={nivelQueFalta}
+          depois={caminhoComParametros("anuncio", { id: anuncio.id }) ?? LISTA_DE_DESAPEGOS}
+        />
+      )}
       {!anuncio.meu && (
         <FolhaDenunciar
           aberta={denunciando}

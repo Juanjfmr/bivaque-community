@@ -15,6 +15,7 @@ import { guardarRascunhoDaParte, limparRascunhos } from "@/src/meu-negocio/rascu
 import { ACOES_DE_CRIAR, abaDoCaminho, temColunasProprias } from "@/src/navegacao/abas"
 import { chaveDaLista } from "@/src/negocios/consulta"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
+import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
 import { MeuNegocio } from "@/src/telas/meu-negocio/MeuNegocio"
 import { OPCOES_DE_VOCE } from "@/src/voce/opcoes"
 
@@ -169,6 +170,19 @@ describe("tela de Meu negócio", () => {
     expect(html).not.toContain("Partes da página")
     expect(html).not.toContain("férias")
     expect(html).not.toContain("Hoje não atendo")
+  })
+
+  it("só com o CPF, criar a página avisa o passo que falta; prestador segue direto", () => {
+    localizacao.searchStr = "?novo=1"
+    const sessao = { estado: "conta", escopo: CONTA, nivel: 1 }
+    const membro = clienteDeTela({ ficha: null })
+    membro.setQueryData(CHAVE_DA_SESSAO, sessao)
+    const html = renderizar(membro)
+    expect(html).toContain("Falta um passo para criar a página do seu negócio")
+    expect(html).not.toContain("Criar minha página")
+    const prestador = clienteDeTela({ ficha: null, tipoDaConta: "prestador" })
+    prestador.setQueryData(CHAVE_DA_SESSAO, sessao)
+    expect(renderizar(prestador)).toContain("Criar minha página")
   })
 
   it("mostra a lista de partes com progresso, estado real e a prévia no celular", () => {

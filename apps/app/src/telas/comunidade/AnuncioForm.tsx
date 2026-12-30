@@ -17,6 +17,8 @@ import {
 } from "@/src/ds"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { Comunidade } from "@/src/telas/Comunidade"
+import { FaltaUmPasso } from "@/src/telas/voce/FaltaUmPasso"
+import { useFaltaUmPasso } from "@/src/voce/falta-um-passo"
 import { SemConexao } from "./Estados"
 import { FormularioDeDesapego } from "./FormularioDeDesapego"
 
@@ -63,8 +65,28 @@ function FormularioNovo() {
   const origem = (useLocation().state as { origem?: unknown }).origem
   const escopo = escopoDaConta()
   const [rascunho] = useState(() => lerRascunhoDoDesapego(escopo) ?? rascunhoVazio())
+  const nivelQueFalta = useFaltaUmPasso()
+  const voltar = () => void voltarDaTela(router, origem, LISTA_DE_DESAPEGOS, false)
+  // O servidor recusaria no fim: quem ainda não pode anunciar sabe antes de preencher.
+  if (nivelQueFalta !== null) {
+    return (
+      <NaFolha voltar={voltar}>
+        {(cabecalho) => (
+          <div className="min-h-0 overflow-y-auto">
+            <FaltaUmPasso
+              acao="anunciar"
+              nivel={nivelQueFalta}
+              depois="/anunciar"
+              fechar={voltar}
+              cabecalho={cabecalho}
+            />
+          </div>
+        )}
+      </NaFolha>
+    )
+  }
   return (
-    <NaFolha voltar={() => void voltarDaTela(router, origem, LISTA_DE_DESAPEGOS, false)}>
+    <NaFolha voltar={voltar}>
       {(cabecalho) => (
         <FormularioDeDesapego
           modo="novo"

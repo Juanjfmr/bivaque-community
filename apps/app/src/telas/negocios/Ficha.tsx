@@ -47,6 +47,8 @@ import { acaoDeIndicar, juntarIndicacoes, useIndicacoes } from "@/src/negocios/i
 import { veioDaLista } from "@/src/negocios/origem"
 import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { useSessao } from "@/src/sessao/useSessao"
+import { FolhaFaltaUmPasso } from "@/src/telas/voce/FaltaUmPasso"
+import { useFaltaUmPasso } from "@/src/voce/falta-um-passo"
 import { CapaDaFicha, ComoAtende, Info, OndeEQuando, OQueFaz, Resumo } from "./BlocosDaFicha"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
 import {
@@ -195,6 +197,7 @@ function FichaDoNegocio({
   const avisar = useAvisos()
   const sessao = useSessao()
   const visitante = sessao.data?.estado === "visitante"
+  const nivelQueFalta = useFaltaUmPasso()
   const [folha, setFolha] = useState<FolhaAberta>(
     assumindo && !ehDonaDaFicha(negocio) ? "negocio" : null,
   )
@@ -458,8 +461,17 @@ function FichaDoNegocio({
           avisar({ texto: "Correção enviada para análise." })
         }}
       />
+      {nivelQueFalta !== null && (
+        <FolhaFaltaUmPasso
+          aberta={folha === "assumir"}
+          onFechar={() => setFolha(null)}
+          acao="assumir"
+          nivel={nivelQueFalta}
+          depois={caminhoComParametros("negocio", { id: negocio.id }) ?? "/negocios"}
+        />
+      )}
       <FolhaDeAssumir
-        aberta={folha === "assumir"}
+        aberta={folha === "assumir" && nivelQueFalta === null}
         onFechar={() => setFolha(null)}
         negocioId={negocio.id}
         nome={negocio.nome}
