@@ -313,16 +313,19 @@ export function Desapegos({
           <h2 className="disp text-titulo-2">Desapegos</h2>
         </div>
       )}
-      <div className={cn("px-4", emColuna && "flex-none", mostrarGrade && "max-w-md")}>
-        <CampoBusca
-          id="desapegos-busca"
-          valor={texto}
-          onChange={mudarTexto}
-          onLimpar={limparBusca}
-          rotulo="Buscar desapego"
-          placeholder="Buscar desapego"
-        />
-      </div>
+      {/* no celular a busca abre no topo da Comunidade */}
+      {emColuna && (
+        <div className={cn("flex-none px-4", mostrarGrade && "max-w-md")}>
+          <CampoBusca
+            id="desapegos-busca"
+            valor={texto}
+            onChange={mudarTexto}
+            onLimpar={limparBusca}
+            rotulo="Buscar desapego"
+            placeholder="Buscar desapego"
+          />
+        </div>
+      )}
       {/* no computador ele rola com a grade: a barra de cima é fixa */}
       {!emColuna && jaVendeu}
       <div className={cn("flex flex-wrap items-center gap-1 px-2 py-1", emColuna && "flex-none")}>
@@ -391,7 +394,7 @@ export function Desapegos({
         {juntada !== null && (
           <>
             {emColuna && jaVendeu}
-            {juntada.cidade !== null && juntada.cidade !== "" && (
+            {emColuna && juntada.cidade !== null && juntada.cidade !== "" && (
               <p className="px-4 pt-1 text-corpo-p text-muted-foreground">
                 Desapegos de {juntada.cidade}
               </p>
