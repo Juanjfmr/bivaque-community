@@ -212,7 +212,8 @@ function NegociosDaCidade({
 }
 
 function saudacaoDaHora(hora = new Date().getHours()): string {
-  return hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite"
+  if (hora >= 5 && hora < 12) return "Bom dia"
+  return hora >= 12 && hora < 18 ? "Boa tarde" : "Boa noite"
 }
 
 export function Explorar() {
