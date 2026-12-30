@@ -36,6 +36,25 @@ describe("cabeçalhos de segurança do Next", () => {
     expect(csp).not.toContain("nonce-")
   })
 
+  it("guarda para sempre só os arquivos com hash do app, e nunca o index.html no lugar deles", async () => {
+    const regras = (await nextConfig.headers?.()) ?? []
+    const comCache = regras.filter((regra) =>
+      regra.headers.some((cabecalho) => cabecalho.key === "Cache-Control"),
+    )
+    expect(comCache).toEqual([
+      {
+        source: "/app/assets/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ])
+    const reescritas = (await nextConfig.rewrites?.()) as { source: string }[]
+    const doApp = reescritas.find((regra) => regra.source.startsWith("/app/:"))
+    const padrao = new RegExp(`^/app/${doApp?.source.slice("/app/:caminho".length)}$`)
+    expect(padrao.test("/app/comunidade")).toBe(true)
+    expect(padrao.test("/app/pergunta/abc")).toBe(true)
+    expect(padrao.test("/app/assets/icones-antigo.svg")).toBe(false)
+  })
+
   it("restringe respostas da API", async () => {
     const regras = await nextConfig.headers?.()
     const api = regras?.find((regra) => regra.source === "/api/:path*")
