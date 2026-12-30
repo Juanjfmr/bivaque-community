@@ -2,7 +2,7 @@
 jornada: F04
 titulo: Comunidade e perguntas
 status: rascunho
-conferido_em: 2026-12-26
+conferido_em: 2026-12-30
 ---
 
 # F04 — Comunidade e perguntas
@@ -31,6 +31,7 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - **R13.** Uma resposta pode citar um negócio da cidade, escolhido por quem responde e gravado junto com ela; não se troca depois de publicada. Não podem citar: o dono e a família dele, e a família cuja indicação daquele negócio a moderação retirou. Negócio removido, de outra cidade ou com relato de segurança aberto também não pode ser citado, e a recusa (403) pede para tirar o negócio, com o texto mantido. A citação segue a resposta: some com ela, com a remoção pela moderação e com o bloqueio de quem respondeu. Se quem lê bloqueou o dono, ou o negócio saiu do ar, o cartão diz "Este negócio não está mais disponível.", sem nome. O cartão nunca traz telefone: "Mandar no WhatsApp" envia o nome, o tipo e o link do negócio, e o contato continua só na página do negócio, para quem pode vê-lo (F07 R1). Citar conta como indicação na ficha, com a união por família da F07 R2.
 - **R14.** O servidor informa quantas famílias seguem a pergunta (R7), só o número: nunca quem, nem para a autoria. A família de quem perguntou e contas em exclusão não contam. Quem não lê a pergunta não recebe a contagem. O número não muda com bloqueios de quem lê, para não revelar que a pessoa bloqueada segue. Se a contagem falhar, a pergunta abre sem ela.
 - **R15.** "Perguntas que sempre voltam" mostra até seis perguntas que já existem na cidade; nada é escrito nem agrupado para a seção. Entra a que tem o "Resumo do Bivaque" (R11) ou a que já tem resposta de outra pessoa e é seguida por três famílias (R14) ou respondida por três pessoas. A ordem é a de quanta gente acompanha. Pergunta só de grupo, ocultada por quem lê, removida ou de outra cidade não entra. O cartão diz quantos negócios as respostas citam, ou quantas respostas há, ou "Resumo do Bivaque", com a foto do primeiro negócio citado que ainda está no ar; nunca diz quem segue. Tocar abre a pergunta.
+- **R16.** Cada resposta tem o botão "Útil", uma marca por pessoa, que dá para tirar ([decisão 0003](../decisoes/0003-util-na-resposta.md)). Aparece só o número: ninguém vê quem marcou, nem quem respondeu, e o servidor não devolve nomes. Marca quem poderia responder àquela pergunta, menos a própria autoria da resposta; também não marca quem bloqueou a autoria, conta suspensa ou em exclusão. Quem não pode marcar não vê o botão. Quem foi bloqueado não é recusado nem avisado, e o número não muda com bloqueios, para não revelar ninguém. Resposta removida não tem número; conta em exclusão não conta e a marca some com a conta. Marcar não avisa ninguém, não muda a ordem das respostas e não aparece no perfil. Se a leitura falhar, a conversa abre sem o botão.
 
 ## Telas e estados
 
@@ -50,6 +51,7 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - **Seguir:** o sino na barra é o mesmo registro de salvar (R7) e quem segue recebe aviso de resposta. Não aparece na própria pergunta, a não ser que ela já esteja salva.
 - **Quem segue:** ao lado da hora, "N segue" ou "N seguem" quando há alguém (R14).
 - **Indicar um negócio:** acima do campo de resposta. Abre "Quem você indica?", com os do assunto, os que a pessoa salvou e os outros, e a busca; se não houver, leva a sugerir um negócio. O escolhido aparece acima do campo e dá para tirar. Só com o negócio, a resposta sai como "Indico este negócio.". Na resposta, o cartão abre a página do negócio e tem "Mandar no WhatsApp" (R13).
+- **Útil:** abaixo do texto e do negócio citado, "Útil · N". O número muda na hora; o aviso diz "Você marcou como útil" ou "Voto retirado", com Desfazer. Se o servidor recusar, o número volta (R16).
 - **Responder:** a caixa começa com uma linha e cresce com o texto; Enter envia e Shift+Enter quebra a linha. A linha de apoio diz que o nome aparece, pede mais texto abaixo de 5 caracteres e conta perto de 2000. Depois de enviar, a tela desce até a resposta nova.
 - **Sem resposta:** quem perguntou vê "As famílias de <cidade> já podem responder", "Enviar para alguém" e até três negócios que falam do serviço pedido, que abrem a página do negócio e, quando ele tem celular visível para a pessoa, "Chamar" no WhatsApp. Os outros veem "Ninguém respondeu ainda", "Enviar para quem sabe" e "Já usou algum destes?", que põe o negócio na resposta. A tela não promete que a equipe procura um nome nem que alguém foi avisado.
 - **Resolver:** com resposta de outra pessoa, quem perguntou vê "Alguma resposta resolveu?" ("Ainda não" fica guardado neste aparelho e sai com a conta). Marcar como resolvida e reabrir também ficam no menu, e o aviso tem Desfazer.
@@ -74,6 +76,7 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - Tocar no nome de outra pessoa abre o perfil dela e Voltar retorna à mesma pergunta; tocar no título continua abrindo a pergunta; o próprio nome e autoria sem id não são botões.
 - Citar um negócio na resposta mostra o cartão à outra conta, sem telefone na resposta da API nem no link do WhatsApp; dono, família com indicação retirada, negócio de outra cidade ou removido são recusados.
 - Seguir por outra família aumenta o número; seguir na família de quem perguntou não muda; quem não lê a pergunta não recebe número.
+- Marcar "Útil" soma um e tirar desconta; dois toques gravam uma vez. Outra conta vê o número e nunca quem marcou. Autoria da resposta, outra cidade, vínculo só de leitura e quem bloqueou a autoria são recusados no banco.
 - Negócio sem celular visível para a pessoa não mostra "Chamar".
 - Rascunho salvo na conta A não aparece na conta B do mesmo aparelho.
 - Salvar mantém uma trava por conta e pergunta, cancela leituras em voo antes da alteração otimista, não inventa salvas não carregadas e invalida ao terminar; o botão de cada linha identifica a pergunta e só o botão tocado mostra carregamento.
@@ -84,7 +87,6 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 
 ## Fora do escopo
 
-- Voto "Útil" na resposta: vedado pela D4 do ADR-20260909 (sem reação em resposta de recomendação). Só entra com nova decisão do dono.
 - Fila sem conexão: o servidor não oferece essa capacidade para perguntas.
 - Desapegos: especificação própria em [F06 — Desapegos](F06-desapegos.md).
 - Link do verbete no Guia: rota de outro lote; fica como texto até existir.

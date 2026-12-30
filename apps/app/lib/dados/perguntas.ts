@@ -59,7 +59,11 @@ export type RespostaDaConversa = Readonly<{
   verbete: VerbeteDaResposta | null
   /** O negócio que a resposta indica. */
   negocio: NegocioDaResposta | null
+  util: UtilDaResposta
 }>
+
+/** "Útil": o número, se a marca é de quem lê e se dá para marcar. Nunca quem marcou. */
+export type UtilDaResposta = Readonly<{ total: number; minha: boolean; podeMarcar: boolean }>
 
 /** `id` nulo: o negócio saiu do ar ou não está disponível para quem lê. */
 export type NegocioDaResposta = Readonly<{ id: string | null; nome: string; categoria: string }>
@@ -209,6 +213,17 @@ function lerResposta(linha: unknown): RespostaDaConversa {
     editada: resposta["editada"] === true,
     verbete: lerVerbete(resposta["verbete"]),
     negocio: lerNegocioDaResposta(resposta["negocio"]),
+    util: lerUtil(resposta["util"]),
+  }
+}
+
+/** Detalhe da resposta: ausente é "sem botão", e a conversa continua valendo. */
+function lerUtil(valor: unknown): UtilDaResposta {
+  const util = valor === null || typeof valor !== "object" ? {} : (valor as Corpo)
+  return {
+    total: contagem(util["total"]),
+    minha: util["minha"] === true,
+    podeMarcar: util["podeMarcar"] === true,
   }
 }
 
@@ -372,7 +387,23 @@ export async function responderPergunta(
     editada: false,
     verbete: null,
     negocio: null,
+    util: { total: 0, minha: false, podeMarcar: false },
   }
+}
+
+/** Marca ou tira o próprio "Útil". Devolve o estado GRAVADO, nunca o esperado. */
+export async function marcarRespostaUtil(
+  perguntaId: string,
+  respostaId: string,
+  marcar: boolean,
+): Promise<boolean> {
+  const corpo = await enviar(
+    marcar ? "PUT" : "DELETE",
+    `/api/app/perguntas/${encodeURIComponent(perguntaId)}/respostas/${encodeURIComponent(respostaId)}/util`,
+  )
+  const util = corpo["util"]
+  if (typeof util !== "boolean") throw foraDoContrato()
+  return util
 }
 
 /** O que a edição devolveu: o texto GRAVADO e a marca de edição do banco. */

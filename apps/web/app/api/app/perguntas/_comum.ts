@@ -45,6 +45,27 @@ export async function contarQuemSegue(
   return new Map((data ?? []).map((linha) => [linha.request_id, linha.total]))
 }
 
+/** "Útil" de uma resposta: o número, a marca de quem lê e se ela pode marcar. Nunca quem marcou. */
+export type UtilDaResposta = Readonly<{ total: number; minha: boolean; podeMarcar: boolean }>
+
+const SEM_UTIL: UtilDaResposta = { total: 0, minha: false, podeMarcar: false }
+
+/** Falha de leitura vira ausência: a conversa vale sem o botão. */
+export async function uteisDasRespostas(
+  client: SupabaseClient<Database>,
+  perguntaId: string,
+): Promise<(respostaId: string) => UtilDaResposta> {
+  const { data, error } = await client.rpc("list_reply_useful", { p_request_id: perguntaId })
+  if (error) log.error("app_pergunta_useful_failed", { error: error.message })
+  const porResposta = new Map(
+    (data ?? []).map((linha) => [
+      linha.reply_id,
+      { total: linha.total, minha: linha.mine, podeMarcar: linha.can_mark },
+    ]),
+  )
+  return (respostaId) => porResposta.get(respostaId) ?? SEM_UTIL
+}
+
 /** Negócio citado numa resposta; `id` nulo é o que não está mais disponível para quem lê. */
 export type NegocioCitado = Readonly<{ id: string | null; nome: string; categoria: string }>
 

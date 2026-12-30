@@ -87,7 +87,7 @@ export type RotaClassificada = Readonly<{
 }>
 
 /** Quantas rotas o manifesto cobre. Uma rota nova exige classificação explícita. */
-export const TOTAL_DE_ROTAS = 151
+export const TOTAL_DE_ROTAS = 153
 
 function teste(arquivo: string, caso: string): ProvaDaRota {
   return { tipo: "teste", arquivo, caso }
@@ -412,6 +412,11 @@ const SESSAO: readonly Linha[] = [
       "PATCH e DELETE da resposta alheia respondem 404 sem confirmar existência",
     ),
   ],
+  [
+    "/api/app/perguntas/[id]/respostas/[respostaId]/util",
+    "exigirSessao(",
+    teste("tests/unit/app-api/perguntas/util.test.ts", "recusa sem sessão antes de tocar no banco"),
+  ],
   ["/api/app/perguntas/[id]/salvo", "exigirSessao(", PORTA],
   ["/api/app/perguntas/salvas", "exigirSessao(", PORTA],
   ["/api/app/push", "exigirSessao(", PORTA],
@@ -563,6 +568,11 @@ const CATALOGO: readonly Linha[] = [
     "/api/localities/[uf]",
     'from("localities")',
     publica("Municípios de uma UF, sem PII, usado pela entrada anônima e pelo cadastro."),
+  ],
+  [
+    "/api/app/entry/opcoes",
+    "count_businesses_for_visitor",
+    publica("Só a quantidade de negócios de um atalho na cidade, com limite por IP e global."),
   ],
 ]
 

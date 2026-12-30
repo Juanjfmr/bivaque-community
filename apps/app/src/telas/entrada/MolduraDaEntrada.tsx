@@ -129,7 +129,7 @@ export function MolduraDaEntrada({
   rodape,
   children,
 }: Ajuda & {
-  titulo: string
+  titulo: ReactNode
   descricao?: ReactNode
   passo?: string
   /** qual das quatro perguntas da entrada é esta; sem número, as barras somem */

@@ -1,7 +1,9 @@
 import { Browser } from "@capacitor/browser"
 import { Capacitor } from "@capacitor/core"
+import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { Botao, Campo, CodigoOTP, Entrada, ErroDoCampo } from "@/src/ds"
+import { consultaDeOpcoes } from "@/src/entrada/opcoes"
 import { mensagemDoCodigo } from "@/src/entrada/respostas"
 import {
   esquecerRespostas,
@@ -41,6 +43,7 @@ export function Conta({
   erroGoogle: boolean
   conectado: boolean
 }) {
+  const cliente = useQueryClient()
   const [passo, setPasso] = useState<Passo>(erroGoogle ? "email" : "abertura")
   const [respostas, setRespostas] = useState(lerRespostas)
   /** "Já tenho conta": só entra, sem perguntas */
@@ -200,7 +203,12 @@ export function Conta({
       <PassoPrecisa
         cidade={respostas.cidade}
         voltar={() => ir("cidade")}
-        seguir={(precisa) => responder({ precisa }, "momento")}
+        seguir={(precisa) => {
+          // adianta a quantidade para ela já estar pronta depois da próxima pergunta
+          const opcoes = consultaDeOpcoes(respostas.cidadeIbge, precisa)
+          if (opcoes.enabled) void cliente.prefetchQuery(opcoes)
+          responder({ precisa }, "momento")
+        }}
       />
     )
 
@@ -233,6 +241,7 @@ export function Conta({
       <PassoResposta
         precisa={respostas.precisa}
         cidade={respostas.cidade}
+        cidadeIbge={respostas.cidadeIbge}
         criar={() => ir("participar")}
         entrar={entrar}
         voltar={() => ir("momento")}

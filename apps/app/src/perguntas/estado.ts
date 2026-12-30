@@ -11,6 +11,7 @@ export type AcaoQueFalha =
   | "excluir"
   | "denunciar"
   | "resolver"
+  | "util"
   | "negocios"
 
 const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
@@ -23,6 +24,7 @@ const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
   excluir: "Não foi possível excluir. Tente de novo.",
   denunciar: "Não foi possível enviar o aviso. Tente de novo.",
   resolver: "Não foi possível mudar a resolução. Tente de novo.",
+  util: "Não foi possível marcar a resposta. Tente de novo.",
   negocios: "Não foi possível buscar os negócios. Tente de novo.",
 }
 

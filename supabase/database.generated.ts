@@ -2862,6 +2862,32 @@ export type Database = {
           },
         ]
       }
+      recommendation_reply_useful: {
+        Row: {
+          created_at: string
+          reply_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          reply_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          reply_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recommendation_reply_useful_reply_id_fkey"
+            columns: ["reply_id"]
+            isOneToOne: false
+            referencedRelation: "recommendation_replies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recommendation_requests: {
         Row: {
           author_id: string
@@ -3399,6 +3425,19 @@ export type Database = {
       conversation_counterpart_name: {
         Args: { p_conversation_id: string }
         Returns: string
+      }
+      count_businesses_for_visitor: {
+        Args: {
+          p_global_hash: string
+          p_global_max: number
+          p_global_window_seconds: number
+          p_ibge_code: string
+          p_ip_hash: string
+          p_ip_max: number
+          p_ip_window_seconds: number
+          p_need: string
+        }
+        Returns: number
       }
       count_indications: { Args: { p_locality_id: string }; Returns: number }
       count_provider_referrals: {
@@ -4001,6 +4040,15 @@ export type Database = {
           display_name: string
           provider_id: string
           reply_id: string
+        }[]
+      }
+      list_reply_useful: {
+        Args: { p_request_id: string }
+        Returns: {
+          can_mark: boolean
+          mine: boolean
+          reply_id: string
+          total: number
         }[]
       }
       list_user_group_interests: {

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import {
   Botao,
@@ -8,7 +9,9 @@ import {
   Icon,
   LinhaEscolha,
   type NomeIcone,
+  NumeroAnimado,
 } from "@/src/ds"
+import { consultaDeOpcoes, QUEM_ATENDE } from "@/src/entrada/opcoes"
 import { nomeDoPedido, precisaDeTexto, type ViaEscolhida } from "@/src/entrada/respostas-iniciais"
 import { ATALHOS } from "@/src/inicio/atalhos"
 import { Chega, MolduraDaEntrada, PedidoFeito } from "./MolduraDaEntrada"
@@ -117,37 +120,78 @@ function Lista({ itens }: { itens: readonly (readonly [NomeIcone, string])[] }) 
   )
 }
 
+/** O número sobe quando a tela chega; o leitor de tela ouve o valor certo de uma vez. */
+function TituloComTotal({ total }: { total: number }) {
+  const [valor, setValor] = useState(0)
+  useEffect(() => {
+    const id = window.setTimeout(() => setValor(total), 380)
+    return () => window.clearTimeout(id)
+  }, [total])
+  const opcoes = total === 1 ? "opção para você" : "opções para você"
+  return (
+    <>
+      <span className="sr-only">{`${total.toLocaleString("pt-BR")} ${opcoes}`}</span>
+      <span aria-hidden="true" className="flex flex-wrap items-baseline gap-x-2">
+        <NumeroAnimado valor={valor} className="text-display" /> {opcoes}
+      </span>
+    </>
+  )
+}
+
 /**
- * A resposta ao pedido. Sem conta o servidor não lê negócio nenhum, então a tela
- * diz o que a conta mostra, sem número nem exemplo inventado (F01 R10).
+ * A resposta ao pedido. Sem conta o servidor diz só quantos negócios há, sem nome
+ * nem exemplo (F01 R10). Quando não há número a mostrar, a tela diz o que a conta traz.
  */
 export function PassoResposta({
   precisa,
   cidade,
+  cidadeIbge,
   criar,
   entrar,
   voltar,
 }: {
   precisa: string
   cidade: string
+  cidadeIbge: string
   criar: () => void
   entrar: () => void
   voltar: () => void
 }) {
-  const usado = precisa === "usado"
+  const consulta = useQuery(consultaDeOpcoes(cidadeIbge, precisa))
+  const quem = QUEM_ATENDE[precisa] ?? ""
+  const total = consulta.data
+  const textos = consulta.isLoading
+    ? { titulo: `Procurando em ${cidade}…`, descricao: `${quem} em ${cidade}.` }
+    : total === undefined
+      ? precisa === "usado"
+        ? {
+            titulo: "Os desapegos ficam entre as famílias",
+            descricao:
+              "Outras famílias militares vendem o que não usam mais. Crie sua conta para ver.",
+          }
+        : {
+            titulo: "Isso aparece com a sua conta",
+            descricao: `${nomeDoPedido(precisa)} · ${cidade}. Assim que você entrar, o app abre no que você pediu.`,
+          }
+      : total === 0
+        ? {
+            titulo: "Ainda não temos esse serviço",
+            descricao: `Ninguém apareceu para “${nomeDoPedido(precisa)}” em ${cidade}. Crie a conta e pergunte às famílias: quem já precisou costuma saber.`,
+          }
+        : { titulo: <TituloComTotal total={total} />, descricao: `${quem} em ${cidade}.` }
   return (
     <MolduraDaEntrada
       passo="resposta"
-      titulo={usado ? "Os desapegos ficam entre as famílias" : "Isso aparece com a sua conta"}
-      descricao={
-        usado
-          ? "Outras famílias militares vendem o que não usam mais. Crie sua conta para ver."
-          : `${nomeDoPedido(precisa)} · ${cidade}. Assim que você entrar, o app abre no que você pediu.`
-      }
+      {...textos}
       barra={4}
       voltar={voltar}
       rodape={
         <>
+          {total !== undefined && total > 0 && (
+            <p className="pb-2 text-center text-corpo-p text-balance text-muted-foreground">
+              Crie a conta para chamar e perguntar a quem já contratou.
+            </p>
+          )}
           <Botao tamanho="g" cheio onClick={criar}>
             Criar conta
           </Botao>
