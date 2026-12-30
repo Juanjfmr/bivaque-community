@@ -69,7 +69,7 @@ O servidor, a leitura de dados e a busca já existem. As telas entram com os com
 ### Indicar em cartões (`/indicar`)
 
 - **Mostra:** “Já usou algum destes?” e uma pilha de até dez negócios da cidade: primeiro os que a pessoa salvou, depois os com foto e os demais. Fora da pilha ficam quem a pessoa já indicou, quem a família já indicou e o próprio negócio. A ordem não olha dinheiro nem número de indicações. Aberta por “Indicar um negócio” no Você e no vazio de Minhas indicações.
-- **Ações:** deslizar para a direita ou “Já usei, indico” registra a indicação da família, sem nota e sem bairro, pela mesma rota da página, e o aviso traz “Desfazer”; deslizar para a esquerda ou “Não usei” só passa ao próximo. “Não usei” não é guardado nem enviado. As setas do teclado fazem o mesmo; com movimento reduzido só os botões decidem. O toque no cartão abre a página. “Procurar pelo nome” leva à página do escolhido e “Novo” à sugestão.
+- **Ações:** deslizar para a direita ou “Já usei, indico” registra a indicação da família, sem nota e sem bairro, pela mesma rota da página, e o aviso traz “Desfazer”; deslizar para a esquerda ou “Não usei” só passa ao próximo. “Não usei” não é guardado nem enviado. As setas do teclado fazem o mesmo; com movimento reduzido só os botões decidem. Os dois botões ficam na barra de baixo, no lugar da navegação, e o aviso aparece acima deles, sem cobrir. O toque no cartão abre a página. “Procurar pelo nome” leva à página do escolhido e “Novo” à sugestão.
 - **Estados:** carregando, falha de leitura com nova tentativa, indicação recusada (o cartão volta, com a frase da recusa) e fim da pilha, com a conta do que foi indicado agora.
 
 ### Sugerir um negócio
