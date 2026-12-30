@@ -33,7 +33,8 @@ nome, depois de olhar a imagem.
 
 ## Como saber que deu certo
 
-`npx pnpm@11.18.0 test:visual` termina com 8 testes aprovados.
+`npx pnpm@11.18.0 test:visual` termina com 12 testes aprovados: as oito fotos e os quatro
+de `tests/visual/aviso-e-conexao.spec.ts` (aviso rápido e volta da internet).
 
 ## Se der errado
 

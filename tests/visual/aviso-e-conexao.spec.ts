@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test"
 
 // O que só o navegador prova, com a mesma API simulada das fotos: o aviso rápido não cobre os
-// botões de baixo. Dados sintéticos.
+// botões de baixo e a tela volta sozinha quando a internet volta. Dados sintéticos.
 
 const NEGOCIOS = ["Cantina da Rosa", "Marcenaria Rio Negro", "Clima Frio"].map((nome, i) => ({
   id: `a000000${i}-0000-4000-8000-000000000001`,
@@ -92,3 +92,34 @@ for (const [aparelho, viewport] of [
     }
   })
 }
+
+test("sem internet, a aba que não carregou volta sozinha quando a internet volta", async ({
+  page,
+  context,
+}) => {
+  await simularApi(page)
+  await page.goto("/app/")
+  await expect(page.getByRole("navigation", { name: "Navegação principal" })).toBeVisible()
+  await page.waitForLoadState("networkidle")
+  await context.setOffline(true)
+  await page.getByRole("button", { name: "Negócios", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Sem conexão" })).toBeVisible()
+  await context.setOffline(false)
+  await expect(page.getByRole("heading", { name: "Sem conexão" })).toBeHidden()
+  await expect(page.getByText("Cantina da Rosa").first()).toBeVisible()
+})
+
+test("aberto já sem internet, o app lê de novo quando ela volta", async ({ page }) => {
+  await simularApi(page)
+  // A primeira leitura falha pela rede; o navegador só avisa depois que a internet voltou.
+  let fora = true
+  await page.route(
+    (url) => url.pathname.startsWith("/api/"),
+    (route) => (fora ? route.abort("internetdisconnected") : route.fallback()),
+  )
+  await page.goto("/app/negocios")
+  await expect(page.getByRole("heading", { name: "Sem conexão" })).toBeVisible()
+  fora = false
+  await page.evaluate(() => window.dispatchEvent(new Event("online")))
+  await expect(page.getByText("Cantina da Rosa").first()).toBeVisible()
+})
