@@ -40,6 +40,65 @@ export function consultaNegocios(client: Cliente, alcance: string) {
     .or(alcance, { referencedTable: "provider_reach" })
 }
 
+/** Ids na URL têm teto, como na lista de Negócios. */
+const TETO_DE_OCULTOS = 200
+
+/**
+ * O total da cidade e os negócios que atendem o bairro, no mesmo recorte da aba Negócios. O
+ * bairro casa pelo nome exato, como o filtro Bairro de lá, para "Ver todos" abrir a mesma conta.
+ */
+export async function negociosDoInicio(
+  client: Cliente,
+  cidadeId: string,
+  bairro: string | null,
+  limite: number,
+) {
+  const [alcance, ocultos] = await Promise.all([
+    alcanceDaCidade(client, cidadeId),
+    client.rpc("hidden_provider_ids"),
+  ])
+  if (ocultos.error) throw ocultos.error
+  const fora = (ocultos.data ?? []).slice(0, TETO_DE_OCULTOS)
+  const recorte = (soContar: boolean) => {
+    const consulta = client
+      .from("provider_profiles")
+      .select("id,display_name,category,provider_reach!inner(active)", {
+        count: "exact",
+        head: soContar,
+      })
+      .eq("is_deleted", false)
+      .eq("provider_reach.active", true)
+      .or(alcance, { referencedTable: "provider_reach" })
+    return fora.length === 0 ? consulta : consulta.not("id", "in", `(${fora.join(",")})`)
+  }
+  const [cidade, doBairro] = await Promise.all([
+    recorte(true),
+    bairro === null
+      ? null
+      : recorte(false)
+          /* entre aspas: vírgula ou chave no nome não vira outro item do array */
+          .contains("neighborhoods_served", `{"${bairro.replace(/["\\]/g, "\\$&")}"}`)
+          .order("id", { ascending: true })
+          .limit(limite),
+  ])
+  if (cidade.error) throw cidade.error
+  if (doBairro?.error) throw doBairro.error
+  return {
+    total: cidade.count,
+    bairro:
+      doBairro === null
+        ? null
+        : {
+            total: doBairro.count ?? doBairro.data?.length ?? 0,
+            itens: (doBairro.data ?? []).map(({ id, display_name, category }) => ({
+              id,
+              display_name,
+              category,
+            })),
+          },
+  }
+}
+
 export function resumoDoNegocio(perfil: Perfil, indicacoes: number) {
   return {
     id: perfil.id,

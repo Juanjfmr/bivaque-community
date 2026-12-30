@@ -38,6 +38,28 @@ describe("dados do início e busca", () => {
       expect.objectContaining({ signal: controle.signal }),
     )
   })
+  it("lê o total e os negócios do bairro; servidor antigo fica sem os dois", async () => {
+    const responder = (extra: object) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(JSON.stringify({ ...corpoDoInicio, ...extra }))),
+      )
+    responder({
+      negocios_total: 7,
+      negocios_bairro: { total: 1, itens: corpoDoInicio.negocios },
+    })
+    const dados = await lerInicio()
+    expect(dados.totalDeNegocios).toBe(7)
+    expect(dados.negociosDoBairro).toMatchObject({ total: 1, itens: [{ id: "n" }] })
+
+    responder({})
+    const antigo = await lerInicio()
+    expect(antigo.totalDeNegocios).toBeNull()
+    expect(antigo.negociosDoBairro).toBeNull()
+
+    responder({ negocios_bairro: { total: 1 } })
+    await expect(lerInicio()).rejects.toBeInstanceOf(FalhaDaApi)
+  })
   it("codifica a consulta e mantém os cinco tipos", async () => {
     const fetch = vi.fn(
       async () =>

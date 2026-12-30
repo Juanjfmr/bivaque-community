@@ -21,6 +21,8 @@ function cidadeVazia(partes: Partial<InicioDaCidade> = {}): InicioDaCidade {
     eventos: [],
     anuncios: [],
     negocios: [],
+    totalDeNegocios: null,
+    negociosDoBairro: null,
     grupos: [],
     proximo: null,
     lente: "cidade",
@@ -52,6 +54,32 @@ describe("pílulas de lente no Explorar", () => {
     const html = renderizarExplorar(cidadeVazia({ bairro: null }))
     expect(html).toContain("Manaus está começando")
     expect(html).not.toContain("Onde procurar os desapegos")
+  })
+
+  it("Negócios da cidade diz o total e oferece a cidade e o bairro", () => {
+    const loja = { id: "n1", nome: "Clima Frio", categoria: "assistencia_tecnica" }
+    const html = renderizarExplorar(
+      cidadeVazia({
+        bairro: "Centro",
+        negocios: [loja],
+        totalDeNegocios: 7,
+        negociosDoBairro: { total: 0, itens: [] },
+      }),
+    )
+    expect(html).toContain("Negócios da cidade")
+    expect(html).toContain("7 negócios")
+    expect(html).toContain("Onde procurar os negócios")
+    expect(html).toContain("Toda Manaus")
+    expect(html).not.toContain("Vila")
+  })
+
+  it("sem bairro ou sem a contagem do servidor, não inventa total nem botões (negativo)", () => {
+    const html = renderizarExplorar(
+      cidadeVazia({ negocios: [{ id: "n1", nome: "Clima Frio", categoria: "pets" }] }),
+    )
+    expect(html).toContain("Clima Frio")
+    expect(html).not.toContain("Onde procurar os negócios")
+    expect(html).not.toMatch(/\d negócios?</)
   })
 
   it("diz há quanto tempo a pergunta espera, com a contagem fechada", () => {
