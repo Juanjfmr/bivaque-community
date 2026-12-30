@@ -645,6 +645,12 @@ describe("rotas de perguntas do app", () => {
     })
 
     it("o filtro da tela vira argumento da função, no servidor", async () => {
+      const todas = mockClient({ perguntas: [] })
+      authenticate(todas)
+      await listar(req("GET", `${BASE}?filtro=todas`))
+      expect(indications(todas)).not.toHaveProperty("p_resolved")
+      expect(indications(todas)).not.toHaveProperty("p_mine")
+
       const ajuda = mockClient({ perguntas: [] })
       authenticate(ajuda)
       await listar(req("GET", `${BASE}?filtro=ajuda`))

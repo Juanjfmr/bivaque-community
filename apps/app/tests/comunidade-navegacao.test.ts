@@ -118,7 +118,7 @@ describe("lista lateral da pergunta", () => {
 
   it("a linha aberta é focada uma única vez ao voltar para a lista", () => {
     const escopo = "a".repeat(32)
-    const filtros = { aba: "perguntas", filtro: "ajuda", topico: "", q: "pediatra" } as const
+    const filtros = { aba: "perguntas", filtro: "todas", topico: "", q: "pediatra" } as const
     const chave = chaveDaMemoriaDaLista(escopo, filtros)
     guardarLinhaDeOrigem(chave, "p1")
     expect(consumirLinhaDeOrigem(chave)).toBe("p1")

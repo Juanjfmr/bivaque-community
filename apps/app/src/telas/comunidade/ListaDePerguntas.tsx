@@ -40,7 +40,7 @@ import {
   lerFiltrosDaOrigem,
   urlDaComunidade,
 } from "@/src/perguntas/filtros"
-import { juntarPerguntas, LIMITE_DA_BUSCA } from "@/src/perguntas/lista"
+import { comAsMinhasPrimeiro, juntarPerguntas, LIMITE_DA_BUSCA } from "@/src/perguntas/lista"
 import {
   abrirJaIndicando,
   abrirPergunta,
@@ -66,11 +66,12 @@ import { RostoDoNegocio } from "./RostoDoNegocio"
 /* sem rede, a seção só não aparece */
 const SempreVoltam = lazy(() => import("./SempreVoltam").catch(() => ({ default: () => null })))
 
-const FILTROS: readonly { id: FiltroDePerguntas; rotulo: string }[] = [
-  { id: "ajuda", rotulo: "Precisam de ajuda" },
-  { id: "resolvidas", rotulo: "Resolvidas" },
-  { id: "minhas", rotulo: "Minhas" },
-]
+/* só um endereço antigo chega com situação; ela aparece para dar para tirar */
+const SITUACAO: Readonly<Record<Exclude<FiltroDePerguntas, "todas">, string>> = {
+  ajuda: "Precisam de ajuda",
+  resolvidas: "Resolvidas",
+  minhas: "Minhas",
+}
 
 const ASSUNTOS: readonly (readonly [string, string])[] = [
   ["todos", "Todos os assuntos"],
@@ -127,10 +128,14 @@ export function ListaDePerguntas({
 
   const busca = useBusca(termo)
   const lista = usePerguntas(filtros.filtro, !procurando, filtros.topico)
-  const recorteInicial = !procurando && filtros.filtro === "ajuda" && filtros.topico === ""
+  const recorteInicial = !procurando && filtros.filtro === "todas" && filtros.topico === ""
   /* cidade sem pergunta nenhuma: não há o que buscar nem filtrar */
-  const { vazia: cidadeVazia, conferindo } = useCidadeSemPerguntas(recorteInicial)
-  const semRecorte = recorteInicial && (cidadeVazia || conferindo)
+  const cidadeVazia = useCidadeSemPerguntas(recorteInicial)
+  const semRecorte = recorteInicial && cidadeVazia
+  /* o mural e as próprias não dependem de quantas páginas da lista já vieram */
+  const mostraTudo = !procurando && filtros.filtro === "todas"
+  const proprias = usePerguntas("minhas", mostraTudo, filtros.topico)
+  const abertas = usePerguntas("ajuda", mostraTudo && !aoLado && !emColuna, filtros.topico)
   const alternarSalva = useAlternarSalvaPergunta()
   const salvasConsulta = usePerguntasSalvas()
   const salvas = salvasConsulta.data
@@ -140,6 +145,13 @@ export function ListaDePerguntas({
     procurando || semPermissaoNaLista || lista.data === undefined
       ? null
       : juntarPerguntas(lista.data.pages)
+  const minhasPrimeiro =
+    juntada === null
+      ? []
+      : comAsMinhasPrimeiro(
+          juntada.perguntas,
+          mostraTudo && !escondeDadosPorPermissao(proprias) ? (proprias.data?.pages ?? []) : null,
+        )
   const pausadaNaLista =
     !procurando && juntada === null && !semPermissaoNaLista && pausadaSemDado(lista)
   const erroGeral =
@@ -164,7 +176,7 @@ export function ListaDePerguntas({
     ? false
     : procurando
       ? aceito !== "" && buscaPronta && buscaComDados && resultados.length > 0
-      : juntada !== null && juntada.perguntas.length > 0
+      : minhasPrimeiro.length > 0
 
   const origem = urlDaComunidade(filtros)
   const chaveMemoria = chaveDaMemoriaDaLista(escopo, filtros)
@@ -173,7 +185,7 @@ export function ListaDePerguntas({
     ? aceito !== "" && buscaPronta && buscaComDados
       ? resultados.map((pergunta) => pergunta.id)
       : []
-    : (juntada?.perguntas.map((pergunta) => pergunta.id) ?? [])
+    : minhasPrimeiro.map((pergunta) => pergunta.id)
   const temItensDaLista = idsDaLista.length > 0
 
   useEffect(() => {
@@ -201,9 +213,12 @@ export function ListaDePerguntas({
   }, [idDaRota, temItensDaLista])
 
   const [vez, setVez] = useState(0)
-  const emDestaque = !aoLado && !emColuna && filtros.filtro === "ajuda"
+  const emDestaque = !aoLado && !emColuna && filtros.filtro === "todas"
   const esperando = emDestaque
-    ? (juntada?.perguntas ?? [])
+    ? (abertas.data === undefined || escondeDadosPorPermissao(abertas)
+        ? minhasPrimeiro
+        : (juntarPerguntas(abertas.data.pages)?.perguntas ?? [])
+      )
         .filter((pergunta) => pergunta.respostas === 0 && !pergunta.propria)
         .slice(0, LIMITE_DO_MURAL)
     : []
@@ -261,22 +276,78 @@ export function ListaDePerguntas({
     return () => alternarSalva.alternar(id, salva)
   }
 
-  /* no celular, quem já tem resposta vem primeiro; quem espera e não está no destaque, depois */
+  /* no celular, depois das próprias e do mural: as já respondidas e quem espera e não coube nele */
   const gruposDoCelular = !emDestaque
-    ? [{ titulo: "Perguntas", perguntas: juntada?.perguntas ?? [] }]
+    ? [{ rotulo: "Perguntas", comTitulo: false, perguntas: minhasPrimeiro }]
     : [
         {
-          titulo: "Já têm resposta",
-          perguntas: juntada?.perguntas.filter((pergunta) => pergunta.respostas > 0) ?? [],
+          rotulo: "Já têm resposta",
+          comTitulo: true,
+          perguntas: minhasPrimeiro.filter((p) => !p.propria && p.respostas > 0),
         },
         {
-          titulo: "Também esperam resposta",
-          perguntas:
-            juntada?.perguntas.filter(
-              (pergunta) => pergunta.respostas === 0 && pergunta.id !== destaque?.id,
-            ) ?? [],
+          rotulo: "Também esperam resposta",
+          comTitulo: true,
+          perguntas: minhasPrimeiro.filter(
+            (p) => !p.propria && p.respostas === 0 && !esperando.some((e) => e.id === p.id),
+          ),
         },
       ]
+
+  const desenharGrupo = (grupo: {
+    rotulo: string
+    comTitulo: boolean
+    perguntas: readonly PerguntaDaLista[]
+  }) =>
+    grupo.perguntas.length > 0 && (
+      <section key={grupo.rotulo} aria-label={grupo.rotulo}>
+        {grupo.comTitulo && <h2 className="disp px-4 pt-8 text-titulo-3">{grupo.rotulo}</h2>}
+        <Lista variante="soltas">
+          {grupo.perguntas.map((pergunta) => {
+            const salva = salvaDa(pergunta.id)
+            const aoAlternar = alternarSalvar(pergunta.id)
+            const detalhe = [
+              situacaoDasRespostas(pergunta),
+              haQuanto(pergunta.criadaEm),
+              pergunta.grupo !== null ? `no grupo ${pergunta.grupo.nome}` : "",
+            ]
+            const marca = pergunta.propria
+              ? pergunta.resolvida
+                ? "Sua pergunta, resolvida"
+                : "Sua pergunta"
+              : pergunta.resolvida
+                ? "Resolvida"
+                : ""
+            return (
+              <div key={pergunta.id} data-pergunta={pergunta.id}>
+                <LinhaPergunta
+                  titulo={pergunta.titulo}
+                  trecho={pergunta.destaque?.trecho}
+                  miniatura={
+                    pergunta.destaque?.negocio && (
+                      <RostoDoNegocio negocio={pergunta.destaque.negocio} />
+                    )
+                  }
+                  detalhe={detalhe.filter((parte) => parte !== "").join(", ")}
+                  marca={marca}
+                  direita={
+                    salva !== undefined && aoAlternar !== undefined ? (
+                      <BotaoSalvarDaPergunta
+                        titulo={pergunta.titulo}
+                        salva={salva}
+                        salvando={alternarSalva.salvando(pergunta.id)}
+                        aoAlternar={aoAlternar}
+                      />
+                    ) : undefined
+                  }
+                  onClick={() => abrir(pergunta.id)}
+                />
+              </div>
+            )
+          })}
+        </Lista>
+      </section>
+    )
 
   const vazioDaLista = cidadeVazia
     ? {
@@ -296,8 +367,8 @@ export function ListaDePerguntas({
         ? {
             titulo: "Nenhuma pergunta resolvida ainda",
             descricao: "Quando alguém marcar uma resposta que resolveu, ela aparece aqui.",
-            acao: "Ver perguntas que precisam de ajuda",
-            onAcao: () => irPara({ ...filtros, filtro: "ajuda" }),
+            acao: "Ver todas as perguntas",
+            onAcao: () => irPara({ ...filtros, filtro: "todas" }),
           }
         : {
             titulo:
@@ -357,24 +428,10 @@ export function ListaDePerguntas({
             ops={ASSUNTOS}
             onChange={(valor) => irPara({ ...filtros, topico: valor === "todos" ? "" : valor })}
           />
-          {emColuna ? (
-            FILTROS.map((filtro) => (
-              <Chip
-                key={filtro.id}
-                on={filtros.filtro === filtro.id}
-                onClick={() => irPara({ ...filtros, filtro: filtro.id })}
-              >
-                {filtro.rotulo}
-              </Chip>
-            ))
-          ) : (
-            <Escolha
-              rotulo="Situação"
-              icone="tune"
-              valor={filtros.filtro}
-              ops={FILTROS.map((filtro) => [filtro.id, filtro.rotulo] as const)}
-              onChange={(valor) => irPara({ ...filtros, filtro: valor as FiltroDePerguntas })}
-            />
+          {filtros.filtro !== "todas" && (
+            <Chip on onClick={() => irPara({ ...filtros, filtro: "todas" })}>
+              {SITUACAO[filtros.filtro]}
+            </Chip>
           )}
         </div>
       )}
@@ -476,7 +533,7 @@ export function ListaDePerguntas({
           </>
         )}
 
-        {(carregando || conferindo) && (
+        {carregando && (
           <div className="px-4 pt-2">
             <Esqueleto variante="linha" />
             <Esqueleto variante="linha" />
@@ -504,13 +561,20 @@ export function ListaDePerguntas({
           />
         )}
 
-        {!procurando && !conferindo && juntada !== null && (
+        {!procurando && juntada !== null && (
           <>
             {emColuna && !aoLado && !cidadeVazia && juntada.cidade !== "" && (
               <p className="px-4 pt-1 text-corpo-p text-muted-foreground">
                 Perguntas de {juntada.cidade}
               </p>
             )}
+
+            {emDestaque &&
+              desenharGrupo({
+                rotulo: "Suas perguntas",
+                comTitulo: false,
+                perguntas: minhasPrimeiro.filter((p) => p.propria),
+              })}
 
             {destaque !== null && (
               <div data-pergunta={destaque.id}>
@@ -552,63 +616,12 @@ export function ListaDePerguntas({
               </Suspense>
             )}
 
-            {!emColuna &&
-              gruposDoCelular.map(
-                (grupo) =>
-                  grupo.perguntas.length > 0 && (
-                    <section key={grupo.titulo} aria-label={grupo.titulo}>
-                      {emDestaque && (
-                        <h2 className="disp px-4 pt-8 text-titulo-3">{grupo.titulo}</h2>
-                      )}
-                      <Lista variante="soltas">
-                        {grupo.perguntas.map((pergunta) => {
-                          const salva = salvaDa(pergunta.id)
-                          const aoAlternar = alternarSalvar(pergunta.id)
-                          const detalhe = [
-                            situacaoDasRespostas(pergunta),
-                            haQuanto(pergunta.criadaEm),
-                            pergunta.grupo !== null ? `no grupo ${pergunta.grupo.nome}` : "",
-                          ]
-                          const marca = [
-                            pergunta.propria ? "Sua pergunta" : "",
-                            pergunta.resolvida ? "Resolvida" : "",
-                          ]
-                          return (
-                            <div key={pergunta.id} data-pergunta={pergunta.id}>
-                              <LinhaPergunta
-                                titulo={pergunta.titulo}
-                                trecho={pergunta.destaque?.trecho}
-                                miniatura={
-                                  pergunta.destaque?.negocio && (
-                                    <RostoDoNegocio negocio={pergunta.destaque.negocio} />
-                                  )
-                                }
-                                detalhe={detalhe.filter((parte) => parte !== "").join(", ")}
-                                marca={marca.filter((parte) => parte !== "").join(", ")}
-                                direita={
-                                  salva !== undefined && aoAlternar !== undefined ? (
-                                    <BotaoSalvarDaPergunta
-                                      titulo={pergunta.titulo}
-                                      salva={salva}
-                                      salvando={alternarSalva.salvando(pergunta.id)}
-                                      aoAlternar={aoAlternar}
-                                    />
-                                  ) : undefined
-                                }
-                                onClick={() => abrir(pergunta.id)}
-                              />
-                            </div>
-                          )
-                        })}
-                      </Lista>
-                    </section>
-                  ),
-              )}
+            {!emColuna && gruposDoCelular.map(desenharGrupo)}
 
-            {juntada.perguntas.length > 0 ? (
+            {minhasPrimeiro.length > 0 ? (
               emColuna && (
                 <Lista variante="linhas" className="mt-2">
-                  {juntada.perguntas.map((pergunta) => {
+                  {minhasPrimeiro.map((pergunta) => {
                     const partes = [
                       pergunta.assunto,
                       situacaoDasRespostas(pergunta),

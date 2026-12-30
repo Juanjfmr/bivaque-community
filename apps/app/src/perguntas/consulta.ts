@@ -61,18 +61,10 @@ export function semNenhumaPergunta(paginas: readonly ListaDePerguntas[] | undefi
   )
 }
 
-/**
- * A cidade ainda sem perguntas. "Precisam de ajuda" não traz as da própria
- * pessoa, então elas são conferidas antes de dizer que não há nenhuma.
- */
-export function useCidadeSemPerguntas(habilitada = true): { vazia: boolean; conferindo: boolean } {
-  const ajuda = usePerguntas("ajuda", habilitada)
-  const candidata = habilitada && semNenhumaPergunta(ajuda.data?.pages)
-  const minhas = usePerguntas("minhas", candidata)
-  return {
-    vazia: candidata && semNenhumaPergunta(minhas.data?.pages),
-    conferindo: candidata && minhas.isPending && minhas.fetchStatus !== "paused",
-  }
+/** A cidade ainda sem perguntas, contando as da própria pessoa. */
+export function useCidadeSemPerguntas(habilitada = true): boolean {
+  const todas = usePerguntas("todas", habilitada)
+  return habilitada && semNenhumaPergunta(todas.data?.pages)
 }
 
 export function usePergunta(id: string) {
