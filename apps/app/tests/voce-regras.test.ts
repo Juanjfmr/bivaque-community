@@ -31,6 +31,8 @@ function preferencias(): PreferenciasDeAviso {
     productNews: false,
     indications: true,
     messages: true,
+    convites: true,
+    silencio: false,
     resumoCidade: "off",
     channels: [
       { notificationType: "comments", channel: "in_app", enabled: true },

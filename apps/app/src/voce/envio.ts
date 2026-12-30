@@ -132,6 +132,8 @@ export async function tentarSalvarPreferencias(opcoes: {
       productNews: opcoes.preferencias.productNews,
       indications: opcoes.preferencias.indications,
       messages: opcoes.preferencias.messages,
+      convites: opcoes.preferencias.convites,
+      silencio: opcoes.preferencias.silencio,
       resumoCidade: opcoes.preferencias.resumoCidade,
       channels: opcoes.preferencias.channels,
     }),

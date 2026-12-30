@@ -1774,9 +1774,11 @@ export type Database = {
           comments: boolean
           events: boolean
           indications: boolean
+          invitation_updates: boolean
           mentions: boolean
           messages: boolean
           product_news: boolean
+          quiet_hours: boolean
           updated_at: string
           user_id: string
         }
@@ -1785,9 +1787,11 @@ export type Database = {
           comments?: boolean
           events?: boolean
           indications?: boolean
+          invitation_updates?: boolean
           mentions?: boolean
           messages?: boolean
           product_news?: boolean
+          quiet_hours?: boolean
           updated_at?: string
           user_id: string
         }
@@ -1796,9 +1800,11 @@ export type Database = {
           comments?: boolean
           events?: boolean
           indications?: boolean
+          invitation_updates?: boolean
           mentions?: boolean
           messages?: boolean
           product_news?: boolean
+          quiet_hours?: boolean
           updated_at?: string
           user_id?: string
         }

@@ -63,7 +63,7 @@ function LinhaDePreferencia({
   )
 }
 
-/** Preferências de aviso (`/voce?opcao=avisos`): tipos, resumo da cidade e canais. */
+/** Preferências de aviso (`/voce?opcao=avisos`): tipos, canais, silêncio e o resumo da cidade. */
 export function Preferencias() {
   const escopo = escopoDaConta()
   const router = useRouter()
@@ -183,6 +183,14 @@ export function Preferencias() {
             alterar={(ligado) => void aplicar(comTipoDeAviso(preferencias, item.tipo, ligado))}
           />
         ))}
+        <LinhaDePreferencia
+          id="aviso-convites"
+          rotulo="Chave Familiar"
+          ajuda="Quando alguém aceita seu convite."
+          ligado={preferencias.convites}
+          disabled={salvando}
+          alterar={(convites) => void aplicar({ ...preferencias, convites })}
+        />
         {CANAIS_GERAIS.map((item) => (
           <LinhaDePreferencia
             key={item.canal}
@@ -194,17 +202,25 @@ export function Preferencias() {
             alterar={(ligado) => void aplicar(comCanalEmTodos(preferencias, item.canal, ligado))}
           />
         ))}
+        <LinhaDePreferencia
+          id="aviso-silencio"
+          rotulo="Horário de silêncio"
+          ajuda="Das 22h às 7h, só na central, sem tocar o celular."
+          ligado={preferencias.silencio}
+          disabled={salvando}
+          alterar={(silencio) => void aplicar({ ...preferencias, silencio })}
+        />
       </div>
 
       <section aria-labelledby="titulo-resumo-cidade" className="grid gap-2">
         <h2 id="titulo-resumo-cidade" className="disp text-titulo-3">
-          Resumo da cidade
+          O que tem hoje
         </h2>
         <p className="text-corpo-p text-muted-foreground">
-          Um resumo do que aconteceu na sua cidade por e-mail.
+          Um resumo da sua cidade por e-mail, nunca um aviso por anúncio.
         </p>
         <Segmentado
-          rotulo="Frequência do resumo da cidade"
+          rotulo="Frequência do resumo"
           ops={[
             ["off", "Não receber"],
             ["daily", "Diário"],

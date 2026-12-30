@@ -19,6 +19,8 @@ type LinhaDaPreferencia = {
   product_news: boolean
   indications: boolean
   messages: boolean
+  invitation_updates: boolean
+  quiet_hours: boolean
   city_digest_frequency: "off" | "daily" | "weekly"
 }
 
@@ -63,6 +65,8 @@ const LINHA: LinhaDaPreferencia = {
   product_news: false,
   indications: true,
   messages: false,
+  invitation_updates: false,
+  quiet_hours: true,
   city_digest_frequency: "weekly",
 }
 
@@ -135,6 +139,46 @@ describe("preferências de aviso do app", () => {
   })
 })
 
+describe("Chave Familiar e horário de silêncio", () => {
+  const base = {
+    comments: true,
+    events: true,
+    productNews: false,
+    indications: true,
+    messages: true,
+  }
+
+  it("sem linha, o convite aceito avisa e o silêncio está desligado", async () => {
+    expect(await lerPreferencias(cliente().client, "user-1")).toMatchObject({
+      convites: true,
+      silencio: false,
+    })
+    expect(await lerPreferencias(cliente({ linha: LINHA }).client, "user-1")).toMatchObject({
+      convites: false,
+      silencio: true,
+    })
+  })
+
+  it("aceita só booleano e grava nas colunas", async () => {
+    expect(validarAtualizacao({ ...base, silencio: "sim" })).toBeNull()
+    expect(validarAtualizacao({ ...base, convites: 1 })).toBeNull()
+    const atualizacao = validarAtualizacao({ ...base, convites: false, silencio: true })
+    if (atualizacao === null) throw new Error("corpo válido recusado")
+    const mock = cliente()
+    await salvarPreferencias(mock.client, "user-1", atualizacao)
+    expect(mock.upserts[0]?.valor).toMatchObject({ invitation_updates: false, quiet_hours: true })
+  })
+
+  it("app antigo, sem os campos, não mexe no que está gravado", async () => {
+    const atualizacao = validarAtualizacao(base)
+    if (atualizacao === null) throw new Error("corpo válido recusado")
+    const mock = cliente()
+    await salvarPreferencias(mock.client, "user-1", atualizacao)
+    expect(mock.upserts[0]?.valor).not.toHaveProperty("invitation_updates")
+    expect(mock.upserts[0]?.valor).not.toHaveProperty("quiet_hours")
+  })
+})
+
 describe("configurado: a linha gravada, não os padrões", () => {
   it("sem linha não está configurado, mesmo com os padrões ligados", async () => {
     const mock = cliente({ linha: null })
@@ -152,6 +196,8 @@ describe("configurado: a linha gravada, não os padrões", () => {
       product_news: false,
       indications: false,
       messages: false,
+      invitation_updates: false,
+      quiet_hours: false,
       city_digest_frequency: "off",
     }
     const mock = cliente({ linha: desligada })
