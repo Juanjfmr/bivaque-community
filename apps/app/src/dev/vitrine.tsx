@@ -406,7 +406,6 @@ function Conteudo() {
         <ds.Etiqueta icone="check" tom="sucesso">
           Feito
         </ds.Etiqueta>
-        <ds.SeloFila compacto />
         <ds.NumeroAnimado valor={1234} />
         <ds.TextoMorph texto="Salvo" />
       </Caso>

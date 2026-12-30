@@ -2,7 +2,7 @@
 jornada: F02
 titulo: Explorar e busca
 status: rascunho
-conferido_em: 2026-12-26
+conferido_em: 2026-12-30
 ---
 
 # F02 — Explorar e busca
@@ -38,6 +38,7 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 - **R23.** `/cidade/$id` é só leitura e mostra o que `GET /api/app/cidade/[id]` libera pela RLS a quem tem cidade: referências aprovadas do Guia e desapegos ativos de alcance cidade. Perguntas, negócios, perfis e grupos de outra cidade não aparecem, e falar com quem anuncia é recusado com frase própria. Encontros e imóveis vêm da API, mas não têm tela no lançamento.
 - **R24.** "Desde a sua última visita" mostra até duas linhas: a resposta nova mais importante (na pergunta da pessoa, depois na que ela segue, depois na cidade) e um desapego novo, do bairro dela quando houver. O horário da visita fica só no aparelho, por conta, e sai com ela: vai em `GET /api/app/inicio/novidades?desde=` só para filtrar, com teto de 60 dias, e o servidor não o grava nem registra. Visita nova começa depois de 30 minutos fora. Linha aberta sai; "Já vi as novidades" fecha a seção. Primeira visita, nada novo, cidade vazia ou falha de leitura: a seção não aparece. Pergunta ocultada, conteúdo removido e pessoa bloqueada ficam de fora. Negócio novo não entra: a ficha não tem data de entrada confiável.
 - **R25.** "O que tem hoje" lista os avisos do dia dos negócios da cidade (F07 R21): os do bairro da pessoa primeiro, depois os mais novos; nunca por dinheiro ou alcance pago. Mostra dois e "Ver tudo de hoje" (até 20). A linha abre a página do negócio. "Pedir" abre o WhatsApp do negócio com a mensagem pronta e só aparece quando a página libera o telefone para quem lê; "Mandar no WhatsApp" leva o aviso e o link, sem telefone; "Denunciar" manda o aviso para a moderação. Sem aviso, "Ninguém avisou nada para hoje ainda."; "Avisar o que eu tenho" abre Meu negócio. Falha de leitura: a seção não aparece. Negócio de quem a pessoa bloqueou fica de fora.
+- **R26.** Sem internet, o app não guarda envio para depois e nenhum texto promete isso: a tela "Sem conexão" diz que o app não envia nada sozinho e pede para tentar de novo quando a internet voltar.
 
 ## Telas e estados
 

@@ -37,7 +37,7 @@ export function useRascunho<T>(inicial: T | (() => T), salvar: (v: T) => void) {
 export function RodapeFormulario({
   motivo,
   erro,
-  dicaOffline = "Enviaremos quando a conexão voltar.",
+  dicaOffline = "Você está sem internet. Tente de novo quando ela voltar.",
   offline,
   rotulo,
   bloqueado,
