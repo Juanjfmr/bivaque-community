@@ -37,10 +37,21 @@ function neighborhoodIn(address, known) {
   return best
 }
 
-// Único ponto que decide quem fica sem endereço: por enquanto, o consultório em nome
-// de pessoa física, que pode ser a casa dela. Para mostrar todos, devolva sempre `true`
-// e rode a carga de novo; as linhas já gravadas são preenchidas.
-export const showsAddress = (item) => item.pessoaFisica !== true
+// Único ponto que decide quem fica sem endereço: por enquanto, o que pode ser a casa de
+// uma pessoa. Sai o marcado como pessoa física e, no particular, o nome que não seja
+// claramente de estabelecimento (na dúvida, só o bairro). Escola, rede pública, hospital
+// e farmácia mostram. Para mostrar todos, devolva sempre `true` e rode a carga de novo;
+// as linhas já gravadas são preenchidas.
+const ALWAYS_ESTABLISHMENT = /^(hospital|farm[aá]cia|escola)/i
+const ESTABLISHMENT =
+  /\b(cl[ií]nica|cl[ií]nic|instituto|centro|laborat[oó]rio|hospital|policl[ií]nica|funda[cç][aã]o)\b/i
+const PERSON_TITLE = /\b(dr|dra|doutor|doutora)\b/i
+export const showsAddress = (item) => {
+  if (item.pessoaFisica === true) return false
+  if (item.rede === "pública" || ALWAYS_ESTABLISHMENT.test(item.tipo)) return true
+  if (item.id.startsWith("inep-")) return true
+  return ESTABLISHMENT.test(item.nome) && !PERSON_TITLE.test(item.nome)
+}
 
 const LOWER = new Set("da de do das dos e em na no para com a o".split(" "))
 const titleCase = (text) =>
@@ -160,7 +171,7 @@ export function prepareServices(dataset) {
       com_telefone: count((r) => r.phone),
       com_bairro: count((r) => r.neighborhood),
       com_endereco: count((r) => r.address),
-      pessoa_fisica_sem_endereco: dataset.saude.filter((item) => !showsAddress(item)).length,
+      saude_so_com_bairro: dataset.saude.filter((item) => !showsAddress(item)).length,
     },
   }
 }

@@ -79,7 +79,7 @@ describe("carga de saúde e escolas", () => {
       neighborhood: "Bairro Fictício",
     })
     expect(JSON.stringify(rows)).not.toMatch(/inventada/i)
-    expect(summary).toMatchObject({ com_endereco: 0, pessoa_fisica_sem_endereco: 1 })
+    expect(summary).toMatchObject({ com_endereco: 0, saude_so_com_bairro: 1 })
   })
   it("não leva celular de consultório nem número dividido com pessoa física", () => {
     const item = { ...base, nome: "Lugar Fictício" }
@@ -92,6 +92,28 @@ describe("carga de saúde e escolas", () => {
       escolas: [],
     })
     expect(rows.map((row: { phone: string | null }) => row.phone)).toEqual([null, null, null])
+  })
+  it("no particular, nome que não é claramente de estabelecimento fica só com o bairro", () => {
+    const casos = [
+      { nome: "Fulana de Tal", tipo: "Consultório", mostra: false },
+      { nome: "Fulano Odontologia", tipo: "Clínica", mostra: false },
+      { nome: "Clínica Dr Fulano", tipo: "Clínica", mostra: false },
+      { nome: "Instituto Fictício", tipo: "Consultório", mostra: true },
+      { nome: "Nome Qualquer", tipo: "Hospital", mostra: true },
+      { nome: "Usf Dra Fictícia", tipo: "Unidade básica de saúde", rede: "pública", mostra: true },
+    ]
+    const { rows } = prepareServices({
+      saude: casos.map(({ mostra, ...caso }, n) => ({
+        ...base,
+        ...caso,
+        id: `cnes-${n + 30}`,
+        endereco: "Rua Inventada, 4",
+      })),
+      escolas: [],
+    })
+    expect(rows.map((row: { address: string | null }) => row.address !== null)).toEqual(
+      casos.map((caso) => caso.mostra),
+    )
   })
   it("tira do endereço da escola o CEP, o s/n e o bairro repetido, sem cortar a rua", () => {
     const casos = [
@@ -134,7 +156,12 @@ describe("carga de saúde e escolas", () => {
   it("a recarga atualiza a linha que já existe e sempre manda o endereço, mesmo nulo", async () => {
     const pedir = vi.fn(async (_url: string, _opcoes: RequestInit) => new Response(null))
     vi.stubGlobal("fetch", pedir)
-    const item = { ...base, nome: "Lugar Fictício", tipo: "Clínica", endereco: "Rua Inventada, 3" }
+    const item = {
+      ...base,
+      nome: "Clínica Fictícia",
+      tipo: "Clínica",
+      endereco: "Rua Inventada, 3",
+    }
     const { rows } = prepareServices({
       saude: [
         { ...item, id: "cnes-20" },

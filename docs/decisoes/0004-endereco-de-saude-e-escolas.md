@@ -19,7 +19,7 @@ Em 30/12/2026 o dono escreveu: "Mostrar todos os endereços disponíveis".
 
 - `local_services.address` guarda o endereço da base pública. Só membro da cidade lê, pela RLS que a tabela já tem, e só na página do lugar.
 - "Abrir no Maps" é um link de busca por nome e endereço. O app não guarda nem envia coordenada, e o servidor não chama terceiros.
-- Exceção temporária: consultório em nome de pessoa física continua só com o bairro, porque a rua pode ser a casa dela. A escolha fica num ponto só, `showsAddress`, em `scripts/seed-locais.mjs`.
+- Exceção temporária: o que pode ser a casa de uma pessoa continua só com o bairro. Vale para o marcado como pessoa física e, na saúde particular, para o nome que não seja claramente de estabelecimento (na dúvida, só o bairro). Escola, rede pública, hospital e farmácia mostram. A escolha fica num ponto só, `showsAddress`, em `scripts/seed-locais.mjs`.
 - Esta decisão troca a parte de endereço da R21 e abre a segunda exceção à proibição do ADR-20260925. O resto dele segue valendo: nada de endereço de membro em perfil ou em outra tabela.
 
 ## Alternativas
