@@ -87,7 +87,7 @@ describe("tela do perfil de outra pessoa", () => {
     ]) {
       expect(html, texto).toContain(texto)
     }
-    expect(html).not.toContain("Nenhuma publicação ainda")
+    expect(html).not.toContain("Nada para mostrar no perfil")
   })
 
   it("Força e OM aparecem uma a uma, só como o servidor liberou", () => {
@@ -122,10 +122,14 @@ describe("tela do perfil de outra pessoa", () => {
     expect(comDados({ ...PERFIL, cidade: " " })).not.toContain("Manaus")
   })
 
-  it("sem atividade mostra o vazio, com o nome", () => {
+  // Quem abre o perfil acabou de ler uma pergunta desta pessoa, e pergunta não
+  // vem nesta leitura: dizer que ela não publicou nada seria falso.
+  it("sem atividade diz onde ficam as perguntas, sem afirmar que a pessoa nada publicou", () => {
     const html = comDados({ ...PERFIL, bio: "", publicacoes: [], eventos: [] })
     expect(html).toContain("Marina Duarte")
-    expect(html).toContain("Nenhuma publicação ainda")
+    expect(html).toContain("Nada para mostrar no perfil")
+    expect(html).toContain("Perguntas e respostas não ficam no perfil")
+    expect(html).not.toMatch(/nenhuma publicação|ainda não publicou/i)
   })
 
   it("carregando, erro, sem conexão, 401, 403 e 404 têm estado próprio", () => {

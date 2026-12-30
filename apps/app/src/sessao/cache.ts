@@ -246,8 +246,28 @@ export function limparCacheAoMudarConta(
   }
 }
 
+/**
+ * Quando a internet volta, relê o que falhou e está na tela. O TanStack Query só relê se viu a
+ * conexão cair: com o app aberto já sem internet, "Sem conexão" ficaria até um toque.
+ */
+export function relerAoReconectar(
+  cliente: Pick<QueryClient, "refetchQueries">,
+  alvo: AlvoDeAviso | null = alvoPadrao(),
+): () => void {
+  if (alvo === null) return () => {}
+  const aoVoltar: EventListener = () => {
+    void cliente.refetchQueries(
+      { type: "active", predicate: (consulta) => consulta.state.status === "error" },
+      { cancelRefetch: false },
+    )
+  }
+  alvo.addEventListener("online", aoVoltar)
+  return () => alvo.removeEventListener("online", aoVoltar)
+}
+
 export function criarClienteDeQuery(): QueryClient {
   const cliente = new QueryClient()
+  relerAoReconectar(cliente)
   limparCacheAoMudarConta(cliente)
   return cliente
 }

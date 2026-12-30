@@ -6,6 +6,7 @@ import type { ResumoDoNegocio } from "@/lib/dados/negocios"
 import { caminhoComParametros } from "@/lib/navegacao/rotas"
 import {
   ArteNome,
+  BarraAcao,
   Botao,
   BotaoIcone,
   Carimbo,
@@ -202,7 +203,7 @@ function Pilha({
         )}
         {saindo.map(({ negocio, direcao }) => cartao(negocio, 0, direcao))}
       </fieldset>
-      <div className="flex flex-wrap gap-3">
+      <BarraAcao rotulo="Já usou este negócio?">
         <Botao
           variante="contorno"
           tamanho="g"
@@ -222,7 +223,7 @@ function Pilha({
           <SeloB className="size-6" />
           Já usei, indico
         </Botao>
-      </div>
+      </BarraAcao>
     </>
   )
 }

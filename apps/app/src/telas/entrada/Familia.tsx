@@ -82,7 +82,7 @@ export function Familia({
     <MolduraDaEntrada
       passo="chave"
       titulo="Digite sua Chave Familiar"
-      descricao="São os oito caracteres que chegaram com o convite."
+      descricao="São os oito caracteres que chegaram no e-mail do convite."
       voltar={acao.bloqueado ? undefined : () => void acao.agir(voltar)}
     >
       <form

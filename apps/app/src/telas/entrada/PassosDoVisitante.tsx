@@ -224,7 +224,7 @@ export function PassoParticipar({
           <LinhaEscolha
             icone="forum"
             titulo="Não tenho a chave"
-            descricao="Peça ao militar da sua família"
+            descricao="Peça o convite ao militar da sua família"
             onClick={pedir}
           />
         </GrupoEscolha>

@@ -38,7 +38,7 @@ Famílias militares criam uma conta, confirmam o vínculo e chegam ao Bivaque da
 ### Aceite e vínculo
 
 - **Mostra:** Política de Privacidade, Termo de Uso, Código de Conduta e a opção de vínculo militar ou familiar.
-- **Ações:** aceitar os documentos, confirmar o CPF, enviar documento, digitar uma chave ou pedir pelo WhatsApp.
+- **Ações:** aceitar os documentos, confirmar o CPF, enviar documento, digitar uma chave ou pedir o convite pelo WhatsApp. O pedido leva o e-mail do familiar, porque o militar convida por ele e não vê a chave: ela chega só no e-mail convidado. O endereço escrito aí não é gravado.
 - **Estados:** consulta em andamento, CPF inválido, vínculo não encontrado, Portal indisponível, documento em análise, falha ao consultar a situação do vínculo com nova tentativa, convite inválido ou vencido, sem sessão e sem conexão.
 
 ### Cidade, momento e nome

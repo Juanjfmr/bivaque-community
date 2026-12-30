@@ -41,7 +41,7 @@ export const PERGUNTAS_DE_AJUDA: readonly Readonly<{ pergunta: string; resposta:
   {
     pergunta: "Como coloco alguém da família?",
     resposta:
-      "Quem tem a conta confirmada com documento abre Você → Família e convida pelo e-mail do familiar. O convite chega por e-mail com uma Chave Familiar e vale por 7 dias.",
+      "Quem tem a conta confirmada com documento abre Você → Chave Familiar e convida pelo e-mail do familiar. A chave chega só no e-mail do familiar e vale por 7 dias.",
   },
   {
     pergunta: "Como sei se posso confiar em um negócio?",
