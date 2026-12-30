@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
-import { opcoesDeBairro } from "@/src/telas/voce/CampoDoBairro"
+import { bairroDaLista, opcoesDeBairro } from "@/src/telas/voce/CampoDoBairro"
 import { salvarPerfilComGuarda } from "@/src/voce/envio"
 import { mensagemDaFalha } from "@/src/voce/falha"
 import {
@@ -76,6 +76,11 @@ describe("campos do perfil", () => {
     expect(comBairro("Parque 10")).toBeUndefined()
     expect(comBairro("")).toBeUndefined()
     expect(comBairro()).toBeUndefined()
+  })
+
+  it("o bairro achado pelo CEP usa a grafia da lista; fora dela, fica como veio", () => {
+    expect(bairroDaLista(["Centro", "São José"], "SAO JOSE")).toBe("São José")
+    expect(bairroDaLista(["Centro"], "Distrito Novo")).toBe("Distrito Novo")
   })
 
   it("a lista de bairros traz a vila e o que está gravado, sem repetir", () => {

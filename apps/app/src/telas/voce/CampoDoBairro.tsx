@@ -3,6 +3,7 @@ import { Botao, Campo, Entrada, Esqueleto, Selecao } from "@/src/ds"
 import { carregarBairros, vilaDaCidade } from "@/src/entrada/bairros"
 import { ufDoCodigo } from "@/src/entrada/cidades-conhecidas"
 import type { useBairroDoPerfil } from "@/src/voce/consulta"
+import { CampoCep } from "./CampoCep"
 
 const ID = "perfil-bairro"
 /** Nunca é nome de bairro: abre o campo para escrever. */
@@ -20,7 +21,13 @@ export function opcoesDeBairro(
   )
 }
 
-/** O bairro do perfil: ver, trocar pela lista da cidade, escrever outro ou apagar. */
+/** O nome como a lista da cidade escreve; fora dela, como veio. */
+export function bairroDaLista(bairros: readonly string[], nome: string): string {
+  const igual = (valor: string) => valor.localeCompare(nome, "pt-BR", { sensitivity: "base" }) === 0
+  return bairros.find(igual) ?? nome
+}
+
+/** O bairro do perfil: ver, trocar pela lista da cidade, achar pelo CEP, escrever outro ou apagar. */
 export function CampoDoBairro({
   consulta,
   valor,
@@ -37,6 +44,7 @@ export function CampoDoBairro({
   const cidade = consulta.data?.cidadeIbge ?? null
   const [bairros, setBairros] = useState<readonly string[]>([])
   const [escrevendo, setEscrevendo] = useState(false)
+  const [peloCep, setPeloCep] = useState(false)
 
   // Sem a lista, a pessoa ainda escreve o bairro.
   useEffect(() => {
@@ -71,36 +79,57 @@ export function CampoDoBairro({
 
   const vila = cidade === null ? null : vilaDaCidade(cidade)
   const comLista = bairros.length > 0
+  if (peloCep) {
+    return (
+      <CampoCep
+        id={ID}
+        onSemCep={() => setPeloCep(false)}
+        onAchou={(nome) => {
+          alterar(bairroDaLista(bairros, nome))
+          setEscrevendo(false)
+          setPeloCep(false)
+        }}
+      />
+    )
+  }
+  const preencherPeloCep = (
+    <Botao variante="texto" tamanho="p" disabled={disabled} onClick={() => setPeloCep(true)}>
+      Preencher pelo CEP
+    </Botao>
+  )
   if (comLista && !escrevendo) {
     return (
-      <Campo
-        id={ID}
-        rotulo={vila === null ? "Bairro" : "Vila ou bairro"}
-        opcional
-        ajuda={AJUDA}
-        erro={erro}
-        className="gap-2"
-      >
-        <Selecao
+      <div className="grid justify-items-start gap-1">
+        <Campo
           id={ID}
-          value={valor}
-          disabled={disabled}
-          onChange={(evento) => {
-            if (evento.target.value === OUTRO) {
-              alterar("")
-              setEscrevendo(true)
-            } else alterar(evento.target.value)
-          }}
+          rotulo={vila === null ? "Bairro" : "Vila ou bairro"}
+          opcional
+          ajuda={AJUDA}
+          erro={erro}
+          className="w-full gap-2"
         >
-          <option value="">Ainda não sei</option>
-          {opcoesDeBairro(bairros, vila, valor).map((nome) => (
-            <option key={nome} value={nome}>
-              {nome}
-            </option>
-          ))}
-          <option value={OUTRO}>Outro bairro</option>
-        </Selecao>
-      </Campo>
+          <Selecao
+            id={ID}
+            value={valor}
+            disabled={disabled}
+            onChange={(evento) => {
+              if (evento.target.value === OUTRO) {
+                alterar("")
+                setEscrevendo(true)
+              } else alterar(evento.target.value)
+            }}
+          >
+            <option value="">Ainda não sei</option>
+            {opcoesDeBairro(bairros, vila, valor).map((nome) => (
+              <option key={nome} value={nome}>
+                {nome}
+              </option>
+            ))}
+            <option value={OUTRO}>Outro bairro</option>
+          </Selecao>
+        </Campo>
+        {preencherPeloCep}
+      </div>
     )
   }
   return (
@@ -116,6 +145,7 @@ export function CampoDoBairro({
           onChange={(evento) => alterar(evento.target.value)}
         />
       </Campo>
+      {preencherPeloCep}
       {comLista && (
         <Botao
           variante="texto"
