@@ -155,7 +155,7 @@ describe("família", () => {
     expect(emailDeConviteValido("joao@")).toBe(false)
     expect(emailDeConviteValido("")).toBe(false)
     expect(AVISO_DO_CONVITE).toContain("7 dias")
-    expect(AVISO_DO_CONVITE).toContain("link por e-mail")
+    expect(AVISO_DO_CONVITE).toContain("recebe por e-mail uma chave")
   })
 
   it("mostra o vínculo como ele é, sem prometer convite a quem não pode", () => {

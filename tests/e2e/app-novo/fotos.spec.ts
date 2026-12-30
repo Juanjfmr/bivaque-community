@@ -974,7 +974,7 @@ test("entrada: conta não verificada percorre vínculo, CPF e Chave Familiar", a
       testInfo,
       falhas,
       "75-entrar-chave-pedir",
-      "Peça a chave ao militar da família",
+      "Peça o convite ao militar da família",
       async () => {
         await page.getByRole("button", { name: "Não tenho a chave", exact: true }).click()
       },
