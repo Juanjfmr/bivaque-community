@@ -62,6 +62,10 @@ function respostas(cheio: boolean): Record<string, unknown> {
       proximo: null,
       lente: "cidade",
       bairro: cheio ? "São Lázaro" : null,
+      negocios_total: negocios.length,
+      negocios_bairro: cheio
+        ? { total: 1, itens: [{ id: "n0", display_name: "Doce Aroma", category: "alimentacao" }] }
+        : null,
     },
     "/api/app/inicio/hoje": {
       ofertas: cheio
@@ -119,6 +123,7 @@ function respostas(cheio: boolean): Record<string, unknown> {
           ]
         : [],
     },
+    "/api/app/guia/salvos": { entradas: [] },
     "/api/app/voce/avatar": { temFoto: false, url: null },
     "/api/app/voce/bairro": { bairro: cheio ? "São Lázaro" : null, cidadeIbge: "1302603" },
     "/api/app/voce/indicacoes": { indicacoes: [] },

@@ -89,6 +89,33 @@ test("criar a página do negócio, telefone privado e público, e a visibilidade
     await page.getByLabel("Preço (opcional)").fill("R$ 50")
     await page.getByRole("button", { name: "Publicar para hoje" }).click()
     await expect(page.getByRole("button", { name: "Acabou, retirar" })).toBeVisible()
+    // "Negócios da cidade": o bairro de quem lê separa quem disse que atende lá.
+    const bairro = textoUnico("Bairro")
+    const origin = new URL(page.url()).origin
+    const cabecalhos = { origin, "x-bivaque-app": "bivaque-spa" }
+    const detalhes = await page.request.patch("/api/app/negocio/detalhes", {
+      headers: cabecalhos,
+      data: { horario: null, bairros: [bairro] },
+    })
+    expect(detalhes.ok(), await detalhes.text()).toBe(true)
+    const perfil = await daCidade.page.request.put("/api/app/voce/bairro", {
+      headers: cabecalhos,
+      data: { bairro },
+    })
+    expect(perfil.ok(), await perfil.text()).toBe(true)
+    await daCidade.page.goto("/app/")
+    const negocios = daCidade.page.getByRole("region", { name: "Negócios", exact: true })
+    await expect(negocios.getByText(/^\d+ negócios?$/)).toBeVisible()
+    await negocios.getByRole("radio", { name: bairro }).click()
+    await expect(
+      negocios.getByRole("heading", { name: `Negócios no bairro ${bairro}` }),
+    ).toBeVisible()
+    await expect(negocios.getByText("1 negócio", { exact: true })).toBeVisible()
+    await expect(negocios.getByRole("button", { name: new RegExp(nome) })).toBeVisible()
+    await negocios.getByRole("button", { name: "Ver todos" }).click()
+    await expect(daCidade.page).toHaveURL(/\/app\/negocios\?bairro=/)
+    await expect(daCidade.page.locator(`[data-negocio="${negocioId}"]`)).toBeVisible()
+
     await daCidade.page.goto("/app/")
     const hoje = daCidade.page.getByRole("region", { name: "O que tem hoje" })
     const linhaDeHoje = hoje.getByRole("listitem").filter({ hasText: oferta })
