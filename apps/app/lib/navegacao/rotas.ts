@@ -199,7 +199,7 @@ const LINHAS: readonly LinhaDoCatalogo[] = [
   ],
   ["evento", "/evento/$id", "Encontro", "origem", { parametro: "id", pai: "agenda" }],
   ["agenda", "/agenda", "Agenda da cidade", "origem", { pai: "inicio" }],
-  ["salvos", "/salvos", "Salvos", "origem", { pai: "voce" }],
+  ["salvos", "/salvos", "Salvos", "voce", { pai: "voce" }],
   // F12: a lista de chegada de quem está se mudando; mora em Você e também
   // abre pelo cartão do Explorar. Não acende aba própria.
   ["mudanca", "/mudanca", "Minha mudança", "voce", { pai: "voce" }],

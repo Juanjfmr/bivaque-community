@@ -68,5 +68,6 @@ describe("opções da área Você", () => {
   it("o Você e Pessoas bloqueadas acendem a aba Você", () => {
     expect(abaDoCaminho("/voce")).toBe("voce")
     expect(abaDoCaminho("/bloqueados")).toBe("voce")
+    expect(abaDoCaminho("/salvos")).toBe("voce")
   })
 })
