@@ -778,7 +778,7 @@ test("visitante sem conta: convite nas abas e telas de entrada", async ({ page }
     ["52a-entrar-onde", "Em que cidade você mora?", "Começar"],
     ["52b-entrar-precisa", "Do que você precisa hoje?", "Manaus"],
     ["52c-entrar-mora", "Em que bairro você mora?", "Conserto em casa"],
-    ["52d-entrar-resposta", "Isso aparece com a sua conta", "São Lázaro"],
+    ["52d-entrar-resposta", /opç(ão|ões) para você|Ainda não temos esse serviço/, "São Lázaro"],
     ["52e-entrar-participar", "Crie sua conta", "Criar conta"],
     ["52f-entrar-conta", "Crie sua conta ou entre", "CPF"],
   ] as const

@@ -21,6 +21,7 @@ import {
 import { chaveDeEnvio, criarGuardaDeEnvio, textoDepoisDoEnvio } from "@/src/perguntas/envio"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
 import { problemaDaResposta } from "@/src/perguntas/formulario"
+import { marcarUtil } from "@/src/perguntas/util"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { NegocioCitado } from "./NegocioCitado"
 
@@ -141,7 +142,21 @@ export function Resposta({
         onQuem={perfil === null ? undefined : () => aoAbrirPerfil(perfil)}
         ha={haQuanto(resposta.criadaEm)}
         txt={resposta.corpo}
-        uteis={0}
+        uteis={resposta.util.total}
+        util={resposta.util.minha}
+        {...(resposta.util.podeMarcar || resposta.util.minha
+          ? {
+              onUtil: () =>
+                void marcarUtil({
+                  cliente,
+                  escopo,
+                  perguntaId,
+                  respostaId: resposta.id,
+                  marcar: !resposta.util.minha,
+                  avisar,
+                }),
+            }
+          : {})}
         {...(resposta.propria ? { className: "bg-secondary/55" } : {})}
         menu={menu}
         citacao={

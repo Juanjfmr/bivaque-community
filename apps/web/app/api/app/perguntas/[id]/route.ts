@@ -11,7 +11,7 @@ import {
 import { log } from "../../../../../lib/logger"
 import { lerNovaPergunta } from "../../../../../lib/recommendations/create"
 import { ehUuid, interpretarErroDoBanco } from "../../eventos/_comum"
-import { contarQuemSegue, negociosCitados, nomesDeAutores } from "../_comum"
+import { contarQuemSegue, negociosCitados, nomesDeAutores, uteisDasRespostas } from "../_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -86,10 +86,11 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
       .filter((linha) => !linha.is_removed && typeof linha.author_id === "string")
       .map((linha) => linha.author_id)
     const nomes = await nomesDeAutores(client, [pedido.data.author_id, ...autoresDasRespostas])
-    const [verbetes, seguem, citados] = await Promise.all([
+    const [verbetes, seguem, citados, util] = await Promise.all([
       verbetesDasRespostas(client, linhas),
       contarQuemSegue(client, [id]),
       negociosCitados(client, id),
+      uteisDasRespostas(client, id),
     ])
 
     return responder(
@@ -133,6 +134,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
           removida: linha.is_removed === true,
           verbete: linha.is_removed ? null : (verbetes.get(linha.id) ?? null),
           negocio: linha.is_removed ? null : (citados.get(linha.id) ?? null),
+          util: util(linha.id),
         })),
       },
       200,

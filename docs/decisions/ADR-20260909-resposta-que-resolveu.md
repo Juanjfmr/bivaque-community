@@ -1,7 +1,7 @@
 ---
 id: ADR-20260909-resposta-que-resolveu
 status: approved
-Situação hoje: Vigente. D5 foi alterada pelo ADR-20260925-memoria-de-indicacoes em 25/09/2026 para permitir busca e ordenação.
+Situação hoje: Vigente. D5 foi alterada pelo ADR-20260925-memoria-de-indicacoes em 25/09/2026 para permitir busca e ordenação. D4 foi trocada pela [decisão 0003](../decisoes/0003-util-na-resposta.md) em 26/12/2026: a resposta tem "Útil", só com o número.
 risk: R3
 owner: Juan
 approved_at: 2026-09-09

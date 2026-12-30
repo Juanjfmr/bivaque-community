@@ -85,6 +85,7 @@ type Options = {
     category: string | null
   }[]
   seguem?: number
+  uteis?: { reply_id: string; total: number; mine: boolean; can_mark: boolean }[]
   resumo?: string
   cidade?: { id: string; nome: string } | null
   perguntas?: (typeof linha)[]
@@ -143,6 +144,9 @@ function mockClient(options: Options = {}) {
     }
     if (nome === "list_reply_businesses") {
       return Promise.resolve({ data: options.citados ?? [], error: null })
+    }
+    if (nome === "list_reply_useful") {
+      return Promise.resolve({ data: options.uteis ?? [], error: null })
     }
     if (nome === "count_question_followers") {
       const total = options.seguem ?? 0
@@ -658,6 +662,7 @@ describe("rotas de perguntas do app", () => {
           editada: false,
           verbete: null,
           negocio: null,
+          util: { total: 0, minha: false, podeMarcar: false },
           removida: false,
         },
       ])
@@ -711,11 +716,27 @@ describe("rotas de perguntas do app", () => {
       })
     })
 
+    it("traz o Útil de cada resposta, só o número; removida não tem", async () => {
+      const removida = { ...respostaDaConversa, id: "d0000000-0000-4000-8000-000000000011" }
+      const mock = mockClient({
+        respostas: [respostaDaConversa, { ...removida, is_removed: true }],
+        uteis: [{ reply_id: respostaDaConversa.id, total: 4, mine: true, can_mark: true }],
+      })
+      authenticate(mock)
+      const corpo = await json(await detalhe(req("GET"), context))
+      const uteis = (corpo["respostas"] as Record<string, unknown>[]).map((r) => r["util"])
+      expect(uteis).toEqual([
+        { total: 4, minha: true, podeMarcar: true },
+        { total: 0, minha: false, podeMarcar: false },
+      ])
+    })
+
     it("falha ao ler negócio ou contagem não derruba a conversa", async () => {
       const mock = mockClient({
         respostas: [respostaDaConversa],
         rpcError: {
           list_reply_businesses: { message: "boom" },
+          list_reply_useful: { message: "boom" },
           count_question_followers: { message: "boom" },
         },
       })
@@ -761,6 +782,7 @@ describe("rotas de perguntas do app", () => {
         editada: true,
         verbete: { id: "b0000000-0000-4000-8000-000000000001", nome: "Dra. Helena" },
         negocio: null,
+        util: { total: 0, minha: false, podeMarcar: false },
         removida: false,
       })
       expect(mock.inCalls).toContainEqual({
@@ -821,6 +843,7 @@ describe("rotas de perguntas do app", () => {
           editada: false,
           verbete: null,
           negocio: null,
+          util: { total: 0, minha: false, podeMarcar: false },
           removida: true,
         },
       ])

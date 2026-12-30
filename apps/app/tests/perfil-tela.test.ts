@@ -182,6 +182,7 @@ describe("o nome abre o perfil", () => {
     editada: false,
     verbete: null,
     negocio: null,
+    util: { total: 0, minha: false, podeMarcar: false },
   }
   const DADOS: PerguntaDaConversa = {
     pergunta: {
