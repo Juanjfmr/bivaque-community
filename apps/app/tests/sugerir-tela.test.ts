@@ -5,7 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import type { ConsultaDeCidade } from "@/lib/dados/cidade"
 import type { SugestaoDeNegocio } from "@/lib/dados/sugestoes-negocio"
-import { AVISO_ANTES_DO_ENVIO } from "@/src/negocios/sugestao"
+import {
+  AVISO_DO_TELEFONE,
+  guardarRascunhoDaSugestao,
+  limparRascunhosDaSugestao,
+} from "@/src/negocios/sugestao"
 import { chaveDasSugestoes } from "@/src/negocios/sugestoes"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
@@ -25,6 +29,14 @@ const tela = vi.hoisted(() => ({
   navegar: vi.fn(),
   voltar: vi.fn(),
 }))
+
+const disposicao = vi.hoisted(() => ({ umaColuna: false }))
+
+vi.mock("@/src/ds", async (importar) => ({
+  ...(await importar<typeof import("@/src/ds")>()),
+  useDisposicao: () => disposicao,
+}))
+vi.mock("@/src/telas/Negocios", () => ({ Negocios: () => "negócios atrás" }))
 
 vi.mock("@tanstack/react-router", () => ({
   useLocation: () => tela.localizacao,
@@ -75,6 +87,8 @@ beforeEach(() => {
     searchStr: "",
     state: {},
   }
+  disposicao.umaColuna = false
+  limparRascunhosDaSugestao()
   tela.navegar.mockClear()
   tela.voltar.mockClear()
 })
@@ -91,8 +105,7 @@ describe("tela de sugerir um negócio", () => {
   it("mostra cidade atual, aviso antes do envio e campos; sem foto no nível 1", () => {
     const html = renderizar(clienteDeTela(1), createElement(Sugerir))
     expect(html).toContain("Sugerir novo negócio")
-    expect(html).toContain("Cidade")
-    expect(html).toContain("Cidade Nova")
+    expect(html).toContain("Onde o negócio atende em Cidade Nova.")
     expect(html).toContain("Nome do negócio")
     expect(html).toContain("Categoria")
     expect(html).toContain("Bairro")
@@ -100,12 +113,38 @@ describe("tela de sugerir um negócio", () => {
     expect(html).toContain("nunca a agenda toda")
     expect(html).toContain("Enviar sugestão")
     // O texto avisa antes: revisão e telefone do negócio, não pessoal de terceiro.
-    expect(html).toContain("revisa antes de publicar")
+    expect(html).toContain("confere antes de publicar")
     expect(html).toContain("não o pessoal de alguém sem autorização")
     expect(html).not.toContain("Foto do negócio")
     expect(html).not.toContain("Adicionar foto")
     expect(html).not.toContain("Recebemos sua sugestão")
     expect(html).toContain("Suas sugestões")
+    expect(html).not.toContain("Rascunho salvo")
+  })
+
+  it("no celular vira folha por cima de Negócios; no computador segue página", () => {
+    const pagina = renderizar(clienteDeTela(), createElement(Sugerir))
+    expect(pagina).toContain("<h1")
+    expect(pagina).toContain('aria-label="Voltar"')
+    expect(pagina).not.toContain("inert")
+
+    disposicao.umaColuna = true
+    const celular = renderizar(clienteDeTela(), createElement(Sugerir))
+    expect(celular).toContain('<div inert="">negócios atrás</div>')
+    expect(celular).not.toContain('aria-label="Voltar"')
+  })
+
+  it("mostra que o rascunho ficou, sem o número", () => {
+    guardarRascunhoDaSugestao(CONTA, {
+      nome: "Padaria Exemplo",
+      categoria: "",
+      bairro: "Centro",
+      foto: null,
+    })
+    const html = renderizar(clienteDeTela(), createElement(Sugerir))
+    expect(html).toContain("Padaria Exemplo")
+    expect(html).toContain("Rascunho salvo, sem o número")
+    expect(html).toContain("o número não fica guardado no rascunho")
   })
 
   it("não deixa enviar antes de a cidade chegar", () => {
@@ -124,7 +163,7 @@ describe("tela de sugerir um negócio", () => {
     expect(html).toContain("Foto do negócio")
     expect(html).toContain("(opcional)")
     expect(html).toContain("Adicionar foto do negócio")
-    expect(html).toContain(AVISO_ANTES_DO_ENVIO)
+    expect(html).toContain(AVISO_DO_TELEFONE)
   })
 
   it("cidade que falhou não vira campo editável: explica e oferece tentar de novo", () => {
@@ -179,11 +218,9 @@ describe("lista das próprias sugestões", () => {
     expect(html).not.toContain("operador")
   })
 
-  it("sem sugestões convida ao próximo passo e nunca promete publicação", () => {
+  it("sem sugestões a parte não aparece", () => {
     const html = renderizar(clienteComSugestoes([]), createElement(MinhasSugestoes))
-    expect(html).toContain("Você ainda não sugeriu nenhum negócio.")
-    expect(html).not.toContain("0 sugestões")
-    expect(html).not.toContain("publicad")
+    expect(html).toBe("")
   })
 
   it("503 pede nova tentativa sem prometer envio automático", () => {

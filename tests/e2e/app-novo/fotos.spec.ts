@@ -302,13 +302,11 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
 
     // Sugestão de negócio enviada (aparece em Minhas sugestões e em Contribuições).
     await page.goto("/app/negocios/sugerir")
-    await expect(
-      page.getByRole("heading", { name: "Sugerir novo negócio", level: 1 }),
-    ).toBeVisible()
-    await expect(page.getByText("Manaus", { exact: true }).first()).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Sugerir novo negócio" })).toBeVisible()
+    await expect(page.getByText("Onde o negócio atende em Manaus.", { exact: true })).toBeVisible()
     await page.getByLabel("Nome do negócio").fill(textoUnico("Padaria Sintética"))
-    await page.getByLabel("Categoria").selectOption("alimentacao")
-    await page.getByLabel("Bairro").fill("Centro")
+    await page.getByLabel("Categoria", { exact: true }).selectOption("alimentacao")
+    await page.getByLabel("Bairro", { exact: true }).fill("Centro")
     await page.getByLabel("Telefone ou contato copiado do WhatsApp").fill(telefoneSintetico())
     await page.getByRole("button", { name: "Enviar sugestão" }).click()
     await expect(page.getByRole("heading", { name: "Recebemos sua sugestão" })).toBeVisible()
@@ -393,7 +391,9 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       "Sugerir novo negócio",
       async () => {
         await page.goto("/app/negocios/sugerir")
-        await expect(page.getByText("Manaus", { exact: true }).first()).toBeVisible()
+        await expect(
+          page.getByText("Onde o negócio atende em Manaus.", { exact: true }),
+        ).toBeVisible()
       },
     )
     await fotografar(page, testInfo, falhas, "13-guia", "Guia da cidade", async () => {

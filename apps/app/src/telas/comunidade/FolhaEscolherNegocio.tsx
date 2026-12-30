@@ -5,6 +5,7 @@ import { useBusca } from "@/src/busca/consulta"
 import { termoAceito } from "@/src/busca/termo-url"
 import { Botao, CampoBusca, Esqueleto, Estado, Folha, FolhaCabecalho, Icon } from "@/src/ds"
 import { useNegocios } from "@/src/negocios/consulta"
+import { estadoComOrigemDaSugestao } from "@/src/negocios/navegacao"
 import { guardarRascunhoDaSugestao, lerRascunhoDaSugestao } from "@/src/negocios/sugestao"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
 import type { NegocioEscolhido } from "@/src/perguntas/negocioDaResposta"
@@ -82,7 +83,7 @@ export function FolhaEscolherNegocio({
       guardarRascunhoDaSugestao(escopo, { ...rascunho, nome: digitado })
     }
     onFechar()
-    void navegar({ href: caminho })
+    void navegar({ href: caminho, state: estadoComOrigemDaSugestao })
   }
 
   return (

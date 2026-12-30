@@ -25,7 +25,7 @@ import { estaDigitando, estaOcupado } from "@/src/navegacao/atalhos"
 import { useNegocios } from "@/src/negocios/consulta"
 import { mensagemDaFalha } from "@/src/negocios/falha"
 import { invalidarDepoisDeEscrever, totalDeFamilias } from "@/src/negocios/indicacoes"
-import { destinoDaSugestao } from "@/src/negocios/navegacao"
+import { destinoDaSugestao, estadoComOrigemDaSugestao } from "@/src/negocios/navegacao"
 import { candidatosParaIndicar, MAXIMO_NA_PILHA } from "@/src/negocios/para-indicar"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
@@ -253,7 +253,7 @@ export function Indicar() {
   }
   const sugerir = () => {
     const destino = destinoDaSugestao()
-    if (destino !== null) void navegar({ to: destino })
+    if (destino !== null) void navegar({ to: destino, state: estadoComOrigemDaSugestao })
   }
   const erro = fila === null ? (negocios.error ?? minhas.error) : null
 

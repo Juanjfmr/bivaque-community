@@ -51,8 +51,8 @@ export const CAMPOS_DA_SUGESTAO_VAZIOS: CamposDaSugestao = {
   telefone: "",
 }
 
-export const AVISO_ANTES_DO_ENVIO =
-  "A equipe revisa antes de publicar. Informe o telefone de contato do negócio, não o pessoal de alguém sem autorização."
+export const AVISO_DO_TELEFONE =
+  "Use o telefone do negócio, não o pessoal de alguém sem autorização."
 export const TITULO_DA_SUGESTAO_RECEBIDA = "Recebemos sua sugestão"
 export const DETALHE_DA_SUGESTAO_RECEBIDA = "Ela entrou na análise da equipe."
 

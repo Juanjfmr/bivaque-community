@@ -82,6 +82,7 @@ export function TrazerContato({
   return (
     <section
       aria-label="Contato do negócio"
+      data-invalid={mostrado !== "" || undefined}
       className="grid gap-3 rounded-folha bg-secondary p-4 text-secondary-foreground"
     >
       <div>

@@ -45,7 +45,7 @@ import { ATALHOS, type Atalho } from "@/src/inicio/atalhos"
 import { formaDaCategoria, iconeDaCategoria, rotuloDaCategoria } from "@/src/inicio/categorias"
 import { bairroConfirmado, erroDoInicio, juntarInicio, useInicio } from "@/src/inicio/consulta"
 import { inicioVazio } from "@/src/inicio/vazio"
-import { destinoDaSugestao } from "@/src/negocios/navegacao"
+import { destinoDaSugestao, estadoComOrigemDaSugestao } from "@/src/negocios/navegacao"
 import { abrirJaIndicando, irParaPerguntar } from "@/src/perguntas/navegacao"
 import { guardarRascunhoPerguntar, lerRascunhoPerguntar } from "@/src/perguntas/rascunho"
 import { escopoDaConta } from "@/src/sessao/cache"
@@ -283,7 +283,7 @@ export function Explorar() {
   }
   const indicar = () => {
     const destino = destinoDaSugestao()
-    if (destino !== null) void navegar({ to: destino })
+    if (destino !== null) void navegar({ to: destino, state: estadoComOrigemDaSugestao })
   }
   const tocarAtalho = (atalho: Atalho) => {
     if (vazio) perguntar(atalho.pergunta)

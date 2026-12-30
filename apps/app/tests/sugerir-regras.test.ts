@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { FalhaDaApi } from "@/lib/api/cliente"
+import { TEXTOS } from "@/src/ds"
 import { mensagemDaFalha } from "@/src/negocios/falha"
 import {
-  AVISO_ANTES_DO_ENVIO,
+  AVISO_DO_TELEFONE,
   acompanharLimpezaDoRascunhoDaSugestao,
   apagarRascunhoDaSugestao,
   arquivoDaFotoDaSugestao,
@@ -193,8 +194,10 @@ describe("foto da sugestão e textos", () => {
     expect(rotuloDaSituacaoDaSugestao("analisada")).toBe("Analisada")
     expect(TITULO_DA_SUGESTAO_RECEBIDA).toBe("Recebemos sua sugestão")
     expect(DETALHE_DA_SUGESTAO_RECEBIDA).not.toMatch(/publicad|prazo|dias|semana|já existe/i)
-    expect(AVISO_ANTES_DO_ENVIO).toContain("revisa antes de publicar")
-    expect(AVISO_ANTES_DO_ENVIO).toContain("não o pessoal de alguém sem autorização")
+    expect(TEXTOS.ajuda.sugestao).toContain("confere antes de publicar")
+    // O aviso sai em qualquer desfecho: não promete que o negócio vai aparecer.
+    expect(TEXTOS.ajuda.sugestao).not.toContain("aparecer")
+    expect(AVISO_DO_TELEFONE).toContain("não o pessoal de alguém sem autorização")
   })
 
   it("não mostra campo de telefone vazio como erro antes de enviar", () => {

@@ -78,18 +78,38 @@ test("lista de negócios abre a ficha, salva, indica e sugere um negócio", asyn
   await page.goto("/app/negocios")
   await page.getByRole("button", { name: "Sugerir um negócio" }).click()
   await page.waitForURL(/\/app\/negocios\/sugerir/)
-  await expect(page.getByRole("heading", { name: "Sugerir novo negócio", level: 1 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Sugerir novo negócio" })).toBeVisible()
+  await expect(page.getByText("A gente confere antes de publicar", { exact: false })).toBeVisible()
+  await expect(
+    page.getByText("Use o telefone do negócio, não o pessoal", { exact: false }),
+  ).toBeVisible()
+  // Até 1000 px de largura é uma folha por cima de Negócios; no computador, uma página.
+  const larguraDaTela = page.viewportSize()?.width ?? 0
+  const folhaDaSugestao = page.getByRole("dialog", { name: "Sugerir novo negócio" })
+  await expect(folhaDaSugestao).toHaveCount(larguraDaTela < 1000 ? 1 : 0)
 
   const nome = textoUnico("Padaria 11a")
+  // Enviar pela metade leva ao primeiro erro, mesmo com o botão no fim da rolagem.
+  await page.getByLabel("Nome do negócio").fill(nome)
+  await page.getByRole("button", { name: "Enviar sugestão" }).click()
+  await expect(page.getByText("Informe um telefone válido.", { exact: true })).toBeInViewport()
+  await expect(page.getByText("Escolha uma categoria.", { exact: true })).toBeVisible()
+  // Fechar volta para Negócios; abrir de novo traz o rascunho, sem o número.
+  const fechar = larguraDaTela < 1000 ? "Fechar" : "Voltar"
+  await page.getByRole("button", { name: fechar, exact: true }).click()
+  await page.waitForURL(/\/app\/negocios$/)
+  await page.getByRole("button", { name: "Sugerir um negócio" }).click()
+  await expect(page.getByLabel("Nome do negócio")).toHaveValue(nome)
+  await expect(page.getByText("Rascunho salvo, sem o número", { exact: true })).toBeVisible()
+
   // O contato digitado de uma vez já vira o cartão; o número não volta para o campo.
   await page.getByLabel("Telefone ou contato copiado do WhatsApp").fill(telefoneSintetico())
   await expect(page.getByRole("button", { name: "Tirar o contato" })).toBeVisible()
-  await page.getByLabel("Nome do negócio").fill(nome)
-  await page.getByLabel("Categoria").selectOption("alimentacao")
-  await page.getByLabel("Bairro").fill("Centro")
+  await page.getByLabel("Categoria", { exact: true }).selectOption("alimentacao")
+  await page.getByLabel("Bairro", { exact: true }).fill("Centro")
   await page.getByRole("button", { name: "Enviar sugestão" }).click()
 
-  await expect(page.getByRole("heading", { name: "Recebemos sua sugestão" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Recebemos sua sugestão" })).toBeInViewport()
   await expect(page.getByText(nome, { exact: true })).toBeVisible()
   await expect(page.getByText("Recebida", { exact: true }).first()).toBeVisible()
 })

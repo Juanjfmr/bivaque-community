@@ -29,7 +29,7 @@ export function destinoDosFiltrosDaLista(opcoes: {
 
 export const ORIGEM_DA_SUGESTAO = "sugestao"
 
-/** Marca na entrada de histórico que a tela de sugerir foi aberta pela lista. */
+/** Marca na entrada de histórico que a tela de sugerir foi aberta de dentro do app. */
 export function estadoComOrigemDaSugestao(anterior: unknown): Record<string, unknown> {
   const base =
     typeof anterior === "object" && anterior !== null ? (anterior as Record<string, unknown>) : {}
