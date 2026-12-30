@@ -40,6 +40,8 @@ function preferencias(): PreferenciasDeAviso {
     productNews: false,
     indications: true,
     messages: true,
+    convites: true,
+    silencio: false,
     resumoCidade: "off",
     channels: [
       { notificationType: "comments", channel: "in_app", enabled: true },
@@ -58,10 +60,12 @@ describe("porta de avisos", () => {
     const fetch = responder({ avisos: [aviso], proximo: "20", naoLidos: 3 })
     const signal = new AbortController().signal
     expect(await lerAvisos({ filtro: "nao-lidas", limite: "1", signal })).toEqual({
-      avisos: [aviso],
+      avisos: [{ ...aviso, assunto: null }],
       proximo: "20",
       naoLidos: 3,
     })
+    responder({ avisos: [{ ...aviso, assunto: "Frete?" }], proximo: null, naoLidos: 1 })
+    expect((await lerAvisos()).avisos[0]?.assunto).toBe("Frete?")
     expect(fetch).toHaveBeenCalledWith(
       "/api/app/avisos?filtro=nao-lidas&limite=1",
       expect.objectContaining({ signal }),
@@ -155,6 +159,8 @@ describe("porta de avisos", () => {
       productNews: false,
       indications: true,
       messages: true,
+      convites: true,
+      silencio: false,
       resumoCidade: "off",
       channels: preferencias().channels.map((canal) => ({
         notificationType: canal.notificationType as "comments",

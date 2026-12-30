@@ -30,6 +30,7 @@ export type EstadoDoServidor = Readonly<{
   nome?: Readonly<{ nome: string; sobrenome: string }>
   cidade?: string
   cidadeIbge?: string
+  bairro?: string
   destinoIbge?: string
   dataChegada?: string
   dataSaida?: string
@@ -83,6 +84,7 @@ export function estadoDoServidor(valor: unknown): EstadoDoServidor {
     nome?: { nome: string; sobrenome: string }
     cidade?: string
     cidadeIbge?: string
+    bairro?: string
     destinoIbge?: string
     dataChegada?: string
     dataSaida?: string
@@ -98,6 +100,7 @@ export function estadoDoServidor(valor: unknown): EstadoDoServidor {
   if (typeof dados["cidade"] === "string") estado.cidade = dados["cidade"]
   const cidadeIbge = codigoIbge(dados["cidadeIbge"])
   if (cidadeIbge !== undefined) estado.cidadeIbge = cidadeIbge
+  if (typeof dados["bairro"] === "string") estado.bairro = dados["bairro"]
   const destinoIbge = codigoIbge(dados["destinoIbge"])
   if (destinoIbge !== undefined) estado.destinoIbge = destinoIbge
   const dataChegada = dataIso(dados["dataChegada"])
@@ -186,6 +189,7 @@ export function estadoParaServidor(progresso: Progresso): EstadoDoServidor {
     ...(progresso.nome === null ? {} : { nome: progresso.nome }),
     ...(progresso.cidade === null ? {} : { cidade: progresso.cidade }),
     ...(progresso.cidadeIbge === null ? {} : { cidadeIbge: progresso.cidadeIbge }),
+    ...(progresso.bairro === null ? {} : { bairro: progresso.bairro }),
     ...(progresso.destinoIbge === null ? {} : { destinoIbge: progresso.destinoIbge }),
     ...(progresso.dataChegada === null ? {} : { dataChegada: progresso.dataChegada }),
     ...(progresso.dataSaida === null ? {} : { dataSaida: progresso.dataSaida }),

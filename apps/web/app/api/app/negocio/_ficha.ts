@@ -1,6 +1,7 @@
 import { PROVIDER_CATEGORY_LABELS } from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
+import { type Atendimento, atendimentoDaFicha } from "../../../../lib/providers/app-atendimento"
 import {
   fichaDoDono,
   fotosDaFicha,
@@ -30,7 +31,8 @@ export type FichaRica = Omit<NegocioDoDono, "servicos"> &
     servicos: readonly ServicoComPreco[]
     horario: string | null
     bairros: readonly string[]
-  }>
+  }> &
+  Atendimento
 
 /** Preço do corpo: `undefined` = não veio; `null` = sem preço; inteiro 0..teto. */
 export function precoDoCorpo(
@@ -96,10 +98,11 @@ export async function detalhesDaFicha(
 export async function fichaRicaDoDono(client: Cliente, userId: string): Promise<FichaRica | null> {
   const ficha = await fichaDoDono(client, userId)
   if (ficha === null) return null
-  const [servicos, fotos, detalhes] = await Promise.all([
+  const [servicos, fotos, detalhes, atendimento] = await Promise.all([
     servicosComPreco(client, ficha.id),
     fotosDaFicha(client, ficha.id),
     detalhesDaFicha(client, ficha.id),
+    atendimentoDaFicha(client, ficha.id),
   ])
   return {
     id: ficha.id,
@@ -111,5 +114,6 @@ export async function fichaRicaDoDono(client: Cliente, userId: string): Promise<
     fotos,
     horario: detalhes.horario,
     bairros: detalhes.bairros,
+    ...atendimento,
   }
 }

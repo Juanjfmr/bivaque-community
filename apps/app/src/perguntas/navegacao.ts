@@ -166,5 +166,20 @@ export async function aposExcluirPergunta({
     cliente.removeQueries({ queryKey: chaveDaPergunta(escopo, perguntaId) })
     cliente.removeQueries({ queryKey: ["perguntas", escopo, "lista"] })
     cliente.removeQueries({ queryKey: chaveDasSalvas(escopo) })
+    void cliente.invalidateQueries({ queryKey: ["voce", escopo, "minhas-perguntas"] })
+    void cliente.invalidateQueries({ queryKey: ["voce", escopo, "perguntas-salvas"] })
   }
+}
+
+let perguntaParaIndicar = ""
+
+/** "Eu conheço alguém" abre a pergunta já com a escolha do negócio, uma vez só. */
+export function abrirJaIndicando(perguntaId: string): void {
+  perguntaParaIndicar = perguntaId
+}
+
+export function consumirJaIndicando(perguntaId: string): boolean {
+  if (perguntaParaIndicar !== perguntaId) return false
+  perguntaParaIndicar = ""
+  return true
 }

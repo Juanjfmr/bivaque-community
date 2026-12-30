@@ -21,14 +21,43 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
 
   // Editar perfil: o nome novo aparece no resumo do Você.
   await page.goto("/app/voce?opcao=editar")
-  await expect(page.getByRole("heading", { name: "Editar perfil e foto" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Editar perfil" })).toBeVisible()
   const nomeEditado = textoUnico("Nome 11a")
   await page.getByLabel("Nome de exibição").fill(nomeEditado)
   await page.getByLabel("Apresentação").fill("Perfil atualizado pela jornada 11a.")
+  const bairro = page.locator("select#perfil-bairro")
+  await expect(bairro).toBeVisible()
+  // CEP simulado: nenhuma chamada sai para o serviço de verdade.
+  await page.route("**/api/app/cep", (rota) =>
+    rota.fulfill({ json: { estado: "achado", bairro: "Flores" } }),
+  )
+  await page.getByRole("button", { name: "Preencher pelo CEP" }).click()
+  await page.getByLabel("CEP, para achar o bairro").fill("69000-000")
+  await expect(page.getByText("Achado pelo CEP", { exact: true })).toBeVisible()
+  await expect(bairro).toHaveValue("Flores")
+  await bairro.selectOption("Centro")
+  await expect(page.getByText("Achado pelo CEP", { exact: true })).toHaveCount(0)
+  await bairro.selectOption("Flores")
   await page.getByRole("button", { name: "Salvar alterações" }).click()
   await expect(page.getByText("Perfil atualizado.", { exact: true })).toBeVisible()
   await page.goto("/app/voce")
   await expect(page.getByRole("heading", { name: nomeEditado, level: 1 })).toBeVisible()
+  await expect(page.getByText(/Flores, Manaus/).first()).toBeVisible()
+
+  // O bairro também pode ser apagado, e a tela deixa de mostrá-lo.
+  await page.goto("/app/voce?opcao=editar")
+  await expect(bairro).toHaveValue("Flores")
+  await bairro.selectOption("")
+  await page.getByRole("button", { name: "Salvar alterações" }).click()
+  await expect(page.getByText("Perfil atualizado.", { exact: true })).toBeVisible()
+  await page.goto("/app/voce")
+  await expect(page.getByRole("heading", { name: nomeEditado, level: 1 })).toBeVisible()
+  await expect(page.getByText(/Flores/)).toHaveCount(0)
+
+  // A tela só descreve o que o servidor devolve às outras famílias.
+  await page.goto("/app/voce?opcao=privacidade")
+  await expect(page.getByRole("heading", { name: "O que as outras famílias veem" })).toBeVisible()
+  await expect(page.getByText(/Não aparecem para ninguém/)).toBeVisible()
 
   const outra = await criarPersonaEmOutroContexto(browser, page, baseURL, {
     prefixo: "voce-b",
@@ -49,10 +78,23 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
     })
     const conversaId = await abrirInteresse(outra.page, anuncioId)
 
+    // Contribuições em abas: excluir o desapego pede confirmação e tira só ele.
+    const descartavel = textoUnico("Luminária de leitura")
+    await criarAnuncio(page, { titulo: descartavel, comFoto: false })
+    await page.goto("/app/voce?opcao=contribuicoes&aba=desapegos")
+    const cartao = page.getByRole("article").filter({ hasText: descartavel })
+    await cartao.getByRole("button", { name: "Excluir", exact: true }).click()
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Excluir", exact: true })
+      .click()
+    await expect(page.getByText("Desapego excluído.", { exact: true })).toBeVisible()
+    await expect(page.getByText(descartavel, { exact: true })).toHaveCount(0)
+
     await page.goto("/app/avisos")
-    await expect(page.getByRole("heading", { name: "Avisos", level: 1 })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Notificações", exact: true })).toBeVisible()
     await expect(
-      page.getByText(`${outra.persona.nome} respondeu ao seu pedido de indicação`, {
+      page.getByText(`${outra.persona.nome} respondeu à sua pergunta`, {
         exact: true,
       }),
     ).toBeVisible()
@@ -79,8 +121,8 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
     await expect(page.getByText(outra.persona.nome)).toBeVisible()
 
     await page.goto("/app/avisos")
-    await expect(page.getByRole("heading", { name: "Avisos", level: 1 })).toBeVisible()
-    await expect(page.getByText(/respondeu ao seu pedido de indicação/)).toHaveCount(0)
+    await expect(page.getByRole("heading", { name: "Notificações", exact: true })).toBeVisible()
+    await expect(page.getByText(/respondeu à sua pergunta/)).toHaveCount(0)
     await expect(page.getByText("Nenhum aviso ainda")).toBeVisible()
   } finally {
     await outra.context.close()
@@ -88,7 +130,7 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
 
   // Ajuda enviada pela conta: sem contato, a resposta chega nos avisos.
   await page.goto("/app/voce?opcao=ajuda")
-  await expect(page.getByRole("heading", { name: "Ajuda", level: 1 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Ajuda", exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Falar com a gente" }).click()
   await expect(page.getByRole("heading", { name: "Falar com a gente" })).toBeVisible()
   await page.getByText("Dúvida ou sugestão", { exact: true }).click()
@@ -98,11 +140,11 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
 
   // Pedir exclusão da conta: o app não oferece cancelar o pedido.
   await page.goto("/app/voce?opcao=conta")
-  await page.getByRole("button", { name: "Apagar a conta" }).click()
+  await page.getByRole("button", { name: "Excluir conta" }).click()
   await page.waitForURL(/\/apagar-conta/)
-  await expect(page.getByRole("heading", { name: "Apagar a conta" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Excluir conta" })).toBeVisible()
   await page.getByLabel("Digite APAGAR para confirmar").fill("APAGAR")
-  const apagar = page.getByRole("button", { name: "Apagar a conta" })
+  const apagar = page.getByRole("button", { name: "Excluir conta" })
   await expect(apagar).toBeEnabled()
   await apagar.click()
   await expect(page.getByRole("heading", { name: "Pedido registrado" })).toBeVisible()

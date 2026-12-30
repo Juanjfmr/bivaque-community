@@ -539,5 +539,20 @@ select function_privs_are(
   'service_role executa resolve_report'
 );
 
+-- 'remove' em anúncio usa a mesma marca de moderação (listings não tem is_deleted).
+insert into public.reports (id, reporter_user_id, target_type, target_id, reason)
+values ('f1000000-0000-4000-8000-0000000000aa', '10000000-0000-4000-8000-000000000003',
+        'listing', 'e1000000-0000-4000-8000-000000000001', 'spam');
+select lives_ok(
+  $$ select public.resolve_report('f1000000-0000-4000-8000-0000000000aa',
+       '10000000-0000-4000-8000-0000000000d1', 'remove', null) $$,
+  'operador remove o anúncio denunciado sem erro'
+);
+select is(
+  (select moderation_hidden from public.listings
+    where id = 'e1000000-0000-4000-8000-000000000001'),
+  true, 'anúncio removido fica oculto pela moderação'
+);
+
 select * from finish();
 rollback;

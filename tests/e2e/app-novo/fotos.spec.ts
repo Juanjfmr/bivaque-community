@@ -204,7 +204,9 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
 
     // Negócio salvo: a Climatiza Manaus só aparece para membro da Vila Ajuricaba.
     await page.goto("/app/negocios")
-    await expect(page.getByRole("heading", { name: "Negócios", level: 1 })).toBeVisible()
+    await expect(
+      page.getByRole("heading", { name: /Negócios|Veja o trabalho/, level: 1 }),
+    ).toBeVisible()
     await page
       .getByRole("button", { name: /Climatiza Manaus/ })
       .first()
@@ -251,13 +253,13 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
         resposta.ok(),
     )
     await page
-      .getByRole("button", { name: `Salvar pergunta: ${tituloPerguntaB}`, exact: true })
+      .getByRole("button", { name: `Seguir a pergunta: ${tituloPerguntaB}`, exact: true })
       .first()
       .click()
     await salvarPergunta
     await expect(
       page
-        .getByRole("button", { name: `Remover dos salvos: ${tituloPerguntaB}`, exact: true })
+        .getByRole("button", { name: `Seguindo a pergunta: ${tituloPerguntaB}`, exact: true })
         .first(),
     ).toBeVisible()
 
@@ -276,6 +278,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
 
     // Página do próprio negócio criada pela tela.
     await page.goto("/app/meu-negocio")
+    await page.getByRole("button", { name: "Meu negócio não está aqui" }).click()
     await expect(page.getByRole("heading", { name: "Crie sua página de negócio" })).toBeVisible()
     await page.getByLabel("Nome do negócio").fill(textoUnico("Oficina Sintética"))
     await page.getByLabel("Categoria").selectOption("assistencia_tecnica")
@@ -299,12 +302,12 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
 
     // Sugestão de negócio enviada (aparece em Minhas sugestões e em Contribuições).
     await page.goto("/app/negocios/sugerir")
-    await expect(page.getByRole("heading", { name: "Sugerir um negócio", level: 1 })).toBeVisible()
-    await expect(page.getByText("Manaus", { exact: true }).first()).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Sugerir novo negócio" })).toBeVisible()
+    await expect(page.getByText("Onde o negócio atende em Manaus.", { exact: true })).toBeVisible()
     await page.getByLabel("Nome do negócio").fill(textoUnico("Padaria Sintética"))
-    await page.getByLabel("Categoria").selectOption("alimentacao")
-    await page.getByLabel("Bairro").fill("Centro")
-    await page.getByLabel("Telefone do negócio").fill(telefoneSintetico())
+    await page.getByLabel("Categoria", { exact: true }).selectOption("alimentacao")
+    await page.getByLabel("Bairro", { exact: true }).fill("Centro")
+    await page.getByLabel("Telefone ou contato copiado do WhatsApp").fill(telefoneSintetico())
     await page.getByRole("button", { name: "Enviar sugestão" }).click()
     await expect(page.getByRole("heading", { name: "Recebemos sua sugestão" })).toBeVisible()
 
@@ -365,10 +368,17 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     await fotografar(page, testInfo, falhas, "09-perguntar", "Fazer uma pergunta", async () => {
       await page.goto("/app/perguntar")
     })
-    await fotografar(page, testInfo, falhas, "10-negocios", "Negócios", async () => {
-      await page.goto("/app/negocios")
-      await expect(page.getByRole("button", { name: /Climatiza Manaus/ }).first()).toBeVisible()
-    })
+    await fotografar(
+      page,
+      testInfo,
+      falhas,
+      "10-negocios",
+      /Negócios|Veja o trabalho/,
+      async () => {
+        await page.goto("/app/negocios")
+        await expect(page.getByRole("button", { name: /Climatiza Manaus/ }).first()).toBeVisible()
+      },
+    )
     await fotografar(page, testInfo, falhas, "11-negocio-ficha", "Climatiza Manaus", async () => {
       await page.goto(`/app/negocio/${negocioId}`)
       await expect(page.getByRole("button", { name: "Remover dos salvos" }).first()).toBeVisible()
@@ -378,10 +388,12 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "12-negocios-sugerir",
-      "Sugerir um negócio",
+      "Sugerir novo negócio",
       async () => {
         await page.goto("/app/negocios/sugerir")
-        await expect(page.getByText("Manaus", { exact: true }).first()).toBeVisible()
+        await expect(
+          page.getByText("Onde o negócio atende em Manaus.", { exact: true }),
+        ).toBeVisible()
       },
     )
     await fotografar(page, testInfo, falhas, "13-guia", "Guia da cidade", async () => {
@@ -403,7 +415,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     )
     await fotografar(page, testInfo, falhas, "15-anuncio", tituloAnuncio, async () => {
       await page.goto(`/app/anuncio/${anuncioId}`)
-      await expect(page.getByRole("heading", { name: "Seu anúncio" })).toBeVisible()
+      await expect(page.getByText("Seu anúncio", { exact: true })).toBeVisible()
       // A foto enviada precisa abrir de verdade, não só a ilustração de reserva.
       const foto = page.locator("img").and(page.getByAltText(tituloAnuncio)).first()
       await expect
@@ -417,7 +429,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     })
     await fotografar(page, testInfo, falhas, "17-anuncio-editar", "Editar desapego", async () => {
       await page.goto(`/app/anuncio/${anuncioId}/editar`)
-      await expect(page.getByText("Foto atual", { exact: true })).toBeVisible()
+      await expect(page.getByRole("img", { name: "Foto de capa" })).toBeVisible()
     })
     await fotografar(page, testInfo, falhas, "18-anuncio-outro", tituloAnuncioB, async () => {
       await page.goto(`/app/anuncio/${anuncioB}`)
@@ -428,10 +440,10 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "19-anuncio-denunciar-folha",
-      "Denunciar para a moderação",
+      "O que está errado?",
       async () => {
         await page.goto(`/app/anuncio/${anuncioB}`)
-        await page.getByRole("button", { name: "Denunciar anúncio" }).click()
+        await page.getByRole("button", { name: "Algo está estranho? Avise a gente" }).click()
         await expect(page.locator("[data-folha]")).toBeVisible()
       },
     )
@@ -453,14 +465,14 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       await page.getByRole("button", { name: "Opções da conversa" }).click()
       await expect(page.getByRole("menuitem", { name: `Bloquear ${b.nome}` })).toBeVisible()
     })
-    await fotografar(page, testInfo, falhas, "24-avisos", "Avisos", async () => {
+    await fotografar(page, testInfo, falhas, "24-avisos", "Notificações", async () => {
       await page.goto("/app/avisos")
       await expect(page.getByText(/enviou uma mensagem direta/).first()).toBeVisible()
     })
     await fotografar(page, testInfo, falhas, "25-voce", dona.nome, async () => {
       await page.goto("/app/voce")
     })
-    await fotografar(page, testInfo, falhas, "26-voce-editar", "Editar perfil e foto", async () => {
+    await fotografar(page, testInfo, falhas, "26-voce-editar", "Editar perfil", async () => {
       await page.goto("/app/voce?opcao=editar")
     })
     await fotografar(page, testInfo, falhas, "27-voce-verificacao", "Verificação", async () => {
@@ -473,7 +485,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       "28-voce-contribuicoes",
       "Minhas contribuições",
       async () => {
-        await page.goto("/app/voce?opcao=contribuicoes")
+        await page.goto("/app/voce?opcao=contribuicoes&aba=perguntas")
         await expect(page.getByText(tituloPergunta, { exact: true }).first()).toBeVisible()
       },
     )
@@ -482,7 +494,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "29-voce-avisos",
-      "Preferências de avisos",
+      "Preferências de aviso",
       async () => {
         await page.goto("/app/voce?opcao=avisos")
       },
@@ -490,7 +502,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     await fotografar(page, testInfo, falhas, "30-voce-familia", "Família", async () => {
       await page.goto("/app/voce?opcao=familia")
     })
-    await fotografar(page, testInfo, falhas, "31-voce-forca-om", "Força e OM", async () => {
+    await fotografar(page, testInfo, falhas, "31-voce-forca-om", "Força e unidade", async () => {
       await page.goto("/app/voce?opcao=forca-om")
     })
     await fotografar(page, testInfo, falhas, "32-voce-conta", "Conta e privacidade", async () => {
@@ -508,7 +520,8 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       async () => {
         await page.goto("/app/voce?opcao=ajuda")
         await page.getByRole("button", { name: "Falar com a gente" }).click()
-        await expect(page.locator("[data-folha]")).toBeVisible()
+        // No celular a própria Ajuda já é uma folha; esta abre por cima.
+        await expect(page.locator("[data-folha]").last()).toBeVisible()
       },
     )
     await fotografar(page, testInfo, falhas, "35-salvos", "Salvos", async () => {
@@ -545,7 +558,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "39-meu-negocio-ficha",
-      "Nome, categoria e descrição",
+      "Apresente seu negócio",
       async () => {
         await page.goto("/app/meu-negocio?parte=ficha")
       },
@@ -555,7 +568,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "64-meu-negocio-servicos",
-      "Serviços e preços",
+      "O que você faz?",
       async () => {
         await page.goto("/app/meu-negocio?parte=servicos")
       },
@@ -565,7 +578,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "65-meu-negocio-fotos",
-      "Fotos do trabalho",
+      "Mostre seu trabalho",
       async () => {
         await page.goto("/app/meu-negocio?parte=fotos")
       },
@@ -575,7 +588,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "66-meu-negocio-horario",
-      "Horário de atendimento",
+      "Quando você atende?",
       async () => {
         await page.goto("/app/meu-negocio?parte=horario")
       },
@@ -585,7 +598,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       testInfo,
       falhas,
       "67-meu-negocio-bairros",
-      "Bairros atendidos",
+      "Em que bairros você atende?",
       async () => {
         await page.goto("/app/meu-negocio?parte=bairros")
       },
@@ -600,7 +613,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
         await page.goto("/app/meu-negocio?parte=telefone")
       },
     )
-    await fotografar(page, testInfo, falhas, "40-apagar-conta", "Apagar a conta", async () => {
+    await fotografar(page, testInfo, falhas, "40-apagar-conta", "Excluir conta", async () => {
       await page.goto("/app/apagar-conta")
     })
     if ((page.viewportSize()?.width ?? 0) >= 1000) {
@@ -643,7 +656,7 @@ test("conta nova: estados vazios de conversas, avisos, salvos e bloqueados", asy
     await page.goto("/app/conversas")
     await expect(page.getByText("Nenhuma conversa ainda", { exact: true })).toBeVisible()
   })
-  await fotografar(page, testInfo, falhas, "44-avisos-vazia", "Avisos", async () => {
+  await fotografar(page, testInfo, falhas, "44-avisos-vazia", "Notificações", async () => {
     await page.goto("/app/avisos")
     await expect(page.getByText("Nenhum aviso ainda", { exact: true })).toBeVisible()
   })
@@ -738,20 +751,13 @@ test("visitante sem conta: convite nas abas e telas de entrada", async ({ page }
       await page.goto("/app/entrar/conta")
     },
   )
-  await fotografar(
-    page,
-    testInfo,
-    falhas,
-    "54-entrar-email",
-    "Crie sua conta ou entre",
-    async () => {
-      await page.goto("/app/entrar")
-      await page.getByRole("button", { name: "Começar", exact: true }).click()
-    },
-  )
+  await fotografar(page, testInfo, falhas, "54-entrar-email", "Bom ver você de novo", async () => {
+    await page.goto("/app/entrar")
+    await page.getByRole("button", { name: "Já tenho conta", exact: true }).click()
+  })
   await fotografar(page, testInfo, falhas, "55-entrar-codigo", "Digite o código", async () => {
     await page.goto("/app/entrar")
-    await page.getByRole("button", { name: "Começar", exact: true }).click()
+    await page.getByRole("button", { name: "Já tenho conta", exact: true }).click()
     await page.getByLabel("E-mail").fill(enderecoSintetico("fotos-entrada"))
     await page.getByRole("button", { name: "Mandar código", exact: true }).click()
   })
@@ -767,6 +773,22 @@ test("visitante sem conta: convite nas abas e telas de entrada", async ({ page }
       await expect(page.locator("[data-folha]")).toBeVisible()
     },
   )
+
+  // As perguntas de antes da conta (F01 R10), na ordem em que a pessoa responde.
+  const passos = [
+    ["52a-entrar-onde", "Em que cidade você mora?", "Começar"],
+    ["52b-entrar-precisa", "Do que você precisa hoje?", "Manaus"],
+    ["52c-entrar-mora", "Em que bairro você mora?", "Conserto em casa"],
+    ["52d-entrar-resposta", /opç(ão|ões) para você|Ainda não temos esse serviço/, "São Lázaro"],
+    ["52e-entrar-participar", "Crie sua conta", "Criar conta"],
+    ["52f-entrar-conta", "Crie sua conta ou entre", "CPF"],
+  ] as const
+  await page.goto("/app/entrar")
+  for (const [arquivo, titulo, botao] of passos) {
+    await fotografar(page, testInfo, falhas, arquivo, titulo, async () => {
+      await page.getByRole("button", { name: botao, exact: true }).click()
+    })
+  }
 
   afirmarFotos(falhas)
 })
@@ -792,9 +814,16 @@ test("entrada: passos de /entrar/$estado alcançáveis com conta nova", async ({
   })
   expect(aceite.status(), "aceite dos documentos da entrada").toBe(200)
 
-  await fotografar(page, testInfo, falhas, "58-entrar-cidade", "Qual é sua cidade?", async () => {
-    await page.goto("/app/entrar/cidade")
-  })
+  await fotografar(
+    page,
+    testInfo,
+    falhas,
+    "58-entrar-cidade",
+    "Em que cidade você mora?",
+    async () => {
+      await page.goto("/app/entrar/cidade")
+    },
+  )
 
   await fotografar(
     page,
@@ -804,7 +833,7 @@ test("entrada: passos de /entrar/$estado alcançáveis com conta nova", async ({
     "Vínculo confirmado",
     async () => {
       await page.goto("/app/entrar/cidade")
-      await expect(page.getByRole("heading", { name: "Qual é sua cidade?" })).toBeVisible()
+      await expect(page.getByRole("heading", { name: "Em que cidade você mora?" })).toBeVisible()
       await page.getByRole("button", { name: "Voltar", exact: true }).click()
     },
   )
@@ -815,38 +844,32 @@ test("entrada: passos de /entrar/$estado alcançáveis com conta nova", async ({
   })
   expect(rascunhoCidade.status(), "rascunho da cidade").toBe(200)
 
-  const nome = "Pessoa Sintética"
-  await fotografar(
-    page,
-    testInfo,
-    falhas,
-    "59-entrar-nome",
-    "Como podemos chamar você?",
-    async () => {
-      await page.goto("/app/entrar/nome")
-    },
-  )
-
-  const rascunhoNome = await page.request.put(`${origem}/api/app/entry/progress`, {
-    headers: cabecalhos,
-    data: {
-      versao: 3,
-      etapa: "cidade",
-      estado: { cidade: "Manaus", cidadeIbge: "1302603", nome: { nome, sobrenome: "" } },
-    },
-  })
-  expect(rascunhoNome.status(), "rascunho do nome").toBe(200)
-
   await fotografar(
     page,
     testInfo,
     falhas,
     "60-entrar-momento",
-    "Qual é seu momento na cidade?",
+    "Em que bairro você mora?",
     async () => {
       await page.goto("/app/entrar/momento")
     },
   )
+
+  const rascunhoMomento = await page.request.put(`${origem}/api/app/entry/progress`, {
+    headers: cabecalhos,
+    data: {
+      versao: 3,
+      etapa: "cidade",
+      estado: { cidade: "Manaus", cidadeIbge: "1302603", momento: "morando" },
+    },
+  })
+  expect(rascunhoMomento.status(), "rascunho do momento").toBe(200)
+
+  const nome = "Pessoa Sintética"
+  await fotografar(page, testInfo, falhas, "59-entrar-nome", "Boas-vindas ao Bivaque", async () => {
+    await page.goto("/app/entrar/nome")
+    await expect(page.getByLabel("Nome ou apelido")).toBeVisible()
+  })
 
   const provisionamento = await page.request.post(`${origem}/api/app/entry/provision`, {
     headers: cabecalhos,
@@ -952,7 +975,7 @@ test("entrada: conta não verificada percorre vínculo, CPF e Chave Familiar", a
       testInfo,
       falhas,
       "75-entrar-chave-pedir",
-      "Peça a chave ao militar da família",
+      "Peça o convite ao militar da família",
       async () => {
         await page.getByRole("button", { name: "Não tenho a chave", exact: true }).click()
       },
@@ -963,7 +986,7 @@ test("entrada: conta não verificada percorre vínculo, CPF e Chave Familiar", a
       testInfo,
       falhas,
       "76-entrar-chave-nome",
-      "Como podemos chamar você?",
+      "Boas-vindas ao Bivaque",
       async () => {
         await page.getByRole("button", { name: "Já tenho a chave", exact: true }).click()
         await expect(page.getByRole("heading", { name: "Digite sua Chave Familiar" })).toBeVisible()
@@ -1301,7 +1324,7 @@ test("membro: não encontrado, sem conexão, erro e sem permissão (simulados)",
   afirmarFotos(falhas)
 })
 
-test("membro nível 1: criar página de negócio recebe 403 de nível dois", async ({
+test("membro nível 1: criar página de negócio mostra o passo que falta", async ({
   page,
   baseURL,
 }, testInfo) => {
@@ -1317,18 +1340,13 @@ test("membro nível 1: criar página de negócio recebe 403 de nível dois", asy
     testInfo,
     falhas,
     "91-nivel-dois-necessario",
-    "Crie sua página de negócio",
+    "Falta um passo",
     async () => {
-      await page.goto("/app/meu-negocio")
-      await expect(page.getByRole("heading", { name: "Crie sua página de negócio" })).toBeVisible()
-      await page.getByLabel("Nome do negócio").fill("Oficina Sintética")
-      await page.getByLabel("Categoria").selectOption("assistencia_tecnica")
-      await page.getByRole("button", { name: "Criar minha página" }).click()
+      await page.goto("/app/meu-negocio?novo=1")
       await expect(
-        page.getByText(
-          "Esta ação pede a verificação de documento. Confirme seu e-mail funcional ou envie um documento.",
-        ),
+        page.getByText("Falta um passo para criar a página do seu negócio", { exact: true }),
       ).toBeVisible()
+      await expect(page.getByLabel("Nome do negócio")).toHaveCount(0)
     },
   )
 

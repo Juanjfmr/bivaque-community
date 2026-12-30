@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("web/lib/logger", () => ({ log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 
-import { resolveTargets, TARGET_LABELS } from "web/app/(admin)/reports/targets"
+import { ALVOS_DE_DENUNCIA } from "web/app/(admin)/painel/rotulos"
+import { resolveTargets } from "web/lib/admin/report-targets"
 
 // V1-003 — a fila do operador mostra a nota da vizinhança denunciada: texto, autora (com o
 // id para o link de suspensão) e o negócio, inclusive a nota que o autor removeu.
@@ -47,7 +48,7 @@ const nota = (id: string, extra: Record<string, unknown> = {}) => ({
 
 describe("fila do operador: nota da vizinhança", () => {
   it("tem rótulo próprio", () => {
-    expect(TARGET_LABELS["provider_neighbor_note"]).toBe("Nota da vizinhança")
+    expect(ALVOS_DE_DENUNCIA["provider_neighbor_note"]).toBe("Nota da vizinhança")
   })
 
   it("traz texto, autora com id (link de suspensão) e o negócio", async () => {

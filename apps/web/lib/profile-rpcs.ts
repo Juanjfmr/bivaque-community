@@ -32,10 +32,6 @@ export interface ProfileRpcs {
       locality_id: string
     }>
   }
-  profile_is_visible_to_viewer: {
-    args: { p_target_user_id: string; p_viewer_user_id: string }
-    returns: boolean
-  }
 }
 
 // The cast on supabase.rpc is intentional: the generated types do not

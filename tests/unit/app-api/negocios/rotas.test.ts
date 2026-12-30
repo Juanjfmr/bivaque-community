@@ -39,6 +39,10 @@ const negocio = {
   bio: "Instalação e manutenção",
   opening_hours: "Seg a sex, 8h às 18h",
   neighborhoods_served: ["Centro", "Flores"],
+  service_modes: ["garantia", "em_casa"],
+  payment_methods: ["pix"],
+  provider_catalog_items: [{ count: 1 }],
+  provider_portfolio_photos: [{ count: 2 }],
   owner_user_id: "outro",
   seed_referrals_count: 4,
   instagram_handle: null,
@@ -75,7 +79,15 @@ type Opcoes = {
   /** V1-005: ids que o banco devolve como ocultos por relato de segurança. */
   ocultos?: string[]
   erroOcultos?: boolean
+  pausas?: { provider_id: string; closed_today: boolean; back_on: string | null }[]
+  erroPausas?: boolean
+  notas?: { provider_id: string; quote: string; neighborhood: string | null }[]
+  erroNotas?: boolean
+  comWhatsApp?: string[]
+  erroWhatsApp?: boolean
   erroIndicacoes?: boolean
+  /** Ids que a tabela de favoritos devolve para a própria pessoa. */
+  favoritos?: string[]
 }
 
 function cliente(opcoes: Opcoes = {}) {
@@ -83,6 +95,7 @@ function cliente(opcoes: Opcoes = {}) {
   const alcances: string[] = []
   const cursores: { tabela: string; coluna: string; valor: unknown }[] = []
   const exclusoes: { tabela: string; coluna: string; operador: string; valor: unknown }[] = []
+  const inclusoes: { tabela: string; coluna: string; valor: unknown }[] = []
   const selecoes: { tabela: string; campos: string }[] = []
   // O banco muda de estado quando a RPC de cancelar/encerrar roda: a rota relê
   // o pedido depois da ação, e o mock precisa devolver a situação nova.
@@ -98,6 +111,21 @@ function cliente(opcoes: Opcoes = {}) {
       return opcoes.erroIndicacoes
         ? { data: null, error: { code: "PGRST202", message: "RPC ausente" } }
         : { data: [{ provider_id: ID, total: 7 }], error: null }
+    }
+    if (nome === "provider_pauses") {
+      return opcoes.erroPausas
+        ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
+        : { data: opcoes.pausas ?? [], error: null }
+    }
+    if (nome === "providers_with_whatsapp") {
+      return opcoes.erroWhatsApp
+        ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
+        : { data: (opcoes.comWhatsApp ?? []).map((id) => ({ provider_id: id })), error: null }
+    }
+    if (nome === "provider_referral_quotes") {
+      return opcoes.erroNotas
+        ? { data: null, error: { code: "XX000", message: "segredo do Postgres" } }
+        : { data: opcoes.notas ?? [], error: null }
     }
     if (nome === "hidden_provider_ids") {
       return opcoes.erroOcultos
@@ -143,10 +171,19 @@ function cliente(opcoes: Opcoes = {}) {
         }
       if (tabela === "provider_portfolio_photos")
         return {
-          data: opcoes.comFoto ? [{ photo_path: "privado/foto.jpg", caption: "Trabalho" }] : [],
+          data: opcoes.comFoto
+            ? [
+                { provider_id: ID, photo_path: "privado/foto.jpg", caption: "Trabalho" },
+                { provider_id: ID, photo_path: "privado/sem-arquivo.jpg", caption: null },
+              ]
+            : [],
           error: null,
         }
-      if (tabela === "provider_favorites") return { data: null, error: null }
+      if (tabela === "provider_favorites")
+        return {
+          data: opcoes.favoritos?.map((id) => ({ provider_id: id })) ?? null,
+          error: null,
+        }
       if (tabela === "service_requests") {
         const comEstado = (linha: typeof linhaPedido | null) =>
           linha === null || situacaoAposAcao === null
@@ -182,7 +219,11 @@ function cliente(opcoes: Opcoes = {}) {
       cursores.push({ tabela, coluna, valor })
       return query
     }
-    for (const metodo of ["order", "limit", "range", "in"]) query[metodo] = () => query
+    for (const metodo of ["order", "limit", "range"]) query[metodo] = () => query
+    query["in"] = (coluna: string, valor: unknown) => {
+      inclusoes.push({ tabela, coluna, valor })
+      return query
+    }
     query["maybeSingle"] = async () => resposta(true)
     // biome-ignore lint/suspicious/noThenProperty: o builder PostgREST é awaitable
     Object.defineProperty(query, "then", {
@@ -191,12 +232,31 @@ function cliente(opcoes: Opcoes = {}) {
     return query
   })
   return {
-    client: { from, rpc, storage: { from: () => ({ createSignedUrl: assinar }) } } as never,
+    client: {
+      from,
+      rpc,
+      storage: {
+        from: () => ({
+          createSignedUrl: assinar,
+          createSignedUrls: async (caminhos: string[], validade: number) => ({
+            data: caminhos.map((path) => ({
+              path,
+              signedUrl:
+                validade === 300 && !path.endsWith("sem-arquivo.jpg")
+                  ? "https://midia.example.invalid/capa"
+                  : "",
+            })),
+            error: opcoes.erroFoto ? { message: "segredo do storage" } : null,
+          }),
+        }),
+      },
+    } as never,
     from,
     filtros,
     alcances,
     cursores,
     exclusoes,
+    inclusoes,
     selecoes,
     rpc,
     assinar,
@@ -289,6 +349,30 @@ describe("F07 — rotas sob a sessão", () => {
     expect(mock.rpc).not.toHaveBeenCalled()
   })
 
+  it("salvos=1 lê só os favoritos da própria sessão e marca cada um como salvo", async () => {
+    const mock = cliente({ favoritos: [ID] })
+    autenticar(mock)
+    const resposta = await listar(req("negocios?salvos=1&user_id=outro"))
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).negocios).toMatchObject([{ id: ID, salvo: true }])
+    expect(mock.filtros).toContainEqual({
+      tabela: "provider_favorites",
+      coluna: "user_id",
+      valor: USER,
+    })
+    expect(mock.inclusoes).toContainEqual({
+      tabela: "provider_profiles",
+      coluna: "id",
+      valor: [ID],
+    })
+  })
+
+  it("salvos=1 falha fechado quando os favoritos não são lidos", async () => {
+    const mock = cliente({ erroTabela: "provider_favorites" })
+    autenticar(mock)
+    expect((await listar(req("negocios?salvos=1"))).status).toBe(503)
+  })
+
   it("lista categorias e negócios só na cidade current, sem aceitar escopo da query", async () => {
     const mock = cliente()
     autenticar(mock)
@@ -305,6 +389,15 @@ describe("F07 — rotas sob a sessão", () => {
         descricao: "Instalação e manutenção",
         reivindicado: true,
         indicacoes: 7,
+        bairros: ["Centro", "Flores"],
+        modos: ["garantia", "em_casa"],
+        aceitaCartao: false,
+        totalFotos: 2,
+        completo: 35,
+        foto: null,
+        temWhatsApp: false,
+        pausa: null,
+        nota: null,
       },
     ])
     expect(dados.categorias).toContainEqual({
@@ -329,6 +422,78 @@ describe("F07 — rotas sob a sessão", () => {
     expect(mock.alcances[0]).toContain(CIDADE)
     expect(mock.alcances[0]).toContain(COMUNIDADE)
     expect(JSON.stringify(dados)).not.toMatch(/owner_user_id|contact_phone|provider_reach/)
+  })
+
+  it("a lista traz a capa assinada, e falha na foto não derruba os negócios", async () => {
+    autenticar(cliente({ comFoto: true }))
+    const comCapa = await (await listar(req("negocios"))).json()
+    expect(comCapa.negocios[0].foto).toBe("https://midia.example.invalid/capa")
+    expect(JSON.stringify(comCapa)).not.toContain("privado/foto.jpg")
+    autenticar(cliente({ comFoto: true, erroFoto: true }))
+    const resposta = await listar(req("negocios"))
+    expect(resposta.status).toBe(200)
+    const semCapa = await resposta.json()
+    expect(semCapa.negocios[0].foto).toBeNull()
+    expect(semCapa.comFotos).toBe(0)
+  })
+
+  it("a lista mostra a pausa que vale hoje, e falha nela não derruba os negócios", async () => {
+    const pausas = [{ provider_id: ID, closed_today: true, back_on: null }]
+    autenticar(cliente({ pausas }))
+    const comPausa = await (await listar(req("negocios"))).json()
+    expect(comPausa.negocios[0].pausa).toEqual({ hoje: true, voltaEm: null })
+    autenticar(cliente({ erroPausas: true }))
+    const resposta = await listar(req("negocios"))
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).negocios[0].pausa).toBeNull()
+  })
+
+  it("a lista traz a frase de quem indicou sem dizer quem, e falha nela não derruba", async () => {
+    const notas = [{ provider_id: ID, quote: "Veio no dia", neighborhood: "Centro", author: "x" }]
+    autenticar(cliente({ notas }))
+    const comNota = await (await listar(req("negocios"))).json()
+    expect(comNota.negocios[0].nota).toEqual({ texto: "Veio no dia", bairro: "Centro" })
+    autenticar(cliente({ erroNotas: true }))
+    const resposta = await listar(req("negocios"))
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).negocios[0].nota).toBeNull()
+  })
+
+  it("diz quem tem WhatsApp sem mandar o número, e falha nisso só tira o botão", async () => {
+    const mock = cliente({ comWhatsApp: [ID] })
+    autenticar(mock)
+    const dados = await (await listar(req("negocios?lote=1"))).json()
+    expect(dados.negocios[0].temWhatsApp).toBe(true)
+    expect(JSON.stringify(dados)).not.toContain("999999999")
+    expect(mock.rpc.mock.calls.map(([nome]) => nome)).not.toContain("get_provider_contact_phones")
+    autenticar(cliente({ erroWhatsApp: true }))
+    const resposta = await listar(req("negocios?lote=1"))
+    expect(resposta.status).toBe(200)
+    expect((await resposta.json()).negocios[0].temWhatsApp).toBe(false)
+  })
+
+  it("só a lista em lote traz as fotos da linha, sem o caminho nem a que não assina", async () => {
+    autenticar(cliente({ comFoto: true }))
+    const lote = await (await listar(req("negocios?lote=1"))).json()
+    expect(lote.negocios[0].fotos).toEqual(["https://midia.example.invalid/capa"])
+    expect(JSON.stringify(lote)).not.toContain("privado/")
+    autenticar(cliente({ comFoto: true }))
+    expect((await (await listar(req("negocios"))).json()).negocios[0]).not.toHaveProperty("fotos")
+  })
+
+  it("a ficha diz como atende, o que aceita de pagamento e quando volta das férias", async () => {
+    const pausas = [{ provider_id: ID, closed_today: false, back_on: "2027-01-10" }]
+    autenticar(cliente({ pausas }))
+    const resposta = await detalhe(req(`negocios/${ID}`), contexto)
+    expect((await resposta.json()).negocio).toMatchObject({
+      modos: ["em_casa", "garantia"],
+      pagamentos: ["pix"],
+      pausa: { hoje: false, voltaEm: "2027-01-10" },
+    })
+    autenticar(cliente({ erroPausas: true }))
+    const falha = await detalhe(req(`negocios/${ID}`), contexto)
+    expect(falha.status).toBe(503)
+    expect(await falha.text()).not.toContain("segredo")
   })
 
   it("lote para busca local respeita a sessão e o teto de cem resumos", async () => {
@@ -395,9 +560,10 @@ describe("F07 — rotas sob a sessão", () => {
       servicos: [{ id: "s1", titulo: "Limpeza", descricao: null, precoCentavos: 15000 }],
       horario: "Seg a sex, 8h às 18h",
       bairros: ["Centro", "Flores"],
-      foto: "https://midia.example.invalid/assinada",
+      foto: "https://midia.example.invalid/capa",
+      // A linha reservada sem arquivo fica de fora, sem derrubar a ficha.
+      fotos: [{ url: "https://midia.example.invalid/capa", descricao: "Trabalho" }],
     })
-    expect(mock.assinar).toHaveBeenCalledWith("privado/foto.jpg", 300)
     expect(JSON.stringify(dados)).not.toMatch(/privado\/foto|owner_user_id|contact_phone/)
   })
 
@@ -880,9 +1046,14 @@ describe("V1-005 — a listagem tira o negócio oculto por relato de segurança"
     const mock = cliente({ ocultos: [OCULTO, "x),id.neq.(y"] })
     autenticar(mock)
     expect((await listar(req("negocios"))).status).toBe(200)
-    expect(mock.exclusoes).toEqual([
-      { tabela: "provider_profiles", coluna: "id", operador: "in", valor: `(${OCULTO})` },
-    ])
+    // Duas consultas, a lista e a contagem com fotos, com o mesmo filtro limpo.
+    const filtroLimpo = {
+      tabela: "provider_profiles",
+      coluna: "id",
+      operador: "in",
+      valor: `(${OCULTO})`,
+    }
+    expect(mock.exclusoes).toEqual([filtroLimpo, filtroLimpo])
   })
 
   it("acima de 200 ocultos só os 200 mais recentes vão na URL, e a métrica não leva dado pessoal", async () => {
@@ -922,7 +1093,13 @@ describe("V1-005 — a listagem tira o negócio oculto por relato de segurança"
     const mock = cliente({ ocultos: [OCULTO] })
     autenticar(mock)
     const corpo = await (await listar(req("negocios"))).json()
-    expect(Object.keys(corpo).sort()).toEqual(["categorias", "cidade", "negocios", "proximo"])
+    expect(Object.keys(corpo).sort()).toEqual([
+      "categorias",
+      "cidade",
+      "comFotos",
+      "negocios",
+      "proximo",
+    ])
     expect(JSON.stringify(corpo)).not.toContain(OCULTO)
   })
 })

@@ -26,6 +26,7 @@ const USER = "20000000-0000-4000-8000-000000000001"
 const OUTRA_PESSOA = "20000000-0000-4000-8000-000000000002"
 const CIDADE = "00000000-0000-4000-8000-000000000001"
 const OUTRA_CIDADE = "00000000-0000-4000-8000-0000000000bb"
+const NEGOCIO = "a0000000-0000-4000-8000-000000000001"
 const DATA = "2026-11-01T12:00:00.000Z"
 const headers = {
   origin: "http://localhost:3000",
@@ -77,6 +78,17 @@ const contextoDaResposta = {
 }
 
 type Options = {
+  citados?: {
+    reply_id: string
+    provider_id: string | null
+    display_name: string | null
+    category: string | null
+  }[]
+  /** Respostas lidas pela lista, para o trecho e o negócio. */
+  daLista?: { id: string; request_id: string; body: string; provider_id: string | null }[]
+  seguem?: number
+  uteis?: { reply_id: string; total: number; mine: boolean; can_mark: boolean }[]
+  resumo?: string
   cidade?: { id: string; nome: string } | null
   perguntas?: (typeof linha)[]
   respostas?: (typeof respostaDaConversa)[]
@@ -132,6 +144,16 @@ function mockClient(options: Options = {}) {
     if (nome === "count_indications") {
       return Promise.resolve({ data: options.resolvidas ?? 0, error: null })
     }
+    if (nome === "list_reply_businesses") {
+      return Promise.resolve({ data: options.citados ?? [], error: null })
+    }
+    if (nome === "list_reply_useful") {
+      return Promise.resolve({ data: options.uteis ?? [], error: null })
+    }
+    if (nome === "count_question_followers") {
+      const total = options.seguem ?? 0
+      return Promise.resolve({ data: [{ request_id: ID, total }], error: null })
+    }
     return Promise.resolve({ data: options.respostas ?? [], error: null })
   })
 
@@ -184,6 +206,21 @@ function mockClient(options: Options = {}) {
         if (options.pedidos !== undefined)
           return { data: options.pedidos, count: null, error: null }
         return { data: options.autores ?? [{ id: ID, author_id: USER }], count: null, error: null }
+      }
+      if (table === "question_summaries") {
+        return {
+          data: options.resumo
+            ? {
+                body: options.resumo,
+                source_name: null,
+                source_url: null,
+                business_category: null,
+                business_term: null,
+              }
+            : null,
+          count: null,
+          error: null,
+        }
       }
       if (table === "recommendation_saves") {
         if (operation === "insert" || operation === "delete") {
@@ -239,6 +276,7 @@ function mockClient(options: Options = {}) {
             error: null,
           }
         }
+        return { data: options.daLista ?? [], count: null, error: null }
       }
       if (table === "arrival_guide_entries") {
         // O stub aplica o recorte da consulta (`status = 'approved'`), para que
@@ -472,15 +510,86 @@ describe("rotas de perguntas do app", () => {
           criadaEm: DATA,
           resolvida: false,
           respostas: 2,
+          seguem: 0,
           propria: true,
           autor: "Ana Verificada",
           autorId: USER,
           grupo: null,
+          destaque: null,
         },
       ])
       expect(corpo["cidade"]).toBe("Manaus")
       expect(corpo["resolvidas"]).toBe(4)
       expect(corpo["proximo"]).toBeNull()
+    })
+
+    it("a pergunta com resposta traz o trecho da mais útil e o negócio, sem dizer quem respondeu", async () => {
+      const mock = mockClient({
+        perguntas: [linha],
+        daLista: [
+          { id: "r1", request_id: ID, body: "Não sei dizer.", provider_id: null },
+          { id: "r2", request_id: ID, body: "A Clínica\n Sol atende.", provider_id: NEGOCIO },
+        ],
+        uteis: [
+          { reply_id: "r1", total: 0, mine: false, can_mark: true },
+          { reply_id: "r2", total: 3, mine: false, can_mark: true },
+        ],
+        citados: [
+          {
+            reply_id: "r2",
+            provider_id: NEGOCIO,
+            display_name: "Clínica Sol",
+            category: "saude_e_bem_estar",
+          },
+        ],
+      })
+      authenticate(mock)
+      const [pergunta] = (await json(await listar(req("GET"))))["perguntas"] as [
+        Record<string, unknown>,
+      ]
+      expect(pergunta["destaque"]).toEqual({
+        trecho: "A Clínica Sol atende.",
+        negocio: {
+          id: NEGOCIO,
+          nome: "Clínica Sol",
+          categoria: "saude_e_bem_estar",
+          foto: null,
+        },
+      })
+      expect(mock.eqCalls).toContainEqual({
+        table: "recommendation_replies",
+        column: "is_deleted",
+        value: false,
+      })
+    })
+
+    it("no empate vale a mais antiga, e negócio fora do alcance não aparece", async () => {
+      const mock = mockClient({
+        perguntas: [linha],
+        daLista: [
+          { id: "r1", request_id: ID, body: "Primeira.", provider_id: NEGOCIO },
+          { id: "r2", request_id: ID, body: "Segunda.", provider_id: null },
+        ],
+        citados: [{ reply_id: "r1", provider_id: null, display_name: null, category: null }],
+      })
+      authenticate(mock)
+      const [pergunta] = (await json(await listar(req("GET"))))["perguntas"] as [
+        Record<string, unknown>,
+      ]
+      expect(pergunta["destaque"]).toEqual({ trecho: "Primeira.", negocio: null })
+    })
+
+    it("falha ao ler as respostas não derruba a lista, e quem espera nem as pede", async () => {
+      const comFalha = mockClient({ perguntas: [linha], errorTable: "recommendation_replies" })
+      authenticate(comFalha)
+      const resposta = await listar(req("GET"))
+      expect(resposta.status).toBe(200)
+      expect((await json(resposta))["perguntas"]).toMatchObject([{ destaque: null }])
+
+      const semResposta = mockClient({ perguntas: [{ ...linha, reply_count: 0 }] })
+      authenticate(semResposta)
+      await listar(req("GET"))
+      expect(semResposta.from).not.toHaveBeenCalledWith("recommendation_replies")
     })
 
     it("a linha de origem dupla chega na cidade com o nome do grupo", async () => {
@@ -536,6 +645,12 @@ describe("rotas de perguntas do app", () => {
     })
 
     it("o filtro da tela vira argumento da função, no servidor", async () => {
+      const todas = mockClient({ perguntas: [] })
+      authenticate(todas)
+      await listar(req("GET", `${BASE}?filtro=todas`))
+      expect(indications(todas)).not.toHaveProperty("p_resolved")
+      expect(indications(todas)).not.toHaveProperty("p_mine")
+
       const ajuda = mockClient({ perguntas: [] })
       authenticate(ajuda)
       await listar(req("GET", `${BASE}?filtro=ajuda`))
@@ -625,9 +740,89 @@ describe("rotas de perguntas do app", () => {
           criadaEm: DATA,
           editada: false,
           verbete: null,
+          negocio: null,
+          util: { total: 0, minha: false, podeMarcar: false },
           removida: false,
         },
       ])
+    })
+
+    it("traz o negócio citado e quantas famílias seguem, sem telefone nem quem", async () => {
+      const mock = mockClient({
+        respostas: [respostaDaConversa],
+        citados: [
+          {
+            reply_id: respostaDaConversa.id,
+            provider_id: NEGOCIO,
+            display_name: "Clima Frio",
+            category: "assistencia_tecnica",
+          },
+        ],
+        seguem: 3,
+      })
+      authenticate(mock)
+      const corpo = await json(await detalhe(req("GET"), context))
+      expect(corpo["pergunta"]).toMatchObject({ seguem: 3 })
+      expect((corpo["respostas"] as Record<string, unknown>[])[0]?.["negocio"]).toEqual({
+        id: NEGOCIO,
+        nome: "Clima Frio",
+        categoria: "assistencia_tecnica",
+      })
+      expect(mock.rpcCalls).toContainEqual({
+        nome: "count_question_followers",
+        args: { p_request_ids: [ID] },
+      })
+    })
+
+    it("negócio que quem lê não alcança volta sem id e sem nome", async () => {
+      const mock = mockClient({
+        respostas: [respostaDaConversa],
+        citados: [
+          {
+            reply_id: respostaDaConversa.id,
+            provider_id: null,
+            display_name: null,
+            category: null,
+          },
+        ],
+      })
+      authenticate(mock)
+      const corpo = await json(await detalhe(req("GET"), context))
+      expect((corpo["respostas"] as Record<string, unknown>[])[0]?.["negocio"]).toEqual({
+        id: null,
+        nome: "",
+        categoria: "",
+      })
+    })
+
+    it("traz o Útil de cada resposta, só o número; removida não tem", async () => {
+      const removida = { ...respostaDaConversa, id: "d0000000-0000-4000-8000-000000000011" }
+      const mock = mockClient({
+        respostas: [respostaDaConversa, { ...removida, is_removed: true }],
+        uteis: [{ reply_id: respostaDaConversa.id, total: 4, mine: true, can_mark: true }],
+      })
+      authenticate(mock)
+      const corpo = await json(await detalhe(req("GET"), context))
+      const uteis = (corpo["respostas"] as Record<string, unknown>[]).map((r) => r["util"])
+      expect(uteis).toEqual([
+        { total: 4, minha: true, podeMarcar: true },
+        { total: 0, minha: false, podeMarcar: false },
+      ])
+    })
+
+    it("falha ao ler negócio ou contagem não derruba a conversa", async () => {
+      const mock = mockClient({
+        respostas: [respostaDaConversa],
+        rpcError: {
+          list_reply_businesses: { message: "boom" },
+          list_reply_useful: { message: "boom" },
+          count_question_followers: { message: "boom" },
+        },
+      })
+      authenticate(mock)
+      const resposta = await detalhe(req("GET"), context)
+      expect(resposta.status).toBe(200)
+      expect((await json(resposta))["pergunta"]).toMatchObject({ seguem: 0 })
     })
 
     it("a resposta editada chega com a marca e o verbete aprovado do Guia", async () => {
@@ -665,6 +860,8 @@ describe("rotas de perguntas do app", () => {
         criadaEm: DATA,
         editada: true,
         verbete: { id: "b0000000-0000-4000-8000-000000000001", nome: "Dra. Helena" },
+        negocio: null,
+        util: { total: 0, minha: false, podeMarcar: false },
         removida: false,
       })
       expect(mock.inCalls).toContainEqual({
@@ -724,6 +921,8 @@ describe("rotas de perguntas do app", () => {
           criadaEm: DATA,
           editada: false,
           verbete: null,
+          negocio: null,
+          util: { total: 0, minha: false, podeMarcar: false },
           removida: true,
         },
       ])
@@ -751,6 +950,27 @@ describe("rotas de perguntas do app", () => {
       const resposta = await detalhe(req("GET"), context)
       expect(resposta.status).toBe(404)
       expect(JSON.stringify(await json(resposta))).not.toContain("not found")
+    })
+
+    it("devolve o Resumo do Bivaque, ou null sem resumo", async () => {
+      authenticate(mockClient({ resumo: "Resumo de teste" }))
+      expect((await json(await detalhe(req("GET"), context)))["resumo"]).toBe("Resumo de teste")
+      authenticate(mockClient())
+      expect((await json(await detalhe(req("GET"), context)))["resumo"]).toBeNull()
+    })
+
+    it("o resumo leva a fonte; sem recorte de Negócios não há atalho", async () => {
+      authenticate(mockClient({ resumo: "Resumo de teste" }))
+      const corpo = await json(await detalhe(req("GET"), context))
+      expect(corpo["resumoFonte"]).toBeNull()
+      expect(corpo["resumoNegocios"] ?? null).toBeNull()
+    })
+
+    it("falha só no resumo não derruba a conversa", async () => {
+      authenticate(mockClient({ errorTable: "question_summaries" }))
+      const resposta = await detalhe(req("GET"), context)
+      expect(resposta.status).toBe(200)
+      expect((await json(resposta))["resumo"]).toBeNull()
     })
 
     it("falha de leitura é 503", async () => {
@@ -984,7 +1204,28 @@ describe("rotas de perguntas do app", () => {
       ])
     })
 
+    it("grava o negócio indicado e traduz a recusa do banco", async () => {
+      const corpo = JSON.stringify({ texto: "Indico este negócio.", negocioId: NEGOCIO })
+      const mock = mockClient()
+      authenticate(mock)
+      expect((await responder(req("POST", `${BASE}/${ID}/respostas`, corpo), context)).status).toBe(
+        201,
+      )
+      expect(mock.inserts[0]?.value).toEqual({
+        request_id: ID,
+        author_id: USER,
+        body: "Indico este negócio.",
+        provider_id: NEGOCIO,
+      })
+      authenticate(mockClient({ insertError: { code: "42501", message: "rls" } }))
+      const recusada = await responder(req("POST", `${BASE}/${ID}/respostas`, corpo), context)
+      expect(recusada.status).toBe(403)
+      expect((await json(recusada))["mensagem"]).toContain("Este negócio não pode ser indicado")
+    })
+
     it.each([
+      ["negócio que não é id", { texto: "Uma resposta", negocioId: "x" }],
+      ["negócio que não é texto", { texto: "Uma resposta", negocioId: 7 }],
       ["texto vazio", { texto: "   " }],
       ["texto curto", { texto: "ok" }],
       ["texto acima do teto", { texto: "a".repeat(2001) }],

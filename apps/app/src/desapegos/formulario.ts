@@ -1,5 +1,5 @@
 import { ehCategoriaDeDesapego, ehCondicaoDeDesapego } from "./catalogo"
-import { dataDeCalendarioValida, hojeEmDataLocal } from "./datas"
+import { dataDaqui, dataDeCalendarioValida, hojeEmDataLocal } from "./datas"
 
 /** Réguas do formulário de desapego, iguais às do servidor (`lib/listings`). */
 
@@ -24,6 +24,8 @@ export type CamposDoDesapego = Readonly<{
   bairro: string
   retirada: string
   disponivelAte: string
+  /** Vazio é "a combinar"; doação ignora. */
+  pagamento: string
 }>
 
 export const CAMPOS_DO_DESAPEGO_VAZIOS: CamposDoDesapego = {
@@ -36,6 +38,7 @@ export const CAMPOS_DO_DESAPEGO_VAZIOS: CamposDoDesapego = {
   bairro: "",
   retirada: "",
   disponivelAte: "",
+  pagamento: "",
 }
 
 export type CampoDoFormulario =
@@ -132,8 +135,7 @@ export function validarFormulario(
   }
 
   const descricao = campos.descricao.trim()
-  if (descricao === "") erros.descricao = "Descreva o item."
-  else if (descricao.length > LIMITES_DESAPEGO.descricaoMax) {
+  if (descricao.length > LIMITES_DESAPEGO.descricaoMax) {
     erros.descricao = "A descrição passa de 2000 caracteres."
   }
 
@@ -187,10 +189,17 @@ export type AnuncioParaCampos = Readonly<{
   descricao: string | null
   bairro: string | null
   retirada: string | null
-  disponivelAte: string | null
+  /** O último dia na lista, inclusive para quem nunca informou data. */
+  naListaAte: string | null
+  pagamento: string | null
 }>
 
-export function camposDoAnuncio(anuncio: AnuncioParaCampos): CamposDoDesapego {
+/** Anúncio que já saiu da lista abre a edição com um prazo novo: salvar o devolve. */
+export function camposDoAnuncio(
+  anuncio: AnuncioParaCampos,
+  hoje: string = hojeEmDataLocal(),
+): CamposDoDesapego {
+  const ate = anuncio.naListaAte ?? ""
   return {
     titulo: anuncio.titulo,
     categoria: anuncio.categoria ?? "",
@@ -200,7 +209,8 @@ export function camposDoAnuncio(anuncio: AnuncioParaCampos): CamposDoDesapego {
     descricao: anuncio.descricao ?? "",
     bairro: anuncio.bairro ?? "",
     retirada: anuncio.retirada ?? "",
-    disponivelAte: anuncio.disponivelAte ?? "",
+    disponivelAte: ate !== "" && ate < hoje ? dataDaqui(hoje, 30) : ate,
+    pagamento: anuncio.pagamento ?? "",
   }
 }
 
@@ -214,7 +224,8 @@ export function camposIguais(a: CamposDoDesapego, b: CamposDoDesapego): boolean 
     a.descricao === b.descricao &&
     a.bairro === b.bairro &&
     a.retirada === b.retirada &&
-    a.disponivelAte === b.disponivelAte
+    a.disponivelAte === b.disponivelAte &&
+    a.pagamento === b.pagamento
   )
 }
 
@@ -226,6 +237,6 @@ export function camposVazios(campos: CamposDoDesapego): boolean {
 export function bloqueioDaFoto(fotoOcupada: boolean, edicao: boolean): string {
   if (!fotoOcupada) return ""
   return edicao
-    ? "Preparando a foto… aguarde para salvar."
-    : "Preparando a foto… aguarde para publicar."
+    ? "Preparando as fotos… aguarde para salvar."
+    : "Preparando as fotos… aguarde para publicar."
 }

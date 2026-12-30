@@ -49,11 +49,16 @@ export function validateMove(
  * O texto cru do Postgres não é mensagem de pessoa. `23514` cobre os recusos
  * de regra da função (destino fora do catálogo, igual à atual); `23505` é o
  * índice que proíbe duas cidades de saída ao mesmo tempo, ou voltar para a
- * cidade de onde a pessoa ainda está saindo.
+ * cidade de onde a pessoa saiu. O vínculo de saída não termina sozinho: vencido
+ * o prazo ele fica só leitura, então a frase não manda esperar. `22023` é o
+ * prazo fora da janela.
  */
 export function moveErrorMessage(error: { code?: string }): string {
   if (error.code === "23505") {
-    return "Você já tem uma mudança em andamento. Espere o prazo da cidade anterior terminar para mudar de novo."
+    return "Você já tem uma mudança registrada. Para mudar de novo ou voltar atrás, fale com a gente em Ajuda."
+  }
+  if (error.code === "22023") {
+    return `Escolha uma data entre hoje e ${MAX_TERM_DAYS} dias.`
   }
   if (error.code === "23514") {
     return "Não foi possível mudar para essa cidade. Escolha outra cidade da lista."

@@ -1,5 +1,5 @@
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query"
-import { useLocation, useNavigate } from "@tanstack/react-router"
+import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import {
   type AvisoRecebido,
@@ -15,25 +15,31 @@ import {
   estadoDaFalha,
   mensagemDoAviso,
   pausadaSemDado,
-  quandoDoAviso,
   telaDaLeitura,
 } from "@/src/avisos/estado"
-import { comAvisosLidos } from "@/src/avisos/lista"
+import { comAvisosLidos, gruposDosAvisos } from "@/src/avisos/lista"
 import { mensagemDaFalha } from "@/src/conversas/estado"
 import { CAMINHO_DAS_CONVERSAS } from "@/src/conversas/navegacao"
+import { voltarDaTela } from "@/src/desapegos/navegacao"
 import {
+  AreaToque,
   Botao,
+  BotaoIcone,
   Esqueleto,
   Estado,
+  Folha,
+  FolhaCabecalho,
   Icon,
-  LinhaAjuste,
-  Lista,
   type NomeIcone,
+  NumeroAnimado,
   TEXTOS,
   useAvisos,
+  useDisposicao,
 } from "@/src/ds"
+import { cn } from "@/src/ds/cn"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
+import { Explorar } from "@/src/telas/explorar/Explorar"
 
 const ICONE_DO_TIPO: Readonly<Record<string, NomeIcone>> = {
   comment: "forum",
@@ -57,22 +63,29 @@ const ICONE_DO_TIPO: Readonly<Record<string, NomeIcone>> = {
   provider_suggestion_reviewed: "storefront",
 }
 
-function descricaoDoAviso(aviso: AvisoRecebido): string {
-  const quando = quandoDoAviso(aviso.criadaEm)
-  const total = aviso.total > 1 ? `${aviso.total} avisos` : ""
-  return [quando, total].filter((parte) => parte !== "").join(" · ")
-}
-
-function MarcaDeNaoLido() {
+function TextoDoAviso({ aviso }: { aviso: AvisoRecebido }) {
   return (
-    <>
-      <span className="size-2.5 flex-none rounded-pilula bg-primary" aria-hidden="true" />
-      <span className="sr-only">Não lida</span>
-    </>
+    <span className="min-w-0 flex-1">
+      <span
+        className={cn(
+          "block text-corpo wrap-break-word first-letter:uppercase",
+          !aviso.lida && "font-semibold",
+        )}
+      >
+        {aviso.texto}
+      </span>
+      {aviso.assunto !== null && (
+        <span className="line-clamp-2 text-corpo-p wrap-break-word">{aviso.assunto}</span>
+      )}
+      {aviso.total > 1 && (
+        <span className="block text-corpo-p text-muted-foreground">{aviso.total} avisos</span>
+      )}
+    </span>
   )
 }
 
-function LinhaDeAviso({
+/** Não lido: um cartão que abre o destino (quando há tela) e o botão de marcar ao lado. */
+function CartaoDeAviso({
   aviso,
   marcando,
   aoAbrir,
@@ -84,68 +97,88 @@ function LinhaDeAviso({
   aoMarcar: (aviso: AvisoRecebido) => void
 }) {
   const destino = caminhoDoAviso(aviso.destino)
-  const icone = ICONE_DO_TIPO[aviso.tipo] ?? "notifications"
-  const descricao = descricaoDoAviso(aviso)
-  if (destino !== null) {
-    return (
-      <div data-aviso={aviso.id} data-destino={destino.nome}>
-        <LinhaAjuste
-          icone={icone}
-          titulo={aviso.texto}
-          desc={descricao}
-          onClick={() => aoAbrir(aviso)}
-          direita={
-            <span className="ml-auto flex flex-none items-center gap-2">
-              {!aviso.lida && <MarcaDeNaoLido />}
-              <Icon name="chevron_right" className="text-muted-foreground" />
-            </span>
-          }
-        />
-      </div>
-    )
-  }
+  const conteudo = (
+    <>
+      <span className="grid size-10 flex-none place-items-center rounded-pilula bg-secondary text-primary">
+        <Icon name={ICONE_DO_TIPO[aviso.tipo] ?? "notifications"} />
+      </span>
+      <span className="sr-only">Não lida.</span>
+      <TextoDoAviso aviso={aviso} />
+    </>
+  )
+  const classe = "flex min-w-0 flex-1 items-start gap-3 p-4 pr-1 text-left"
   return (
     <div
       data-aviso={aviso.id}
-      data-destino="sem-tela"
-      className="flex min-h-14 min-w-0 flex-wrap items-start gap-3 px-4 py-3"
+      data-destino={destino?.nome ?? "sem-tela"}
+      className="flex min-w-0 items-center rounded-folha bg-card pr-1"
     >
-      <Icon name={icone} className="mt-0.5 text-primary" />
-      <div className="min-w-0 flex-[1_1_8rem]">
-        <b className="block text-corpo font-semibold wrap-break-word">{aviso.texto}</b>
-        {descricao !== "" && (
-          <span className="block text-corpo-p text-muted-foreground">{descricao}</span>
-        )}
-      </div>
-      <div className="ml-auto flex flex-none flex-col items-end gap-1">
-        {!aviso.lida && (
-          <span className="flex items-center gap-2">
-            <MarcaDeNaoLido />
-          </span>
-        )}
-        {!aviso.lida && (
-          <Botao
-            variante="texto"
-            tamanho="p"
-            icone="done"
-            carregando={marcando}
-            onClick={() => aoMarcar(aviso)}
-          >
-            Marcar como lida
-          </Botao>
-        )}
-      </div>
+      {destino === null ? (
+        <div className={classe}>{conteudo}</div>
+      ) : (
+        <AreaToque className={cn("rounded-folha", classe)} onClick={() => aoAbrir(aviso)}>
+          {conteudo}
+        </AreaToque>
+      )}
+      <BotaoIcone
+        icone="check"
+        rotulo={["Marcar como lida", aviso.texto, aviso.assunto].filter(Boolean).join(" · ")}
+        aria-busy={marcando || undefined}
+        disabled={marcando}
+        className="text-primary"
+        onClick={() => aoMarcar(aviso)}
+      />
+    </div>
+  )
+}
+
+/** Já lido: uma linha simples; sem tela no app, só o texto. */
+function LinhaJaLida({
+  aviso,
+  aoAbrir,
+}: {
+  aviso: AvisoRecebido
+  aoAbrir: (aviso: AvisoRecebido) => void
+}) {
+  const destino = caminhoDoAviso(aviso.destino)
+  const conteudo = (
+    <>
+      <Icon
+        name={ICONE_DO_TIPO[aviso.tipo] ?? "notifications"}
+        className="flex-none text-muted-foreground"
+      />
+      <TextoDoAviso aviso={aviso} />
+    </>
+  )
+  const classe = "flex min-h-14 w-full items-center gap-3 py-3 text-left"
+  return (
+    <div data-aviso={aviso.id} data-destino={destino?.nome ?? "sem-tela"}>
+      {destino === null ? (
+        <div className={classe}>{conteudo}</div>
+      ) : (
+        <AreaToque className={classe} onClick={() => aoAbrir(aviso)}>
+          {conteudo}
+          <Icon name="chevron_right" className="flex-none text-muted-foreground" />
+        </AreaToque>
+      )}
     </div>
   )
 }
 
 /**
- * Avisos (`/avisos`): a lista do servidor, marcar um grupo ou todos como lidos
- * e abrir o destino que ele devolve — só quando a tela existe no app novo.
+ * O conteúdo dos Avisos: os não lidos em Hoje, Ontem e Antes, os lidos no fim,
+ * marcar um grupo ou todos como lidos e abrir o destino que ele devolve — só quando a tela existe no app novo.
  * Destino sem tela (evento, grupo, publicação, pedido, chamados) aparece
  * sem link, nunca como botão morto.
  */
-export function Avisos() {
+export function CaixaDeAvisos({
+  cabecalho,
+  aoIrParaConversas,
+}: {
+  cabecalho?: ReactNode
+  /** na folha, Conversas fica no fim, ao lado das preferências */
+  aoIrParaConversas?: () => void
+}) {
   const localizacao = useLocation()
   const navegar = useNavigate()
   const escopo = escopoDaConta()
@@ -224,6 +257,7 @@ export function Avisos() {
   }
 
   const naoLidos = lista?.naoLidos ?? 0
+  const lidos = lista?.avisos.filter((aviso) => aviso.lida) ?? []
   const tela = telaDaLeitura(consulta)
   let conteudo: ReactNode = null
   if (carregando || tela === "carregando") {
@@ -296,17 +330,54 @@ export function Avisos() {
             </Botao>
           </div>
         )}
-        <Lista variante="linhas" className="mt-3">
-          {lista.avisos.map((aviso) => (
-            <LinhaDeAviso
-              key={aviso.id}
-              aviso={aviso}
-              marcando={marcandoGrupo === aviso.grupo}
-              aoAbrir={abrir}
-              aoMarcar={marcarComoLida}
-            />
-          ))}
-        </Lista>
+        {naoLidos > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-x-2 px-4 pt-3">
+            <p className="text-corpo-p text-muted-foreground">
+              <NumeroAnimado valor={naoLidos} /> {naoLidos === 1 ? "não lida" : "não lidas"}
+            </p>
+            <Botao
+              variante="texto"
+              tamanho="p"
+              icone="done_all"
+              className="-mr-3"
+              carregando={marcandoTodas}
+              onClick={marcarTodas}
+            >
+              Marcar todas como lidas
+            </Botao>
+          </div>
+        ) : (
+          <p role="status" className="flex items-center gap-3 px-4 py-3 text-corpo font-semibold">
+            <Icon name="done_all" className="text-primary" />
+            <span>Tudo em dia</span>
+          </p>
+        )}
+        {gruposDosAvisos(lista.avisos).map(({ dia, avisos }) => (
+          <section key={dia} aria-label={dia} className="px-4">
+            <h2 className="mt-3 mb-2 text-corpo font-semibold">{dia}</h2>
+            <div className="grid gap-2">
+              {avisos.map((aviso) => (
+                <CartaoDeAviso
+                  key={aviso.id}
+                  aviso={aviso}
+                  marcando={marcandoGrupo === aviso.grupo}
+                  aoAbrir={abrir}
+                  aoMarcar={marcarComoLida}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+        {lidos.length > 0 && (
+          <section aria-label="Já lidas" className="px-4">
+            <h2 className="mt-6 mb-1 text-corpo font-semibold">Já lidas</h2>
+            <div className="divide-y divide-linha">
+              {lidos.map((aviso) => (
+                <LinhaJaLida key={aviso.id} aviso={aviso} aoAbrir={abrir} />
+              ))}
+            </div>
+          </section>
+        )}
         {erroPagina !== null && (
           <p role="alert" className="px-4 pt-3 text-corpo-p text-fechado">
             Não foi possível carregar mais avisos.
@@ -330,37 +401,72 @@ export function Avisos() {
   }
 
   return (
-    <div className="-mx-4 min-w-0 pb-4">
-      <header className="flex flex-wrap items-start justify-between gap-2 px-4 pt-2">
-        <div className="min-w-0">
-          <h1 className="disp text-titulo-1">Avisos</h1>
-          <p className="mt-1 text-corpo text-muted-foreground">
-            O que aconteceu na cidade enquanto você estava fora.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Botao
-            variante="tonal"
-            tamanho="p"
-            icone="chat"
-            onClick={() => void navegar({ href: CAMINHO_DAS_CONVERSAS })}
-          >
-            Conversas
-          </Botao>
-          {lista !== null && naoLidos > 0 && (
-            <Botao
-              variante="tonal"
-              tamanho="p"
-              icone="done_all"
-              carregando={marcandoTodas}
-              onClick={marcarTodas}
-            >
-              Marcar todas como lidas
+    <>
+      {cabecalho}
+      {conteudo}
+      {(lista !== null || aoIrParaConversas !== undefined) && (
+        <div className="flex flex-wrap justify-center gap-x-2 px-4 pt-3">
+          {aoIrParaConversas !== undefined && (
+            <Botao variante="texto" icone="chat" onClick={aoIrParaConversas}>
+              Conversas
             </Botao>
           )}
+          <Botao
+            variante="texto"
+            icone="tune"
+            onClick={() => void navegar({ href: "/voce?opcao=avisos" })}
+          >
+            Preferências de aviso
+          </Botao>
         </div>
-      </header>
-      {conteudo}
+      )}
+    </>
+  )
+}
+
+/**
+ * Avisos (`/avisos`): no celular, uma folha alta por cima do Explorar; no
+ * computador, uma página.
+ */
+export function Avisos() {
+  const navegar = useNavigate()
+  const router = useRouter()
+  const localizacao = useLocation()
+  const { umaColuna } = useDisposicao()
+  const irParaConversas = () => void navegar({ href: CAMINHO_DAS_CONVERSAS })
+  if (umaColuna) {
+    const { origem } = localizacao.state as { origem?: unknown }
+    return (
+      <>
+        <div inert>
+          <Explorar />
+        </div>
+        <Folha aberta alta onFechar={() => void voltarDaTela(router, origem, "/")}>
+          <FolhaCabecalho titulo="Notificações" />
+          <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pb-4">
+            <CaixaDeAvisos aoIrParaConversas={irParaConversas} />
+          </div>
+        </Folha>
+      </>
+    )
+  }
+  return (
+    <div className="-mx-4 min-w-0 pb-4">
+      <CaixaDeAvisos
+        cabecalho={
+          <header className="flex flex-wrap items-start justify-between gap-2 px-4 pt-2">
+            <div className="min-w-0">
+              <h1 className="disp text-titulo-1">Notificações</h1>
+              <p className="mt-1 text-corpo text-muted-foreground">
+                O que aconteceu na cidade enquanto você estava fora.
+              </p>
+            </div>
+            <Botao variante="tonal" tamanho="p" icone="chat" onClick={irParaConversas}>
+              Conversas
+            </Botao>
+          </header>
+        }
+      />
     </div>
   )
 }

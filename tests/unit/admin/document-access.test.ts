@@ -22,7 +22,7 @@ vi.mock("web/lib/supabase/server", () => ({
   }),
 }))
 
-import { GET } from "web/app/(admin)/admissions/document/[documentId]/route"
+import { GET } from "web/app/(admin)/painel/documento/[documentId]/route"
 
 const ID = "24000000-0000-4000-8000-000000000001"
 const OP = "10000000-0000-4000-8000-000000000002"

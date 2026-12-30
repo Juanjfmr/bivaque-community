@@ -16,7 +16,9 @@ function pergunta(id: string, partes: Partial<PerguntaDaLista> = {}): PerguntaDa
     propria: false,
     resolvida: false,
     respostas: 0,
+    seguem: 0,
     grupo: null,
+    destaque: null,
     ...partes,
   }
 }
@@ -127,6 +129,7 @@ describe("salvar pergunta", () => {
         cidade: "Manaus",
         grupo: null,
         salva: false,
+        seguem: 0,
       },
       respostas: [],
     }

@@ -1,5 +1,13 @@
 import { enviar, enviarFormulario, FalhaDaApi, ler } from "../api/cliente"
 
+/** A pausa que vale hoje, já conferida pelo servidor: aviso vencido não chega aqui. */
+export type Pausa = Readonly<{
+  hoje: boolean
+  /** Dia da volta das férias (AAAA-MM-DD); `null` sem férias em curso. */
+  voltaEm: string | null
+}>
+/** O bairro só vem quando a família autorizou e ele é civil. */
+export type NotaDaLista = Readonly<{ texto: string; bairro: string | null }>
 export type ResumoDoNegocio = Readonly<{
   id: string
   nome: string
@@ -9,6 +17,23 @@ export type ResumoDoNegocio = Readonly<{
   reivindicado: boolean
   salvo?: boolean
   indicacoes: number
+  /** Primeira foto do negócio, com URL assinada curta; só a lista manda. */
+  foto?: string
+  /** Só vem quando há aviso em curso. */
+  pausa?: Pausa
+  /** Uma nota de quem indicou; só a lista manda, e sem dizer quem escreveu. */
+  nota?: NotaDaLista
+  /** O que os filtros e a ordem da lista usam; servidor antigo não manda. */
+  bairros?: readonly string[]
+  modos?: readonly string[]
+  aceitaCartao?: boolean
+  totalFotos?: number
+  /** Até três fotos, com URL assinada curta, para a linha da lista. */
+  fotosDaLinha?: readonly string[]
+  /** Há celular público; o número só vem na página do negócio. */
+  temWhatsApp?: boolean
+  /** Nota da ordem "Mais completos", calculada no servidor. */
+  completo?: number
 }>
 export type Negocio = ResumoDoNegocio &
   Readonly<{
@@ -24,14 +49,19 @@ export type Negocio = ResumoDoNegocio &
     horario: string | null
     /** Bairros que o negócio atende, já normalizados pelo banco. */
     bairros: readonly string[]
-    foto: string | null
-    fotoDescricao: string | null
+    /** Códigos de como atende e do que aceita de pagamento (`src/negocios/atendimento`). */
+    modos: readonly string[]
+    pagamentos: readonly string[]
+    /** As fotos do trabalho, na ordem da ficha, com URL assinada curta. */
+    fotos: readonly Readonly<{ url: string; descricao: string | null }>[]
   }>
 export type ListaDeNegocios = Readonly<{
   negocios: readonly ResumoDoNegocio[]
   categorias: readonly Readonly<{ id: string; nome: string }>[]
   cidade: string
   proximo: string | null
+  /** Quantos negócios do recorte (cidade e categoria) têm foto. */
+  comFotos: number
 }>
 export type SituacaoDoPedido = "open" | "in_conversation" | "closed" | "cancelled"
 /** De que lado a pessoa está no pedido: quem pediu, ou quem recebeu. */
@@ -85,7 +115,17 @@ export type MinhaFicha = Readonly<{
   fotos: readonly FotoDaFicha[]
   horario: string | null
   bairros: readonly string[]
+  modos: readonly string[]
+  pagamentos: readonly string[]
+  pausa: Pausa | null
 }>
+export type AtendimentoDaFicha = Pick<MinhaFicha, "modos" | "pagamentos" | "pausa">
+/** Uma informação por envio, como a rota pede. */
+export type MudancaDeAtendimento =
+  | Readonly<{ hojeNaoAtendo: boolean }>
+  | Readonly<{ voltaEm: string | null }>
+  | Readonly<{ modos: readonly string[] }>
+  | Readonly<{ pagamentos: readonly string[] }>
 export type DetalhesDaFicha = Readonly<{ horario: string | null; bairros: readonly string[] }>
 /** Uma nota datada da vizinhança. Não há autor: nem o id, nem o nome. */
 export type NotaDaVizinhanca = Readonly<{
@@ -133,8 +173,37 @@ function numeroOpcional(corpo: Corpo, chave: string): number | null {
   if (typeof valor !== "number") foraDoContrato()
   return valor
 }
+/** Lista de códigos que servidor antigo ainda não manda: ausente é vazia. */
+function codigos(corpo: Corpo, chave: string): readonly string[] {
+  const valor = corpo[chave]
+  return Array.isArray(valor)
+    ? valor.filter((item): item is string => typeof item === "string")
+    : []
+}
+function pausaDe(valor: unknown): Pausa | null {
+  if (valor === null || valor === undefined) return null
+  const corpo = registro(valor)
+  const volta = corpo["voltaEm"]
+  const hoje = corpo["hoje"] === true
+  const voltaEm = typeof volta === "string" && /^\d{4}-\d{2}-\d{2}$/.test(volta) ? volta : null
+  return hoje || voltaEm !== null ? { hoje, voltaEm } : null
+}
+function notaDaListaDe(valor: unknown): NotaDaLista | null {
+  if (valor === null || valor === undefined) return null
+  const corpo = registro(valor)
+  return { texto: texto(corpo, "texto"), bairro: opcional(corpo, "bairro") }
+}
+function atendimentoDaFichaDe(corpo: Corpo): AtendimentoDaFicha {
+  return {
+    modos: codigos(corpo, "modos"),
+    pagamentos: codigos(corpo, "pagamentos"),
+    pausa: pausaDe(corpo["pausa"]),
+  }
+}
 function resumo(valor: unknown): ResumoDoNegocio {
   const corpo = registro(valor)
+  const pausa = pausaDe(corpo["pausa"])
+  const nota = notaDaListaDe(corpo["nota"])
   if (
     typeof corpo["reivindicado"] !== "boolean" ||
     typeof corpo["indicacoes"] !== "number" ||
@@ -146,6 +215,15 @@ function resumo(valor: unknown): ResumoDoNegocio {
     reivindicado: corpo["reivindicado"],
     indicacoes: corpo["indicacoes"],
     ...(typeof corpo["salvo"] === "boolean" ? { salvo: corpo["salvo"] } : {}),
+    ...(typeof corpo["foto"] === "string" && corpo["foto"] !== "" ? { foto: corpo["foto"] } : {}),
+    ...(pausa === null ? {} : { pausa }),
+    ...(nota === null ? {} : { nota }),
+    ...(Array.isArray(corpo["bairros"]) ? { bairros: codigos(corpo, "bairros") } : {}),
+    ...(Array.isArray(corpo["modos"]) ? { modos: codigos(corpo, "modos") } : {}),
+    ...(typeof corpo["aceitaCartao"] === "boolean" ? { aceitaCartao: corpo["aceitaCartao"] } : {}),
+    ...(typeof corpo["totalFotos"] === "number" ? { totalFotos: corpo["totalFotos"] } : {}),
+    ...(typeof corpo["temWhatsApp"] === "boolean" ? { temWhatsApp: corpo["temWhatsApp"] } : {}),
+    ...(typeof corpo["completo"] === "number" ? { completo: corpo["completo"] } : {}),
     id: texto(corpo, "id"),
     nome: texto(corpo, "nome"),
     categoria: texto(corpo, "categoria"),
@@ -228,6 +306,7 @@ function minhaFichaDe(valor: unknown): MinhaFicha {
     fotos: lista(corpo, "fotos").map(fotoDe),
     horario: opcional(corpo, "horario"),
     bairros: bairrosDe(corpo),
+    ...atendimentoDaFichaDe(corpo),
   }
 }
 function servicosDe(corpo: Corpo): readonly ServicoDaFicha[] {
@@ -238,21 +317,33 @@ function fotosDe(corpo: Corpo): readonly FotoDaFicha[] {
 }
 
 export async function lerNegocios(
-  opcoes: { signal?: AbortSignal; categoria?: string; depois?: string; lote?: boolean } = {},
+  opcoes: {
+    signal?: AbortSignal
+    categoria?: string
+    depois?: string
+    lote?: boolean
+    /** Só os que a própria pessoa guardou; a resposta traz `salvo`. */
+    salvos?: boolean
+  } = {},
 ): Promise<ListaDeNegocios> {
   const busca = new URLSearchParams()
   if (opcoes.lote) busca.set("lote", "1")
+  if (opcoes.salvos) busca.set("salvos", "1")
   if (opcoes.categoria) busca.set("categoria", opcoes.categoria)
   if (opcoes.depois) busca.set("depois", opcoes.depois)
   const corpo = await ler(`/api/app/negocios${busca.size === 0 ? "" : `?${busca}`}`, opcoes)
   return {
-    negocios: lista(corpo, "negocios").map(resumo),
+    negocios: lista(corpo, "negocios").map((valor) => {
+      const fotosDaLinha = codigos(registro(valor), "fotos")
+      return { ...resumo(valor), ...(fotosDaLinha.length > 0 ? { fotosDaLinha } : {}) }
+    }),
     categorias: lista(corpo, "categorias").map((valor) => {
       const categoria = registro(valor)
       return { id: texto(categoria, "id"), nome: texto(categoria, "nome") }
     }),
     cidade: texto(corpo, "cidade"),
     proximo: opcional(corpo, "proximo"),
+    comFotos: typeof corpo["comFotos"] === "number" ? corpo["comFotos"] : 0,
   }
 }
 
@@ -274,11 +365,15 @@ export async function buscarNegocio(
     telefone: opcional(corpo, "telefone"),
     telefoneSecundario: opcional(corpo, "telefoneSecundario"),
     podePedir: corpo["podePedir"],
-    foto: opcional(corpo, "foto"),
-    fotoDescricao: opcional(corpo, "fotoDescricao"),
+    fotos: lista(corpo, "fotos").map((valor) => {
+      const foto = registro(valor)
+      return { url: texto(foto, "url"), descricao: opcional(foto, "descricao") }
+    }),
     servicos: lista(corpo, "servicos").map(servicoDe),
     horario: opcional(corpo, "horario"),
     bairros: bairrosDe(corpo),
+    modos: codigos(corpo, "modos"),
+    pagamentos: codigos(corpo, "pagamentos"),
   }
 }
 
@@ -430,6 +525,15 @@ export async function salvarDetalhes(
     opcoes,
   )
   return detalhesDe(corpo["detalhes"])
+}
+
+/** Pausa, como atende ou pagamento: muda um só e devolve o que ficou gravado. */
+export async function mudarAtendimento(
+  mudanca: MudancaDeAtendimento,
+  opcoes: { signal?: AbortSignal } = {},
+): Promise<AtendimentoDaFicha> {
+  const corpo = await enviar("PATCH", "/api/app/negocio/atendimento", mudanca, opcoes)
+  return atendimentoDaFichaDe(registro(corpo["atendimento"]))
 }
 
 export async function moverServico(

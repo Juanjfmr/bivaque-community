@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest"
-import { decidirSugestao } from "web/app/(admin)/business-suggestions/[id]/actions"
+import { decidirSugestao } from "web/app/(admin)/painel/acoes/sugestao"
 
 const mock = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -45,7 +45,7 @@ it("recusa falso operador antes da decisão", async () => {
 })
 
 it("publica com campos corrigidos e identidade resolvida pelo servidor", async () => {
-  await expect(decidirSugestao(id, "", formulario("publish"))).rejects.toThrow("REDIRECT")
+  expect(await decidirSugestao(id, "", formulario("publish"))).toBe("")
   expect(mock.rpc).toHaveBeenCalledWith("operator_decide_provider_suggestion", {
     p_operator_id: operador,
     p_suggestion_id: id,
@@ -55,11 +55,12 @@ it("publica com campos corrigidos e identidade resolvida pelo servidor", async (
     p_neighborhood: "Centro",
     p_phone: "+558000000002",
   })
-  expect(mock.redirect).toHaveBeenCalledWith("/business-suggestions?decisao=registrada")
+  expect(mock.revalidatePath).toHaveBeenCalledWith("/painel", "layout")
+  expect(mock.redirect).not.toHaveBeenCalled()
 })
 
 it("recusa pela RPC auditada sem enviar os campos de publicação", async () => {
-  await expect(decidirSugestao(id, "", formulario("reject"))).rejects.toThrow("REDIRECT")
+  expect(await decidirSugestao(id, "", formulario("reject"))).toBe("")
   expect(mock.rpc).toHaveBeenCalledWith("operator_decide_provider_suggestion", {
     p_operator_id: operador,
     p_suggestion_id: id,

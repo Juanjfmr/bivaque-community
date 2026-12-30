@@ -1,5 +1,6 @@
 import { FalhaDaApi, ler } from "../api/cliente"
 import { type Lente, lerLente } from "../lentes"
+import { type LugarDaLista, lugarDaLista } from "./lugares"
 
 /**
  * A porta do Início e da Busca (ADR-20261105 §2): fala só com `/api/app/inicio`
@@ -15,6 +16,8 @@ export type PerguntaDoInicio = Readonly<{
   title: string
   respostas: number
   resolvida: boolean
+  /** `null` em servidor antigo e na busca, que não a manda. */
+  criadaEm: string | null
   grupo: string | null
 }>
 export type EventoDoInicio = Readonly<{
@@ -33,6 +36,8 @@ export type AnuncioDoInicio = Readonly<{
   foto: string | null
 }>
 export type NegocioDoInicio = Readonly<{ id: string; nome: string; categoria: string }>
+export type NegocioDaBusca = NegocioDoInicio &
+  Readonly<{ bairro: string | null; indicacoes: number }>
 export type GrupoDoInicio = Readonly<{ id: string; nome: string; membros: number }>
 export type ItemDoInicio = Readonly<{ id: string; title: string; detalhe: string | null }>
 
@@ -45,6 +50,10 @@ export type InicioDaCidade = Readonly<{
   eventos: EventoDoInicio[]
   anuncios: AnuncioDoInicio[]
   negocios: NegocioDoInicio[]
+  /** Quantos a cidade tem; `null` quando o servidor não contou. */
+  totalDeNegocios: number | null
+  /** Os que atendem o bairro do membro; `null` sem bairro ou sem a leitura. */
+  negociosDoBairro: Readonly<{ total: number; itens: NegocioDoInicio[] }> | null
   grupos: GrupoDoInicio[]
   proximo: number | null
   /** A lente que o servidor aplicou: Bairro só com bairro no perfil. */
@@ -58,8 +67,13 @@ export type BuscaDaCidade = Readonly<{
   perguntas: PerguntaDoInicio[]
   grupos: GrupoDoInicio[]
   anuncios: AnuncioDoInicio[]
-  negocios: NegocioDoInicio[]
+  negocios: NegocioDaBusca[]
   guia: ItemDoInicio[]
+  locais: LugarDaLista[]
+  /** quantos lugares combinam ao todo; a busca traz só os primeiros */
+  totalDeLocais: number
+  /** algum lugar faz o que foi pedido, e não só tem a palavra no nome */
+  locaisPorTipo: boolean
 }>
 
 type Linha = Record<string, unknown>
@@ -97,6 +111,7 @@ const pergunta = (l: Linha): PerguntaDoInicio => ({
   title: exigirTexto(l, "title"),
   respostas: numeroOuNulo(l, "reply_count") ?? 0,
   resolvida: l["is_resolved"] === true,
+  criadaEm: textoOuNulo(l, "created_at"),
   grupo: textoOuNulo(l, "group_name"),
 })
 const evento = (l: Linha): EventoDoInicio => ({
@@ -117,6 +132,12 @@ const negocio = (l: Linha): NegocioDoInicio => ({
   id: exigirTexto(l, "id"),
   nome: exigirTexto(l, "display_name"),
   categoria: textoOuNulo(l, "category") ?? "",
+})
+// Servidor antigo não manda bairro nem indicações: a linha segue sem eles.
+const negocioDaBusca = (l: Linha): NegocioDaBusca => ({
+  ...negocio(l),
+  bairro: textoOuNulo(l, "neighborhood"),
+  indicacoes: numeroOuNulo(l, "referrals") ?? 0,
 })
 const grupo = (l: Linha): GrupoDoInicio => ({
   id: exigirTexto(l, "id"),
@@ -147,6 +168,14 @@ function chegadaDoMembro(corpo: Linha): ChegadaDoInicio | null {
   if (valor === undefined || valor === null) return null
   if (typeof valor !== "object" || Array.isArray(valor)) return invalido()
   return { data: exigirTexto(valor as Linha, "data") }
+}
+
+function negociosDoBairro(corpo: Linha): InicioDaCidade["negociosDoBairro"] {
+  const valor = corpo["negocios_bairro"]
+  if (valor === undefined || valor === null) return null
+  if (typeof valor !== "object" || Array.isArray(valor)) return invalido()
+  const itens = lista(valor as Linha, "itens", negocio)
+  return { itens, total: numeroOuNulo(valor as Linha, "total") ?? itens.length }
 }
 
 function lenteDaResposta(corpo: Linha): Lente {
@@ -183,6 +212,8 @@ export async function lerInicio(
     eventos: lista(corpo, "eventos", evento),
     anuncios: lista(corpo, "anuncios", anuncio),
     negocios: lista(corpo, "negocios", negocio),
+    totalDeNegocios: numeroOuNulo(corpo, "negocios_total"),
+    negociosDoBairro: negociosDoBairro(corpo),
     grupos: lista(corpo, "grupos", grupo),
     proximo,
     lente: lenteDaResposta(corpo),
@@ -200,12 +231,17 @@ export async function buscarNaCidade(
       ? ""
       : `&topico=${encodeURIComponent(opcoes.topico)}`
   const corpo = await ler(`/api/app/busca?q=${encodeURIComponent(termo)}${sufixo}`, opcoes)
+  // Servidor antigo não manda o campo, e a busca segue sem ele.
+  const locais = corpo["locais"] === undefined ? [] : lista(corpo, "locais", lugarDaLista)
   return {
     cidade: cidade(corpo),
     perguntas: lista(corpo, "perguntas", pergunta),
     grupos: lista(corpo, "grupos", grupo),
     anuncios: lista(corpo, "anuncios", anuncio),
-    negocios: lista(corpo, "negocios", negocio),
+    negocios: lista(corpo, "negocios", negocioDaBusca),
     guia: lista(corpo, "guia", guia),
+    locais,
+    totalDeLocais: Math.max(numeroOuNulo(corpo, "locais_total") ?? 0, locais.length),
+    locaisPorTipo: corpo["locais_por_tipo"] === true,
   }
 }

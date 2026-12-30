@@ -33,7 +33,6 @@ export function LinhaEscolha({
       className={cn(
         "toque flex min-h-16 w-full flex-wrap items-center gap-3 px-4 py-3 text-left disabled:opacity-50",
         cartao && "rounded-folha bg-card",
-        cartao && descricao && "min-h-22",
         destaque && "bg-ceu/40",
       )}
     >

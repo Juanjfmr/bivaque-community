@@ -150,10 +150,10 @@ describe("validateListingEdit", () => {
     if (!result.ok) expect(result.errors.price).toBeDefined()
   })
 
-  it("rejects an empty description", () => {
+  it("accepts an empty description, stored as null", () => {
     const result = validateListingEdit({ ...validDraft, description: "   " })
-    expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.errors.description).toBeDefined()
+    expect(result.ok).toBe(true)
+    expect(result.ok && result.value.description).toBeNull()
   })
 
   it("rejects an edit without a category", () => {

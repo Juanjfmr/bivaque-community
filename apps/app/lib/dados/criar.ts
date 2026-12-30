@@ -1,4 +1,5 @@
 import { enviar, FalhaDaApi } from "../api/cliente"
+import { fotoParaEnvio } from "./foto"
 
 export { lerMeusAnuncios } from "./mercado"
 
@@ -31,8 +32,10 @@ export type DadosDoDesapego = Readonly<{
   retirada?: string
   /** Último dia de disponibilidade, `AAAA-MM-DD`; vazio fica "a combinar". */
   disponivelAte?: string
-  /** Data URL local; nunca é exibida como mídia de um anúncio já publicado. */
-  foto: string
+  /** Chave da forma de pagamento; vazio fica "a combinar" e doação ignora. */
+  pagamento?: string
+  /** Data URLs locais, na ordem da galeria: a primeira é a capa. */
+  fotos: readonly string[]
 }>
 
 function idGravado(corpo: Record<string, unknown>, campo: string): string {
@@ -59,15 +62,13 @@ export async function publicarDesapego(
   dados: DadosDoDesapego,
   opcoes: { signal?: AbortSignal } = {},
 ): Promise<{ id: string; jaExistia: boolean }> {
-  const foto = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(dados.foto)
-  if (dados.foto !== "" && !foto) throw new FalhaDaApi("invalido", 400)
   const corpo = await enviar(
     "POST",
     "/api/app/mercado",
     {
       ...dados,
       preco: dados.preco.replace(".", ","),
-      foto: foto ? { tipo: foto[1], conteudo: foto[2] } : null,
+      fotos: dados.fotos.map(fotoParaEnvio),
     },
     opcoes,
   )

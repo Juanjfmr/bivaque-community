@@ -1384,6 +1384,7 @@ export type Database = {
           moving_month: string | null
           neighborhood: string | null
           owner_user_id: string
+          payment_method: string | null
           pickup_note: string | null
           price_cents: number | null
           published_at: string | null
@@ -1413,6 +1414,7 @@ export type Database = {
           moving_month?: string | null
           neighborhood?: string | null
           owner_user_id: string
+          payment_method?: string | null
           pickup_note?: string | null
           price_cents?: number | null
           published_at?: string | null
@@ -1442,6 +1444,7 @@ export type Database = {
           moving_month?: string | null
           neighborhood?: string | null
           owner_user_id?: string
+          payment_method?: string | null
           pickup_note?: string | null
           price_cents?: number | null
           published_at?: string | null
@@ -1459,6 +1462,80 @@ export type Database = {
           },
           {
             foreignKeyName: "listings_locality_id_fkey"
+            columns: ["locality_id"]
+            isOneToOne: false
+            referencedRelation: "localities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      local_services: {
+        Row: {
+          address: string | null
+          created_at: string
+          has_childcare: boolean
+          id: string
+          is_public: boolean
+          kind: string
+          loaded_at: string
+          locality_id: string
+          name: string
+          neighborhood: string | null
+          offer_text: string
+          phone: string | null
+          search_text: string
+          service_type: string
+          source: string
+          source_date: string
+          source_key: string
+          specialties: string[]
+          takes_sus: boolean
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          has_childcare?: boolean
+          id?: string
+          is_public?: boolean
+          kind: string
+          loaded_at?: string
+          locality_id: string
+          name: string
+          neighborhood?: string | null
+          offer_text?: string
+          phone?: string | null
+          search_text: string
+          service_type: string
+          source: string
+          source_date: string
+          source_key: string
+          specialties?: string[]
+          takes_sus?: boolean
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          has_childcare?: boolean
+          id?: string
+          is_public?: boolean
+          kind?: string
+          loaded_at?: string
+          locality_id?: string
+          name?: string
+          neighborhood?: string | null
+          offer_text?: string
+          phone?: string | null
+          search_text?: string
+          service_type?: string
+          source?: string
+          source_date?: string
+          source_key?: string
+          specialties?: string[]
+          takes_sus?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "local_services_locality_id_fkey"
             columns: ["locality_id"]
             isOneToOne: false
             referencedRelation: "localities"
@@ -1700,9 +1777,11 @@ export type Database = {
           comments: boolean
           events: boolean
           indications: boolean
+          invitation_updates: boolean
           mentions: boolean
           messages: boolean
           product_news: boolean
+          quiet_hours: boolean
           updated_at: string
           user_id: string
         }
@@ -1711,9 +1790,11 @@ export type Database = {
           comments?: boolean
           events?: boolean
           indications?: boolean
+          invitation_updates?: boolean
           mentions?: boolean
           messages?: boolean
           product_news?: boolean
+          quiet_hours?: boolean
           updated_at?: string
           user_id: string
         }
@@ -1722,9 +1803,11 @@ export type Database = {
           comments?: boolean
           events?: boolean
           indications?: boolean
+          invitation_updates?: boolean
           mentions?: boolean
           messages?: boolean
           product_news?: boolean
+          quiet_hours?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -2313,6 +2396,47 @@ export type Database = {
           },
         ]
       }
+      provider_day_offers: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_deleted: boolean
+          offer_day: string
+          price_text: string | null
+          provider_id: string
+          withdrawn: boolean
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          offer_day: string
+          price_text?: string | null
+          provider_id: string
+          withdrawn?: boolean
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          offer_day?: string
+          price_text?: string | null
+          provider_id?: string
+          withdrawn?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_day_offers_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "provider_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       provider_favorites: {
         Row: {
           created_at: string
@@ -2424,9 +2548,11 @@ export type Database = {
       }
       provider_profiles: {
         Row: {
+          away_until: string | null
           bio: string | null
           category: Database["public"]["Enums"]["provider_category"]
           claimed_at: string | null
+          closed_on: string | null
           contact_is_public: boolean
           contact_phone: string | null
           created_at: string
@@ -2439,14 +2565,18 @@ export type Database = {
           neighborhoods_served: string[]
           opening_hours: string | null
           owner_user_id: string | null
+          payment_methods: string[]
           secondary_phone: string | null
           seed_referrals_count: number
+          service_modes: string[]
           updated_at: string
         }
         Insert: {
+          away_until?: string | null
           bio?: string | null
           category: Database["public"]["Enums"]["provider_category"]
           claimed_at?: string | null
+          closed_on?: string | null
           contact_is_public?: boolean
           contact_phone?: string | null
           created_at?: string
@@ -2459,14 +2589,18 @@ export type Database = {
           neighborhoods_served?: string[]
           opening_hours?: string | null
           owner_user_id?: string | null
+          payment_methods?: string[]
           secondary_phone?: string | null
           seed_referrals_count?: number
+          service_modes?: string[]
           updated_at?: string
         }
         Update: {
+          away_until?: string | null
           bio?: string | null
           category?: Database["public"]["Enums"]["provider_category"]
           claimed_at?: string | null
+          closed_on?: string | null
           contact_is_public?: boolean
           contact_phone?: string | null
           created_at?: string
@@ -2479,8 +2613,10 @@ export type Database = {
           neighborhoods_served?: string[]
           opening_hours?: string | null
           owner_user_id?: string | null
+          payment_methods?: string[]
           secondary_phone?: string | null
           seed_referrals_count?: number
+          service_modes?: string[]
           updated_at?: string
         }
         Relationships: []
@@ -2607,6 +2743,50 @@ export type Database = {
         }
         Relationships: []
       }
+      question_summaries: {
+        Row: {
+          body: string
+          business_category:
+            | Database["public"]["Enums"]["provider_category"]
+            | null
+          business_term: string | null
+          created_at: string
+          request_id: string
+          source_name: string | null
+          source_url: string | null
+        }
+        Insert: {
+          body: string
+          business_category?:
+            | Database["public"]["Enums"]["provider_category"]
+            | null
+          business_term?: string | null
+          created_at?: string
+          request_id: string
+          source_name?: string | null
+          source_url?: string | null
+        }
+        Update: {
+          body?: string
+          business_category?:
+            | Database["public"]["Enums"]["provider_category"]
+            | null
+          business_term?: string | null
+          created_at?: string
+          request_id?: string
+          source_name?: string | null
+          source_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_summaries_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "recommendation_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recommendation_replies: {
         Row: {
           author_id: string
@@ -2615,6 +2795,7 @@ export type Database = {
           edited_at: string | null
           id: string
           is_deleted: boolean
+          provider_id: string | null
           request_id: string
         }
         Insert: {
@@ -2624,6 +2805,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           is_deleted?: boolean
+          provider_id?: string | null
           request_id: string
         }
         Update: {
@@ -2633,9 +2815,17 @@ export type Database = {
           edited_at?: string | null
           id?: string
           is_deleted?: boolean
+          provider_id?: string | null
           request_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "recommendation_replies_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "provider_profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "recommendation_replies_request_id_fkey"
             columns: ["request_id"]
@@ -2676,6 +2866,32 @@ export type Database = {
             foreignKeyName: "recommendation_reply_promotions_reply_id_fkey"
             columns: ["reply_id"]
             isOneToOne: true
+            referencedRelation: "recommendation_replies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recommendation_reply_useful: {
+        Row: {
+          created_at: string
+          reply_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          reply_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          reply_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recommendation_reply_useful_reply_id_fkey"
+            columns: ["reply_id"]
+            isOneToOne: false
             referencedRelation: "recommendation_replies"
             referencedColumns: ["id"]
           },
@@ -3219,11 +3435,31 @@ export type Database = {
         Args: { p_conversation_id: string }
         Returns: string
       }
+      count_businesses_for_visitor: {
+        Args: {
+          p_global_hash: string
+          p_global_max: number
+          p_global_window_seconds: number
+          p_ibge_code: string
+          p_ip_hash: string
+          p_ip_max: number
+          p_ip_window_seconds: number
+          p_need: string
+        }
+        Returns: number
+      }
       count_indications: { Args: { p_locality_id: string }; Returns: number }
       count_provider_referrals: {
         Args: { p_provider_ids: string[] }
         Returns: {
           provider_id: string
+          total: number
+        }[]
+      }
+      count_question_followers: {
+        Args: { p_request_ids: string[] }
+        Returns: {
+          request_id: string
           total: number
         }[]
       }
@@ -3580,6 +3816,16 @@ export type Database = {
         Args: { p_group_id: string; p_reason?: string }
         Returns: undefined
       }
+      latest_question_news: {
+        Args: { p_locality_id: string; p_since: string }
+        Returns: {
+          author_id: string
+          reason: string
+          reply_id: string
+          request_id: string
+          title: string
+        }[]
+      }
       leave_community: { Args: { p_community_id: string }; Returns: undefined }
       list_abandoned_cold_start_photos: {
         Args: { p_after?: string }
@@ -3623,6 +3869,18 @@ export type Database = {
           display_name: string
           provider_user_id: string
           revoked_at: string
+        }[]
+      }
+      list_day_offers: {
+        Args: { p_locality_id: string }
+        Returns: {
+          body: string
+          display_name: string
+          id: string
+          mine: boolean
+          neighborhood: string
+          price_text: string
+          provider_id: string
         }[]
       }
       list_group_activity: {
@@ -3689,6 +3947,7 @@ export type Database = {
           state_code: string
         }[]
       }
+      list_my_provider_referrals: { Args: never; Returns: Json }
       list_open_reports: {
         Args: never
         Returns: {
@@ -3770,6 +4029,37 @@ export type Database = {
           is_removed: boolean
         }[]
       }
+      list_recurring_questions: {
+        Args: { p_locality_id: string }
+        Returns: {
+          business_category: Database["public"]["Enums"]["provider_category"]
+          business_count: number
+          business_id: string
+          business_name: string
+          has_summary: boolean
+          id: string
+          reply_count: number
+          title: string
+        }[]
+      }
+      list_reply_businesses: {
+        Args: { p_request_id: string }
+        Returns: {
+          category: Database["public"]["Enums"]["provider_category"]
+          display_name: string
+          provider_id: string
+          reply_id: string
+        }[]
+      }
+      list_reply_useful: {
+        Args: { p_request_id: string }
+        Returns: {
+          can_mark: boolean
+          mine: boolean
+          reply_id: string
+          total: number
+        }[]
+      }
       list_user_group_interests: {
         Args: { p_user_id: string }
         Returns: {
@@ -3808,6 +4098,18 @@ export type Database = {
       mark_recommendation_resolved: {
         Args: { p_request_id: string }
         Returns: undefined
+      }
+      member_profile_is_confirmed: {
+        Args: { p_target_user_id: string }
+        Returns: boolean
+      }
+      member_profile_opens: {
+        Args: { p_target_user_id: string }
+        Returns: boolean
+      }
+      member_profile_shared_city: {
+        Args: { p_target_user_id: string }
+        Returns: string
       }
       moving_plan_set_month: { Args: { p_month: string }; Returns: undefined }
       moving_plan_set_step: {
@@ -3903,6 +4205,19 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      operator_case_history: {
+        Args: { p_operator_id: string; p_target_ids: string[] }
+        Returns: {
+          action: string
+          actor_email: string
+          created_at: string
+          expires_at: string
+          id: string
+          reason: string
+          target_id: string
+          target_type: string
+        }[]
+      }
       operator_decide_provider_suggestion: {
         Args: {
           p_category?: Database["public"]["Enums"]["provider_category"]
@@ -3960,6 +4275,26 @@ export type Database = {
           id: string
         }[]
       }
+      operator_queue: {
+        Args: { p_limit?: number; p_offset?: number; p_operator_id: string }
+        Returns: {
+          created_at: string
+          detail: string
+          due_at: string
+          id: string
+          kind: string
+          member_id: string
+          priority: number
+          signup_at: string
+          temporary_failures: number
+          title: string
+          total: number
+        }[]
+      }
+      operator_read_member: {
+        Args: { p_operator_id: string; p_user_id: string }
+        Returns: Json
+      }
       operator_read_provider_suggestion: {
         Args: { p_operator_id: string; p_suggestion_id: string }
         Returns: {
@@ -3999,6 +4334,16 @@ export type Database = {
       operator_reprocess_verification: {
         Args: { p_operator_user_id: string; p_user_id: string }
         Returns: undefined
+      }
+      operator_search_members: {
+        Args: { p_operator_id: string; p_query: string }
+        Returns: {
+          city_name: string
+          display_name: string
+          state_code: string
+          suspended: boolean
+          user_id: string
+        }[]
       }
       operator_suspend_account: {
         Args: {
@@ -4074,6 +4419,28 @@ export type Database = {
         }
         Returns: string
       }
+      provider_pauses: {
+        Args: { p_provider_ids: string[] }
+        Returns: {
+          back_on: string
+          closed_today: boolean
+          provider_id: string
+        }[]
+      }
+      provider_referral_quotes: {
+        Args: { p_provider_ids: string[] }
+        Returns: {
+          neighborhood: string
+          provider_id: string
+          quote: string
+        }[]
+      }
+      providers_with_whatsapp: {
+        Args: { p_provider_ids: string[] }
+        Returns: {
+          provider_id: string
+        }[]
+      }
       provision_member_entry: {
         Args: {
           p_arrival_date?: string
@@ -4090,6 +4457,10 @@ export type Database = {
       provision_member_locality: {
         Args: { p_locality_id: string; p_user_id: string }
         Returns: undefined
+      }
+      publish_day_offer: {
+        Args: { p_body: string; p_price?: string; p_provider_id: string }
+        Returns: string
       }
       purge_account_contact_data: {
         Args: { p_contact_email: string; p_user_id: string }
@@ -4119,6 +4490,15 @@ export type Database = {
         Args: { p_document_id: string; p_operator_user_id: string }
         Returns: {
           storage_object_path: string
+        }[]
+      }
+      read_own_day_offer: {
+        Args: { p_provider_id: string }
+        Returns: {
+          body: string
+          id: string
+          live: boolean
+          price_text: string
         }[]
       }
       read_provider_invitation: {
@@ -4304,6 +4684,20 @@ export type Database = {
         }
         Returns: undefined
       }
+      search_local_services: {
+        Args: {
+          p_kind?: string
+          p_limit?: number
+          p_locality_id: string
+          p_near?: string
+          p_neighborhood?: string
+          p_offset?: number
+          p_public_only?: boolean
+          p_specialty?: string
+          p_terms?: string[]
+        }
+        Returns: Json
+      }
       search_neighborhoods: {
         Args: { p_locality_id: string; p_query?: string }
         Returns: {
@@ -4349,11 +4743,27 @@ export type Database = {
         }
         Returns: boolean
       }
+      set_business_away: {
+        Args: { p_back_on: string; p_provider_id: string }
+        Returns: undefined
+      }
+      set_business_closed_today: {
+        Args: { p_closed: boolean; p_provider_id: string }
+        Returns: undefined
+      }
       set_business_page_details: {
         Args: {
           p_neighborhoods: string[]
           p_opening_hours: string
           p_provider_id: string
+        }
+        Returns: undefined
+      }
+      set_business_service_options: {
+        Args: {
+          p_payment_methods: string[]
+          p_provider_id: string
+          p_service_modes: string[]
         }
         Returns: undefined
       }
@@ -4383,6 +4793,14 @@ export type Database = {
       set_group_rules: {
         Args: { p_group_id: string; p_rules: string }
         Returns: undefined
+      }
+      set_listing_photos: {
+        Args: {
+          p_listing_id: string
+          p_new_paths?: string[]
+          p_paths: string[]
+        }
+        Returns: string[]
       }
       set_member_business_contact: {
         Args: {
@@ -4515,6 +4933,10 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: string
       }
+      withdraw_day_offer: {
+        Args: { p_provider_id: string }
+        Returns: undefined
+      }
       withdraw_provider_referral: {
         Args: { p_provider_id: string }
         Returns: boolean
@@ -4567,7 +4989,7 @@ export type Database = {
       group_membership_status: "pending" | "approved"
       group_notify_level: "all" | "highlights" | "none"
       group_visibility: "public" | "private"
-      listing_condition: "new" | "used"
+      listing_condition: "new" | "like_new" | "used" | "needs_repair"
       listing_deal: "rent" | "sale"
       listing_kind: "item" | "property"
       listing_status:
@@ -4651,6 +5073,7 @@ export type Database = {
         | "provider_neighbor_note"
         | "provider_referral_note"
         | "listing"
+        | "provider_day_offer"
       service_request_status:
         | "open"
         | "in_conversation"
@@ -4820,7 +5243,7 @@ export const Constants = {
       group_membership_status: ["pending", "approved"],
       group_notify_level: ["all", "highlights", "none"],
       group_visibility: ["public", "private"],
-      listing_condition: ["new", "used"],
+      listing_condition: ["new", "like_new", "used", "needs_repair"],
       listing_deal: ["rent", "sale"],
       listing_kind: ["item", "property"],
       listing_status: [
@@ -4910,6 +5333,7 @@ export const Constants = {
         "provider_neighbor_note",
         "provider_referral_note",
         "listing",
+        "provider_day_offer",
       ],
       service_request_status: [
         "open",

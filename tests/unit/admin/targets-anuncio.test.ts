@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("web/lib/logger", () => ({ log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 
-import { resolveTargets, TARGET_LABELS } from "web/app/(admin)/reports/targets"
+import { ALVOS_DE_DENUNCIA } from "web/app/(admin)/painel/rotulos"
+import { resolveTargets } from "web/lib/admin/report-targets"
 
 const ANUNCIO = "e1000000-0000-4000-8000-000000000001"
 const DONO = "10000000-0000-4000-8000-000000000001"
@@ -42,7 +43,7 @@ function cliente(linhas: unknown[], falha = false) {
 
 describe("fila do operador: anúncio denunciado", () => {
   it("tem rótulo próprio", () => {
-    expect(TARGET_LABELS.listing).toBe("Anúncio")
+    expect(ALVOS_DE_DENUNCIA.listing).toBe("Anúncio")
   })
 
   it("mostra título, dono e data sem expor endereço nem coordenada", async () => {

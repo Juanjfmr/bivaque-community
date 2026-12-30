@@ -15,34 +15,53 @@ const headers = { origin: "http://localhost:3000", "x-bivaque-app": "bivaque-spa
 const context = { params: Promise.resolve({ id: ALVO }) }
 
 type Opcoes = {
-  visivel?: boolean
+  visivel?: boolean | null
   bio?: string | null
   publicacoes?: unknown[]
   eventos?: unknown[]
+  afiliacoes?: readonly { field: string; value: string; is_visible?: boolean }[]
   nome?: string | null
-  falha?: "visibilidade" | "perfil" | "bio" | "publicacoes" | "eventos"
+  cidade?: string | null
+  confirmada?: unknown
+  falha?:
+    | "cidade"
+    | "confirmada"
+    | "visibilidade"
+    | "perfil"
+    | "bio"
+    | "publicacoes"
+    | "eventos"
+    | "afiliacoes"
 }
 
 function mockClient(opcoes: Opcoes = {}) {
   const chamadas: Array<{ nome: string; args: Record<string, unknown> }> = []
   const tabelas: string[] = []
   const falhaDaRpc: Readonly<Record<string, string>> = {
-    visibilidade: "profile_is_visible_to_viewer",
+    visibilidade: "member_profile_opens",
     bio: "get_profile_bio",
     publicacoes: "profile_posts_for",
     eventos: "profile_events_for",
+    afiliacoes: "profile_affiliations_for",
+    cidade: "member_profile_shared_city",
+    confirmada: "member_profile_is_confirmed",
   }
   const rpc = vi.fn(async (nome: string, args: Record<string, unknown> = {}) => {
     chamadas.push({ nome, args })
     if (opcoes.falha !== undefined && falhaDaRpc[opcoes.falha] === nome) {
       return { data: null, error: { message: "segredo do banco" } }
     }
-    if (nome === "profile_is_visible_to_viewer")
-      return { data: opcoes.visivel ?? true, error: null }
+    if (nome === "member_profile_opens")
+      return { data: opcoes.visivel === undefined ? true : opcoes.visivel, error: null }
     if (nome === "get_profile_bio")
       return { data: opcoes.bio === undefined ? "Apresentação pública" : opcoes.bio, error: null }
     if (nome === "profile_posts_for") return { data: opcoes.publicacoes ?? [], error: null }
     if (nome === "profile_events_for") return { data: opcoes.eventos ?? [], error: null }
+    if (nome === "profile_affiliations_for") return { data: opcoes.afiliacoes ?? [], error: null }
+    if (nome === "member_profile_shared_city")
+      return { data: opcoes.cidade === undefined ? "Manaus" : opcoes.cidade, error: null }
+    if (nome === "member_profile_is_confirmed")
+      return { data: opcoes.confirmada ?? false, error: null }
     return { data: null, error: null }
   })
   const from = vi.fn((tabela: string) => {
@@ -99,7 +118,7 @@ describe("GET /api/app/membros/[id]", () => {
     expect(mock.tabelas).toEqual([])
   })
 
-  it("mesma cidade devolve nome, apresentação, publicações e eventos", async () => {
+  it("mesma cidade devolve nome, apresentação, publicações, eventos e afiliação nula sem linhas", async () => {
     const mock = mockClient({
       publicacoes: [{ id: "p1", content: "Chegamos em Manaus no mês passado.", created_at: DATA }],
       eventos: [{ id: "e1", title: "Piquenique das famílias", starts_at: DATA }],
@@ -113,9 +132,55 @@ describe("GET /api/app/membros/[id]", () => {
         id: ALVO,
         nome: "Carla Almeida",
         bio: "Apresentação pública",
+        cidade: "Manaus",
+        contaConfirmada: false,
         publicacoes: [{ id: "p1", texto: "Chegamos em Manaus no mês passado.", criadaEm: DATA }],
         eventos: [{ id: "e1", titulo: "Piquenique das famílias", comecaEm: DATA }],
+        afiliacao: { armedForce: null, om: null },
       },
+    })
+  })
+
+  it("só a Força ligada pelo dono volta; a OM fica nula", async () => {
+    const mock = mockClient({
+      afiliacoes: [{ field: "armed_force", value: "marinha", is_visible: true }],
+    })
+    authenticate(mock)
+
+    const corpo = await json(await perfilDeMembro(req(), context))
+    expect((corpo["membro"] as Record<string, unknown>)["afiliacao"]).toEqual({
+      armedForce: "marinha",
+      om: null,
+    })
+  })
+
+  it("só a OM ligada pelo dono volta; a Força fica nula", async () => {
+    const mock = mockClient({
+      afiliacoes: [{ field: "om", value: "1º BIS", is_visible: true }],
+    })
+    authenticate(mock)
+
+    const corpo = await json(await perfilDeMembro(req(), context))
+    expect((corpo["membro"] as Record<string, unknown>)["afiliacao"]).toEqual({
+      armedForce: null,
+      om: "1º BIS",
+    })
+  })
+
+  it("linha fora do contrato ou Força fora do enum é ignorada, nunca exibida", async () => {
+    const mock = mockClient({
+      afiliacoes: [
+        { field: "armed_force", value: "fuzileiros", is_visible: true },
+        { field: "posto", value: "coronel", is_visible: true },
+        { field: "om", value: "CMA", is_visible: true },
+      ],
+    })
+    authenticate(mock)
+
+    const corpo = await json(await perfilDeMembro(req(), context))
+    expect((corpo["membro"] as Record<string, unknown>)["afiliacao"]).toEqual({
+      armedForce: null,
+      om: "CMA",
     })
   })
 
@@ -130,42 +195,73 @@ describe("GET /api/app/membros/[id]", () => {
         expect(chamada.args["p_user_id"]).toBe(ALVO)
         continue
       }
+      if (
+        chamada.nome === "profile_affiliations_for" ||
+        chamada.nome.startsWith("member_profile_")
+      ) {
+        // Estas RPCs leem o auth.uid() da sessão: só o alvo vai no argumento.
+        expect(chamada.args).toEqual({ p_target_user_id: ALVO })
+        continue
+      }
       expect(chamada.args["p_viewer_user_id"], chamada.nome).toBe(USER)
       expect(chamada.args["p_target_user_id"], chamada.nome).toBe(ALVO)
     }
     expect(mock.chamadas.map((chamada) => chamada.nome)).toEqual([
-      "profile_is_visible_to_viewer",
+      "member_profile_opens",
       "get_profile_bio",
       "profile_posts_for",
       "profile_events_for",
+      "profile_affiliations_for",
+      "member_profile_shared_city",
+      "member_profile_is_confirmed",
     ])
   })
 
-  it("alvo de outra cidade é 404 e não lê o perfil", async () => {
-    const mock = mockClient({ visivel: false })
-    authenticate(mock)
+  // Outra cidade, bloqueio e suspensão chegam à rota como o mesmo `false`; quem
+  // prova cada motivo é o pgTAP (member-profile-opens.sql).
+  it.each([false, null])(
+    "perfil que não abre (%s) é o mesmo 404 e não lê mais nada",
+    async (visivel) => {
+      const mock = mockClient({ visivel })
+      authenticate(mock)
 
-    const resposta = await perfilDeMembro(req(), context)
-    expect(resposta.status).toBe(404)
-    expect(await json(resposta)).toEqual({ erro: "membro-nao-encontrado" })
-    expect(mock.tabelas).toEqual([])
-  })
+      const resposta = await perfilDeMembro(req(), context)
+      expect(resposta.status).toBe(404)
+      expect(await json(resposta)).toEqual({ erro: "membro-nao-encontrado" })
+      expect(mock.tabelas).toEqual([])
+      expect(mock.chamadas.map((chamada) => chamada.nome)).toEqual(["member_profile_opens"])
+    },
+  )
 
-  it("não devolve afiliação, cidade, contadores nem selos do alvo", async () => {
-    const mock = mockClient()
+  it("não devolve nível, método, posto nem contadores do alvo; afiliação só dentro de membro.afiliacao", async () => {
+    const mock = mockClient({
+      afiliacoes: [
+        { field: "armed_force", value: "marinha", is_visible: true },
+        { field: "om", value: "CMA", is_visible: true },
+      ],
+    })
     authenticate(mock)
 
     const corpo = await json(await perfilDeMembro(req(), context))
     const membro = corpo["membro"] as Record<string, unknown>
-    expect(Object.keys(membro).sort()).toEqual(["bio", "eventos", "id", "nome", "publicacoes"])
-    expect(mock.chamadas.map((chamada) => chamada.nome)).not.toContain("profile_affiliations_for")
-    for (const proibida of [
+    expect(Object.keys(membro).sort()).toEqual([
       "afiliacao",
+      "bio",
+      "cidade",
+      "contaConfirmada",
+      "eventos",
+      "id",
+      "nome",
+      "publicacoes",
+    ])
+    for (const proibida of [
       "forca",
       "om",
       "posto",
       "unidade",
-      "cidade",
+      "nivel",
+      "metodo",
+      "confirmadaEm",
       "localidade",
       "contadores",
       "selo",
@@ -173,6 +269,27 @@ describe("GET /api/app/membros/[id]", () => {
     ]) {
       expect(Object.hasOwn(membro, proibida), proibida).toBe(false)
     }
+    expect(membro["afiliacao"]).toEqual({ armedForce: "marinha", om: "CMA" })
+  })
+
+  it.each([
+    [true, true],
+    [false, false],
+    // Só o `true` do banco vira selo: nível ou método nunca passam adiante.
+    [2, false],
+    ["document", false],
+  ])("conta confirmada do banco %s vira %s", async (confirmada, esperado) => {
+    const mock = mockClient({ confirmada })
+    authenticate(mock)
+    const corpo = await json(await perfilDeMembro(req(), context))
+    expect((corpo["membro"] as Record<string, unknown>)["contaConfirmada"]).toBe(esperado)
+  })
+
+  it("sem cidade em comum devolve texto vazio", async () => {
+    const mock = mockClient({ cidade: null })
+    authenticate(mock)
+    const corpo = await json(await perfilDeMembro(req(), context))
+    expect((corpo["membro"] as Record<string, unknown>)["cidade"]).toBe("")
   })
 
   it("perfil sem nome devolve nome vazio, não inventa identidade", async () => {
@@ -188,6 +305,9 @@ describe("GET /api/app/membros/[id]", () => {
     ["bio", "bio"],
     ["publicações", "publicacoes"],
     ["eventos", "eventos"],
+    ["afiliação", "afiliacoes"],
+    ["cidade", "cidade"],
+    ["conta confirmada", "confirmada"],
   ])("falha de leitura em %s vira 503, sem eco do banco", async (_rotulo, falha) => {
     const mock = mockClient({ falha: falha as Opcoes["falha"] })
     authenticate(mock)

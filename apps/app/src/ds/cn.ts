@@ -13,7 +13,7 @@ const GRUPOS: [string, RegExp][] = [
   ["texto-alinhamento", /^text-(?:left|center|right|justify)$/],
   ["texto-quebra", /^text-(?:balance|pretty|wrap|nowrap|ellipsis|clip)$/],
   ["texto-cor", /^text-/],
-  ["fundo", /^bg-(?!(?:cover|contain|center|no-repeat|linear|gradient))/],
+  ["fundo", /^bg-(?!(?:clip|cover|contain|center|no-repeat|linear|gradient))/],
   ["raio", /^rounded(?:-(?!(?:[trblse]|tl|tr|bl|br)(?:-|$)).+)?$/],
   ["sombra", /^shadow(?:-|$)/],
   ["peso", /^font-(?:normal|medium|semibold|bold|extrabold)$/],
@@ -38,6 +38,8 @@ const GRUPOS: [string, RegExp][] = [
   ["mr", /^-?mr-/],
   ["mb", /^-?mb-/],
   ["ml", /^-?ml-/],
+  ["gap-x", /^gap-x-/],
+  ["gap-y", /^gap-y-/],
   ["gap", /^gap-/],
 ]
 
@@ -50,6 +52,7 @@ const COBRE: Record<string, string[]> = {
   mx: ["ml", "mr"],
   my: ["mt", "mb"],
   lado: ["largura", "altura"],
+  gap: ["gap-x", "gap-y"],
 }
 
 function separar(classe: string): [string, string] {

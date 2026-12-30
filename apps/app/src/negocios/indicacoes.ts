@@ -80,6 +80,7 @@ export function invalidarDepoisDeEscrever(
   void cliente.invalidateQueries({ queryKey: chaveDasIndicacoes(escopo, negocioId) })
   void cliente.invalidateQueries({ queryKey: chaveDaFicha(escopo, negocioId) })
   void cliente.invalidateQueries({ queryKey: ["negocios", escopo, "lista"] })
+  void cliente.invalidateQueries({ queryKey: ["voce", escopo, "minhas-indicacoes"] })
 }
 
 /** A nota escrita, sem espaços nas pontas; vazia é voto sem nota. */
@@ -127,7 +128,7 @@ export function diaDaIndicacao(dia: string): string {
 /** Zero famílias nunca vira "0": o convite curto toma o lugar da contagem. */
 export function totalDeFamilias(total: number): string | null {
   if (total <= 0) return null
-  return total === 1 ? "1 família indicou" : `${total.toLocaleString("pt-BR")} famílias indicaram`
+  return total === 1 ? "1 família indica" : `${total.toLocaleString("pt-BR")} famílias indicam`
 }
 
 /** Estado inicial da folha: nova nasce sem nota e com o bairro desligado; edição parte do que existe. */
@@ -181,4 +182,13 @@ export function acaoDoEnvioDaIndicacao(
 ): AcaoDoEnvioDaIndicacao {
   if (!editando) return "indicar"
   return minha === null ? "sumiu" : "editar"
+}
+
+/** O que esta conta pode fazer com a própria indicação; `null` quando nada. */
+export function acaoDeIndicar(dados: DadosDasIndicacoes | null): "indicar" | "editar" | null {
+  if (dados === null) return null
+  if (dados.situacao === "nenhuma" && dados.podeIndicar) return "indicar"
+  if (dados.situacao === "minha" && dados.podeEditar && dados.minhaIndicacao !== null)
+    return "editar"
+  return null
 }

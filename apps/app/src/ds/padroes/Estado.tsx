@@ -13,6 +13,9 @@ const ICONE: Record<Exclude<TipoEstado, "vazio">, NomeIcone> = {
   sucesso: "check_circle",
 }
 
+/** Só leva o "+" a ação que cria alguma coisa. */
+const CRIA = /^(Fazer|Publicar|Anunciar|Indicar|Sugerir|Perguntar|Criar|Convidar)\b/
+
 /** Textos que a moldura usa antes de qualquer tela de jornada carregar. */
 export const TEXTOS_DO_MOLDE = {
   acoes: {
@@ -24,7 +27,7 @@ export const TEXTOS_DO_MOLDE = {
     erroDetalhe: "Algo falhou. Confira a conexão e tente de novo.",
     semConexao: "Sem conexão",
     semConexaoDetalhe:
-      "O que já estava salvo continua aqui. O que você fizer sai sozinho quando a internet voltar.",
+      "O que já estava salvo continua aqui. O app não envia nada sozinho: tente de novo quando a internet voltar.",
   },
   fila: {
     offline: "Sem conexão",
@@ -80,7 +83,9 @@ export function Estado({
       {acao && onAcao && (
         <Botao
           className="mt-6"
-          icone={tipo === "erro" ? "refresh" : tipo === "vazio" ? "add" : undefined}
+          icone={
+            tipo === "erro" ? "refresh" : tipo === "vazio" && CRIA.test(acao) ? "add" : undefined
+          }
           onClick={onAcao}
         >
           {acao}
@@ -113,7 +118,7 @@ export const ESTADOS_DAS_TELAS: Record<
   "sem-conexao": {
     titulo: "Sem conexão",
     descricao:
-      "O que já estava salvo continua aqui. O que você fizer sai sozinho quando a internet voltar.",
+      "O que já estava salvo continua aqui. O app não envia nada sozinho: tente de novo quando a internet voltar.",
     acao: "Ver o que salvei",
   },
   sucesso: { titulo: "Tudo certo", descricao: "Sua ação foi concluída.", acao: "Continuar" },

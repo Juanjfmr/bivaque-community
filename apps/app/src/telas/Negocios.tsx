@@ -9,7 +9,9 @@ export function Negocios() {
   const disposicao = useDisposicao()
   const emColuna = !disposicao.umaColuna
   return (
-    <ListaEDetalhe className={emColuna ? "h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "min-w-0"}>
+    <ListaEDetalhe
+      className={emColuna ? "h-full min-h-0 gap-6 px-6 pt-4 pb-6" : "-mx-4 -mt-6 min-w-0"}
+    >
       <ListaDeNegocios />
       <Lado aberto={false} className="min-w-0">
         <Painel className="flex h-full min-h-0 flex-1 flex-col bg-card">

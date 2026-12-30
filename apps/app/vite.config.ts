@@ -76,8 +76,30 @@ const preloadDosSprites: Plugin = {
   },
 }
 
+// Pedaços que a página inicial já carregou: pedi-los de novo ao abrir cada rota
+// não adianta nada e engorda o mapa de preload, que vai no JS inicial. Nome que
+// sair daqui ou da abertura só muda a dica; o import continua carregando o pedaço.
+const JA_NA_ABERTURA =
+  /(?:^|\/)(?:abertura|rolldown-runtime|useBaseQuery|useLocation|useNavigate|useQuery)-[\w-]{8}\.js$/
+
+// O que toda abertura carrega vai num pedaço só. Sem isto, uma seção preguiçosa que usa um
+// destes módulos faz o build separá-los, e cada pedacinho pesa no JS inicial (orcamento.mjs).
+const DA_ABERTURA =
+  /\/(?:src\/ds\/componentes\/(?:Botao|Ilustracao)|src\/sessao\/cache|lib\/navegacao\/rotas|lib\/api\/cliente)\.tsx?$/
+
 export default defineConfig({
   base: "/app/",
+  build: {
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: "abertura", test: DA_ABERTURA }] } },
+    },
+    modulePreload: {
+      resolveDependencies: (_arquivo, dependencias, { hostType }) =>
+        hostType === "js"
+          ? dependencias.filter((dependencia) => !JA_NA_ABERTURA.test(dependencia))
+          : dependencias,
+    },
+  },
   plugins: [react(), tailwindcss(), enderecoSemBarra, removerDemoDoBuild, preloadDosSprites],
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
 })

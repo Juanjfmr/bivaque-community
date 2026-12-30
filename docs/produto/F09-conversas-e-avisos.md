@@ -80,7 +80,7 @@ tela certa de cada aviso sem caçar link morto.
   entrada, 403 oferece saída real (nunca "Entrar" de volta à mesma tela). 429 mostra limite,
   503 mostra indisponível, falta de rede mostra sem conexão e erro comum mostra erro com
   "Tentar de novo"; releitura que falha com dados na tela avisa sem apagar a conversa.
-- **R9.** Os avisos (`/avisos`) listam o que o servidor devolve (texto pronto, tempo, total do
+- **R9.** Os avisos (`/avisos`) listam o que o servidor devolve (texto pronto, título da pergunta quando o aviso é de uma, tempo, total do
   grupo e destino), paginados por `depois`, sem repetir grupo entre páginas. Marcar um aviso
   como lido usa a chave do grupo (`marcarGrupoLido`); "Marcar todas como lidas" usa
   `marcarTodosLidos`; a contagem de não lidas só desce pelo número que o servidor devolveu.
@@ -151,10 +151,14 @@ tela certa de cada aviso sem caçar link morto.
 
 ### Avisos (`/avisos`)
 
-- **Mostra:** título, atalho para Conversas, "Marcar todas como lidas" quando há não lidos,
-  lista com ícone do tipo, texto, hora e total do grupo, e paginação.
+- **Onde abre:** no celular, uma folha alta por cima do Explorar, que fecha de volta para onde a
+  pessoa estava; no computador, uma página.
+- **Mostra:** título "Notificações" (o mesmo nome do sino), atalhos para Conversas e para as preferências de aviso, quantos faltam ler,
+  "Marcar todas como lidas" quando há não lidos, e a lista com ícone do tipo, texto, a pergunta de que o aviso fala, e total
+  do grupo. O dia vem do título de cada parte; o aviso não repete data nem hora. Os não lidos ficam em Hoje, Ontem e Antes; os lidos, em "Já lidas". Sem não lidos, a
+  tela diz "Tudo em dia".
 - **Ações:** abrir o aviso com destino (marca o grupo como lido e navega), marcar como lida
-  um aviso sem destino, marcar todas como lidas, ver mais avisos.
+  um aviso sem abrir, abrir as preferências de aviso, marcar todas como lidas, ver mais avisos.
 - **Estados:** esqueleto, vazio com próximo passo, erro recuperável, sem conexão, sem
   permissão (401 com Entrar; 403 com Ir para o início), limite, erro de releitura e de
   paginação avisando sem apagar a lista.

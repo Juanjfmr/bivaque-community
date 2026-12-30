@@ -38,3 +38,14 @@ it("busca na descrição validada e preserva o texto da ficha reivindicada", () 
     true,
   )
 })
+it("casa o plural com o singular nos dois sentidos", () => {
+  const marcenaria = { ...ficha, descricao: "Móvel sob medida, montagem e reparo." }
+  for (const termo of ["móveis", "móvel", "montar móveis"]) {
+    expect(corresponde(marcenaria, termo), termo).toBe(true)
+  }
+  const montador = { ...ficha, descricao: "Montagem de móveis e instalações." }
+  for (const termo of ["móvel", "móveis", "móvei", "instalação"]) {
+    expect(corresponde(montador, termo), termo).toBe(true)
+  }
+  expect(corresponde({ ...ficha, descricao: "Conserto de celular." }, "móveis")).toBe(false)
+})

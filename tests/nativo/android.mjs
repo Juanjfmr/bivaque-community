@@ -267,7 +267,6 @@ try {
     "04-sair",
     async () => {
       await page.getByText("Sair da conta", { exact: true }).click()
-      await page.getByRole("button", { name: "Sair", exact: true }).click()
       await page.getByRole("button", { name: "Continuar com e-mail" }).waitFor()
       adb("shell", "am", "force-stop", pacote)
       abrir()

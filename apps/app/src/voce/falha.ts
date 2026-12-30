@@ -5,9 +5,11 @@ import { FalhaDaEntrada } from "@/src/entrada/servidor"
 export type AcaoQueFalha =
   | "perfil"
   | "foto"
+  | "bairro"
   | "verificacao"
   | "documento"
   | "cpf"
+  | "email-funcional"
   | "contribuicoes"
   | "salvos"
   | "preferencias"
@@ -24,10 +26,12 @@ export type AcaoQueFalha =
 
 const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
   perfil: "Não foi possível salvar o perfil. Seu texto continua aqui.",
+  bairro: "Não foi possível salvar o bairro. Seu texto continua aqui.",
   foto: "Não foi possível salvar a foto. Seu texto continua aqui.",
   verificacao: "Não foi possível conferir sua verificação. Tente de novo.",
   documento: "Não foi possível enviar o documento. Tente de novo.",
   cpf: "Não foi possível conferir seu CPF agora. Tente de novo.",
+  "email-funcional": "Não foi possível confirmar por e-mail agora. Tente de novo.",
   contribuicoes: "Não foi possível carregar suas contribuições. Tente de novo.",
   salvos: "Não foi possível carregar o que você salvou. Tente de novo.",
   preferencias: "Não foi possível carregar as preferências de aviso. Tente de novo.",
@@ -36,8 +40,8 @@ const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
   "revogar-convite": "Não foi possível cancelar o convite. Tente de novo.",
   bloqueados: "Não foi possível carregar as pessoas bloqueadas. Tente de novo.",
   desbloquear: "Não foi possível desbloquear esta pessoa. Tente de novo.",
-  afiliacao: "Não foi possível carregar a Força e a OM. Tente de novo.",
-  "salvar-afiliacao": "Não foi possível salvar a Força e a OM. Seus dados continuam aqui.",
+  afiliacao: "Não foi possível carregar a Força e a unidade. Tente de novo.",
+  "salvar-afiliacao": "Não foi possível salvar a Força e a unidade. Seus dados continuam aqui.",
   sair: "Não foi possível sair da conta. Tente de novo.",
   exclusao: "Não foi possível registrar o pedido de exclusão. Tente de novo.",
   ajuda: "Não foi possível carregar suas mensagens. Tente de novo.",

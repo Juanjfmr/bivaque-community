@@ -3,6 +3,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { FalhaDaApi } from "@/lib/api/cliente"
+import { ProvedorDeAvisos } from "@/src/ds"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
 import { ApagarConta } from "@/src/telas/voce/ApagarConta"
@@ -60,7 +61,13 @@ function clienteDeTela(estado: "conta" | "visitante" | "entrada" = "conta"): Que
 }
 
 function renderizar(cliente: QueryClient, elemento: ReturnType<typeof createElement>): string {
-  return renderToStaticMarkup(createElement(QueryClientProvider, { client: cliente }, elemento))
+  return renderToStaticMarkup(
+    createElement(
+      QueryClientProvider,
+      { client: cliente },
+      createElement(ProvedorDeAvisos, null, elemento),
+    ),
+  )
 }
 
 function falhar(cliente: QueryClient, queryKey: readonly unknown[], erro: unknown) {
@@ -75,6 +82,8 @@ function preferencias() {
     productNews: false,
     indications: true,
     messages: true,
+    convites: true,
+    silencio: false,
     resumoCidade: "off",
     channels: [
       { notificationType: "comments", channel: "in_app", enabled: true },
@@ -95,7 +104,7 @@ afterEach(() => {
 })
 
 describe("tela de verificação", () => {
-  it("nível 0 mostra CPF e documento; nível 1 sem documento mostra só documento", () => {
+  it("nível 0 mostra CPF e documento; nível 1 mostra e-mail funcional e documento", () => {
     const cliente0 = clienteDeTela()
     cliente0.setQueryData(CHAVE_DA_SESSAO, { estado: "conta", escopo: CONTA, nivel: 0 })
     cliente0.setQueryData(chaveDaVerificacao(CONTA), {
@@ -108,6 +117,7 @@ describe("tela de verificação", () => {
     expect(html0).toContain("Confirmar pelo CPF")
     expect(html0).toContain("Enviar documento")
     expect(html0).toContain("000.000.000-00")
+    expect(html0).not.toContain("E-mail funcional")
 
     const cliente1 = clienteDeTela()
     cliente1.setQueryData(chaveDaVerificacao(CONTA), {
@@ -119,10 +129,14 @@ describe("tela de verificação", () => {
     const html1 = renderizar(cliente1, createElement(Verificacao))
     expect(html1).toContain("CPF confirmado")
     expect(html1).toContain("Enviar documento")
+    expect(html1).toContain("E-mail funcional")
+    expect(html1).toContain("Enviar código")
+    expect(html1).toContain("O endereço não aparece para outros membros.")
+    expect(html1).not.toContain("Prefiro enviar um documento")
     expect(html1).not.toContain("Confirmar pelo CPF")
   })
 
-  it("documento em análise não mostra formulário; recusado pede outro", () => {
+  it("em análise só o e-mail funcional fica aberto; recusado pede outro documento", () => {
     const analise = clienteDeTela()
     analise.setQueryData(chaveDaVerificacao(CONTA), {
       status: "verified",
@@ -132,6 +146,7 @@ describe("tela de verificação", () => {
     })
     const htmlAnalise = renderizar(analise, createElement(Verificacao))
     expect(htmlAnalise).toContain("em análise")
+    expect(htmlAnalise).toContain("E-mail funcional")
     expect(htmlAnalise).not.toContain("Escolha um documento que comprove")
 
     const recusado = clienteDeTela()
@@ -157,6 +172,7 @@ describe("tela de verificação", () => {
     })
     const html = renderizar(cliente, createElement(Verificacao))
     expect(html).toContain("Conta confirmada")
+    expect(html).not.toContain("E-mail funcional")
     expect(html).not.toContain("Confirmar pelo CPF")
     expect(html).not.toContain("Escolha um documento que comprove")
   })
@@ -185,19 +201,25 @@ describe("tela de preferências de avisos", () => {
       configurado: false,
     })
     const html = renderizar(cliente, createElement(Preferencias))
-    expect(html).toContain("Preferências de avisos")
-    expect(html).toContain("Comentários")
+    expect(html).toContain("Preferências de aviso")
+    expect(html).toContain("Respostas")
     expect(html).not.toContain("Encontros")
     expect(html).toContain("Novidades do Bivaque")
-    expect(html).toContain("Perguntas e indicações")
+    expect(html).toContain("Perguntas que você pode responder")
     expect(html).toContain("Mensagens")
-    expect(html).toContain("Resumo da cidade")
+    expect(html).toContain("O que tem hoje")
     expect(html).toContain("Diário")
     expect(html).toContain("Semanal")
-    expect(html).toContain("Canais por aviso")
-    expect(html).toContain("Aplicativo")
-    expect(html).toContain("E-mail")
-    expect(html).toContain("Celular")
+    expect(html).toContain("Avisar no celular")
+    expect(html).toContain("Avisar por e-mail")
+    expect(html).toContain("Escolher por onde cada aviso chega")
+    expect(html).toContain("Concluir")
+    expect(html).toContain("Chave Familiar")
+    expect(html).toContain("Horário de silêncio")
+    // Sem envio que as respeite, estas não aparecem.
+    for (const texto of ["O que você procura", "Lembretes", "Novas cidades"]) {
+      expect(html).not.toContain(texto)
+    }
     expect(html).toContain("Até a primeira mudança valem as escolhas padrão.")
   })
 
@@ -207,6 +229,37 @@ describe("tela de preferências de avisos", () => {
     const html = renderizar(cliente, createElement(Preferencias))
     expect(html).toContain("Não foi possível abrir as preferências de aviso")
     expect(html).toContain("Ir para o Início")
+  })
+})
+
+describe("voltar ao que estava fazendo depois de confirmar", () => {
+  const comNivel = (nivel: 1 | 2) => {
+    const cliente = clienteDeTela()
+    cliente.setQueryData(chaveDaVerificacao(CONTA), {
+      status: "verified",
+      membroDaCidade: true,
+      documento: "none",
+      nivel,
+    })
+    return renderizar(cliente, createElement(Verificacao))
+  }
+  afterEach(() => {
+    tela.localizacao.state = {}
+  })
+
+  it("com a conta confirmada oferece continuar; antes disso e sem destino, não", () => {
+    tela.localizacao.state = { confirmarPor: "email", continuarEm: "/anunciar" }
+    expect(comNivel(2)).toContain("Continuar de onde parei")
+    expect(comNivel(1)).not.toContain("Continuar de onde parei")
+    tela.localizacao.state = {}
+    expect(comNivel(2)).not.toContain("Continuar de onde parei")
+  })
+
+  it("endereço de fora nunca vira destino (negativo)", () => {
+    for (const continuarEm of ["//fora.invalid", "/\\fora", "https://fora.invalid", 3]) {
+      tela.localizacao.state = { continuarEm }
+      expect(comNivel(2)).not.toContain("Continuar de onde parei")
+    }
   })
 })
 
@@ -220,6 +273,7 @@ describe("tela de família", () => {
 
   it("titular que pode convidar vê o formulário e o convite pendente real", () => {
     const cliente = clienteDeTela()
+    cliente.setQueryData(CHAVE_DA_SESSAO, { estado: "conta", escopo: CONTA, nivel: 2 })
     cliente.setQueryData(chaveDaFamilia(CONTA), {
       vinculoAceito: false,
       podeConvidar: true,
@@ -233,6 +287,20 @@ describe("tela de família", () => {
     expect(html).toContain("jo***@gm***.com")
     expect(html).toContain("Válido até")
     expect(html).toContain("Cancelar convite")
+  })
+
+  it("só com o CPF, a tela avisa o passo que falta em vez do formulário que seria recusado", () => {
+    const cliente = clienteDeTela()
+    cliente.setQueryData(chaveDaFamilia(CONTA), {
+      vinculoAceito: false,
+      podeConvidar: true,
+      pendentes: [],
+    })
+    const html = renderizar(cliente, createElement(Familia))
+    expect(html).toContain("Falta um passo para convidar a família")
+    expect(html).toContain("E-mail funcional")
+    expect(html).not.toContain("E-mail do familiar")
+    expect(html).not.toContain("Você pode convidar familiares")
   })
 
   it("quem não pode convidar não vê o formulário; vínculo aceito é dito como é", () => {
@@ -290,19 +358,51 @@ describe("tela de pessoas bloqueadas", () => {
   })
 })
 
-describe("tela de Força e OM", () => {
-  it("mostra o aviso de privacidade e os valores que o dono vê", () => {
+describe("tela de Força e unidade", () => {
+  const chaves = (html: string) =>
+    [...html.matchAll(/<[^>]*role="switch"[^>]*>/g)].map(([tag]) => ({
+      nome: /aria-label="([^"]*)"/.exec(tag)?.[1],
+      ligada: tag.includes('aria-checked="true"'),
+      desabilitada: /\sdata-disabled=/.test(tag),
+    }))
+
+  it("diz quem vê, mostra os valores e as duas chaves desligadas por padrão", () => {
     const cliente = clienteDeTela()
     cliente.setQueryData(chaveDaAfiliacao(CONTA), {
       armedForce: "marinha",
       om: "1º Distrito Naval",
+      armedForceVisible: false,
+      omVisible: false,
     })
     const html = renderizar(cliente, createElement(ForcaOm))
-    expect(html).toContain("Força e OM")
-    expect(html).toContain("só você vê")
-    expect(html).toContain("Outras pessoas não têm acesso")
+    expect(html).toContain("Força e unidade")
+    expect(html).toContain("Unidade (OM)")
+    expect(html).toContain(
+      "Só aparece se você quiser. Quem vê: membros da sua cidade com a conta confirmada.",
+    )
+    expect(html).not.toContain("Outras pessoas não têm acesso")
     expect(html).toContain("1º Distrito Naval")
     expect(html).toContain("Salvar")
+    expect(chaves(html)).toEqual([
+      { nome: "Mostrar minha Força no perfil", ligada: false, desabilitada: false },
+      { nome: "Mostrar minha unidade (OM) no perfil", ligada: false, desabilitada: false },
+    ])
+  })
+
+  it("uma chave ligada não liga a outra; sem valor a chave não pode ser ligada", () => {
+    const cliente = clienteDeTela()
+    cliente.setQueryData(chaveDaAfiliacao(CONTA), {
+      armedForce: "marinha",
+      om: null,
+      armedForceVisible: true,
+      omVisible: false,
+    })
+    const html = renderizar(cliente, createElement(ForcaOm))
+    expect(chaves(html)).toEqual([
+      { nome: "Mostrar minha Força no perfil", ligada: true, desabilitada: false },
+      { nome: "Mostrar minha unidade (OM) no perfil", ligada: false, desabilitada: true },
+    ])
+    expect(html).toContain("Preencha a unidade para poder mostrar.")
   })
 
   it("quando o cliente não traz a afiliação, não inventa valores nem formulário", () => {
@@ -310,7 +410,7 @@ describe("tela de Força e OM", () => {
     falhar(cliente, chaveDaAfiliacao(CONTA), new FalhaDaApi("nao-encontrado", 404))
     const html = renderizar(cliente, createElement(ForcaOm))
     expect(html).toContain("não estão disponíveis para esta conta")
-    expect(html).not.toContain("só você vê")
+    expect(html).not.toContain("no perfil")
     expect(html).not.toContain("Salvar")
   })
 
@@ -318,7 +418,7 @@ describe("tela de Força e OM", () => {
     const cliente = clienteDeTela()
     falhar(cliente, chaveDaAfiliacao(CONTA), new FalhaDaApi("indisponivel", 503))
     const html = renderizar(cliente, createElement(ForcaOm))
-    expect(html).toContain("Não carregou a Força e a OM")
+    expect(html).toContain("Não carregou a Força e a unidade")
     expect(html).toContain("Tentar de novo")
     expect(html).not.toContain("não estão disponíveis para esta conta")
   })
@@ -333,7 +433,7 @@ describe("tela de conta e privacidade", () => {
     expect(html).toContain("Termo de Uso")
     expect(html).toContain("Código de Conduta")
     expect(html).toContain("Sair da conta")
-    expect(html).toContain("Apagar a conta")
+    expect(html).toContain("Excluir conta")
   })
 })
 
@@ -341,7 +441,7 @@ describe("tela de apagar a conta", () => {
   it("conta vê o aviso inteiro, o prazo legal e a confirmação por APAGAR", () => {
     const cliente = clienteDeTela()
     const html = renderizar(cliente, createElement(ApagarConta))
-    expect(html).toContain("Apagar a conta")
+    expect(html).toContain("Excluir conta")
     expect(html).toContain("O que acontece agora")
     expect(html).toContain("O que sai no prazo")
     expect(html).toContain("15")

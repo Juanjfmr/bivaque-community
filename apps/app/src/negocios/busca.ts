@@ -15,7 +15,23 @@ const equivalencias: Record<string, string> = {
   instalar: "instalacao",
   consertar: "conserto",
 }
-function termos(valor: string) {
+
+/** Plurais que trocam o fim da palavra: "móveis" e "móvel" viram o mesmo termo. */
+const PLURAIS: readonly (readonly [RegExp, string])[] = [
+  [/([ae])is$/, "$1l"],
+  [/oes$/, "ao"],
+  [/ens$/, "em"],
+  [/s$/, ""],
+]
+
+function noSingular(termo: string): string {
+  if (termo.length <= 4) return termo
+  const plural = PLURAIS.find(([fim]) => fim.test(termo))
+  return plural === undefined ? termo : termo.replace(plural[0], plural[1])
+}
+
+/** `comoEscrito` guarda também a palavra inteira, para casar com quem ainda está digitando. */
+function termos(valor: string, comoEscrito = false) {
   return valor
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
@@ -44,11 +60,12 @@ function termos(valor: string) {
           "minha",
         ].includes(t),
     )
-    .map((t) => {
-      const singular = t.length > 4 ? t.replace(/s$/, "") : t
-      return Object.hasOwn(equivalencias, singular)
+    .flatMap((t) => {
+      const singular = noSingular(t)
+      const termo = Object.hasOwn(equivalencias, singular)
         ? (equivalencias[singular] ?? singular)
         : singular
+      return comoEscrito ? [termo, t] : [termo]
     })
 }
 
@@ -65,7 +82,7 @@ export function descricao(n: ResumoDoNegocio) {
 }
 
 export function corresponde(n: ResumoDoNegocio, busca: string) {
-  const palavras = termos([n.nome, segmento(n), descricao(n)].join(" "))
+  const palavras = termos([n.nome, segmento(n), descricao(n)].join(" "), true)
   const filtros = termos(busca)
   return (
     !busca.trim() ||

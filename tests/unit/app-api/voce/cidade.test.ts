@@ -254,6 +254,11 @@ describe("POST /api/app/voce/cidade", () => {
     expect(regra.status).toBe(400)
     expect((await regra.json()).mensagem).toBe(moveErrorMessage({ code: "23514" }))
 
+    autenticar({ erroDoRpc: { code: "22023", message: "term date out of range" } })
+    const prazo = await POST(pedido({ destino: RIO, prazo: dia(30) }))
+    expect(prazo.status).toBe(400)
+    expect((await prazo.json()).mensagem).toBe("Escolha uma data entre hoje e 180 dias.")
+
     autenticar({ erroDoRpc: { code: "28000", message: "unauthenticated" } })
     expect((await POST(pedido({ destino: RIO, prazo: dia(30) }))).status).toBe(401)
   })
@@ -299,7 +304,7 @@ describe("POST /api/app/voce/cidade", () => {
     })
     const resposta = await POST(pedido({ destino: RIO, prazo: dia(30) }))
     expect(resposta.status).toBe(409)
-    expect((await resposta.json()).mensagem).toContain("mudança em andamento")
+    expect((await resposta.json()).mensagem).toContain("fale com a gente")
   })
 })
 

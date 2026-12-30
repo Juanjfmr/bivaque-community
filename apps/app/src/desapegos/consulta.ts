@@ -4,6 +4,7 @@ import {
   buscarAnuncio,
   type ListaDoMercado,
   lerMercado,
+  lerMeusAnuncios,
 } from "@/lib/dados/mercado"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { type FiltrosDosDesapegos, filtrosParaConsulta, urlDosDesapegos } from "./filtros-url"
@@ -63,6 +64,18 @@ export function opcoesDaLista(escopo: string, filtros: FiltrosDosDesapegos) {
 export function useDesapegos(filtros: FiltrosDosDesapegos) {
   const escopo = escopoDaConta()
   return useInfiniteQuery(opcoesDaLista(escopo, filtros))
+}
+
+/** Os próprios desapegos fora da lista por prazo; falha aqui não aparece, é só um lembrete. */
+export function useMeusVencidos(ligado: boolean) {
+  const escopo = escopoDaConta()
+  return useQuery({
+    queryKey: ["desapegos", escopo, "vencidos"],
+    queryFn: ({ signal }) => lerMeusAnuncios({ signal, vencidos: true }),
+    enabled: ligado,
+    retry: false,
+    staleTime: 60_000,
+  })
 }
 
 export function useAnuncio(id: string) {

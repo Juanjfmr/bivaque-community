@@ -18,15 +18,14 @@ import {
   decideDocumentAction,
   purgeDocumentsAction,
   rejectPendingUserAction,
-  reprocessUserAction,
-} from "web/app/(admin)/admissions/actions"
-import { decideBusinessRequest } from "web/app/(admin)/business-requests/actions"
+} from "web/app/(admin)/painel/acoes/admissoes"
+import { resolveReport } from "web/app/(admin)/painel/acoes/denuncias"
 import {
   applyCorrectionAction,
   rejectCorrectionAction,
-} from "web/app/(admin)/guide-queue/correction-actions"
-import { resolveReport } from "web/app/(admin)/reports/actions"
-import { endSuspensionAction, suspendAccountAction } from "web/app/(admin)/suspensions/actions"
+} from "web/app/(admin)/painel/acoes/guia-correcao"
+import { decideBusinessRequest } from "web/app/(admin)/painel/acoes/negocio"
+import { endSuspensionAction, suspendAccountAction } from "web/app/(admin)/painel/acoes/suspensao"
 import { requireOperatorId, requireOperatorPendingMfa } from "web/lib/admin/operator"
 
 const client = { rpc: mock.rpc } as unknown as Parameters<typeof requireOperatorId>[0]
@@ -148,7 +147,6 @@ it("aal1 bloqueia ações antes de qualquer RPC operacional", async () => {
   const id = "92000000-0000-4000-8000-000000000001"
   for (const result of await Promise.all([
     decideDocumentAction(id, "approved", ""),
-    reprocessUserAction(id),
     rejectPendingUserAction(id, "Regra"),
     purgeDocumentsAction(),
     resolveReport(id, "hide", "Regra"),

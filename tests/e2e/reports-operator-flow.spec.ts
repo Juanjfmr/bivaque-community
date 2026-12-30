@@ -5,7 +5,7 @@
 //   (registro) -> acompanhamento (notificacao do denunciante) ->
 //   sad path (alvo some da leitura do membro comum).
 //
-// O operator resolve pelo painel /admin/reports, que agora mostra:
+// O operator resolve pelo painel /painel, que agora mostra:
 //   - trecho do conteudo (240 chars, H-Task 4)
 //   - display_name do autor
 //   - idade relativa com destaque SLA 48h
@@ -15,7 +15,7 @@
 // p_action, p_note) -- service_role-only -- que oculta por tipo E notifica
 // o denunciante num unico ato. (H-Task 3.)
 //
-// Assere via API porque a pagina /admin/reports le com service_role e o
+// Assere via API porque a pagina do painel le com service_role e o
 // ciclo do operador precisa provar no banco, nao na UI: o conteudo some
 // da leitura do membro comum -- is_deleted=true.
 
@@ -61,17 +61,17 @@ async function signInOperator(page: import("@playwright/test").Page): Promise<vo
 }
 
 test.describe("report flow: operator resolve via painel", () => {
-  test("painel /admin/reports lista denuncias abertas", async ({ page }) => {
+  test("painel /painel mostra a fila com as denuncias", async ({ page }) => {
     // Given um operador autenticado
     await signInOperator(page)
     await page.setViewportSize({ width: 1280, height: 800 })
 
     // When ele abre o painel
-    await page.goto("/reports", { waitUntil: "load" })
+    await page.goto("/painel", { waitUntil: "load" })
 
     // Then a pagina renderiza -- a fila pode estar vazia em alguma suite
     // mas o titulo esta sempre visivel
-    await expect(page.getByRole("heading", { name: /Denúncias/i }).first()).toBeVisible({
+    await expect(page.getByRole("heading", { level: 1, name: "Fila" })).toBeVisible({
       timeout: 5000,
     })
   })

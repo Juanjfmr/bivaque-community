@@ -21,7 +21,7 @@ import { textoDoPrazoDeExclusao } from "@/src/voce/formato"
 import { limparAparelhoDepoisDaExclusao } from "@/src/voce/limpeza-da-exclusao"
 
 /**
- * Apagar a conta (`/apagar-conta`): o aviso inteiro, a confirmação digitando
+ * Excluir conta (`/apagar-conta`): o aviso inteiro, a confirmação digitando
  * APAGAR e o prazo que o servidor informa. Fica fora da guarda das abas para o
  * pedido poder ficar na tela depois que o servidor encerra a sessão.
  */
@@ -192,7 +192,7 @@ function TelaDeApagarConta({ escopo }: { escopo: string }) {
             (art. 15).
           </p>
           <p className="text-corpo-p text-muted-foreground">
-            Se tiver dúvida, procure o canal de ajuda do Bivaque antes de apagar a conta.
+            Se tiver dúvida, procure o canal de ajuda do Bivaque antes de excluir a conta.
           </p>
         </section>
 
@@ -229,10 +229,10 @@ function TelaDeApagarConta({ escopo }: { escopo: string }) {
             cheio
             icone="delete_forever"
             carregando={enviando}
-            textoCarregando="Apagando"
+            textoCarregando="Excluindo"
             disabled={!palavraConfirmaExclusao(palavra) || enviando}
           >
-            Apagar a conta
+            Excluir conta
           </Botao>
         </form>
       </>
@@ -249,7 +249,7 @@ function TelaDeApagarConta({ escopo }: { escopo: string }) {
             disabled={enviando}
             onClick={() => void navegar({ href: voltarPara })}
           />
-          <h1 className="disp min-w-0 flex-1 text-titulo-2 wrap-break-word">Apagar a conta</h1>
+          <h1 className="disp min-w-0 flex-1 text-titulo-2 wrap-break-word">Excluir conta</h1>
         </header>
         {conteudo}
       </div>

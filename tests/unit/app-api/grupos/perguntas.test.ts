@@ -168,6 +168,7 @@ describe("perguntas do grupo", () => {
         criadaEm: "2026-11-06T12:00:00.000Z",
         resolvida: false,
         respostas: 2,
+        seguem: 0,
         propria: true,
         autor: "Ana",
         autorId: USER,

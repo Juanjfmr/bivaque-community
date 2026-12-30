@@ -4,8 +4,13 @@ import {
   INDICATION_CATEGORIES,
   type IndicationCategory,
 } from "../../../../lib/indications/indications"
+import { filtroNaLista } from "../../../../lib/listings/prazo"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
+import { log } from "../../../../lib/logger"
+import { contarIndicacoes } from "../../../../lib/providers/app-indicacoes"
+import { bairrosDosNegocios } from "../../../../lib/providers/app-negocios"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
+import { bairroDaPessoa, listarLocais } from "../../../../lib/search/locais"
 import { padraoDoTermo, resolveTerm, termoBuscavel } from "../../../../lib/search/params"
 
 export const runtime = "nodejs"
@@ -31,7 +36,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const cidade = await cidadeDaSessao(client, auth.sessao.usuario.id)
     if (cidade === null) return responder(request, { erro: "sem-cidade" }, 403)
     const padrao = padraoDoTermo(termo)
-    const [perguntas, grupos, anuncios, negocios, guia] = await Promise.all([
+    const [perguntas, grupos, anuncios, negocios, guia, locais] = await Promise.all([
       client.rpc("list_indications", {
         p_locality_id: cidade.id,
         p_query: termo,
@@ -51,6 +56,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         .select("id,title,kind,price_cents,neighborhood")
         .eq("locality_id", cidade.id)
         .eq("status", "active")
+        .or(filtroNaLista())
         .ilike("title", padrao)
         .order("created_at", { ascending: false })
         .limit(LIMITE),
@@ -63,6 +69,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         .ilike("name", padrao)
         .order("name")
         .limit(LIMITE),
+      // Bloco extra: se falhar (tabela ainda não publicada), o resto da busca vale.
+      bairroDaPessoa(client, auth.sessao.usuario.id)
+        .then((perto) =>
+          listarLocais(client, { cidadeId: cidade.id, termo, perto, limite: LIMITE }),
+        )
+        .catch(() => {
+          log.error("app_search_local_services_failed")
+          return null
+        }),
     ])
     if ([perguntas, grupos, anuncios, negocios, guia].some((resultado) => resultado.error)) {
       throw new Error("leitura indisponível")
@@ -72,6 +87,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       client,
       gruposDaCidade.map((grupo) => grupo.id),
     )
+    const idsDeNegocios = (negocios.data ?? []).slice(0, LIMITE).map((linha) => linha.id)
+    const [bairros, indicacoes] = await Promise.all([
+      bairrosDosNegocios(client, idsDeNegocios),
+      contarIndicacoes(client, idsDeNegocios),
+    ])
     return responder(
       request,
       {
@@ -93,8 +113,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           id: linha.id,
           display_name: linha.display_name,
           category: linha.category,
+          neighborhood: bairros.get(linha.id) ?? null,
+          referrals: indicacoes.get(linha.id) ?? 0,
         })),
         guia: guia.data ?? [],
+        locais: locais?.itens ?? [],
+        locais_total: locais?.total ?? 0,
+        locais_por_tipo: locais?.porTipo ?? false,
       },
       200,
     )

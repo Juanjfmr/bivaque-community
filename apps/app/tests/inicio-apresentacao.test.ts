@@ -16,7 +16,7 @@ import {
 } from "@/src/inicio/apresentacao"
 
 function pergunta(id: string, respostas: number): PerguntaDoInicio {
-  return { id, title: `Pergunta ${id}`, respostas, resolvida: false, grupo: null }
+  return { id, title: `Pergunta ${id}`, respostas, resolvida: false, criadaEm: null, grupo: null }
 }
 
 function anuncio(precoCentavos: number | null, bairro: string | null): AnuncioDoInicio {
@@ -65,7 +65,13 @@ describe("perguntas do Início", () => {
     expect(separarPerguntas([])).toEqual({ destaque: null, esperando: [], respondidas: [] })
   })
 
-  it("lista até três sem resposta como espera e até três respondidas, sem repetir o destaque", () => {
+  it("o mural passa no máximo por seis", () => {
+    const perguntas = Array.from({ length: 10 }, (_, i) => pergunta(`sem-${i + 1}`, 0))
+    expect(separarPerguntas(perguntas).esperando).toHaveLength(6)
+    expect(separarPerguntas(perguntas, 6).destaque?.id).toBe("sem-1")
+  })
+
+  it("passa pelas que esperam resposta e lista até três respondidas", () => {
     const perguntas = [
       pergunta("sem-1", 0),
       pergunta("sem-2", 0),
@@ -79,7 +85,9 @@ describe("perguntas do Início", () => {
     ]
     const { destaque, esperando, respondidas } = separarPerguntas(perguntas)
     expect(destaque?.id).toBe("sem-1")
-    expect(esperando.map((p) => p.id)).toEqual(["sem-2", "sem-3", "sem-4"])
+    expect(esperando).toHaveLength(5)
+    expect(separarPerguntas(perguntas, 1).destaque?.id).toBe("sem-2")
+    expect(separarPerguntas(perguntas, 5).destaque?.id).toBe("sem-1")
     expect(respondidas.map((p) => p.id)).toEqual(["com-1", "com-2", "com-3"])
   })
 })

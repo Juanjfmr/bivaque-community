@@ -1,8 +1,8 @@
-import type { FiltroDePerguntas } from "@/lib/dados/perguntas"
+import { type FiltroDePerguntas, TOPICOS_DAS_PERGUNTAS } from "@/lib/dados/perguntas"
 import { LIMITE_DO_TERMO } from "@/src/busca/termo-url"
 
 /**
- * Filtros da Comunidade na URL (`aba`, `filtro` e `q`). O roteador é o dono do
+ * Filtros da Comunidade na URL (`aba`, `filtro`, `topico` e `q`). O roteador é o dono do
  * endereço: a tela lê daqui e escreve de volta, então recarregar ou voltar de
  * uma pergunta mantém a mesma lista.
  */
@@ -12,19 +12,22 @@ export type AbaDaComunidade = "perguntas" | "desapegos"
 export type FiltrosDaComunidade = Readonly<{
   aba: AbaDaComunidade
   filtro: FiltroDePerguntas
+  /** id do assunto da lista fechada; vazio é "todos" */
+  topico: string
   q: string
 }>
 
 export const FILTROS_DA_COMUNIDADE_PADRAO: FiltrosDaComunidade = {
   aba: "perguntas",
-  filtro: "ajuda",
+  filtro: "todas",
+  topico: "",
   q: "",
 }
 
-const FILTROS: readonly FiltroDePerguntas[] = ["ajuda", "resolvidas", "minhas"]
+const FILTROS: readonly FiltroDePerguntas[] = ["todas", "ajuda", "resolvidas", "minhas"]
 
 /** Onde o Voltar de uma pergunta pode cair: a Comunidade, o formulário ou a Minha Mudança. */
-const RAIZES_DE_VOLTA = ["/comunidade", "/perguntar", "/mudanca", "/guia"] as const
+const RAIZES_DE_VOLTA = ["/comunidade", "/perguntar", "/mudanca", "/guia", "/lugares"] as const
 
 function ehFiltro(valor: unknown): valor is FiltroDePerguntas {
   return typeof valor === "string" && (FILTROS as readonly string[]).includes(valor)
@@ -60,10 +63,12 @@ export function lerFiltrosDaComunidade(
   const aba: AbaDaComunidade =
     valor(busca, "aba") === "desapegos" && desapegosDisponiveis ? "desapegos" : "perguntas"
   const brutoFiltro = valor(busca, "filtro")
-  const filtro = ehFiltro(brutoFiltro) ? brutoFiltro : "ajuda"
+  const filtro = ehFiltro(brutoFiltro) ? brutoFiltro : "todas"
+  const brutoTopico = valor(busca, "topico")
+  const topico = TOPICOS_DAS_PERGUNTAS.find((item) => item.id === brutoTopico)?.id ?? ""
   const brutoQ = valor(busca, "q")
   const q = typeof brutoQ === "string" ? brutoQ.trim().slice(0, LIMITE_DO_TERMO) : ""
-  return { aba, filtro, q }
+  return { aba, filtro, topico, q }
 }
 
 /**
@@ -84,6 +89,7 @@ export function urlDaComunidade(filtros: FiltrosDaComunidade): string {
   if (filtros.aba !== FILTROS_DA_COMUNIDADE_PADRAO.aba) parametros.set("aba", filtros.aba)
   if (filtros.filtro !== FILTROS_DA_COMUNIDADE_PADRAO.filtro)
     parametros.set("filtro", filtros.filtro)
+  if (filtros.topico !== "") parametros.set("topico", filtros.topico)
   if (filtros.q !== "") parametros.set("q", filtros.q)
   const busca = parametros.toString()
   return busca === "" ? "/comunidade" : `/comunidade?${busca}`
@@ -97,6 +103,7 @@ export function buscaDaComunidade(filtros: FiltrosDaComunidade): Readonly<Record
   const busca: Record<string, string> = {}
   if (filtros.aba !== FILTROS_DA_COMUNIDADE_PADRAO.aba) busca["aba"] = filtros.aba
   if (filtros.filtro !== FILTROS_DA_COMUNIDADE_PADRAO.filtro) busca["filtro"] = filtros.filtro
+  if (filtros.topico !== "") busca["topico"] = filtros.topico
   if (filtros.q !== "") busca["q"] = filtros.q
   return busca
 }
@@ -117,6 +124,7 @@ export function origemInterna(origem: unknown): origem is string {
  */
 export function destinoDeVoltaDaPergunta(origem: unknown): string {
   if (typeof origem !== "string") return "/comunidade"
+  if (/^\/lugar\/[0-9a-f-]{36}$/.test(origem)) return origem
   for (const raiz of RAIZES_DE_VOLTA) {
     if (origem === raiz) return origem
     if (!origem.startsWith(raiz)) continue

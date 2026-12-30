@@ -1,7 +1,18 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 export function conectadoAgora(): boolean {
   return typeof navigator === "undefined" || navigator.onLine !== false
+}
+
+/** Faz de novo quando a internet volta, uma vez a cada volta. */
+export function useAoReconectar(fazer: () => void): void {
+  const atual = useRef(fazer)
+  atual.current = fazer
+  useEffect(() => {
+    const aoVoltar = () => atual.current()
+    window.addEventListener("online", aoVoltar)
+    return () => window.removeEventListener("online", aoVoltar)
+  }, [])
 }
 
 /** Avisa quando a conexão cai ou volta, para o aviso de sem conexão. */

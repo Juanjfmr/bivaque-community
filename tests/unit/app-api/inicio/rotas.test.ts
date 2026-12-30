@@ -22,7 +22,7 @@ function cliente(falha = "", semCidade = false, quantidade = 1, opcoes: Opcoes =
   const selects: Array<[string, string]> = []
   const from = (tabela: string) => {
     const query: Record<string, unknown> = {}
-    for (const metodo of ["order", "limit", "range", "gte", "neq", "in"]) {
+    for (const metodo of ["order", "limit", "range", "gte", "neq", "in", "or"]) {
       query[metodo] = () => query
     }
     query["select"] = (colunas: string) => {
@@ -101,6 +101,7 @@ function cliente(falha = "", semCidade = false, quantidade = 1, opcoes: Opcoes =
         title: "Escola",
         reply_count: 2,
         is_resolved: false,
+        created_at: "2026-11-07T12:00:00Z",
         group_name: null,
         display_name: "Eletricista",
         category: "casa_e_reformas",
@@ -170,6 +171,7 @@ describe("início do app", () => {
       title: "Escola",
       reply_count: 2,
       is_resolved: false,
+      created_at: "2026-11-07T12:00:00Z",
       group_name: null,
     })
     expect(mock.filtros).toContainEqual(["group_memberships", "user_id", "pessoa"])

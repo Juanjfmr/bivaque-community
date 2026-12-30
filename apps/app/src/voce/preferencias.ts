@@ -13,20 +13,20 @@ export type RotuloDoCanal = Readonly<{ canal: CanalDoAviso; rotulo: string }>
 export const TIPOS_DE_AVISO: readonly RotuloDoTipo[] = [
   {
     tipo: "comments",
-    rotulo: "Comentários",
-    ajuda: "Quando alguém comenta ou responde ao que você publicou.",
+    rotulo: "Respostas",
+    ajuda: "Quando alguém responde ou comenta no que você publicou.",
   },
+  {
+    tipo: "indications",
+    rotulo: "Perguntas que você pode responder",
+    ajuda: "Quando alguém da sua cidade pergunta.",
+  },
+  { tipo: "messages", rotulo: "Mensagens", ajuda: "Quando você recebe uma mensagem." },
   {
     tipo: "product_news",
     rotulo: "Novidades do Bivaque",
     ajuda: "Mudanças e novidades do aplicativo.",
   },
-  {
-    tipo: "indications",
-    rotulo: "Perguntas e indicações",
-    ajuda: "Respostas e indicações na comunidade.",
-  },
-  { tipo: "messages", rotulo: "Mensagens", ajuda: "Quando você recebe uma mensagem." },
 ] as const
 
 export const CANAIS_DE_AVISO: readonly RotuloDoCanal[] = [
@@ -85,4 +85,24 @@ export function comCanal(
       )
     : [...preferencias.channels, { notificationType: tipo, channel: canal, enabled: ativo }]
   return { ...preferencias, channels: canais }
+}
+
+/** O canal como um interruptor só: ligado se algum tipo mostrado na tela o usa. */
+export function canalLigadoEmAlgum(
+  preferencias: PreferenciasDeAviso,
+  canal: CanalDoAviso,
+): boolean {
+  return TIPOS_DE_AVISO.some((item) => canalLigado(preferencias, item.tipo, canal))
+}
+
+/** Liga ou desliga o canal em todos os tipos da tela; os que ela não mostra ficam como estão. */
+export function comCanalEmTodos(
+  preferencias: PreferenciasDeAviso,
+  canal: CanalDoAviso,
+  ativo: boolean,
+): PreferenciasDeAviso {
+  return TIPOS_DE_AVISO.reduce(
+    (atual, item) => comCanal(atual, item.tipo, canal, ativo),
+    preferencias,
+  )
 }

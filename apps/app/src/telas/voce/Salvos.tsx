@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { caminhoComParametros } from "@/lib/navegacao/rotas"
-import { rotuloDoPreco } from "@/src/desapegos/anuncio"
 import { Botao, Esqueleto, LinhaAjuste, Lista } from "@/src/ds"
 import { rotuloDaCategoriaDoGuia } from "@/src/guia/categorias"
 import { useGuiaSalvosDaConta } from "@/src/guia/consulta"
@@ -13,6 +12,7 @@ import {
   usePerguntasSalvasDaConta,
 } from "@/src/voce/consulta"
 import { telaDaLeitura } from "@/src/voce/falha"
+import { CartaoDoDesapegoSalvo, CartaoDoNegocioSalvo } from "./CartoesDosSalvos"
 import { AvisoDeReleitura, FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
 import { LayoutDeVoce } from "./LayoutDeVoce"
 
@@ -41,7 +41,7 @@ function PerguntasSalvas() {
   return (
     <section aria-labelledby="titulo-salvos-perguntas" className="grid gap-2">
       <h2 id="titulo-salvos-perguntas" className={TITULO}>
-        Perguntas
+        Perguntas que você segue
       </h2>
       {tela === "carregando" && <Esqueleto variante="cartao" />}
       {tela === "sem-permissao" && (
@@ -97,13 +97,8 @@ function PerguntasSalvas() {
 
 function DesapegosSalvos() {
   const consulta = useDesapegosSalvosDaConta()
-  const navegar = useNavigate()
   const tela = telaDaLeitura(consulta)
   const itens = consulta.data === undefined ? [] : desapegosSalvosDaConta(consulta.data.pages)
-  const abrir = (id: string) => {
-    const caminho = caminhoComParametros("anuncio", { id })
-    if (caminho !== null) void navegar({ href: caminho })
-  }
   return (
     <section aria-labelledby="titulo-salvos-desapegos" className="grid gap-2">
       <h2 id="titulo-salvos-desapegos" className={TITULO}>
@@ -151,17 +146,11 @@ function DesapegosSalvos() {
             </div>
           )}
           {itens.length > 0 ? (
-            <Lista variante="linhas" className="mx-0">
+            <div className="flex flex-wrap gap-4">
               {itens.map((anuncio) => (
-                <LinhaAjuste
-                  key={anuncio.id}
-                  icone="sell"
-                  titulo={anuncio.titulo}
-                  desc={rotuloDoPreco(anuncio.precoCents)}
-                  onClick={() => abrir(anuncio.id)}
-                />
+                <CartaoDoDesapegoSalvo key={anuncio.id} anuncio={anuncio} />
               ))}
-            </Lista>
+            </div>
           ) : consulta.isFetchNextPageError ? null : !consulta.hasNextPage ? (
             <VazioComSaida
               texto="Você ainda não salvou desapegos."
@@ -188,7 +177,6 @@ function DesapegosSalvos() {
 
 function NegociosSalvos() {
   const consulta = useNegociosSalvosDaConta()
-  const navegar = useNavigate()
   const tela = telaDaLeitura(consulta)
   const itens = consulta.data === undefined ? [] : negociosSalvosDaConta(consulta.data.pages)
   const podePercorrer =
@@ -203,10 +191,6 @@ function NegociosSalvos() {
     void consulta.fetchNextPage().catch(() => {})
   }, [podePercorrer, consulta.fetchNextPage])
 
-  const abrir = (id: string) => {
-    const caminho = caminhoComParametros("negocio", { id })
-    if (caminho !== null) void navegar({ href: caminho })
-  }
   const procurando =
     tela === "dados" && consulta.hasNextPage && itens.length === 0 && !consulta.isFetchNextPageError
   return (
@@ -240,17 +224,11 @@ function NegociosSalvos() {
             />
           )}
           {itens.length > 0 ? (
-            <Lista variante="linhas" className="mx-0">
+            <div className="flex flex-wrap gap-4">
               {itens.map((negocio) => (
-                <LinhaAjuste
-                  key={negocio.id}
-                  icone="storefront"
-                  titulo={negocio.nome}
-                  desc={negocio.categoriaNome}
-                  onClick={() => abrir(negocio.id)}
-                />
+                <CartaoDoNegocioSalvo key={negocio.id} negocio={negocio} />
               ))}
-            </Lista>
+            </div>
           ) : consulta.isFetchNextPageError ? (
             <div role="alert" className="grid gap-1">
               <p className="text-corpo-p text-fechado">

@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useCallback, useId, useState } from "react"
 import { cn } from "../cn"
 import { Botao } from "../componentes/Botao"
+import { ErroDoCampo } from "../componentes/Campo"
 import type { NomeIcone } from "../componentes/Icon"
 
 /** Enter leva ao próximo campo (e nunca envia sem intenção). */
@@ -35,7 +36,8 @@ export function useRascunho<T>(inicial: T | (() => T), salvar: (v: T) => void) {
 /** Rodapé fixo do formulário: diz por que o botão está desligado. */
 export function RodapeFormulario({
   motivo,
-  dicaOffline = "Enviaremos quando a conexão voltar.",
+  erro,
+  dicaOffline = "Você está sem internet. Tente de novo quando ela voltar.",
   offline,
   rotulo,
   bloqueado,
@@ -44,6 +46,8 @@ export function RodapeFormulario({
   className,
 }: {
   motivo?: string
+  /** a recusa do envio, sempre à vista junto do botão */
+  erro?: string
   /** ainda falta algo, mesmo sem um aviso para mostrar */
   bloqueado?: boolean
   enviando?: boolean
@@ -61,6 +65,7 @@ export function RodapeFormulario({
         className,
       )}
     >
+      {erro !== undefined && erro !== "" && <ErroDoCampo className="mb-2">{erro}</ErroDoCampo>}
       <p
         id={ajuda}
         aria-live="polite"

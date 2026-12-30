@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
-import { NOMES_DAS_33, rotaPeloCaminho, rotaPorNome } from "@/lib/navegacao/rotas"
+import { rotaPeloCaminho, rotaPorNome } from "@/lib/navegacao/rotas"
+import { NOMES_DAS_33 } from "@/lib/navegacao/rotas-do-inventario"
 import {
   FILTROS_DOS_DESAPEGOS_VAZIOS,
   type FiltrosDosDesapegos,
@@ -96,6 +97,7 @@ describe("origem e Voltar", () => {
       "/anuncio/abc",
       "/anuncio/abc/editar",
       "/anuncio/abc?x=1",
+      "/cidade/abc",
     ]) {
       expect(origemInterna(origem)).toBe(true)
       expect(destinoDeVolta(origem, LISTA_DE_DESAPEGOS)).toBe(origem)
@@ -107,6 +109,7 @@ describe("origem e Voltar", () => {
       "//exemplo.test/anuncio/a",
       "/negocios",
       "/comunidadex",
+      "/cidade/abc/outra",
       "/anuncio/abc/outra",
       "javascript:alert(1)",
     ]) {

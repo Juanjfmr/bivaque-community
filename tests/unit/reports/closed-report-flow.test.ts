@@ -29,6 +29,18 @@ describe("lista fechada de motivos", () => {
     }
   })
 
+  it("motivos do anuncio so valem para anuncio", () => {
+    for (const reason of ["golpe", "ja-foi", "foto-diferente", "ofensa", "item-proibido"]) {
+      expect(validateReportInput({ reason, explanation: "", targetType: "listing" }).ok).toBe(true)
+      expect(validateReportInput({ reason, explanation: "", targetType: "post" }).ok).toBe(false)
+      expect(validateReportInput({ reason, explanation: "" }).ok).toBe(false)
+    }
+    expect(splitReason("Parece golpe: pediu sinal")).toEqual({
+      label: "Parece golpe",
+      explanation: "pediu sinal",
+    })
+  })
+
   it("recusa explicacao maior que o contador da prancha", () => {
     expect(validateReportInput({ reason: "spam", explanation: "x".repeat(301) }).ok).toBe(false)
   })

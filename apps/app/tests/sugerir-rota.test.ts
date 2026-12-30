@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { NOMES_DAS_33, rotaPeloCaminho, rotaPorNome } from "@/lib/navegacao/rotas"
+import { rotaPeloCaminho, rotaPorNome } from "@/lib/navegacao/rotas"
+import { NOMES_DAS_33 } from "@/lib/navegacao/rotas-do-inventario"
 import { abaDoCaminho } from "@/src/navegacao/abas"
 import { tituloDaPagina } from "@/src/navegacao/titulo"
 import {

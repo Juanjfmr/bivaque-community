@@ -41,7 +41,7 @@ export const PERGUNTAS_DE_AJUDA: readonly Readonly<{ pergunta: string; resposta:
   {
     pergunta: "Como coloco alguém da família?",
     resposta:
-      "Quem tem a conta confirmada com documento abre Você → Família e convida pelo e-mail do familiar. O convite chega por e-mail com uma Chave Familiar e vale por 7 dias.",
+      "Quem tem a conta confirmada com documento abre Você → Chave Familiar e convida pelo e-mail do familiar. A chave chega só no e-mail do familiar e vale por 7 dias.",
   },
   {
     pergunta: "Como sei se posso confiar em um negócio?",
@@ -51,7 +51,7 @@ export const PERGUNTAS_DE_AJUDA: readonly Readonly<{ pergunta: string; resposta:
   {
     pergunta: "Desconfio de um golpe. O que faço?",
     resposta:
-      "Não pague nada. No anúncio, toque em Denunciar anúncio e conte o que aconteceu. Na página do negócio, toque em Corrigir informação e escolha o motivo. Se o botão não aparecer, use Falar com a gente. Se já pagou, ligue para o seu banco e registre um boletim de ocorrência.",
+      "Não pague nada. No anúncio, toque em Avisar um problema e conte o que aconteceu. Na página do negócio, abra o menu, toque em Relatar um problema e escolha o motivo. Se o botão não aparecer, use Falar com a gente. Se já pagou, ligue para o seu banco e registre um boletim de ocorrência.",
   },
   {
     pergunta: "Como aviso que um telefone mudou ou um lugar fechou?",
@@ -70,6 +70,6 @@ export const PERGUNTAS_DE_AJUDA: readonly Readonly<{ pergunta: string; resposta:
   {
     pergunta: "O que as outras famílias sabem de mim?",
     resposta:
-      "Você aparece pelo nome público nas perguntas e respostas. Ninguém vê o seu CPF, e a Força e a OM ficam só com você.",
+      "Você aparece pelo nome público nas perguntas e respostas. Ninguém vê o seu CPF. A Força e a unidade só aparecem se você quiser, e apenas no seu perfil.",
   },
 ]

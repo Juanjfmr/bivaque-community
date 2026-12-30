@@ -44,7 +44,7 @@ export function AtalhoObjeto({
           </span>
         )}
       </span>
-      <span className="mt-1 min-h-8 max-w-full text-center text-legenda font-semibold text-balance wrap-break-word">
+      <span className="-mx-1 mt-1 min-h-8 text-center text-legenda font-semibold text-balance wrap-break-word">
         {titulo}
       </span>
     </button>

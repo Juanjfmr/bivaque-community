@@ -64,11 +64,10 @@ fora.
   fora) e o e-mail não é enfileirado. O payload da fila carrega `has_account`: com conta, o
   e-mail aponta para Meus chamados; sem conta, traz só a resposta e como pedir ajuda de novo pelo
   app. O aviso `support_answered` aponta para `/voce?opcao=ajuda` no app.
-- **R7.** O painel (`/support-tickets`, "Pedidos de ajuda") lista os chamados com assunto,
-  começo do texto, situação e data, e mostra abertos primeiro e mais antigos antes, paginando
-  por cursor. O detalhe mostra o texto puro, o contato apenas de quem não tem conta, o campo de
-  resposta com confirmação e, depois de responder, o estado respondido. Contato de telefone
-  avisa que a resposta não sai sozinha. O painel não expõe CPF, Força nem OM.
+- **R7.** O chamado aberto entra na fila única do painel ([F15](F15-painel-do-operador.md)), com
+  assunto e começo do texto. O caso mostra o texto puro, o contato apenas de quem não tem conta, o
+  campo de resposta com confirmação e, depois de responder, o estado respondido, na mesma tela.
+  Contato de telefone avisa que a resposta não sai sozinha. O painel não expõe CPF, Força nem OM.
 - **R8.** Retenção: 90 dias depois de respondido, o chamado sem conta perde contato e texto, a
   resposta vira "Resposta apagada pelo prazo de guarda." e a linha de `public.outbox` daquela
   resposta sai junto; 180 dias sem resposta, o chamado sem conta aberto também perde contato e
@@ -155,15 +154,13 @@ fora.
   mesma folha com o assunto "Não consigo entrar" marcado sem perder o que já foi digitado; o código
   da Ajuda carrega sob demanda.
 
-### Painel do operador (`/support-tickets`)
+### Painel do operador (`/painel/support/<id>`)
 
-- **Mostra:** fila com assunto, começo do texto, situação, data e indicativo de conta; detalhe
-  com pedido, contato (só sem conta), aviso de telefone, resposta registrada ou formulário de
-  resposta com confirmação.
-- **Ações:** abrir um chamado, voltar à fila, responder, avançar para a próxima página, voltar
-  à primeira página.
-- **Estados:** carregando, erro ao carregar fatal com tentar de novo, fila vazia, chamado não
-  encontrado, respondendo, resposta registrada, chamado já respondido e erro de permissão.
+- **Mostra:** pedido, contato (só sem conta), aviso de telefone, resposta registrada ou formulário
+  de resposta com confirmação, e o registro das ações.
+- **Ações:** responder e voltar à fila.
+- **Estados:** carregando, erro ao carregar com tentar de novo, chamado não encontrado,
+  respondendo, resposta registrada, chamado já respondido e erro de permissão.
 
 ## Critérios de aceite
 
@@ -184,8 +181,7 @@ fora.
   `has_account`; conta sem e-mail recebe só o aviso; contato de e-mail recebe e-mail na fila
   com `has_account` falso; contato de telefone não gera e-mail; a ação fica no registro da
   operação.
-- A fila do painel mostra abertos primeiro e mais antigos antes, com cursor coerente, e o
-  detalhe só mostra contato de quem não tem conta; CPF, Força e OM nunca aparecem.
+- O chamado aberto aparece na fila única e o caso só mostra contato de quem não tem conta; CPF, Força e OM nunca aparecem.
 - Noventa dias depois de respondido, o chamado sem conta perde contato, texto e teor da resposta
   (vira "Resposta apagada pelo prazo de guarda.") e a resposta não fica na fila; aberto há 180
   dias perde contato e texto sem virar respondido; chamado recente e chamado de conta ficam

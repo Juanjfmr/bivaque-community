@@ -8,6 +8,7 @@ import { errosDaPergunta } from "@/src/criar/formularios"
  * - assunto (o texto de detalhes): até 60 (`lib/recommendations/create.ts`);
  * - resposta: de 5 a 2000 (`lib/recommendations/reply.ts`).
  */
+export const MINIMO_DA_PERGUNTA = 8
 export const LIMITES_DA_RESPOSTA = { minimo: 5, maximo: 2000 } as const
 
 export function problemaDaResposta(texto: string): string | null {
@@ -19,6 +20,14 @@ export function problemaDaResposta(texto: string): string | null {
     return `Encurte a resposta para até ${LIMITES_DA_RESPOSTA.maximo} caracteres.`
   }
   return null
+}
+
+/** A linha embaixo da caixa: diz o que vai aparecer e se já dá para enviar. */
+export function dicaDaResposta(texto: string): string {
+  const { minimo, maximo } = LIMITES_DA_RESPOSTA
+  if (texto.trim() === "") return "Seu nome aparece na resposta."
+  if (texto.trim().length < minimo) return "Escreva um pouco mais."
+  return texto.length >= maximo * 0.9 ? `${texto.length} de ${maximo}` : "Pronto para enviar"
 }
 
 export type RascunhoDaPergunta = Readonly<{ titulo: string; texto: string; topico: string }>

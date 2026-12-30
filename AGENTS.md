@@ -26,7 +26,7 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 
 ## Segurança e dados
 
-- BLOCK-AFFILIATION: nunca exponha Força ou OM de uma pessoa a outros membros.
+- BLOCK-AFFILIATION: Força e OM só aparecem a outros membros se o próprio dono ligar cada chave (desligadas por padrão), e somente no perfil para leitor de nível 2; nunca em lista, pergunta, resposta ou anúncio.
 - RLS habilitada e forçada; minimize privilégios e use o cliente do usuário sob RLS.
 - Nunca persista CPF cru, payload do Portal ou OM inferida. Não grave segredos no repositório.
 - Portal da Transparência só no servidor; testes usam dados sintéticos e fixtures.
@@ -61,5 +61,7 @@ Responda em português brasileiro. Preserve alterações de outras sessões e ex
 - `npx pnpm@11.18.0 test:db` — testes de banco local.
 - `npx pnpm@11.18.0 db:lint` — lint de banco local.
 - `npx pnpm@11.18.0 test:e2e` — E2E web.
+- `npx pnpm@11.18.0 test:visual` — fotos das quatro abas do app (Docker em Linux). Mudou a tela de
+  propósito, atualize as referências no mesmo PR: [runbook](docs/operacao/fotos-das-abas.md).
 - Não resete banco compartilhado ou remoto; comandos de banco usam somente stack local.
 - Inclua testes positivos e negativos para permissões e caminhos de falha relevantes.

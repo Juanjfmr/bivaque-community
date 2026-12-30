@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { editarResposta, excluirResposta, type RespostaDaConversa } from "@/lib/dados/perguntas"
-import { horaDaCaixa } from "@/lib/texto"
+import { haQuanto } from "@/lib/ha-quanto"
 import {
   AreaDeTexto,
   Botao,
@@ -12,11 +12,18 @@ import {
   Menu,
   useAvisos,
 } from "@/src/ds"
-import { acoesDoMenuDaResposta, nomeDoAutor, rotuloDaAcao } from "@/src/perguntas/acoes"
+import {
+  acoesDoMenuDaResposta,
+  nomeDoAutor,
+  perfilDoAutor,
+  rotuloDaAcao,
+} from "@/src/perguntas/acoes"
 import { chaveDeEnvio, criarGuardaDeEnvio, textoDepoisDoEnvio } from "@/src/perguntas/envio"
 import { mensagemDaFalha } from "@/src/perguntas/estado"
 import { problemaDaResposta } from "@/src/perguntas/formulario"
+import { marcarUtil } from "@/src/perguntas/util"
 import { escopoDaConta } from "@/src/sessao/cache"
+import { NegocioCitado } from "./NegocioCitado"
 
 const ICONE_DA_ACAO = {
   editar: "edit",
@@ -33,6 +40,7 @@ export function Resposta({
   aoMarcarResolvida,
   aoDenunciar,
   avisada,
+  aoAbrirPerfil,
 }: {
   perguntaId: string
   resposta: RespostaDaConversa
@@ -42,6 +50,7 @@ export function Resposta({
   aoMarcarResolvida: () => void
   aoDenunciar: () => void
   avisada: boolean
+  aoAbrirPerfil: (id: string) => void
 }) {
   const cliente = useQueryClient()
   const escopo = escopoDaConta()
@@ -89,6 +98,7 @@ export function Resposta({
 
   const recarregar = () => void cliente.invalidateQueries({ queryKey: ["perguntas", escopo] })
 
+  const perfil = perfilDoAutor(resposta)
   const problema = problemaDaResposta(texto)
   const salvar = () => {
     if (problema !== null || guarda.ocupado()) return
@@ -129,10 +139,31 @@ export function Resposta({
     <div className="min-w-0">
       <CartaoResposta
         quem={nomeDoAutor(resposta.autor, resposta.propria)}
-        ha={horaDaCaixa(resposta.criadaEm)}
+        onQuem={perfil === null ? undefined : () => aoAbrirPerfil(perfil)}
+        ha={haQuanto(resposta.criadaEm)}
         txt={resposta.corpo}
-        uteis={0}
+        uteis={resposta.util.total}
+        util={resposta.util.minha}
+        {...(resposta.util.podeMarcar || resposta.util.minha
+          ? {
+              onUtil: () =>
+                void marcarUtil({
+                  cliente,
+                  escopo,
+                  perguntaId,
+                  respostaId: resposta.id,
+                  marcar: !resposta.util.minha,
+                  avisar,
+                }),
+            }
+          : {})}
+        {...(resposta.propria ? { className: "bg-secondary/55" } : {})}
         menu={menu}
+        citacao={
+          resposta.negocio === null || editando ? undefined : (
+            <NegocioCitado negocio={resposta.negocio} />
+          )
+        }
       >
         {editando ? (
           <div className="mt-2 grid gap-3">
@@ -164,7 +195,7 @@ export function Resposta({
             </div>
           </div>
         ) : (
-          <div className="mt-2 flex flex-wrap items-center gap-1">
+          <div className="mt-2 flex flex-wrap items-center gap-1 empty:hidden">
             {resolveu && (
               <Etiqueta tom="sucesso" icone="check_circle">
                 Resolveu a pergunta

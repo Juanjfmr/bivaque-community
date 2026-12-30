@@ -1,3 +1,4 @@
+import type { ConsultaDeCidade } from "@/lib/dados/cidade"
 import {
   type DadosDaSugestao,
   type ReciboDaSugestao,
@@ -50,8 +51,8 @@ export const CAMPOS_DA_SUGESTAO_VAZIOS: CamposDaSugestao = {
   telefone: "",
 }
 
-export const AVISO_ANTES_DO_ENVIO =
-  "A equipe revisa antes de publicar. Informe o telefone de contato do negócio, não o pessoal de alguém sem autorização."
+export const AVISO_DO_TELEFONE =
+  "Use o telefone do negócio, não o pessoal de alguém sem autorização."
 export const TITULO_DA_SUGESTAO_RECEBIDA = "Recebemos sua sugestão"
 export const DETALHE_DA_SUGESTAO_RECEBIDA = "Ela entrou na análise da equipe."
 
@@ -242,4 +243,21 @@ export async function tentarSugerir(opcoes: {
   if (resultado.tipo === "enviado") return { tipo: "recebida", recibo: resultado.valor }
   if (resultado.tipo === "ignorado") return { tipo: "ignorada" }
   return { tipo: "falha", mensagem: mensagemDaFalha(resultado.falha, "sugestao") }
+}
+
+type LeituraDaCidade = { data?: ConsultaDeCidade | undefined }
+
+/**
+ * A cidade do envio. Tocar em enviar antes de a leitura terminar espera a que já está em curso,
+ * em vez de acusar falha; sem conexão ou com a leitura recusada, devolve null.
+ */
+export async function cidadeParaSugerir(
+  consulta: LeituraDaCidade & {
+    fetchStatus: "fetching" | "paused" | "idle"
+    refetch: (opcoes: { cancelRefetch: boolean }) => Promise<LeituraDaCidade>
+  },
+): Promise<string | null> {
+  if (consulta.data !== undefined) return consulta.data.cidade.id
+  if (consulta.fetchStatus === "paused") return null
+  return (await consulta.refetch({ cancelRefetch: false })).data?.cidade.id ?? null
 }

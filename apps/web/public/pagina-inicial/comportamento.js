@@ -500,17 +500,14 @@
   /* Quem está olhando */
   {
     const v = el.querySelector(".veem"),
-      n = v.querySelector("[data-esconde]"),
-      nome = n.textContent,
-      dd = [...v.querySelectorAll("dd")]
+      dd = [...v.querySelectorAll("dd[data-esconde]")]
     const olha = (o) => {
       v.classList.toggle("outras", o)
-      n.textContent = o ? n.dataset.esconde : nome
       dd.forEach((d) => {
         d.setAttribute("aria-hidden", o)
       })
       v.querySelector(".resumo").textContent = o
-        ? "Elas veem a pergunta e o bairro, se você informar. Nome, CPF, unidade militar, e-mail e documento nunca aparecem."
+        ? "Elas veem a pergunta com o seu nome. A Força e a unidade só aparecem no seu perfil, e só se você ligar. CPF, e-mail e documento nunca aparecem."
         : "Você vê os seus dados. O CPF está aqui só como exemplo: ele não fica guardado."
     }
     v.addEventListener("change", (e) => {

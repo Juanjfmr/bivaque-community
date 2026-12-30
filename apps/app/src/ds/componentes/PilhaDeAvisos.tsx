@@ -12,7 +12,7 @@ export function PilhaDeAvisos() {
   const { toasts, close } = Toast.useToastManager()
   return (
     <Toast.Portal>
-      <Toast.Viewport className="fixed inset-x-3 bottom-[max(calc(var(--bv-altura-barra,0px)+0.5rem),env(safe-area-inset-bottom),1rem)] z-70 mx-auto flex max-w-md flex-col-reverse gap-2">
+      <Toast.Viewport className="fixed inset-x-3 bottom-[max(calc(max(var(--bv-altura-barra,0px),var(--bv-altura-acao,0px))+0.5rem),env(safe-area-inset-bottom),1rem)] z-70 mx-auto flex max-w-md flex-col-reverse gap-2">
         {toasts.map((t) => (
           <Toast.Root
             key={t.id}

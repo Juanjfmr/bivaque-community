@@ -79,24 +79,30 @@ for (const colorScheme of ["light", "dark"] as const) {
     if (request.error) throw new Error("Pedido sintético não foi persistido.")
 
     await page.emulateMedia({ colorScheme })
-    await page.goto("/business-requests")
-    await expect(page.getByRole("heading", { name: "Pedidos sobre negócios" })).toHaveCount(0)
+    const caso = `/painel/business_request/${request.data.id}`
+    await page.goto(caso)
+    await expect(page.getByRole("heading", { name: label })).toHaveCount(0)
     await expect(page.getByText(CONTACT, { exact: true })).toHaveCount(0)
 
     await signInAs(page.context(), OPERATOR_EMAIL)
-    await page.goto("/business-requests")
-    const row = page
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("heading", { name: label }) })
-    await expect(row.getByText(CONTACT, { exact: true })).toBeVisible()
+    await page.goto(caso)
+    await expect(page.getByRole("heading", { level: 1, name: label })).toBeVisible()
+    await expect(page.getByText(CONTACT, { exact: true })).toBeVisible()
     await expect(page.locator(".operator-panel")).toHaveCSS("color-scheme", colorScheme)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await row
+    await page
       .getByRole("checkbox", { name: "Confirmo que esta ficha comunitária deve ser removida." })
       .check()
-    await row.getByRole("button", { name: "Confirmar remoção da ficha" }).click()
-    await expect(page.getByRole("status").filter({ hasText: "Decisão registrada." })).toBeVisible()
+    await page.getByRole("button", { name: "Remover ficha" }).click()
+    // A decisão fica na própria tela: aviso, caso encerrado e registro; nunca "não encontrado".
+    await expect(page.getByRole("status").filter({ hasText: "Ficha removida." })).toBeVisible()
+    await expect(page.getByText("Caso resolvido.")).toBeVisible()
     await expect(page.getByText(CONTACT, { exact: true })).toHaveCount(0)
+    await expect(
+      page
+        .getByRole("region", { name: "Registro das ações" })
+        .getByText("Ficha comunitária removida"),
+    ).toBeVisible()
 
     const closed = await admin
       .from("provider_claim_or_removal_requests")

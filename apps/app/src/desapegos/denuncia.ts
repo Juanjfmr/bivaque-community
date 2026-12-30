@@ -1,14 +1,15 @@
 import { FalhaDaApi } from "@/lib/api/cliente"
-import { EXPLICACAO_MAX, MOTIVOS_DA_DENUNCIA } from "@/lib/dados/denuncias"
+import { EXPLICACAO_MAX, MOTIVOS_DO_ANUNCIO } from "@/lib/dados/denuncias"
 
-/** Contrato da denúncia de anúncio: a mesma lista fechada da Ajuda. */
+/** Contrato da denúncia de anúncio: motivos próprios, que o servidor só aceita neste alvo. */
 export const NOTA_MAXIMA = EXPLICACAO_MAX
+export const ROTULOS_DOS_MOTIVOS_DO_ANUNCIO = MOTIVOS_DO_ANUNCIO.map((item) => item.rotulo)
 export const DENUNCIA_ENVIADA = "Recebemos sua denúncia. Vamos analisar."
 const TEXTO_PADRAO = "Não foi possível enviar a denúncia. Tente de novo."
 
 /** O rótulo escolhido na folha vira o motivo fechado que a API espera. */
 export function motivoDaDenunciaDoAnuncio(rotulo: string): string {
-  return MOTIVOS_DA_DENUNCIA.find((item) => item.rotulo === rotulo)?.valor ?? "outro"
+  return MOTIVOS_DO_ANUNCIO.find((item) => item.rotulo === rotulo)?.valor ?? "outro"
 }
 
 /** O que a tela mostra (ou faz) quando o envio da denúncia falha. */

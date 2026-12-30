@@ -16,19 +16,24 @@ describe("situação da verificação", () => {
     })
   })
 
-  it("nível 1 com documento em análise pede espera, sem formulário", () => {
+  it("nível 1 com documento em análise pede espera e lembra o e-mail funcional", () => {
     const situacao = situacaoDaVerificacao(1, "in_review")
     expect(situacao.titulo).toBe("CPF confirmado")
     expect(situacao.acao).toBe("aguardar")
-    expect(situacao.proximoPasso).toContain("Aguarde")
+    expect(situacao.proximoPasso).toContain(
+      "Aguarde a análise ou confirme agora pelo e-mail funcional",
+    )
   })
 
   it("nível 1 sem documento ou com documento recusado pede outro documento", () => {
     expect(situacaoDaVerificacao(1, "none").acao).toBe("documento")
+    expect(situacaoDaVerificacao(1, "none").proximoPasso).toContain(
+      "e-mail funcional ou envie um documento",
+    )
     expect(situacaoDaVerificacao(1, undefined).acao).toBe("documento")
     const recusado = situacaoDaVerificacao(1, "needs_replacement")
     expect(recusado.acao).toBe("documento")
-    expect(recusado.proximoPasso).toContain("Envie outro documento")
+    expect(recusado.proximoPasso).toContain("e-mail funcional ou envie outro documento")
   })
 
   it("nível 0 pede CPF ou documento", () => {
@@ -36,6 +41,7 @@ describe("situação da verificação", () => {
     expect(situacao.titulo).toBe("Vínculo não confirmado")
     expect(situacao.acao).toBe("cpf")
     expect(situacao.proximoPasso).toContain("CPF")
+    expect(situacao.proximoPasso).not.toContain("e-mail funcional")
   })
 
   it("só 0, 1 e 2 são níveis válidos", () => {

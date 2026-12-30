@@ -16,7 +16,9 @@ import {
 import { iniciaisDoNome } from "@/src/voce/formato"
 import {
   canalLigado,
+  canalLigadoEmAlgum,
   comCanal,
+  comCanalEmTodos,
   comResumoDaCidade,
   comTipoDeAviso,
   ehResumoDaCidade,
@@ -29,6 +31,8 @@ function preferencias(): PreferenciasDeAviso {
     productNews: false,
     indications: true,
     messages: true,
+    convites: true,
+    silencio: false,
     resumoCidade: "off",
     channels: [
       { notificationType: "comments", channel: "in_app", enabled: true },
@@ -39,40 +43,63 @@ function preferencias(): PreferenciasDeAviso {
 }
 
 describe("Força e OM", () => {
-  it("lê o valor gravado como está; Força fora do enum vira Nenhuma", () => {
-    expect(camposDeAfilicao({ armedForce: "marinha", om: "1º Distrito Naval" })).toEqual({
+  const VAZIA = { armedForce: null, om: null, armedForceVisible: false, omVisible: false }
+
+  it("lê o valor gravado como está; Força fora do enum vira Nenhuma, com a chave desligada", () => {
+    expect(
+      camposDeAfilicao({
+        armedForce: "marinha",
+        om: "1º Distrito Naval",
+        armedForceVisible: true,
+        omVisible: false,
+      }),
+    ).toEqual({
       forca: "marinha",
       om: "1º Distrito Naval",
+      forcaVisivel: true,
+      omVisivel: false,
     })
-    expect(camposDeAfilicao({ armedForce: null, om: null })).toEqual({
+    expect(camposDeAfilicao(VAZIA)).toEqual({
       forca: SEM_FORCA,
       om: "",
+      forcaVisivel: false,
+      omVisivel: false,
     })
-    expect(camposDeAfilicao({ armedForce: "forca-inventada", om: null }).forca).toBe(SEM_FORCA)
+    expect(
+      camposDeAfilicao({ ...VAZIA, armedForce: "forca-inventada", armedForceVisible: true }),
+    ).toMatchObject({ forca: SEM_FORCA, forcaVisivel: false })
   })
 
   it("a OM aceita vazio e até 80 caracteres; recusa 81, CPF e CEP", () => {
     expect(validarOm("")).toBeNull()
     expect(validarOm("1º Distrito Naval")).toBeNull()
     expect(validarOm("a".repeat(80))).toBeNull()
-    expect(validarOm("a".repeat(81))).toBe("Use até 80 caracteres na OM.")
-    expect(validarOm("CPF 529.982.247-25")).toBe("A OM não pode conter um CPF.")
-    expect(validarOm("CEP 69050-000")).toBe("A OM não pode conter um CEP.")
+    expect(validarOm("a".repeat(81))).toBe("Use até 80 caracteres na unidade.")
+    expect(validarOm("CPF 529.982.247-25")).toBe("A unidade não pode conter um CPF.")
+    expect(validarOm("CEP 69050-000")).toBe("A unidade não pode conter um CEP.")
   })
 
-  it("o corpo apaga com nulo: Nenhuma e OM vazia saem como null", () => {
-    expect(dadosDeAfilicao({ forca: SEM_FORCA, om: "  " })).toEqual({
-      armedForce: null,
-      om: null,
-    })
-    expect(dadosDeAfilicao({ forca: "marinha", om: "  1º Distrito  " })).toEqual({
+  it("o corpo leva as duas chaves, uma independente da outra", () => {
+    const campos = { forca: "marinha", om: "  1º Distrito  " }
+    expect(dadosDeAfilicao({ ...campos, forcaVisivel: true, omVisivel: false })).toEqual({
       armedForce: "marinha",
       om: "1º Distrito",
+      armedForceVisible: true,
+      omVisible: false,
     })
-    expect(dadosDeAfilicao({ forca: "inventada", om: "" })).toEqual({
-      armedForce: null,
-      om: null,
+    expect(dadosDeAfilicao({ ...campos, forcaVisivel: false, omVisivel: true })).toMatchObject({
+      armedForceVisible: false,
+      omVisible: true,
     })
+  })
+
+  it("o corpo apaga com nulo, e campo vazio nunca vai com a chave ligada", () => {
+    expect(
+      dadosDeAfilicao({ forca: SEM_FORCA, om: "  ", forcaVisivel: true, omVisivel: true }),
+    ).toEqual(VAZIA)
+    expect(
+      dadosDeAfilicao({ forca: "inventada", om: "", forcaVisivel: true, omVisivel: true }),
+    ).toEqual(VAZIA)
   })
 })
 
@@ -106,6 +133,20 @@ describe("preferências de aviso", () => {
     expect(canalLigado(desligado2, "messages", "email")).toBe(false)
     expect(desligado2.channels).toHaveLength(antes.channels.length + 1)
   })
+
+  it("o interruptor do canal muda só os tipos que a tela mostra", () => {
+    const antes = comCanal(preferencias(), "events", "push", true)
+    expect(canalLigadoEmAlgum(antes, "push")).toBe(false)
+    expect(canalLigadoEmAlgum(antes, "email")).toBe(true)
+    const ligado = comCanalEmTodos(antes, "push", true)
+    for (const tipo of ["comments", "product_news", "indications", "messages"] as const) {
+      expect(canalLigado(ligado, tipo, "push"), tipo).toBe(true)
+    }
+    const desligado = comCanalEmTodos(ligado, "push", false)
+    expect(canalLigadoEmAlgum(desligado, "push")).toBe(false)
+    expect(canalLigado(desligado, "events", "push")).toBe(true)
+    expect(canalLigado(desligado, "comments", "in_app")).toBe(true)
+  })
 })
 
 describe("família", () => {
@@ -116,7 +157,7 @@ describe("família", () => {
     expect(emailDeConviteValido("joao@")).toBe(false)
     expect(emailDeConviteValido("")).toBe(false)
     expect(AVISO_DO_CONVITE).toContain("7 dias")
-    expect(AVISO_DO_CONVITE).toContain("link por e-mail")
+    expect(AVISO_DO_CONVITE).toContain("recebe por e-mail uma chave")
   })
 
   it("mostra o vínculo como ele é, sem prometer convite a quem não pode", () => {

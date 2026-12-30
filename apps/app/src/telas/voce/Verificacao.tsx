@@ -1,26 +1,32 @@
 import { useQueryClient } from "@tanstack/react-query"
+import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { Botao, Campo, CampoArquivo, Entrada, Esqueleto } from "@/src/ds"
 import { mensagemDoCpf } from "@/src/entrada/respostas"
 import { chaveDeEnvio, criarGuardaDeEnvio } from "@/src/perguntas/envio"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
-import { chaveDaVerificacao, useVerificacaoDaConta } from "@/src/voce/consulta"
+import { chaveDaFamilia, chaveDaVerificacao, useVerificacaoDaConta } from "@/src/voce/consulta"
 import { tentarConfirmarCpf, tentarEnviarDocumento } from "@/src/voce/envio"
 import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
+import { lerEstadoParaConfirmar } from "@/src/voce/falta-um-passo"
 import {
   cpfValidoNaConta,
   erroDoArquivoDeDocumento,
   mascararCpfNaConta,
   situacaoDaVerificacao,
 } from "@/src/voce/verificacao"
+import { EmailFuncional } from "./EmailFuncional"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
+import { TituloDaOpcao } from "./TituloDaOpcao"
 
 /** A verificação da conta (`/voce?opcao=verificacao`): o próximo passo real de cada nível. */
 export function Verificacao() {
   const escopo = escopoDaConta()
   const consulta = useVerificacaoDaConta()
   const cliente = useQueryClient()
+  const navegar = useNavigate()
+  const { comDocumento, continuarEm } = lerEstadoParaConfirmar(useLocation().state)
   const guardaCpf = useRef(criarGuardaDeEnvio(chaveDeEnvio(escopo, "verificacao", "cpf"))).current
   const guardaDocumento = useRef(
     criarGuardaDeEnvio(chaveDeEnvio(escopo, "verificacao", "documento")),
@@ -32,6 +38,9 @@ export function Verificacao() {
   const [erroCpf, setErroCpf] = useState("")
   const [erroDocumento, setErroDocumento] = useState("")
   const [mensagem, setMensagem] = useState("")
+  const [codigoEnviado, setCodigoEnviado] = useState(false)
+  const [documentoAberto, setDocumentoAberto] = useState(false)
+  const tituloDoDocumento = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
     montado.current = true
@@ -39,6 +48,17 @@ export function Verificacao() {
       montado.current = false
     }
   }, [])
+
+  /* o link some ao abrir o cartão: o foco vai para o título dele */
+  useEffect(() => {
+    if (documentoAberto) tituloDoDocumento.current?.focus()
+  }, [documentoAberto])
+
+  /* quem escolheu o documento em "Falta um passo" chega direto nele */
+  const chegou = consulta.data !== undefined
+  useEffect(() => {
+    if (comDocumento && chegou) tituloDoDocumento.current?.focus()
+  }, [comDocumento, chegou])
 
   const tela = telaDaLeitura(consulta)
   if (tela === "carregando") {
@@ -154,10 +174,13 @@ export function Verificacao() {
 
   const podeCpf = situacao.acao === "cpf"
   const podeDocumento = situacao.acao === "cpf" || situacao.acao === "documento"
+  /* uma ação por vez: esperando o código, o documento vira só um link; envio em curso ou com erro fica */
+  const documentoRecolhido =
+    codigoEnviado && !documentoAberto && ocupado !== "documento" && erroDocumento === ""
 
   return (
     <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-4 px-4 pt-2 pb-4">
-      <h1 className="disp text-titulo-2">Verificação</h1>
+      <TituloDaOpcao>Verificação</TituloDaOpcao>
       <section aria-labelledby="titulo-situacao" className="grid gap-2 rounded-folha bg-card p-4">
         <h2 id="titulo-situacao" className="disp text-titulo-3 wrap-break-word">
           {situacao.titulo}
@@ -172,6 +195,12 @@ export function Verificacao() {
         <p role="status" className="text-corpo font-semibold text-ok wrap-break-word">
           {mensagem}
         </p>
+      )}
+
+      {nivel === 2 && continuarEm !== null && (
+        <Botao cheio onClick={() => void navegar({ href: continuarEm, replace: true })}>
+          Continuar de onde parei
+        </Botao>
       )}
 
       {podeCpf && (
@@ -216,7 +245,37 @@ export function Verificacao() {
         </form>
       )}
 
-      {podeDocumento && (
+      {nivel === 1 && (
+        <EmailFuncional
+          key={escopo}
+          escopo={escopo}
+          aoConfirmar={(texto) => {
+            setMensagem(texto)
+            setErroDocumento("")
+            recarregar()
+            void cliente.invalidateQueries({ queryKey: chaveDaFamilia(escopo) })
+          }}
+          aoRecusarCodigo={() =>
+            void cliente.invalidateQueries({ queryKey: chaveDaVerificacao(escopo) })
+          }
+          aoMudarDePasso={(noCodigo) => {
+            setCodigoEnviado(noCodigo)
+            setDocumentoAberto(false)
+          }}
+        />
+      )}
+
+      {podeDocumento && documentoRecolhido && (
+        <Botao
+          variante="texto"
+          className="justify-self-center"
+          onClick={() => setDocumentoAberto(true)}
+        >
+          Prefiro enviar um documento
+        </Botao>
+      )}
+
+      {podeDocumento && !documentoRecolhido && (
         <form
           noValidate
           className="grid gap-4 rounded-folha bg-card p-4"
@@ -225,7 +284,7 @@ export function Verificacao() {
             void enviarDocumento()
           }}
         >
-          <h2 className="disp text-titulo-3">
+          <h2 ref={tituloDoDocumento} tabIndex={-1} className="disp text-titulo-3 outline-hidden">
             {nivel === 1 && consulta.data.documento === "needs_replacement"
               ? "Enviar outro documento"
               : "Enviar documento"}

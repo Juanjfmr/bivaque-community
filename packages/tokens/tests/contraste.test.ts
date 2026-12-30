@@ -40,6 +40,11 @@ const PARES: [string, string, number][] = [
     ["contorno", fundo, 3],
     ["foco", fundo, 3],
   ]),
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n): [string, string, number] => [
+    `sobre-nome-${n}`,
+    `nome-${n}`,
+    4.5,
+  ]),
   ["texto", "secundaria", 4.5],
   ["texto-suave", "secundaria", 4.5],
   ["sobre-primaria", "primaria", 4.5],

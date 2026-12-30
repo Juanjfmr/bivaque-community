@@ -59,8 +59,8 @@ describe("destino da falha do callback", () => {
       deps.troca.mockResolvedValue({ error: { message: "detalhe interno" } })
       const redirects = [
         "/app/negocios?busca=bolo#lista",
-        "/admissions?tab=pendentes",
-        "/reports/60000000-0000-4000-8000-000000000001?estado=aberto",
+        "/painel?tab=pendentes",
+        "/painel/report/60000000-0000-4000-8000-000000000001?estado=aberto",
       ]
       for (const redirect of redirects) {
         const resposta = await GET(pedido(`/app/entrar?${new URLSearchParams({ redirect })}`, code))

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { cn } from "../cn"
 import { reduzirFoto } from "../foto"
 import { BotaoIcone } from "./BotaoIcone"
 import { ErroDoCampo } from "./Campo"
@@ -8,7 +9,7 @@ import { Icon } from "./Icon"
 export const lerFoto = (arquivo: File) => reduzirFoto(arquivo, 720)
 
 const AREA =
-  "toque flex min-h-36 w-full flex-col items-center justify-center gap-1 rounded-folha px-4 py-3 text-center bg-secondary text-secondary-foreground disabled:opacity-60"
+  "toque flex w-full flex-col items-center justify-center gap-1 rounded-folha px-4 py-3 text-center bg-secondary text-secondary-foreground disabled:opacity-60"
 
 /** Uma foto: prévia, trocar, remover e erro. */
 export function CampoFoto({
@@ -81,7 +82,12 @@ export function CampoFoto({
         }}
       />
       {!foto ? (
-        <button type="button" disabled={ocupado} onClick={abrir} className={AREA}>
+        <button
+          type="button"
+          disabled={ocupado}
+          onClick={abrir}
+          className={cn(AREA, grande ? "min-h-28" : "min-h-36")}
+        >
           <Icon name="add_a_photo" className="text-titulo-2" />
           <b className="text-corpo font-semibold">
             {ocupado ? "Preparando foto…" : rotuloAdicionar}

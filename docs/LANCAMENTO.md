@@ -53,7 +53,7 @@ Todos os itens, sem exceção:
 | F07 | Negócios e serviços | Categorias, ficha do negócio, pedido e acompanhamento, ficha própria e convite de prestador | Alcance pago, Bivaque Mais |
 | F08 | Guia | Busca e categorias, leitura, salvar, sugerir atualização | Curadoria por IA |
 | F09 | Conversas e avisos | Caixa, conversa contextual, resposta; avisos no app, por e-mail e por push no celular, com destino certo; preferências por canal | Presença e confirmação de leitura |
-| F10 | Você, família e conta | Perfil e edição, família (convite e saída), privacidade, bloqueados, ocultados, salvos, apagar conta | Exibir Força e OM a outros (BLOCK-AFFILIATION) |
+| F10 | Você, família e conta | Perfil e edição (com Força e OM exibidas só no perfil se o dono ligar), família (convite e saída), privacidade, bloqueados, ocultados, salvos, apagar conta | — |
 
 ## O que vale para o app inteiro
 

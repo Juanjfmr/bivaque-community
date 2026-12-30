@@ -1,26 +1,78 @@
 import type { Negocio } from "@/lib/dados/negocios"
-import type { NomeIlustracao } from "@/src/ds"
+import { TEXTOS } from "@/src/ds"
+import { descricao, segmento } from "./busca"
 import { estadoDaFalha } from "./falha"
 import { precoEmReais } from "./formulario"
 
-/** A arte de reserva da ficha quando o negócio ainda não tem foto. */
-const ILUSTRACOES: Readonly<Record<string, NomeIlustracao>> = {
-  alimentacao: "comida",
-  casa_e_reformas: "casa",
-  assistencia_tecnica: "tecnica",
-  mudanca_e_transporte: "mudanca",
-  imoveis: "imoveis",
-  documentacao_e_financas: "docs",
-  saude_e_bem_estar: "saude",
-  beleza: "beleza",
-  educacao_e_aulas: "escola",
-  automotivo: "carro",
-  eventos_e_festas: "festas",
-  pets: "pets",
+/** A ficha é de quem lê: tem dono e não aceita pedido desta conta. */
+export function ehDonaDaFicha(negocio: Pick<Negocio, "reivindicado" | "podePedir">): boolean {
+  return negocio.reivindicado && !negocio.podePedir
 }
 
-export function ilustracaoDaCategoria(categoria: string): NomeIlustracao {
-  return ILUSTRACOES[categoria] ?? "busca"
+/** Página sem foto, texto nem serviço: o convite ao dono ganha destaque. */
+export function fichaVazia(negocio: Negocio): boolean {
+  return (
+    negocio.fotos.length === 0 &&
+    negocio.servicos.length === 0 &&
+    (descricao(negocio) ?? "").trim() === ""
+  )
+}
+
+export type AcaoDaFicha = Readonly<{
+  folha: "corrigir" | "assumir" | "remover"
+  titulo: string
+  texto: string
+}>
+
+/** O que cabe pedir sobre a página. Quem é dono edita a própria ficha, não relata. */
+export function acoesDaFicha(negocio: Negocio): readonly AcaoDaFicha[] {
+  const dona = ehDonaDaFicha(negocio)
+  const acoes: readonly (AcaoDaFicha | false)[] = [
+    !dona && {
+      folha: "assumir",
+      titulo: "Assumir negócio",
+      texto: "Gerencie informações e fotos.",
+    },
+    !dona && {
+      folha: "corrigir",
+      titulo: "Corrigir informação",
+      texto: "Indique um detalhe que mudou.",
+    },
+    {
+      folha: "remover",
+      titulo: "Pedir remoção",
+      texto: "Tire o negócio do Bivaque.",
+    },
+  ]
+  return acoes.filter((acao) => acao !== false)
+}
+
+/** Estado da entrada de histórico: a ficha já abre em "É seu negócio?". */
+export function estadoParaAssumir(anterior: unknown): Record<string, unknown> {
+  const base = typeof anterior === "object" && anterior !== null ? anterior : {}
+  return { ...base, eMeuNegocio: true }
+}
+
+export function semMarcaDeAssumir(anterior: unknown): Record<string, unknown> {
+  const { eMeuNegocio: _, ...resto } = estadoParaAssumir(anterior)
+  return resto
+}
+
+export function veioParaAssumir(estado: unknown): boolean {
+  return (estado as { eMeuNegocio?: unknown } | null | undefined)?.eMeuNegocio === true
+}
+
+export const MOTIVOS_DA_REMOCAO = [
+  "O negócio fechou",
+  "O negócio está duplicado",
+  TEXTOS.ajuda.removerNegocio,
+  "Outro motivo",
+] as const
+
+/** Nome, segmento, cidade e o endereço da página. O telefone nunca vai junto. */
+export function textoParaCompartilhar(negocio: Negocio): string {
+  const sobre = [segmento(negocio), negocio.cidade].filter((parte) => parte !== "").join(", ")
+  return `${negocio.nome} (${sobre}) no Bivaque: https://www.bivaque.app/app/negocio/${negocio.id}`
 }
 
 /** Preço de referência do serviço: sem valor é "Sob consulta", nunca zero. */

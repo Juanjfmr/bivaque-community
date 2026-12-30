@@ -39,7 +39,7 @@ select lives_ok(
   $$
     select * from public.declare_locality_transfer(
       '00000000-0000-4000-8000-000000000003'::uuid,
-      '2027-01-15'::date
+      current_date + 30
     )
   $$,
   'declare_locality_transfer runs for a user with a current membership'
@@ -64,7 +64,7 @@ select is(
     where user_id = '10000000-0000-4000-8000-000000000001'
       and locality_id = '00000000-0000-4000-8000-000000000001'
   ),
-  '2027-01-15',
+  (current_date + 30)::text,
   'origin locality carries the declared leaving date'
 );
 
@@ -115,7 +115,7 @@ select throws_ok(
   $$
     select * from public.declare_locality_transfer(
       '00000000-0000-4000-8000-000000000001'::uuid,
-      '2027-06-30'::date
+      current_date + 60
     )
   $$,
   '23505',
@@ -128,7 +128,7 @@ select throws_ok(
   $$
     select * from public.declare_locality_transfer(
       '99999999-9999-4999-8999-999999999999'::uuid,
-      '2027-01-15'::date
+      current_date + 30
     )
   $$,
   '23514',
@@ -145,7 +145,7 @@ select throws_ok(
   $$
     select * from public.declare_locality_transfer(
       '00000000-0000-4000-8000-000000000003'::uuid,
-      '2027-01-15'::date
+      current_date + 30
     )
   $$,
   '23514',
@@ -169,7 +169,7 @@ select throws_ok(
   $$
     select * from public.declare_locality_transfer(
       '00000000-0000-4000-8000-000000000003'::uuid,
-      '2027-01-15'::date
+      current_date + 30
     )
   $$,
   '42501',
@@ -191,7 +191,7 @@ select throws_ok(
   $$
     select * from public.declare_locality_transfer(
       '00000000-0000-4000-8000-000000000003'::uuid,
-      '2027-01-15'::date
+      current_date + 30
     )
   $$,
   '42501',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { FalhaDaApi } from "@/lib/api/cliente"
-import { EXPLICACAO_MAX, MOTIVOS_DA_DENUNCIA } from "@/lib/dados/denuncias"
+import { EXPLICACAO_MAX, MOTIVOS_DO_ANUNCIO } from "@/lib/dados/denuncias"
 import {
   DENUNCIA_ENVIADA,
   falhaDaDenuncia,
@@ -9,10 +9,10 @@ import {
 } from "@/src/desapegos/denuncia"
 
 describe("denúncia do anúncio: contrato do cliente de dados", () => {
-  it("usa os mesmos motivos e o mesmo limite de explicação da denúncia", () => {
+  it("usa os motivos do anúncio e o mesmo limite de explicação da denúncia", () => {
     expect(NOTA_MAXIMA).toBe(EXPLICACAO_MAX)
     expect(NOTA_MAXIMA).toBe(300)
-    for (const motivo of MOTIVOS_DA_DENUNCIA) {
+    for (const motivo of MOTIVOS_DO_ANUNCIO) {
       expect(motivoDaDenunciaDoAnuncio(motivo.rotulo)).toBe(motivo.valor)
     }
     expect(motivoDaDenunciaDoAnuncio("Outro")).toBe("outro")

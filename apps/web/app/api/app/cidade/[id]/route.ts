@@ -1,6 +1,7 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
 import { lerLocaisDosEventos } from "../../../../../lib/events/locais-dos-eventos"
+import { filtroNaLista } from "../../../../../lib/listings/prazo"
 import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
 import { ehUuid } from "../../eventos/_comum"
 
@@ -95,6 +96,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
         .select("id, title, price_cents, neighborhood")
         .eq("kind", "item")
         .eq("status", "active")
+        .or(filtroNaLista())
         .eq("locality_id", cidadeId)
         .order("created_at", { ascending: false })
         .limit(LISTAS_NA_CONSULTA),

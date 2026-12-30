@@ -7,12 +7,21 @@ import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
-import { contarIndicacoes } from "../../../../lib/providers/app-indicacoes"
+import { type Pausa, pausasDosNegocios } from "../../../../lib/providers/app-atendimento"
+import {
+  contarIndicacoes,
+  type NotaDaLista,
+  notasDosNegocios,
+} from "../../../../lib/providers/app-indicacoes"
 import {
   alcanceDaCidade,
+  comWhatsApp,
   consultaNegocios,
+  dadosDaLista,
+  recorteDoNegocio,
   resumoDoNegocio,
 } from "../../../../lib/providers/app-negocios"
+import { contarComFotos, fotosDaLista } from "../../../../lib/providers/app-negocios-fotos"
 import { validateCategory } from "../../../../lib/providers/showcase"
 import { ehUuid } from "../eventos/_comum"
 
@@ -21,6 +30,12 @@ export const dynamic = "force-dynamic"
 
 /** Máximo de negócios ocultos que a listagem tira pela URL (os mais recentes). */
 const TETO_DE_IDS_OCULTOS = 200
+
+/** A linha da lista em lote mostra o trabalho com três fotos. */
+const FOTOS_POR_LINHA = 3
+
+/** Máximo de favoritos que `salvos=1` leva à consulta (os guardados por último). */
+const TETO_DE_SALVOS = 200
 
 function lerCursor(valor: string): string | null {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(valor)) return null
@@ -33,6 +48,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (!auth.ok) return auth.resposta
   const busca = new URL(request.url).searchParams
   const lote = busca.get("lote") === "1"
+  const soSalvos = busca.get("salvos") === "1"
   const limite = lote ? 100 : 20
   const categoria = busca.get("categoria")
   const depois = busca.get("depois")
@@ -49,6 +65,19 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     if (cidade === null) return responder(request, { erro: "sem-cidade" }, 403)
     const alcance = await alcanceDaCidade(client, cidade.id)
     let query = consultaNegocios(client, alcance)
+    if (soSalvos) {
+      const guardados = await client
+        .from("provider_favorites")
+        .select("provider_id")
+        .eq("user_id", auth.sessao.usuario.id)
+        .order("created_at", { ascending: false })
+        .limit(TETO_DE_SALVOS)
+      if (guardados.error) throw guardados.error
+      query = query.in(
+        "id",
+        (guardados.data ?? []).map((f) => f.provider_id),
+      )
+    }
     // V1-005: o negócio com relato aberto de `seguranca` fica fora da listagem até a decisão do
     // operador. A leitura falha fechada: um erro aqui é 503, nunca a lista sem o filtro.
     const ocultos = await client.rpc("hidden_provider_ids")
@@ -70,32 +99,73 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const { data, error } = await query.order("id", { ascending: true }).limit(limite + 1)
     if (error) throw error
     const pagina = (data ?? []).slice(0, limite)
+    const ids = pagina.map((n) => n.id)
     const salvos = new Set<string>()
-    if (lote && pagina.length) {
+    if (soSalvos) for (const n of pagina) salvos.add(n.id)
+    else if (lote && pagina.length) {
       const favoritos = await client
         .from("provider_favorites")
         .select("provider_id")
         .eq("user_id", auth.sessao.usuario.id)
-        .in(
-          "provider_id",
-          pagina.map((n) => n.id),
-        )
+        .in("provider_id", ids)
       if (favoritos.error) throw favoritos.error
       for (const f of favoritos.data ?? []) salvos.add(f.provider_id)
     }
-    const indicacoes = await contarIndicacoes(
-      client,
-      pagina.map((n) => n.id),
-    )
-    const negocios = pagina.map((n) => ({
-      ...resumoDoNegocio(n, indicacoes.get(n.id) ?? 0),
-      ...(lote ? { salvo: salvos.has(n.id) } : {}),
-    }))
+    const [indicacoes, dados] = await Promise.all([
+      contarIndicacoes(client, ids),
+      dadosDaLista(client, ids),
+    ])
+    // Foto é enfeite da lista: se falhar, os negócios aparecem sem ela.
+    let fotos: ReadonlyMap<string, readonly string[]> = new Map()
+    let comFotos = 0
+    try {
+      ;[fotos, comFotos] = await Promise.all([
+        fotosDaLista(client, ids, lote ? FOTOS_POR_LINHA : 1),
+        soSalvos ? 0 : contarComFotos(client, { alcance, ocultos: idsOcultos, categoria }),
+      ])
+    } catch {
+      log.error("app_negocios_photos_failed")
+    }
+    // O aviso de pausa também é apoio: sem ele, a página do negócio ainda informa.
+    let pausas: ReadonlyMap<string, Pausa> = new Map()
+    try {
+      pausas = await pausasDosNegocios(client, ids)
+    } catch {
+      log.error("app_negocios_pauses_failed")
+    }
+    // A frase de quem indicou também é apoio.
+    let notas: ReadonlyMap<string, NotaDaLista> = new Map()
+    try {
+      notas = await notasDosNegocios(client, ids)
+    } catch {
+      log.error("app_negocios_notes_failed")
+    }
+    // Sem saber do contato, a linha fica sem o botão Chamar; a página do negócio ainda o tem.
+    let comContato: ReadonlySet<string> = new Set()
+    try {
+      comContato = await comWhatsApp(client, ids)
+    } catch {
+      log.error("app_negocios_contacts_failed")
+    }
+    const negocios = pagina.map((n) => {
+      const resumo = resumoDoNegocio(n, indicacoes.get(n.id) ?? 0)
+      return {
+        ...resumo,
+        ...recorteDoNegocio(resumo, dados.get(n.id)),
+        foto: fotos.get(n.id)?.[0] ?? null,
+        ...(lote ? { fotos: fotos.get(n.id) ?? [] } : {}),
+        temWhatsApp: comContato.has(n.id),
+        pausa: pausas.get(n.id) ?? null,
+        nota: notas.get(n.id) ?? null,
+        ...(lote || soSalvos ? { salvo: salvos.has(n.id) } : {}),
+      }
+    })
     const ultimo = pagina.at(-1)
     return responder(
       request,
       {
         negocios,
+        comFotos,
         categorias: PROVIDER_CATEGORIES.map((id) => ({ id, nome: PROVIDER_CATEGORY_LABELS[id] })),
         cidade: cidade.nome,
         proximo:

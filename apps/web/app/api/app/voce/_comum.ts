@@ -109,6 +109,19 @@ export async function saidaDaSessao(
   }
 }
 
+/** O código do IBGE da cidade atual da sessão, ou `null` sem vínculo. Erro sobe. */
+export async function ibgeDaCidade(client: Cliente, userId: string): Promise<string | null> {
+  const { data, error } = await client
+    .from("locality_memberships")
+    .select("localities(ibge_code)")
+    .eq("user_id", userId)
+    .eq("kind", "current")
+    .limit(1)
+    .maybeSingle()
+  if (error) throw error
+  return data?.localities?.ibge_code ?? null
+}
+
 /** O perfil da sessão, ou `null` quando a linha não existe. */
 export async function perfilDaSessao(
   client: Cliente,

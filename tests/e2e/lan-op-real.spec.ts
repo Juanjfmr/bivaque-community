@@ -165,9 +165,9 @@ for (const theme of ["light", "dark"] as const) {
       const doc = await submitDocument(member.id, true)
 
       // 1. Documento: entrada, leitura autorizada byte a byte, aprovação, aviso e descarte.
-      await page.goto(`/admissions/${member.id}`)
-      await expect(page.getByRole("link", { name: "Ver documento" })).toBeVisible()
-      const opened = await page.context().request.get(`/admissions/document/${doc.id}`)
+      await page.goto(`/painel/document/${doc.id}?m=${member.id}`)
+      await expect(page.getByRole("link", { name: "Ver documento enviado" })).toBeVisible()
+      const opened = await page.context().request.get(`/painel/documento/${doc.id}`)
       expect(opened.ok()).toBe(true)
       expect(await opened.body()).toEqual(doc.pdf)
       await capture("01-verificacao")
@@ -241,12 +241,10 @@ for (const theme of ["light", "dark"] as const) {
       const reportId = denuncia.data?.id
       if (!reportId) throw new Error("A denúncia não devolveu o id")
       reports.push(reportId)
-      await page.goto(`/reports/${reportId}`)
+      await page.goto(`/painel/report/${reportId}`)
       await expect(page.getByText("Conteúdo sintético do RUN-024").first()).toBeVisible()
-      // Rádio do HeroUI: o input nativo é visualmente oculto; a pessoa clica no rótulo.
-      await page.getByText("Ocultar conteúdo", { exact: true }).click()
-      await expect(page.getByRole("radio", { name: /Ocultar conteúdo/ })).toBeChecked()
-      await page.getByLabel(/Justificativa da decisão/).fill("Regra sintética do piloto")
+      await page.getByRole("radio", { name: "Ocultar conteúdo" }).check()
+      await page.getByLabel(/Justificativa/).fill("Regra sintética do piloto")
       await capture("02-denuncia")
       await page.getByRole("button", { name: "Confirmar decisão" }).click()
       await expect
@@ -285,10 +283,11 @@ for (const theme of ["light", "dark"] as const) {
       expect(denied.status()).toBe(403)
 
       // 3. Suspensão: ação no painel, escrita negada e reabilitação.
-      await page.goto(`/suspensions?membro=${member.id}`)
+      await page.goto(`/painel/membros/${member.id}`)
+      await page.getByText("Suspender esta conta", { exact: true }).click()
       await page.getByLabel("Motivo da suspensão", { exact: true }).fill("Regra sintética")
       await page.getByLabel("Prazo em dias").fill("7")
-      await page.getByRole("button", { name: "Aplicar suspensão", exact: true }).click()
+      await page.getByRole("button", { name: "Suspender conta", exact: true }).click()
       await expect
         .poll(async () => {
           const result = await member.client.rpc("is_account_suspended", { p_user_id: member.id })
@@ -308,9 +307,8 @@ for (const theme of ["light", "dark"] as const) {
         content: "Escrita negada",
       })
       expect(blocked.error?.code).toBe("42501")
-      const card = page.getByRole("listitem").filter({ hasText: member.id })
-      await card.getByLabel("Motivo do encerramento").fill("Recurso sintético aceito")
-      await card.getByRole("button", { name: "Encerrar suspensão" }).click()
+      await page.getByLabel("Motivo para reativar").fill("Recurso sintético aceito")
+      await page.getByRole("button", { name: "Reativar conta" }).click()
       await expect
         .poll(async () => {
           const result = await member.client.rpc("is_account_suspended", { p_user_id: member.id })
@@ -332,16 +330,11 @@ for (const theme of ["light", "dark"] as const) {
         "publicação depois da suspensão",
       )
 
-      await page.goto("/operator-actions")
-      await expect(
-        page.getByRole("heading", { name: "Registro das ações", exact: true }),
-      ).toBeVisible()
-      // A trilha é só de acréscimo e guarda rodadas anteriores: confere a linha deste membro.
+      await page.reload()
       await expect(
         page
-          .getByRole("listitem")
-          .filter({ hasText: member.id })
-          .filter({ has: page.getByText("Suspensão encerrada", { exact: true }) }),
+          .getByRole("region", { name: "Registro das ações" })
+          .getByText("Suspensão encerrada", { exact: true }),
       ).toHaveCount(1)
       await capture("04-registro")
     } finally {

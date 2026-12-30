@@ -38,6 +38,28 @@ describe("dados do início e busca", () => {
       expect.objectContaining({ signal: controle.signal }),
     )
   })
+  it("lê o total e os negócios do bairro; servidor antigo fica sem os dois", async () => {
+    const responder = (extra: object) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(JSON.stringify({ ...corpoDoInicio, ...extra }))),
+      )
+    responder({
+      negocios_total: 7,
+      negocios_bairro: { total: 1, itens: corpoDoInicio.negocios },
+    })
+    const dados = await lerInicio()
+    expect(dados.totalDeNegocios).toBe(7)
+    expect(dados.negociosDoBairro).toMatchObject({ total: 1, itens: [{ id: "n" }] })
+
+    responder({})
+    const antigo = await lerInicio()
+    expect(antigo.totalDeNegocios).toBeNull()
+    expect(antigo.negociosDoBairro).toBeNull()
+
+    responder({ negocios_bairro: { total: 1 } })
+    await expect(lerInicio()).rejects.toBeInstanceOf(FalhaDaApi)
+  })
   it("codifica a consulta e mantém os cinco tipos", async () => {
     const fetch = vi.fn(
       async () =>
@@ -57,6 +79,54 @@ describe("dados do início e busca", () => {
     expect(dados.guia[0]).toEqual({ id: "x", title: "Mercado", detalhe: "Perto" })
     expect(dados.grupos[0]?.membros).toBe(1)
     expect(fetch).toHaveBeenCalledWith("/api/app/busca?q=escola%20%26%20casa", expect.anything())
+  })
+  it("lê os lugares de saúde e escola, aceita a falta deles e recusa tipo desconhecido", async () => {
+    const corpo = {
+      cidade: "Manaus",
+      perguntas: [],
+      anuncios: [],
+      grupos: [],
+      negocios: [],
+      guia: [],
+    }
+    const local = {
+      id: "l",
+      kind: "health",
+      name: "Clínica Exemplo",
+      service_type: "Clínica",
+      specialties: ["Pediatra"],
+      neighborhood: null,
+      phone: null,
+      source: "Lista pública de teste",
+    }
+    const responder = (dados: object) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(JSON.stringify(dados))),
+      )
+    responder({ ...corpo, locais: [local] })
+    expect((await buscarNaCidade("pediatra")).locais).toEqual([
+      {
+        id: "l",
+        area: "health",
+        nome: "Clínica Exemplo",
+        tipo: "Clínica",
+        faz: ["Pediatra"],
+        bairro: null,
+        sus: false,
+        fonte: "Lista pública de teste",
+      },
+    ])
+    expect((await buscarNaCidade("pediatra")).totalDeLocais).toBe(1)
+    responder({ ...corpo, locais: [local], locais_total: 41, locais_por_tipo: true })
+    expect(await buscarNaCidade("pediatra")).toMatchObject({
+      totalDeLocais: 41,
+      locaisPorTipo: true,
+    })
+    responder(corpo)
+    expect((await buscarNaCidade("pediatra")).locais).toEqual([])
+    responder({ ...corpo, locais: [{ ...local, kind: "quartel" }] })
+    await expect(buscarNaCidade("pediatra")).rejects.toBeInstanceOf(FalhaDaApi)
   })
   it("recusa resposta incompleta em vez de inventar vazio", async () => {
     vi.stubGlobal(

@@ -227,6 +227,8 @@ describe("preferência do push", () => {
       productNews: false,
       indications: true,
       messages: true,
+      convites: true,
+      silencio: false,
       resumoCidade: "off" as const,
       channels: [
         { notificationType: "comments" as const, channel: "email" as const, enabled: true },

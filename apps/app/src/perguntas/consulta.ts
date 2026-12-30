@@ -1,15 +1,18 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { type QueryClient, useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import {
   buscarPergunta,
   type FiltroDePerguntas,
+  type ListaDePerguntas,
   lerPerguntas,
   lerPerguntasSalvas,
 } from "@/lib/dados/perguntas"
 import { escopoDaConta } from "@/src/sessao/cache"
 
 /** A conta e o filtro entram na chave: dado de uma conta nunca é lido pela outra. */
-export function chaveDaLista(escopo: string, filtro: FiltroDePerguntas) {
-  return ["perguntas", escopo, "lista", filtro] as const
+export function chaveDaLista(escopo: string, filtro: FiltroDePerguntas, topico = "") {
+  return topico === ""
+    ? (["perguntas", escopo, "lista", filtro] as const)
+    : (["perguntas", escopo, "lista", filtro, topico] as const)
 }
 
 export function chaveDaPergunta(escopo: string, id: string) {
@@ -20,14 +23,23 @@ export function chaveDasSalvas(escopo: string) {
   return ["perguntas", escopo, "salvas"] as const
 }
 
-export function usePerguntas(filtro: FiltroDePerguntas, habilitada = true) {
+/** Relê as perguntas da Comunidade e as da própria pessoa em Você. */
+export async function relerPerguntas(cliente: QueryClient, escopo: string): Promise<void> {
+  await Promise.all([
+    cliente.invalidateQueries({ queryKey: ["perguntas", escopo] }),
+    cliente.invalidateQueries({ queryKey: ["voce", escopo, "minhas-perguntas"] }),
+  ])
+}
+
+export function usePerguntas(filtro: FiltroDePerguntas, habilitada = true, topico = "") {
   const escopo = escopoDaConta()
   return useInfiniteQuery({
-    queryKey: chaveDaLista(escopo, filtro),
+    queryKey: chaveDaLista(escopo, filtro, topico),
     queryFn: ({ signal, pageParam }) =>
       lerPerguntas({
         signal,
         filtro,
+        topico,
         ...(pageParam !== null ? { depois: pageParam } : {}),
       }),
     initialPageParam: null as string | null,
@@ -36,6 +48,23 @@ export function usePerguntas(filtro: FiltroDePerguntas, habilitada = true) {
     retry: false,
     staleTime: 30_000,
   })
+}
+
+/** Ninguém perguntou nada na cidade: nada aberto, nada resolvido e nada a buscar. */
+export function semNenhumaPergunta(paginas: readonly ListaDePerguntas[] | undefined): boolean {
+  return (
+    paginas !== undefined &&
+    paginas.length > 0 &&
+    paginas.every((pagina) => pagina.perguntas.length === 0) &&
+    paginas[0]?.resolvidas === 0 &&
+    paginas[paginas.length - 1]?.proximo === null
+  )
+}
+
+/** A cidade ainda sem perguntas, contando as da própria pessoa. */
+export function useCidadeSemPerguntas(habilitada = true): boolean {
+  const todas = usePerguntas("todas", habilitada)
+  return habilitada && semNenhumaPergunta(todas.data?.pages)
 }
 
 export function usePergunta(id: string) {

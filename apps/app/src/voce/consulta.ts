@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { lerEstadoDasPreferencias } from "@/lib/dados/avisos"
+import { type IndicacaoDaConta, lerMinhasIndicacoes } from "@/lib/dados/indicacoes"
 import { type InicioDaCidade, lerInicio } from "@/lib/dados/inicio"
 import {
   type AnuncioDaLista,
@@ -27,7 +28,15 @@ import {
   type PaginaDeSugestoes,
   type SugestaoDeNegocio,
 } from "@/lib/dados/sugestoes-negocio"
-import { lerAfilicao, lerAvatar, lerBloqueados, lerFamilia, lerPerfil } from "@/lib/dados/voce"
+import {
+  type BairroDoPerfil,
+  lerAfilicao,
+  lerAvatar,
+  lerBairro,
+  lerBloqueados,
+  lerFamilia,
+  lerPerfil,
+} from "@/lib/dados/voce"
 import { lerVerificacao } from "@/src/entrada/servidor"
 import { inicioConfirmado } from "@/src/inicio/consulta"
 import { escopoDaConta } from "@/src/sessao/cache"
@@ -49,6 +58,13 @@ export function chaveDoAvatar(escopo: string) {
 }
 export function chaveDoBairro(escopo: string) {
   return ["voce", escopo, "bairro"] as const
+}
+/** O bairro para editar, com o código da cidade; o de cima vem do Início. */
+export function chaveDoBairroDoPerfil(escopo: string) {
+  return ["voce", escopo, "bairro-do-perfil"] as const
+}
+export function chaveDasMinhasIndicacoes(escopo: string) {
+  return ["voce", escopo, "minhas-indicacoes"] as const
 }
 export function chaveDasPreferencias(escopo: string) {
   return ["voce", escopo, "preferencias"] as const
@@ -155,12 +171,40 @@ export async function lerBairroDaConta(
   )
 }
 
+/**
+ * O bairro novo no cache da conta. O Início e a lista de desapegos leem por
+ * bairro: o que estava guardado com o antigo sai, para a próxima abertura reler.
+ */
+export function aplicarBairroGravado(
+  cliente: QueryClient,
+  escopo: string,
+  bairro: string | null,
+): void {
+  cliente.setQueryData<BairroDoPerfil>(chaveDoBairroDoPerfil(escopo), (anterior) =>
+    anterior === undefined ? anterior : { ...anterior, bairro },
+  )
+  cliente.setQueryData<BairroDaConta>(chaveDoBairro(escopo), (anterior) =>
+    anterior === undefined ? anterior : { ...anterior, bairro },
+  )
+  cliente.removeQueries({ queryKey: ["inicio", escopo] })
+}
+
 export function useBairroDaConta() {
   const escopo = escopoDaConta()
   const cliente = useQueryClient()
   return useQuery({
     queryKey: chaveDoBairro(escopo),
     queryFn: ({ signal }) => lerBairroDaConta(cliente, escopo, signal),
+    retry: false,
+    staleTime: 60_000,
+  })
+}
+
+export function useBairroDoPerfil() {
+  const escopo = escopoDaConta()
+  return useQuery({
+    queryKey: chaveDoBairroDoPerfil(escopo),
+    queryFn: ({ signal }) => lerBairro({ signal }),
     retry: false,
     staleTime: 60_000,
   })
@@ -234,13 +278,24 @@ export function sugestoesDasMinhas(paginas: readonly PaginaDeSugestoes[]): Suges
 }
 
 export function desapegosSalvosDaConta(paginas: readonly ListaDeSalvos[]): AnuncioDaLista[] {
-  return juntarPorId(paginas.map((pagina) => pagina.anuncios))
+  // Quem acabou de tirar vê sair na hora; o cache guarda o item com `salvo: false`.
+  return juntarPorId(paginas.map((pagina) => pagina.anuncios)).filter((anuncio) => anuncio.salvo)
 }
 
 export function negociosSalvosDaConta(paginas: readonly ListaDeNegocios[]): ResumoDoNegocio[] {
   return juntarPorId(paginas.map((pagina) => pagina.negocios)).filter(
     (negocio) => negocio.salvo === true,
   )
+}
+
+export function useMinhasIndicacoes() {
+  const escopo = escopoDaConta()
+  return useQuery({
+    queryKey: chaveDasMinhasIndicacoes(escopo),
+    queryFn: ({ signal }): Promise<readonly IndicacaoDaConta[]> => lerMinhasIndicacoes({ signal }),
+    retry: false,
+    staleTime: 30_000,
+  })
 }
 
 export function useMinhasPerguntas() {
@@ -337,7 +392,7 @@ export function useNegociosSalvosDaConta() {
       queryFn: ({ signal, pageParam }) =>
         lerNegocios({
           signal,
-          lote: true,
+          salvos: true,
           ...(pageParam === null ? {} : { depois: pageParam }),
         }),
       initialPageParam: null as string | null,

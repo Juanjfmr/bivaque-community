@@ -51,8 +51,9 @@ function negocio(partes: Partial<Negocio> = {}): Negocio {
     servicos: [],
     horario: null,
     bairros: [],
-    foto: null,
-    fotoDescricao: null,
+    modos: [],
+    pagamentos: [],
+    fotos: [],
     ...partes,
   }
 }
@@ -116,50 +117,122 @@ describe("ficha: id malformado não chama o servidor", () => {
   })
 })
 
-describe("ficha: corrigir informação só para quem pode relatar", () => {
-  it("esconde Corrigir informação quando é a ficha do próprio dono", () => {
+describe("ficha: aviso de pausa, como atende e pagamento", () => {
+  it("mostra o aviso em curso, os modos e o pagamento informados", () => {
+    const html = renderizar(
+      clienteComFicha(
+        negocio({
+          modos: ["em_casa", "codigo_novo"],
+          pagamentos: ["pix", "credito"],
+          pausa: { hoje: true, voltaEm: "2027-01-10" },
+        }),
+      ),
+    )
+    expect(html).toContain("De férias")
+    expect(html).toContain("volta em 10 de janeiro")
+    expect(html).toContain("Atende em casa")
+    expect(html).toContain("Pix e Cartão de crédito")
+    expect(html).not.toContain("codigo_novo")
+  })
+
+  it("sem dado, nenhum bloco aparece; hoje fala conforme o tipo de negócio", () => {
+    const vazia = renderizar(clienteComFicha(negocio()))
+    expect(vazia).not.toContain("Como atende")
+    expect(vazia).not.toContain("Pagamento")
+    const pausa = { hoje: true, voltaEm: null }
+    expect(renderizar(clienteComFicha(negocio({ pausa })))).toContain("Não atende hoje")
+    expect(renderizar(clienteComFicha(negocio({ pausa, categoria: "pets" })))).toContain(
+      "Fechado hoje",
+    )
+  })
+})
+
+describe("ficha: cuidar da página conforme quem lê", () => {
+  it("quem é dono edita e pede remoção, sem o convite para assumir", () => {
     const html = renderizar(clienteComFicha(negocio({ reivindicado: true, podePedir: false })))
-    expect(html).not.toContain("Corrigir informação")
-    expect(html).toContain("É meu negócio")
+    expect(html).toContain("Completar a página")
+    expect(html).toContain("Pedir remoção")
+    expect(html).not.toContain("É seu negócio?")
+    expect(html).toContain("Informações do dono do negócio.")
   })
 
-  it("mantém Corrigir informação para ficha reivindicada de outra pessoa", () => {
-    const html = renderizar(clienteComFicha(negocio({ reivindicado: true, podePedir: true })))
-    expect(html).toContain("Corrigir informação")
+  it("os outros leem o convite, com ou sem dono na página (negativo do dono)", () => {
+    for (const partes of [
+      { reivindicado: true, podePedir: true },
+      { reivindicado: false, podePedir: false },
+    ]) {
+      const html = renderizar(clienteComFicha(negocio(partes)))
+      expect(html).toContain("É seu negócio?")
+      expect(html).toContain("Assumir, corrigir ou remover o negócio")
+      expect(html).not.toContain("Completar a página")
+    }
   })
 
-  it("mantém Corrigir informação na ficha comunitária sem dono (negativo do dono)", () => {
-    const html = renderizar(clienteComFicha(negocio({ reivindicado: false, podePedir: false })))
-    expect(html).toContain("Corrigir informação")
+  it("página sem foto, texto nem serviço convida o dono e não inventa conteúdo", () => {
+    const html = renderizar(clienteComFicha(negocio({ reivindicado: false, descricao: null })))
+    expect(html).toContain("Coloque fotos, horário e o que você faz em poucos minutos")
+    expect(html).not.toContain("O que faz")
+  })
+})
+
+describe("ficha: preço que ninguém informou", () => {
+  it("Sob consulta só aparece quando o dono montou a lista", () => {
+    const servicos = [
+      { id: "s1", titulo: "Limpeza", descricao: null, precoCentavos: null },
+      { id: "s2", titulo: "Instalação", descricao: null, precoCentavos: 15_000 },
+    ]
+    const comDono = renderizar(clienteComFicha(negocio({ servicos, reivindicado: true })))
+    expect(comDono).toContain("Sob consulta")
+    const semDono = renderizar(clienteComFicha(negocio({ servicos, reivindicado: false })))
+    expect(semDono).not.toContain("Sob consulta")
+    expect(semDono).toContain("150,00")
   })
 })
 
 describe("ficha: foto com descrição e contatos", () => {
+  it("mostra a galeria com o contador e deixa as fotos além da segunda para depois", () => {
+    const fotos = Array.from({ length: 27 }, (_, i) => ({
+      url: `https://exemplo.invalid/${i}.jpg`,
+      descricao: null,
+    }))
+    const html = renderizar(clienteComFicha(negocio({ fotos })))
+    expect(html).toContain("1 / 27")
+    expect(html.match(/loading="lazy"/g)).toHaveLength(25)
+  })
+
   it("a descrição da API chega ao alt da foto e some quando ausente", () => {
     const comDescricao = renderizar(
       clienteComFicha(
         negocio({
-          foto: "https://exemplo.invalid/foto.jpg",
-          fotoDescricao: "Fachada da loja",
+          fotos: [{ url: "https://exemplo.invalid/foto.jpg", descricao: "Fachada da loja" }],
         }),
       ),
     )
     expect(comDescricao).toContain('alt="Fachada da loja"')
 
     const semDescricao = renderizar(
-      clienteComFicha(negocio({ foto: "https://exemplo.invalid/foto.jpg", fotoDescricao: null })),
+      clienteComFicha(
+        negocio({ fotos: [{ url: "https://exemplo.invalid/foto.jpg", descricao: null }] }),
+      ),
     )
     expect(semDescricao).toContain('alt=""')
   })
 
-  it("sem telefone não oferece WhatsApp; com celular oferece o botão de revisar", () => {
+  it("sem telefone não oferece WhatsApp; com celular oferece a mensagem pronta", () => {
     const semTelefone = renderizar(clienteComFicha(negocio({ telefone: null })))
     expect(semTelefone).toContain("Este negócio ainda não informou telefone.")
     expect(semTelefone).not.toContain("Chamar no WhatsApp")
 
     const comTelefone = renderizar(clienteComFicha(negocio({ telefone: "+5592988887777" })))
     expect(comTelefone).toContain("Chamar no WhatsApp")
-    expect(comTelefone).toContain("(92) 98888-7777")
+    expect(comTelefone).toContain("Oi! Vi seu contato no Bivaque.")
+    expect(comTelefone).not.toContain("(92) 98888-7777")
+
+    const doisNumeros = renderizar(
+      clienteComFicha(negocio({ telefone: "+5592988887777", telefoneSecundario: "+559233334444" })),
+    )
+    expect(doisNumeros).toContain("(92) 98888-7777")
+    expect(doisNumeros).toContain("(92) 3333-4444")
   })
 
   it("visitante não vê telefone nem ação de chamar e recebe o convite para entrar", () => {

@@ -34,6 +34,7 @@ export type NomeDeRota =
   | "editar-anuncio"
   | "negocio"
   | "sugerir-negocio"
+  | "indicar"
   | "pergunta"
   | "perguntar"
   | "perfil"
@@ -49,6 +50,8 @@ export type NomeDeRota =
   | "mudanca"
   | "guia"
   | "verbete"
+  | "lugares"
+  | "lugar"
   | "pedidos"
   | "pedido"
   | "pedido-novo"
@@ -173,11 +176,12 @@ const LINHAS: readonly LinhaDoCatalogo[] = [
   ],
   ["negocio", "/negocio/$id", "Negócio local", "mercado", { parametro: "id", pai: "negocios" }],
   ["sugerir-negocio", "/negocios/sugerir", "Sugerir um negócio", "mercado", { pai: "negocios" }],
+  ["indicar", "/indicar", "Indicar negócios", "mercado", { pai: "negocios" }],
   ["pergunta", "/pergunta/$id", "Indicação", "comunidade", { parametro: "id", pai: "comunidade" }],
   ["perguntar", "/perguntar", "Perguntar", "comunidade", { pai: "comunidade" }],
   // O perfil de outra pessoa (F10): identidade e atividade que o LEITOR pode
-  // ver. Não acende aba: chega-se por um nome, de qualquer jornada.
-  ["perfil", "/perfil/$id", "Perfil", "origem", { parametro: "id", pai: "inicio" }],
+  // ver. Chega-se só pelo nome de quem perguntou ou respondeu, na Comunidade.
+  ["perfil", "/perfil/$id", "Perfil", "comunidade", { parametro: "id", pai: "comunidade" }],
   ["grupo", "/grupo/$id", "Grupo", "comunidade", { parametro: "id", pai: "comunidade" }],
   [
     "grupo-administrar",
@@ -195,7 +199,7 @@ const LINHAS: readonly LinhaDoCatalogo[] = [
   ],
   ["evento", "/evento/$id", "Encontro", "origem", { parametro: "id", pai: "agenda" }],
   ["agenda", "/agenda", "Agenda da cidade", "origem", { pai: "inicio" }],
-  ["salvos", "/salvos", "Salvos", "origem", { pai: "voce" }],
+  ["salvos", "/salvos", "Salvos", "voce", { pai: "voce" }],
   // F12: a lista de chegada de quem está se mudando; mora em Você e também
   // abre pelo cartão do Explorar. Não acende aba própria.
   ["mudanca", "/mudanca", "Minha mudança", "voce", { pai: "voce" }],
@@ -210,6 +214,9 @@ const LINHAS: readonly LinhaDoCatalogo[] = [
   // endereço: `/app/guia/<id>` sobrevive à recarga e o Voltar do sistema volta
   // para a lista.
   ["verbete", "/guia/$id", "Referência", "origem", { parametro: "id", pai: "guia" }],
+  // Saúde e escolas da lista oficial (F02): a lista com filtros e a página de cada lugar.
+  ["lugares", "/lugares", "Saúde e escolas", "origem", { pai: "busca" }],
+  ["lugar", "/lugar/$id", "Saúde e escolas", "origem", { parametro: "id", pai: "lugares" }],
   ["pedidos", "/pedidos", "Pedidos de serviço", "voce", { pai: "voce" }],
   ["pedido", "/pedido/$id", "Pedido de serviço", "origem", { parametro: "id", pai: "pedidos" }],
   // F07 (RUN-177): o pedido ganhou URL própria, com o negócio no `?destino=`.
@@ -244,7 +251,7 @@ const LINHAS: readonly LinhaDoCatalogo[] = [
   ],
   ["contato", "/contato", "Fale com a gente", "voce", { pai: "ajuda" }],
   ["chamados", "/chamados", "Meus chamados", "voce", { pai: "ajuda" }],
-  ["apagar-conta", "/apagar-conta", "Apagar a conta", "voce", { pai: "voce" }],
+  ["apagar-conta", "/apagar-conta", "Excluir conta", "voce", { pai: "voce" }],
   ["indisponivel", "/indisponivel", "Página indisponível", "origem", {}],
 ]
 
@@ -259,27 +266,6 @@ export const ROTAS: readonly Rota[] = LINHAS.map(([nome, caminho, titulo, dono, 
   raiz: extras.raiz ?? false,
   pai: extras.pai ?? null,
 }))
-
-/** Os 33 nomes da seção 1 do inventário, sem as rotas internas do app. */
-export const NOMES_DAS_33: readonly NomeDeRota[] = ROTAS.filter(
-  (rota) =>
-    rota.nome !== "grupo-administrar" &&
-    rota.nome !== "mercado" &&
-    rota.nome !== "indisponivel" &&
-    rota.nome !== "avisos" &&
-    rota.nome !== "termos-de-uso" &&
-    rota.nome !== "verbete" &&
-    rota.nome !== "perfil" &&
-    rota.nome !== "cidade" &&
-    rota.nome !== "alertas-de-imovel" &&
-    rota.nome !== "pedido-novo" &&
-    rota.nome !== "meu-negocio" &&
-    rota.nome !== "sugerir-negocio" &&
-    rota.nome !== "perguntar" &&
-    rota.nome !== "anunciar" &&
-    rota.nome !== "editar-anuncio" &&
-    rota.nome !== "mudanca",
-).map((rota) => rota.nome)
 
 const POR_NOME: Readonly<Record<string, Rota | undefined>> = Object.fromEntries(
   ROTAS.map((rota) => [rota.nome, rota]),

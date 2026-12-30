@@ -11,7 +11,7 @@ import {
 
 /**
  * A porta nova da área "Você" (RUN-170): cidade com id, estado de saída e a
- * afiliação privada. Resposta fora do contrato falha alto — campo aditivo
+ * afiliação da própria pessoa. Resposta fora do contrato falha alto — campo aditivo
  * ausente não vira "sem cidade de saída", porque quem está em transferência
  * veria a tela oferecendo uma mudança que o banco vai recusar.
  */
@@ -133,38 +133,93 @@ describe("mudança de cidade", () => {
   })
 })
 
-describe("afiliação privada", () => {
+describe("afiliação da própria pessoa", () => {
   it("lê Força Armada e OM da própria pessoa", async () => {
-    const buscar = responder({ afiliacao: { armedForce: "marinha", om: "12º BIS" } })
+    const buscar = responder({
+      afiliacao: {
+        armedForce: "marinha",
+        om: "12º BIS",
+        armedForceVisible: true,
+        omVisible: false,
+      },
+    })
     const lida = await lerAfilicao()
     expect(chamada(buscar).caminho).toBe("/api/app/voce/afiliacao")
-    expect(lida).toEqual({ armedForce: "marinha", om: "12º BIS" })
+    expect(lida).toEqual({
+      armedForce: "marinha",
+      om: "12º BIS",
+      armedForceVisible: true,
+      omVisible: false,
+    })
   })
 
   it("sem nada declarado são dois nulos, não string vazia", async () => {
-    responder({ afiliacao: { armedForce: null, om: null } })
-    await expect(lerAfilicao()).resolves.toEqual({ armedForce: null, om: null })
+    responder({
+      afiliacao: { armedForce: null, om: null, armedForceVisible: false, omVisible: false },
+    })
+    await expect(lerAfilicao()).resolves.toEqual({
+      armedForce: null,
+      om: null,
+      armedForceVisible: false,
+      omVisible: false,
+    })
   })
 
   it("grava pelo PUT e relê o que o servidor devolveu — persistir é reler", async () => {
-    const buscar = responder({ afiliacao: { armedForce: "aeronautica", om: "1º COMAR" } })
+    const buscar = responder({
+      afiliacao: {
+        armedForce: "aeronautica",
+        om: "1º COMAR",
+        armedForceVisible: false,
+        omVisible: false,
+      },
+    })
     const salva = await salvarAfilicao({ armedForce: "aeronautica", om: "1º COMAR" })
     const { caminho, init } = chamada(buscar)
     expect(caminho).toBe("/api/app/voce/afiliacao")
     expect(init.method).toBe("PUT")
     expect(JSON.parse(String(init.body))).toEqual({ armedForce: "aeronautica", om: "1º COMAR" })
-    expect(salva).toEqual({ armedForce: "aeronautica", om: "1º COMAR" })
+    expect(salva).toEqual({
+      armedForce: "aeronautica",
+      om: "1º COMAR",
+      armedForceVisible: false,
+      omVisible: false,
+    })
 
     // Recarregar a tela é outra leitura, e ela traz o que ficou gravado.
-    responder({ afiliacao: { armedForce: "aeronautica", om: "1º COMAR" } })
-    await expect(lerAfilicao()).resolves.toEqual({ armedForce: "aeronautica", om: "1º COMAR" })
+    responder({
+      afiliacao: {
+        armedForce: "aeronautica",
+        om: "1º COMAR",
+        armedForceVisible: false,
+        omVisible: false,
+      },
+    })
+    await expect(lerAfilicao()).resolves.toEqual({
+      armedForce: "aeronautica",
+      om: "1º COMAR",
+      armedForceVisible: false,
+      omVisible: false,
+    })
   })
 
   it("limpar manda nulos e devolve o estado apagado", async () => {
-    const buscar = responder({ afiliacao: { armedForce: null, om: null } })
+    const buscar = responder({
+      afiliacao: { armedForce: null, om: null, armedForceVisible: false, omVisible: false },
+    })
     const salva = await salvarAfilicao({ armedForce: null, om: null })
     expect(JSON.parse(String(chamada(buscar).init.body))).toEqual({ armedForce: null, om: null })
-    expect(salva).toEqual({ armedForce: null, om: null })
+    expect(salva).toEqual({
+      armedForce: null,
+      om: null,
+      armedForceVisible: false,
+      omVisible: false,
+    })
+  })
+
+  it("resposta sem as chaves de exibição é falha de contrato, nunca 'desligada' presumida", async () => {
+    responder({ afiliacao: { armedForce: "marinha", om: null } })
+    await expect(lerAfilicao()).rejects.toBeInstanceOf(FalhaDaApi)
   })
 
   it("resposta sem o campo afiliacao é falha de contrato", async () => {

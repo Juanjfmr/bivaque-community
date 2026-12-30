@@ -49,7 +49,11 @@ export function CartaoVitrine({
         semFoto
       )}
       <span className="relative block w-full bg-linear-to-t from-noite via-noite/90 via-65% to-transparent px-4 pt-16 pb-4">
-        <b className="disp text-subtitulo wrap-break-word">{nome}</b>
+        <b
+          className={cn("disp text-subtitulo wrap-break-word", baixo && "line-clamp-2 leading-5.5")}
+        >
+          {nome}
+        </b>
         <span className="mt-0.5 block wrap-break-word text-corpo-p opacity-90">{detalhe}</span>
         {nota && (
           <span className="mt-1 flex items-center gap-1 text-rotulo text-ceu">

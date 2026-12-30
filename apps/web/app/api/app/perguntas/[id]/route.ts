@@ -11,7 +11,7 @@ import {
 import { log } from "../../../../../lib/logger"
 import { lerNovaPergunta } from "../../../../../lib/recommendations/create"
 import { ehUuid, interpretarErroDoBanco } from "../../eventos/_comum"
-import { nomesDeAutores } from "../_comum"
+import { contarQuemSegue, negociosCitados, nomesDeAutores, uteisDasRespostas } from "../_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -73,12 +73,25 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
       .maybeSingle()
     if (salva.error) throw salva.error
 
+    // "Resumo do Bivaque": bloco extra. Se a leitura falhar, a conversa vale.
+    const resumo = await client
+      .from("question_summaries")
+      .select("body,source_name,source_url,business_category,business_term")
+      .eq("request_id", id)
+      .maybeSingle()
+    if (resumo.error) log.error("app_pergunta_summary_failed", { error: resumo.error.message })
+
     const linhas = conversa.data ?? []
     const autoresDasRespostas = linhas
       .filter((linha) => !linha.is_removed && typeof linha.author_id === "string")
       .map((linha) => linha.author_id)
     const nomes = await nomesDeAutores(client, [pedido.data.author_id, ...autoresDasRespostas])
-    const verbetes = await verbetesDasRespostas(client, linhas)
+    const [verbetes, seguem, citados, util] = await Promise.all([
+      verbetesDasRespostas(client, linhas),
+      contarQuemSegue(client, [id]),
+      negociosCitados(client, id),
+      uteisDasRespostas(client, id),
+    ])
 
     return responder(
       request,
@@ -103,7 +116,10 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
               ? null
               : { id: pedido.data.group_id, nome: pedido.data.groups?.name ?? "" },
           salva: salva.data !== null,
+          seguem: seguem.get(id) ?? 0,
         },
+        resumo: resumo.error ? null : (resumo.data?.body ?? null),
+        ...saidasDoResumo(resumo.error ? null : resumo.data),
         respostas: linhas.map((linha) => ({
           id: linha.id,
           // Resposta removida volta sem texto e sem autor — o aviso é a tela.
@@ -117,6 +133,8 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
           editada: !linha.is_removed && typeof linha.edited_at === "string",
           removida: linha.is_removed === true,
           verbete: linha.is_removed ? null : (verbetes.get(linha.id) ?? null),
+          negocio: linha.is_removed ? null : (citados.get(linha.id) ?? null),
+          util: util(linha.id),
         })),
       },
       200,
@@ -127,6 +145,28 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
       userId,
     })
     return responder(request, { erro: "leitura-indisponivel" }, 503)
+  }
+}
+
+/** Para onde o resumo leva: a fonte oficial e o recorte de Negócios. */
+function saidasDoResumo(
+  linha: Readonly<{
+    source_name: string | null
+    source_url: string | null
+    business_category: Database["public"]["Enums"]["provider_category"] | null
+    business_term: string | null
+  }> | null,
+) {
+  if (linha === null) return {}
+  return {
+    resumoFonte:
+      linha.source_name && linha.source_url
+        ? { nome: linha.source_name, url: linha.source_url }
+        : null,
+    resumoNegocios:
+      linha.business_category === null
+        ? null
+        : { categoria: linha.business_category, termo: linha.business_term },
   }
 }
 

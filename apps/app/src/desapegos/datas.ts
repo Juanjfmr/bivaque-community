@@ -16,9 +16,16 @@ export function hojeEmDataLocal(agora: Date = new Date()): string {
   return `${ano}-${mes}-${dia}`
 }
 
+/** A data de calendário tantos dias depois de `hoje` (`AAAA-MM-DD`). */
+export function dataDaqui(hoje: string, dias: number): string {
+  const data = new Date(`${hoje}T00:00:00.000Z`)
+  data.setUTCDate(data.getUTCDate() + dias)
+  return data.toISOString().slice(0, 10)
+}
+
 /**
  * Como o detalhe mostra o prazo de disponibilidade: sem data é "A combinar";
- * data que já passou mostra "Prazo encerrado" sem mudar o estado do anúncio.
+ * data que já passou mostra "Prazo terminou" sem mudar o estado do anúncio.
  */
 export function rotuloDaDisponibilidade(
   disponivelAte: string | null,
@@ -27,6 +34,6 @@ export function rotuloDaDisponibilidade(
   if (disponivelAte === null) return "A combinar"
   const data = disponivelAte.trim()
   if (!dataDeCalendarioValida(data)) return "A combinar"
-  if (data < hoje) return "Prazo encerrado"
+  if (data < hoje) return "Prazo terminou"
   return `Até ${rotuloDeData(data)}`
 }

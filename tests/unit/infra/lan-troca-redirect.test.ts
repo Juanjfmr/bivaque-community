@@ -270,9 +270,9 @@ describe("LAN-TROCA fase 1", () => {
     "/api/app/pedidos",
     "/auth/callback",
     "/consent",
-    "/admissions",
+    "/painel",
     // `/prestador` deixou de ter portão próprio no TROCA-005 (fase 2): o
-    // endereço é 307 para o Meu negócio do app. `/admissions` segue com o dele.
+    // endereço é 307 para o Meu negócio do app. `/painel` segue com o dele.
   ])("%s mantém seu portão ou fluxo próprio", async (caminho) => {
     expect((await resolver(caminho)).headers.get("location")).toBeNull()
   })

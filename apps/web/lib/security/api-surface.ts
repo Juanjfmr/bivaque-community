@@ -87,7 +87,7 @@ export type RotaClassificada = Readonly<{
 }>
 
 /** Quantas rotas o manifesto cobre. Uma rota nova exige classificação explícita. */
-export const TOTAL_DE_ROTAS = 141
+export const TOTAL_DE_ROTAS = 154
 
 function teste(arquivo: string, caso: string): ProvaDaRota {
   return { tipo: "teste", arquivo, caso }
@@ -131,6 +131,7 @@ const SESSAO: readonly Linha[] = [
       "GET /api/app/cidade/[id] recusa ausência de sessão",
     ),
   ],
+  ["/api/app/cep", "exigirSessao(", PORTA],
   ["/api/app/conversas", "exigirSessao(", PORTA],
   ["/api/app/conversas/[id]", "exigirSessao(", PORTA],
   ["/api/app/conversas/[id]/lida", "exigirSessao(", PORTA],
@@ -177,6 +178,8 @@ const SESSAO: readonly Linha[] = [
   ["/api/app/guia/[id]/sugestao", "exigirSessao(", PORTA],
   ["/api/app/guia/salvos", "exigirSessao(", PORTA],
   ["/api/app/guia/sugestao", "exigirSessao(", PORTA],
+  ["/api/app/lugares", "exigirSessao(", PORTA],
+  ["/api/app/lugares/[id]", "exigirSessao(", PORTA],
   [
     "/api/app/imoveis/alertas",
     "exigirSessao(",
@@ -194,6 +197,8 @@ const SESSAO: readonly Linha[] = [
     ),
   ],
   ["/api/app/inicio", "exigirSessao(", PORTA],
+  ["/api/app/inicio/hoje", "exigirSessao(", PORTA],
+  ["/api/app/inicio/novidades", "exigirSessao(", PORTA],
   ["/api/app/mercado", "exigirSessao(", PORTA],
   ["/api/app/mercado/[id]", "exigirSessao(", PORTA],
   ["/api/app/mercado/[id]/interesse", "exigirSessao(", PORTA],
@@ -205,6 +210,7 @@ const SESSAO: readonly Linha[] = [
       "POST e DELETE salvo recusam ausência de sessão e origem fora da lista",
     ),
   ],
+  ["/api/app/mercado/[id]/renovar", "exigirSessao(", PORTA],
   ["/api/app/mercado/[id]/situacao", "exigirSessao(", PORTA],
   ["/api/app/mercado/meus", "exigirSessao(", PORTA],
   [
@@ -336,6 +342,22 @@ const SESSAO: readonly Linha[] = [
     ),
   ],
   [
+    "/api/app/negocio/atendimento",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocio/atendimento.test.ts",
+      "grava pela RPC da sessão com o id da ficha do BANCO, uma mudança por vez",
+    ),
+  ],
+  [
+    "/api/app/negocio/hoje",
+    "exigirSessao(",
+    teste(
+      "tests/unit/app-api/negocio/hoje.test.ts",
+      "sem sessão é 401 e escrita sem Origin permitido é 403, sem tocar o banco",
+    ),
+  ],
+  [
     "/api/app/negocio/fotos",
     "exigirSessao(",
     teste(
@@ -376,6 +398,7 @@ const SESSAO: readonly Linha[] = [
   ["/api/app/prestador/conta", "exigirSessao(", PORTA],
   ["/api/app/prestador/ficha", "exigirSessao(", PORTA],
   ["/api/app/perguntas", "exigirSessao(", PORTA],
+  ["/api/app/perguntas/sempre-voltam", "exigirSessao(", PORTA],
   ["/api/app/perguntas/[id]", "exigirSessao(", PORTA],
   ["/api/app/perguntas/[id]/denuncia", "exigirSessao(", PORTA],
   ["/api/app/perguntas/[id]/resolucao", "exigirSessao(", PORTA],
@@ -390,6 +413,11 @@ const SESSAO: readonly Linha[] = [
       "PATCH e DELETE da resposta alheia respondem 404 sem confirmar existência",
     ),
   ],
+  [
+    "/api/app/perguntas/[id]/respostas/[respostaId]/util",
+    "exigirSessao(",
+    teste("tests/unit/app-api/perguntas/util.test.ts", "recusa sem sessão antes de tocar no banco"),
+  ],
   ["/api/app/perguntas/[id]/salvo", "exigirSessao(", PORTA],
   ["/api/app/perguntas/salvas", "exigirSessao(", PORTA],
   ["/api/app/push", "exigirSessao(", PORTA],
@@ -397,11 +425,13 @@ const SESSAO: readonly Linha[] = [
   ["/api/app/voce/afiliacao", "exigirSessao(", PORTA],
   ["/api/app/voce/apagar-conta", "exigirSessao(", PORTA],
   ["/api/app/voce/avatar", "exigirSessao(", PORTA],
+  ["/api/app/voce/bairro", "exigirSessao(", PORTA],
   ["/api/app/voce/bloqueados", "exigirSessao(", PORTA],
   ["/api/app/voce/bloqueados/[id]", "exigirSessao(", PORTA],
   ["/api/app/voce/cidade", "exigirSessao(", PORTA],
   ["/api/app/voce/familia", "exigirSessao(", PORTA],
   ["/api/app/voce/familia/[id]", "exigirSessao(", PORTA],
+  ["/api/app/voce/indicacoes", "exigirSessao(", PORTA],
   ["/api/app/voce/interesses", "exigirSessao(", PORTA],
   ["/api/app/voce/localizacao", "exigirSessao(", PORTA],
   ["/api/app/voce/ocultados", "exigirSessao(", PORTA],
@@ -539,6 +569,11 @@ const CATALOGO: readonly Linha[] = [
     "/api/localities/[uf]",
     'from("localities")',
     publica("Municípios de uma UF, sem PII, usado pela entrada anônima e pelo cadastro."),
+  ],
+  [
+    "/api/app/entry/opcoes",
+    "count_businesses_for_visitor",
+    publica("Só a quantidade de negócios de um atalho na cidade, com limite por IP e global."),
   ],
 ]
 

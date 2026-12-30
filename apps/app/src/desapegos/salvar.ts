@@ -60,6 +60,10 @@ export function salvoDoAnuncioEmCurso(escopo: string, id: string): boolean {
 }
 
 function atualizarCache(cliente: QueryClient, escopo: string, id: string, salvo: boolean): void {
+  cliente.setQueriesData<DadosDaLista>(
+    { queryKey: ["voce", escopo, "desapegos-salvos"] },
+    (anterior) => (anterior === undefined ? undefined : atualizarPaginas(anterior, id, salvo)),
+  )
   cliente.setQueriesData<DadosDaLista>({ queryKey: ["desapegos", escopo, "lista"] }, (anterior) =>
     anterior === undefined ? undefined : atualizarPaginas(anterior, id, salvo),
   )
@@ -71,12 +75,14 @@ function atualizarCache(cliente: QueryClient, escopo: string, id: string, salvo:
 async function cancelarLeituras(cliente: QueryClient, escopo: string, id: string): Promise<void> {
   await Promise.all([
     cliente.cancelQueries({ queryKey: ["desapegos", escopo, "lista"] }),
+    cliente.cancelQueries({ queryKey: ["voce", escopo, "desapegos-salvos"] }),
     cliente.cancelQueries({ queryKey: chaveDoAnuncio(escopo, id), exact: true }),
   ])
 }
 
 function invalidarAoTerminar(cliente: QueryClient, escopo: string, id: string): void {
   void cliente.invalidateQueries({ queryKey: ["desapegos", escopo, "lista"] })
+  void cliente.invalidateQueries({ queryKey: ["voce", escopo, "desapegos-salvos"] })
   void cliente.invalidateQueries({ queryKey: chaveDoAnuncio(escopo, id), exact: true })
 }
 

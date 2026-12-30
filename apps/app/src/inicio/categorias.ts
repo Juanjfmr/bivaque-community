@@ -3,7 +3,7 @@
  * o rótulo de cada código e os grupos da grade "Explorar" da Busca.
  */
 
-import type { NomeIcone } from "@/src/ds"
+import type { NomeForma, NomeIcone } from "@/src/ds"
 
 const ROTULOS: Readonly<Record<string, string>> = {
   alimentacao: "Alimentação",
@@ -78,4 +78,23 @@ export function negocioDoGrupo(grupoId: string | null, categoria: string): boole
 /** Ícone do grupo da categoria; código desconhecido cai na loja genérica. */
 export function iconeDaCategoria(codigo: string): NomeIcone {
   return EXPLORAR.find((grupo) => grupo.codigos.includes(codigo))?.icone ?? "storefront"
+}
+
+const FORMAS: Readonly<Record<string, NomeForma>> = {
+  alimentacao: "biscoito9",
+  casa_e_reformas: "arco",
+  assistencia_tecnica: "gema",
+  mudanca_e_transporte: "pilula",
+  imoveis: "quadrado",
+  saude_e_bem_estar: "biscoito4",
+  beleza: "trevo4",
+  educacao_e_aulas: "pentagono",
+  automotivo: "biscoito6",
+  eventos_e_festas: "explosao",
+  pets: "trevo8",
+}
+
+/** A forma ao fundo da arte do negócio sem foto. */
+export function formaDaCategoria(codigo: string): NomeForma {
+  return FORMAS[codigo] ?? "biscoito12"
 }

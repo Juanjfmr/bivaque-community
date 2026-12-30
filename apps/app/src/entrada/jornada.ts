@@ -13,7 +13,14 @@ export function passoDaJornada(progresso: Progresso) {
     return progresso.etapa === "conta" ? "vinculo" : "cpf"
   }
   if (!progresso.cidadeIbge) return "cidade"
-  return progresso.nome ? "momento" : "nome"
+  // O nome é a última tela e conclui a entrada, mesmo quando já veio preenchido.
+  return momentoRespondido(progresso) ? "nome" : "momento"
+}
+
+function momentoRespondido({ momento, dataChegada, dataSaida, destinoIbge }: Progresso): boolean {
+  if (momento === "chegando") return dataChegada !== null
+  if (momento === "saindo") return dataSaida !== null && destinoIbge !== null
+  return momento === "morando"
 }
 
 export async function confirmarCpf(valor: string) {
@@ -27,6 +34,9 @@ export function dadosParaProvisionar(progresso: Progresso): EntradaDoProvisionam
   return {
     ibgeCode: progresso.cidadeIbge ?? "",
     displayName: [progresso.nome?.nome, progresso.nome?.sobrenome].filter(Boolean).join(" "),
+    ...(progresso.bairro && progresso.momento === "morando"
+      ? { neighborhood: progresso.bairro }
+      : {}),
     ...(progresso.momento ? { moment: MOMENTOS[progresso.momento] } : {}),
     ...(progresso.dataChegada ? { arrivalDate: progresso.dataChegada } : {}),
     ...(progresso.dataSaida ? { departureDate: progresso.dataSaida } : {}),

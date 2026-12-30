@@ -41,8 +41,8 @@ export const CONTEUDO = `<script type="application/ld+json">{"@context": "https:
 
 
 <section class="dentro" id="app"><div class="vitrine"><h2>A cidade inteira no bolso</h2><div class="abas" role="tablist" aria-label="Partes do app" aria-orientation="vertical">
-<button role="tab" id="aba-0" aria-controls="tela-app" aria-selected="true"><b>Perguntar</b><span><i>Escreva com as suas palavras. As famílias da cidade respondem, e o seu nome não aparece.</i></span></button>
-<button role="tab" id="aba-1" aria-controls="tela-app" aria-selected="false" tabindex="-1"><b>Responder</b><span><i>Viu uma pergunta e conhece alguém bom? Indique ali mesmo. Seu nome não aparece na resposta.</i></span></button>
+<button role="tab" id="aba-0" aria-controls="tela-app" aria-selected="true"><b>Perguntar</b><span><i>Escreva com as suas palavras. As famílias da cidade respondem. Seu nome aparece com a pergunta.</i></span></button>
+<button role="tab" id="aba-1" aria-controls="tela-app" aria-selected="false" tabindex="-1"><b>Responder</b><span><i>Viu uma pergunta e conhece alguém bom? Indique ali mesmo. Seu nome aparece na resposta.</i></span></button>
 <button role="tab" id="aba-2" aria-controls="tela-app" aria-selected="false" tabindex="-1"><b>Desapegar</b><span><i>O que não cabe no caminhão serve para outra família. Anuncie o que fica antes da mudança.</i></span></button>
 </div>
 <div class="aparelho" role="tabpanel" id="tela-app" aria-labelledby="aba-0" tabindex="0"><video class="on" muted playsinline preload="none" width="480" height="1002" data-poster="/pagina-inicial/app-procurar.webp" aria-label="Vídeo: uma pergunta sobre eletricista é escrita e publicada no app"><source src="/pagina-inicial/app-procurar.webm" type="video/webm"><source src="/pagina-inicial/app-procurar.mp4" type="video/mp4"></video><video  muted playsinline preload="none" width="480" height="1002" data-poster="/pagina-inicial/app-responder.webp" aria-label="Vídeo: alguém toca em Eu conheço alguém e abre a indicação de um contato"><source src="/pagina-inicial/app-responder.webm" type="video/webm"><source src="/pagina-inicial/app-responder.mp4" type="video/mp4"></video><video  muted playsinline preload="none" width="480" height="1002" data-poster="/pagina-inicial/app-desapegar.webp" aria-label="Vídeo: a lista de desapegos passa e um anúncio de livros infantis se abre"><source src="/pagina-inicial/app-desapegar.webm" type="video/webm"><source src="/pagina-inicial/app-desapegar.mp4" type="video/mp4"></video></div>
@@ -62,8 +62,8 @@ export const CONTEUDO = `<script type="application/ld+json">{"@context": "https:
 
 <section class="veem" id="privacidade"><div class="lado"><h2>O que as outras famílias veem de você</h2><p>Troque a visão e compare.</p>
 <div class="chave" role="radiogroup" aria-label="Quem está olhando"><label><input class="so" type="radio" name="visao" value="voce" checked><span>Você</span></label><label><input class="so" type="radio" name="visao" value="outras"><span>As outras famílias</span></label></div><p class="resumo" aria-live="polite"></p></div>
-<div class="ficha"><div class="pessoa"><i class="inicial">JM</i><div><b data-esconde="Uma família no Centro">Juliana Martins</b><span>Centro, há 2 horas</span></div></div><p>Alguém indica um pediatra que atenda à tarde?</p>
-<dl><div><dt>CPF</dt><dd>000.000.000-00</dd></div><div><dt>Unidade militar</dt><dd>Só você sabe</dd></div><div><dt>E-mail</dt><dd>juliana@exemplo.com</dd></div><div><dt>Documento</dt><dd>identidade.jpg</dd></div></dl><small>Pessoa e dados de exemplo</small></div></section>
+<div class="ficha"><div class="pessoa"><i class="inicial">JM</i><div><b>Juliana Martins</b><span>Há 2 horas</span></div></div><p>Alguém indica um pediatra que atenda à tarde?</p>
+<dl><div><dt>CPF</dt><dd data-esconde>000.000.000-00</dd></div><div><dt>Força e unidade</dt><dd>Só se você quiser</dd></div><div><dt>E-mail</dt><dd data-esconde>juliana@exemplo.com</dd></div><div><dt>Documento</dt><dd data-esconde>identidade.jpg</dd></div></dl><small>Pessoa e dados de exemplo</small></div></section>
 
 
 

@@ -1,6 +1,11 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
-import { isListingCategory } from "../../../../lib/listings/catalog"
+import {
+  isListingCategory,
+  isListingCondition,
+  type ListingCondition,
+} from "../../../../lib/listings/catalog"
+import { filtroNaLista } from "../../../../lib/listings/prazo"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { padraoDoTermo } from "../../../../lib/search/params"
@@ -27,7 +32,6 @@ const LIMITE_MAXIMO = 50
 
 type Ordem = "recent" | "price_asc" | "price_desc"
 type Negocio = "rent" | "sale"
-type Condicao = "new" | "used"
 
 interface Filtros {
   tipo: "item" | "property"
@@ -41,7 +45,7 @@ interface Filtros {
   precoMaxCents: number | null
   /** Filtros do desapego: categorias e condições somam com OU dentro do próprio filtro. */
   categorias: readonly string[]
-  condicoes: readonly Condicao[]
+  condicoes: readonly ListingCondition[]
   /** Só doação: `price_cents = 0` (a coluna é sempre não negativa). */
   doacao: boolean
   tipoImovel: "apartment" | "house" | null
@@ -145,9 +149,9 @@ function lerFiltros(url: URL): Filtros | null {
     if (!isListingCategory(bruta)) return null
     if (!categorias.includes(bruta)) categorias.push(bruta)
   }
-  const condicoes: Condicao[] = []
+  const condicoes: ListingCondition[] = []
   for (const bruta of params.getAll("condicao")) {
-    if (bruta !== "new" && bruta !== "used") return null
+    if (!isListingCondition(bruta)) return null
     if (!condicoes.includes(bruta)) condicoes.push(bruta)
   }
   if (temDoacao !== null && temDoacao !== "1") return null
@@ -304,6 +308,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         )
       }
     }
+
+    // O desapego com o prazo terminado sai da lista sem mudar de situação.
+    if (filtros.tipo === "item") query = query.or(filtroNaLista())
 
     const result = await query.limit(filtros.limite)
     if (result.error) throw result.error

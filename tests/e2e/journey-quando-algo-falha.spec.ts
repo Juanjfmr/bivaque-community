@@ -18,9 +18,9 @@ test.describe("jornada simulada: quando algo falha", { tag: "@stateful" }, () =>
 
     try {
       // Negativo de autorização antes do estado: a operação não abre para membro comum.
-      await page.goto("/admissions")
-      await expect(page).not.toHaveURL(/\/admissions/, { timeout: 20_000 })
-      await expect(page.getByRole("heading", { name: "Fila de admissões" })).toHaveCount(0)
+      await page.goto("/painel")
+      await expect(page).not.toHaveURL(/\/painel/, { timeout: 20_000 })
+      await expect(page.getByRole("heading", { level: 1, name: "Fila" })).toHaveCount(0)
     } finally {
       await context.close()
     }

@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import type { AnuncioDaLista } from "@/lib/dados/mercado"
+import { haQuanto } from "@/lib/ha-quanto"
 import {
   anuncioPertoDeCasa,
   idsNaOrdemDaGrade,
@@ -15,7 +16,7 @@ import {
   type OrdemDosDesapegos,
   rotuloDaCondicao,
 } from "@/src/desapegos/catalogo"
-import { juntarDesapegos, useDesapegos } from "@/src/desapegos/consulta"
+import { juntarDesapegos, useDesapegos, useMeusVencidos } from "@/src/desapegos/consulta"
 import {
   avisaComDados,
   escondeDadosPorPermissao,
@@ -50,20 +51,14 @@ import {
   BotaoCoracao,
   CampoBusca,
   CartaoDesapego,
-  Chip,
   classeDaLista,
+  contar,
+  Escolha,
   Esqueleto,
   Estado,
   FotoDesapego,
-  Icon,
   LinhaAjuste,
   Lista,
-  MenuSuspenso,
-  MenuSuspensoConteudo,
-  MenuSuspensoGatilho,
-  MenuSuspensoRadioGrupo,
-  MenuSuspensoRadioItem,
-  type NomeIcone,
   TEXTOS,
   useDisposicao,
   useRolagemGuardada,
@@ -76,6 +71,7 @@ import { caminhoDeEntrada } from "@/src/sessao/guarda"
 import { useBairroDaConta } from "@/src/voce/consulta"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 import { FolhaDeFiltros } from "./FolhaDeFiltros"
+import { JaVendeu } from "./JaVendeu"
 
 export const desapegosDisponiveis = true
 
@@ -115,43 +111,6 @@ function LinhaDeDesapego({
         className="min-w-0 flex-1"
       />
     </div>
-  )
-}
-
-function EscolhaDeDesapego({
-  rotulo,
-  icone,
-  valor,
-  ops,
-  onChange,
-}: {
-  rotulo: string
-  icone: NomeIcone
-  valor: string
-  ops: readonly (readonly [string, string])[]
-  onChange: (valor: string) => void
-}) {
-  const atual = ops.find(([id]) => id === valor)?.[1] ?? ""
-  return (
-    <MenuSuspenso>
-      <MenuSuspensoGatilho
-        aria-label={`${rotulo}: ${atual}`}
-        className="toque flex min-h-12 min-w-0 items-center gap-1 rounded-pilula px-2 text-corpo-p font-semibold text-primary focus-visible:outline-3 focus-visible:outline-ring"
-      >
-        <Icon name={icone} className="text-titulo-3" />
-        <span className="truncate">{atual}</span>
-        <Icon name="expand_more" className="text-titulo-3" />
-      </MenuSuspensoGatilho>
-      <MenuSuspensoConteudo alinhamento="start" className="w-56">
-        <MenuSuspensoRadioGrupo value={valor} onValueChange={(v) => onChange(String(v))}>
-          {ops.map(([id, texto]) => (
-            <MenuSuspensoRadioItem key={id} value={id} className="min-h-12">
-              {texto}
-            </MenuSuspensoRadioItem>
-          ))}
-        </MenuSuspensoRadioGrupo>
-      </MenuSuspensoConteudo>
-    </MenuSuspenso>
   )
 }
 
@@ -319,8 +278,14 @@ export function Desapegos({
   const ativos = contarFiltrosAtivos(filtros)
   const procurando = filtros.q.trim() !== ""
   const temRecorte = ativos > 0 || procurando
+  // Um por vez: respondido o primeiro, a leitura nova traz o próximo.
+  const vencidos = useMeusVencidos(!aoLado && !semPermissao)
+  const vencido = procurando ? undefined : vencidos.data?.anuncios[0]
+  const jaVendeu = vencido !== undefined && (
+    <JaVendeu key={vencido.id} anuncio={vencido} comTitulo className="mx-4 my-3 max-w-2xl" />
+  )
   const pertoDeCasa =
-    mostrarGrade && juntada !== null
+    !aoLado && juntada !== null
       ? anuncioPertoDeCasa(juntada.anuncios, bairroDaConta.data?.bairro ?? null, filtros)
       : null
   const idsDaLista = juntada === null ? [] : idsNaOrdemDaGrade(juntada.anuncios, pertoDeCasa)
@@ -348,18 +313,23 @@ export function Desapegos({
           <h2 className="disp text-titulo-2">Desapegos</h2>
         </div>
       )}
-      <div className={cn("px-4", emColuna && "flex-none", mostrarGrade && "max-w-md")}>
-        <CampoBusca
-          id="desapegos-busca"
-          valor={texto}
-          onChange={mudarTexto}
-          onLimpar={limparBusca}
-          rotulo="Buscar desapego"
-          placeholder="Buscar desapego"
-        />
-      </div>
+      {/* no celular a busca abre no topo da Comunidade */}
+      {emColuna && (
+        <div className={cn("flex-none px-4", mostrarGrade && "max-w-md")}>
+          <CampoBusca
+            id="desapegos-busca"
+            valor={texto}
+            onChange={mudarTexto}
+            onLimpar={limparBusca}
+            rotulo="Buscar desapego"
+            placeholder="Buscar desapego"
+          />
+        </div>
+      )}
+      {/* no computador ele rola com a grade: a barra de cima é fixa */}
+      {!emColuna && jaVendeu}
       <div className={cn("flex flex-wrap items-center gap-1 px-2 py-1", emColuna && "flex-none")}>
-        <EscolhaDeDesapego
+        <Escolha
           rotulo="Categoria"
           icone="sell"
           valor={filtros.categoria ?? "todos"}
@@ -374,16 +344,26 @@ export function Desapegos({
             })
           }
         />
-        <EscolhaDeDesapego
+        <Escolha
           rotulo="Ordem"
           icone="swap_vert"
           valor={filtros.ordem}
           ops={ORDENS_DOS_DESAPEGOS.map((item) => [item.valor, item.rotulo] as const)}
           onChange={(valor) => irPara({ ...filtros, ordem: valor as OrdemDosDesapegos })}
         />
-        <Chip menu icone="tune" conta={ativos} onClick={() => setFiltrosAbertos(true)}>
+        <Botao
+          variante="texto"
+          tamanho="p"
+          icone="tune"
+          aria-haspopup="dialog"
+          {...(ativos === 0
+            ? {}
+            : { "aria-label": `Filtrar: ${contar(ativos, "filtro ligado", "filtros ligados")}` })}
+          className={cn(ativos > 0 && "bg-secondary")}
+          onClick={() => setFiltrosAbertos(true)}
+        >
           Filtrar
-        </Chip>
+        </Botao>
         {ativos > 0 && (
           <Botao variante="texto" tamanho="p" onClick={limparFiltros}>
             Limpar filtros
@@ -423,14 +403,22 @@ export function Desapegos({
 
         {juntada !== null && (
           <>
-            {juntada.cidade !== null && juntada.cidade !== "" && (
+            {emColuna && jaVendeu}
+            {emColuna && juntada.cidade !== null && juntada.cidade !== "" && (
               <p className="px-4 pt-1 text-corpo-p text-muted-foreground">
                 Desapegos de {juntada.cidade}
               </p>
             )}
             {juntada.anuncios.length > 0 ? (
-              mostrarGrade ? (
-                <div className="grid grid-cols-5 gap-x-4 gap-y-6 px-2 pt-2 pb-6">
+              !aoLado ? (
+                <div
+                  className={cn(
+                    "grid pt-2 pb-6",
+                    emColuna
+                      ? "grid-cols-5 gap-x-4 gap-y-6 px-2"
+                      : "grid-cols-2 gap-x-3 gap-y-4 px-4",
+                  )}
+                >
                   {pertoDeCasa !== null && (
                     <div
                       key={pertoDeCasa.id}
@@ -443,6 +431,9 @@ export function Desapegos({
                         preco={pertoDeCasa.precoCents === null ? 0 : pertoDeCasa.precoCents / 100}
                         precoTexto={rotuloDoPreco(pertoDeCasa.precoCents)}
                         {...(pertoDeCasa.bairro !== null ? { bairro: pertoDeCasa.bairro } : {})}
+                        {...(pertoDeCasa.criadoEm === null
+                          ? {}
+                          : { ha: haQuanto(pertoDeCasa.criadoEm) })}
                         fotos={pertoDeCasa.foto === null ? [] : [pertoDeCasa.foto]}
                         onAbrir={() => abrir(pertoDeCasa.id)}
                       >
@@ -464,7 +455,12 @@ export function Desapegos({
                           titulo={anuncio.titulo}
                           preco={anuncio.precoCents === null ? 0 : anuncio.precoCents / 100}
                           precoTexto={rotuloDoPreco(anuncio.precoCents)}
-                          bairro={descricaoCurta(anuncio)}
+                          bairro={[
+                            anuncio.bairro ?? anuncio.cidade,
+                            anuncio.criadoEm === null ? null : haQuanto(anuncio.criadoEm),
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}
                           fotos={anuncio.foto === null ? [] : [anuncio.foto]}
                           onAbrir={() => abrir(anuncio.id)}
                         >

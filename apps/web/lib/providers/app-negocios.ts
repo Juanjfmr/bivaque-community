@@ -40,6 +40,65 @@ export function consultaNegocios(client: Cliente, alcance: string) {
     .or(alcance, { referencedTable: "provider_reach" })
 }
 
+/** Ids na URL têm teto, como na lista de Negócios. */
+const TETO_DE_OCULTOS = 200
+
+/**
+ * O total da cidade e os negócios que atendem o bairro, no mesmo recorte da aba Negócios. O
+ * bairro casa pelo nome exato, como o filtro Bairro de lá, para "Ver todos" abrir a mesma conta.
+ */
+export async function negociosDoInicio(
+  client: Cliente,
+  cidadeId: string,
+  bairro: string | null,
+  limite: number,
+) {
+  const [alcance, ocultos] = await Promise.all([
+    alcanceDaCidade(client, cidadeId),
+    client.rpc("hidden_provider_ids"),
+  ])
+  if (ocultos.error) throw ocultos.error
+  const fora = (ocultos.data ?? []).slice(0, TETO_DE_OCULTOS)
+  const recorte = (soContar: boolean) => {
+    const consulta = client
+      .from("provider_profiles")
+      .select("id,display_name,category,provider_reach!inner(active)", {
+        count: "exact",
+        head: soContar,
+      })
+      .eq("is_deleted", false)
+      .eq("provider_reach.active", true)
+      .or(alcance, { referencedTable: "provider_reach" })
+    return fora.length === 0 ? consulta : consulta.not("id", "in", `(${fora.join(",")})`)
+  }
+  const [cidade, doBairro] = await Promise.all([
+    recorte(true),
+    bairro === null
+      ? null
+      : recorte(false)
+          /* entre aspas: vírgula ou chave no nome não vira outro item do array */
+          .contains("neighborhoods_served", `{"${bairro.replace(/["\\]/g, "\\$&")}"}`)
+          .order("id", { ascending: true })
+          .limit(limite),
+  ])
+  if (cidade.error) throw cidade.error
+  if (doBairro?.error) throw doBairro.error
+  return {
+    total: cidade.count,
+    bairro:
+      doBairro === null
+        ? null
+        : {
+            total: doBairro.count ?? doBairro.data?.length ?? 0,
+            itens: (doBairro.data ?? []).map(({ id, display_name, category }) => ({
+              id,
+              display_name,
+              category,
+            })),
+          },
+  }
+}
+
 export function resumoDoNegocio(perfil: Perfil, indicacoes: number) {
   return {
     id: perfil.id,
@@ -50,4 +109,104 @@ export function resumoDoNegocio(perfil: Perfil, indicacoes: number) {
     reivindicado: perfil.owner_user_id !== null,
     indicacoes,
   }
+}
+
+type DadosDaLista = Readonly<{
+  bairros: readonly string[]
+  modos: readonly string[]
+  pagamentos: readonly string[]
+  temHorario: boolean
+  servicos: number
+  fotos: number
+}>
+
+const SEM_DADOS: DadosDaLista = {
+  bairros: [],
+  modos: [],
+  pagamentos: [],
+  temHorario: false,
+  servicos: 0,
+  fotos: 0,
+}
+
+/** Quais têm celular público, para o botão Chamar. O número só sai na página de cada um. */
+export async function comWhatsApp(
+  client: Cliente,
+  ids: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (ids.length === 0) return new Set()
+  const { data, error } = await client.rpc("providers_with_whatsapp", { p_provider_ids: [...ids] })
+  if (error) throw error
+  return new Set((data ?? []).map((linha) => linha.provider_id))
+}
+
+/** O que os filtros e a ordem da lista usam, em uma leitura só, pela RLS da sessão. */
+export async function dadosDaLista(
+  client: Cliente,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, DadosDaLista>> {
+  if (ids.length === 0) return new Map()
+  const { data, error } = await client
+    .from("provider_profiles")
+    .select(
+      "id,neighborhoods_served,service_modes,payment_methods,opening_hours,provider_catalog_items(count),provider_portfolio_photos(count)",
+    )
+    .in("id", [...ids])
+  if (error) throw error
+  return new Map(
+    (data ?? []).map((linha) => [
+      linha.id,
+      {
+        bairros: linha.neighborhoods_served ?? [],
+        modos: linha.service_modes ?? [],
+        pagamentos: linha.payment_methods ?? [],
+        temHorario: linha.opening_hours !== null,
+        servicos: linha.provider_catalog_items[0]?.count ?? 0,
+        fotos: linha.provider_portfolio_photos[0]?.count ?? 0,
+      },
+    ]),
+  )
+}
+
+/**
+ * O que a lista manda de cada negócio para filtrar e ordenar. `completo` é a ordem "Mais
+ * completos": citados por famílias primeiro, depois quem mostra mais do trabalho. Não olha
+ * plano nem pagamento (ADR-20260925, ADR 0001).
+ */
+export function recorteDoNegocio(
+  resumo: Readonly<{ descricao: string | null; indicacoes: number }>,
+  dados: DadosDaLista = SEM_DADOS,
+) {
+  return {
+    bairros: dados.bairros,
+    modos: dados.modos,
+    aceitaCartao: dados.pagamentos.some((forma) => forma === "debito" || forma === "credito"),
+    totalFotos: dados.fotos,
+    completo:
+      (resumo.indicacoes > 0 ? 20 : 0) +
+      (dados.fotos > 0 ? 10 : 0) +
+      (resumo.descricao === null ? 0 : 2) +
+      (dados.servicos > 0 ? 1 : 0) +
+      (dados.temHorario ? 1 : 0) +
+      (dados.bairros.length > 0 ? 1 : 0),
+  }
+}
+
+/**
+ * O bairro da linha de resultado. `neighborhoods_served` é onde o negócio atende: só com um
+ * único bairro dá para dizer "o bairro dele"; com vários, a linha fica na cidade.
+ */
+export async function bairrosDosNegocios(client: Cliente, ids: readonly string[]) {
+  const bairros = new Map<string, string>()
+  if (ids.length === 0) return bairros
+  const { data, error } = await client
+    .from("provider_profiles")
+    .select("id,neighborhoods_served")
+    .in("id", [...ids])
+  if (error) throw error
+  for (const linha of data ?? []) {
+    const [bairro, outro] = linha.neighborhoods_served ?? []
+    if (bairro !== undefined && outro === undefined) bairros.set(linha.id, bairro)
+  }
+  return bairros
 }

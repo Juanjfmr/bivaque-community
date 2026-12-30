@@ -96,8 +96,8 @@ export function formatNotificationLabel(notification: NotificationRow): string {
       // Two distinct actions share this type (20260821000011/12): the
       // request's own author vs. someone who saved it.
       return notification.action === "replied_to_saved"
-        ? "respondeu a um pedido de indicação que você salvou"
-        : "respondeu ao seu pedido de indicação"
+        ? "respondeu a uma pergunta que você segue"
+        : "respondeu à sua pergunta"
     case "recommendation_request":
       // ADR-20260925-aviso-de-pedido: o mesmo tipo carrega quatro avisos, e a
       // action os separa. O título do pedido entra como assunto da linha.

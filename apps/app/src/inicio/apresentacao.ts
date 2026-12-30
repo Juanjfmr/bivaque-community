@@ -1,7 +1,7 @@
 import type { AnuncioDoInicio, NegocioDoInicio, PerguntaDoInicio } from "@/lib/dados/inicio"
 import { rotuloDePreco } from "@/lib/formato"
 import type { Lente } from "@/lib/lentes"
-import type { Negocio } from "@/src/ds"
+import { LIMITE_DO_MURAL, type Negocio } from "@/src/ds"
 import { iconeDaCategoria, rotuloDaCategoria } from "./categorias"
 
 const DIA_MS = 86_400_000
@@ -41,22 +41,28 @@ export function tituloDaChegada(dias: number): string {
   return dias === 1 ? "Falta 1 dia" : `Faltam ${dias} dias`
 }
 
-/** Até quantas perguntas de cada lista aparecem abaixo do destaque. */
+/** Até quantas perguntas já respondidas aparecem no Explorar. */
 export const LIMITE_DE_PERGUNTAS = 3
 
 /**
- * A primeira pergunta sem resposta fica em destaque; as outras sem resposta
- * ("Esperando resposta") e as respondidas vêm depois, cada lista até três.
+ * O destaque passa pelas primeiras que esperam resposta, uma de cada vez (`vez`);
+ * sem nenhuma esperando, fica a primeira da lista. As respondidas vêm depois,
+ * até três, sem repetir o destaque.
  */
-export function separarPerguntas(perguntas: readonly PerguntaDoInicio[]): {
+export function separarPerguntas(
+  perguntas: readonly PerguntaDoInicio[],
+  vez = 0,
+): {
   destaque: PerguntaDoInicio | null
   esperando: PerguntaDoInicio[]
   respondidas: PerguntaDoInicio[]
 } {
-  const destaque = perguntas.find((p) => p.respostas === 0) ?? perguntas[0] ?? null
-  const restantes = perguntas.filter((p) => p.id !== destaque?.id)
-  const esperando = restantes.filter((p) => p.respostas === 0).slice(0, LIMITE_DE_PERGUNTAS)
-  const respondidas = restantes.filter((p) => p.respostas > 0).slice(0, LIMITE_DE_PERGUNTAS)
+  const esperando = perguntas.filter((p) => p.respostas === 0).slice(0, LIMITE_DO_MURAL)
+  const destaque =
+    esperando.length > 0 ? (esperando[vez % esperando.length] ?? null) : (perguntas[0] ?? null)
+  const respondidas = perguntas
+    .filter((p) => p.respostas > 0 && p.id !== destaque?.id)
+    .slice(0, LIMITE_DE_PERGUNTAS)
   return { destaque, esperando, respondidas }
 }
 

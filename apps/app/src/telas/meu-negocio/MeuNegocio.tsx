@@ -1,6 +1,7 @@
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
 import { type ReactNode, type Ref, useEffect, useRef, useState } from "react"
 import type { MinhaFicha } from "@/lib/dados/negocios"
+import { caminhoComParametros } from "@/lib/navegacao/rotas"
 import {
   Botao,
   BotaoIcone,
@@ -31,6 +32,7 @@ import {
   type AcaoDaPagina,
   acaoAoAbrirParte,
   acaoAoAbrirPrevia,
+  acaoAoCriar,
   acaoAoFechar,
   acaoDaSeta,
   type EstadoDaPagina,
@@ -60,18 +62,29 @@ import {
 } from "@/src/meu-negocio/rascunho"
 import { limparLinhaPorSeta } from "@/src/navegacao/teclado"
 import { descricaoDaFalha } from "@/src/negocios/falha"
+import { estadoParaAssumir } from "@/src/negocios/ficha"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { SemConexao } from "@/src/telas/negocios/FalhaDeLeitura"
 import { PreviaDaFicha } from "@/src/telas/negocios/Ficha"
+import { FaltaUmPasso } from "@/src/telas/voce/FaltaUmPasso"
 import { saidaDePermissao, telaDaLeitura } from "@/src/voce/falha"
+import { useFaltaUmPasso } from "@/src/voce/falta-um-passo"
 import { CriarFicha } from "./CriarFicha"
 import { EditorDaFicha } from "./EditorDaFicha"
 import { EditorDeAlcance } from "./EditorDeAlcance"
 import { EditorDeFotos } from "./EditorDeFotos"
 import { EditorDeServicos } from "./EditorDeServicos"
 import { EditorDeTelefone, type EnviadoDoTelefone, telefoneDoCampo } from "./EditorDeTelefone"
+import {
+  EditorDeAtendimento,
+  EditorDeFerias,
+  EditorDePagamento,
+  HojeNaoAtendo,
+} from "./EditoresDeAtendimento"
 import { EditorDeBairros, EditorDeHorario } from "./EditoresDeTexto"
+import { HojeDoDono } from "./HojeDoDono"
+import { ProcurarNegocio } from "./ProcurarNegocio"
 
 function Carregando() {
   return (
@@ -178,6 +191,11 @@ function ListaDePartes({
               icone={parte.icone}
               titulo={parte.nome}
               desc={texto}
+              className={cn(
+                parte.id === "ficha" && "[&_b+span]:truncate",
+                (temRascunho || (parte.progresso && !preenchida)) &&
+                  "[&_b+span]:font-semibold [&_b+span]:text-aviso",
+              )}
               atual={parteAberta === parte.id}
               onClick={() => aoAbrir(parte.id)}
               direita={
@@ -217,6 +235,7 @@ export function MeuNegocio() {
   const montado = useRef(true)
   const podeVoltar = router.history.canGoBack === undefined || router.history.canGoBack()
 
+  const nivelQueFalta = useFaltaUmPasso()
   const consulta = useMinhaFicha(escopo)
   const ficha = consulta.data?.ficha ?? null
   const tipoDaConta = consulta.data?.tipoDaConta
@@ -255,6 +274,7 @@ export function MeuNegocio() {
   const estadoDaNavegacao: EstadoDaPagina = {
     parte: estadoDaUrl.parte,
     previa: previaAberta,
+    novo: ficha === null && estadoDaUrl.novo,
   }
   const parteAberta = estadoDaUrl.parte
   const parteAtual = partes.find((parte) => parte.id === parteAberta) ?? null
@@ -419,25 +439,76 @@ export function MeuNegocio() {
         : "carregando"
 
   // Ficha ainda não existe: o começo do cadastro com os campos que a API pede.
+  // Conta de membro procura antes: o negócio pode já estar no Bivaque, e aí é assumir.
   if (ficha === null) {
-    const criar = (
-      <>
-        <CabecalhoDaParte
-          titulo="Crie sua página de negócio"
-          descricao="Primeiro o nome, a categoria e uma apresentação. Você completa o resto depois."
-          aoVoltar={setaDaTela}
-          rotuloVoltar="Voltar para Você"
-        />
-        <CriarFicha
-          escopo={escopo}
-          categorias={categorias}
-          tipoDaConta={tipoDaConta ?? "membro"}
-          rascunho={rascunhoDaParte(rascunhos, "ficha")}
-          aoMudar={(rascunho) => atualizarRascunho("ficha", rascunho)}
-          aoCriar={(aviso) => avisar({ texto: aviso })}
-        />
-      </>
-    )
+    const criando = estadoDaUrl.novo || tipoDaConta === "prestador"
+    const criar =
+      criando && tipoDaConta !== "prestador" && nivelQueFalta !== null ? (
+        <div className="-mx-6">
+          <FaltaUmPasso
+            acao="negocio"
+            nivel={nivelQueFalta}
+            depois={localizacao.pathname + localizacao.searchStr}
+            fechar={setaDaTela}
+            cabecalho={(titulo) => (
+              <div className="px-6 pb-4">
+                <CabecalhoDaParte
+                  titulo={titulo}
+                  aoVoltar={setaDaTela}
+                  rotuloVoltar="Voltar para a busca"
+                />
+              </div>
+            )}
+          />
+        </div>
+      ) : !criando ? (
+        <>
+          <CabecalhoDaParte
+            titulo="Qual é o seu negócio?"
+            descricao="Se ele já aparece no Bivaque, peça para cuidar da página. Se não, inclua agora."
+            aoVoltar={setaDaTela}
+            rotuloVoltar="Voltar para Você"
+          />
+          <ProcurarNegocio
+            aoEscolher={(id) => {
+              const href = caminhoComParametros("negocio", { id })
+              if (href !== null) void navegar({ href, state: estadoParaAssumir })
+            }}
+            aoIncluir={(nome) => {
+              const atual = rascunhoDaParte(rascunhos, "ficha")
+              if (nome !== "") {
+                atualizarRascunho("ficha", {
+                  tipo: "ficha",
+                  nome: [...nome].slice(0, 80).join(""),
+                  categoria: atual?.categoria ?? "",
+                  descricao: atual?.descricao ?? "",
+                })
+              }
+              executarAcao(acaoAoCriar())
+            }}
+          />
+        </>
+      ) : (
+        <>
+          <CabecalhoDaParte
+            titulo="Crie sua página de negócio"
+            descricao="Primeiro o nome, a categoria e uma apresentação. Você completa o resto depois."
+            aoVoltar={setaDaTela}
+            rotuloVoltar={estadoDaUrl.novo ? "Voltar para a busca" : "Voltar para Você"}
+          />
+          <CriarFicha
+            escopo={escopo}
+            categorias={categorias}
+            tipoDaConta={tipoDaConta ?? "membro"}
+            rascunho={rascunhoDaParte(rascunhos, "ficha")}
+            aoMudar={(rascunho) => atualizarRascunho("ficha", rascunho)}
+            aoCriar={(aviso) => {
+              avisar({ texto: aviso })
+              if (montado.current && estadoDaUrl.novo) fecharParte()
+            }}
+          />
+        </>
+      )
     return umaColuna ? (
       <div ref={raiz} className="-mx-4 min-w-0">
         <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pb-10">{criar}</div>
@@ -521,6 +592,36 @@ export function MeuNegocio() {
             aoConcluir={(aviso) => concluirEFecharDaParte("bairros", aviso)}
           />
         )
+      case "atendimento":
+        return (
+          <EditorDeAtendimento
+            escopo={escopo}
+            ficha={ficha}
+            rascunho={rascunhoDaParte(rascunhos, "atendimento")}
+            aoMudar={(rascunho) => atualizarRascunho("atendimento", rascunho)}
+            aoConcluir={(aviso) => concluirEFecharDaParte("atendimento", aviso)}
+          />
+        )
+      case "pagamento":
+        return (
+          <EditorDePagamento
+            escopo={escopo}
+            ficha={ficha}
+            rascunho={rascunhoDaParte(rascunhos, "pagamento")}
+            aoMudar={(rascunho) => atualizarRascunho("pagamento", rascunho)}
+            aoConcluir={(aviso) => concluirEFecharDaParte("pagamento", aviso)}
+          />
+        )
+      case "ferias":
+        return (
+          <EditorDeFerias
+            escopo={escopo}
+            ficha={ficha}
+            rascunho={rascunhoDaParte(rascunhos, "ferias")}
+            aoMudar={(rascunho) => atualizarRascunho("ferias", rascunho)}
+            aoConcluir={(aviso) => concluirEFecharDaParte("ferias", aviso)}
+          />
+        )
       case "telefone": {
         if (semRedeNaConsulta(contaConsulta)) {
           return <SemConexao tentar={() => void contaConsulta.refetch()} />
@@ -596,7 +697,7 @@ export function MeuNegocio() {
   )
 
   const listaComProgresso = (
-    <>
+    <div className="grid min-w-0 gap-6">
       {alcanceDesligado && <AvisoDeAlcance aoAbrir={() => abrir("alcance")} />}
       <section aria-label="Sua página" className="grid gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -626,9 +727,40 @@ export function MeuNegocio() {
         )}
       </section>
 
+      <HojeDoDono
+        escopo={escopo}
+        negocio={ficha}
+        avisar={(texto) => {
+          if (montado.current) avisar({ texto })
+        }}
+      />
+
+      <section
+        aria-label="Avisos para as famílias"
+        className="overflow-hidden rounded-folha bg-card shadow-[inset_0_0_0_1px_var(--bv-linha)]"
+      >
+        <HojeNaoAtendo
+          escopo={escopo}
+          ficha={ficha}
+          avisar={(texto) => {
+            if (montado.current) avisar({ texto })
+          }}
+        />
+        <div className="border-t border-linha">
+          <ListaDePartes
+            partes={partes.filter((parte) => !parte.progresso)}
+            ficha={ficha}
+            complemento={complemento}
+            rascunhos={rascunhos}
+            parteAberta={parteAberta}
+            aoAbrir={abrir}
+          />
+        </div>
+      </section>
+
       <section aria-label="Partes da página" className="grid gap-2">
         <ListaDePartes
-          partes={partes}
+          partes={partes.filter((parte) => parte.progresso)}
           ficha={ficha}
           complemento={complemento}
           rascunhos={rascunhos}
@@ -636,7 +768,7 @@ export function MeuNegocio() {
           aoAbrir={abrir}
         />
       </section>
-    </>
+    </div>
   )
 
   if (umaColuna) {

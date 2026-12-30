@@ -41,7 +41,7 @@ select lives_ok(
   $$
     select * from public.declare_locality_transfer(
       '00000000-0000-4000-8000-000000000003'::uuid,
-      '2027-03-01'::date
+      current_date + 60
     )
   $$,
   'member-one declares a transfer from Manaus to test-destination'

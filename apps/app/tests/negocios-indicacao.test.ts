@@ -7,6 +7,7 @@ import type { Indicacao, MinhaIndicacao, PaginaDeIndicacoes } from "@/lib/dados/
 import { chaveDaFicha, chaveDaLista } from "@/src/negocios/consulta"
 import { mensagemDaFalha } from "@/src/negocios/falha"
 import {
+  acaoDeIndicar,
   acaoDoEnvioDaIndicacao,
   bairroDaIndicacao,
   chaveDasIndicacoes,
@@ -21,7 +22,7 @@ import {
   totalDeFamilias,
 } from "@/src/negocios/indicacoes"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
-import { SecaoDeIndicacao } from "@/src/telas/negocios/Indicacao"
+import { QuemJaIndicou, SecaoDeIndicacao, VozesDasFamilias } from "@/src/telas/negocios/Indicacao"
 
 const CONTA = "a".repeat(32)
 const ID = "7f1c2a9e-3b4d-4c5e-8f6a-1b2c3d4e5f60"
@@ -91,8 +92,43 @@ function renderizar(cliente: QueryClient): string {
     createElement(
       QueryClientProvider,
       { client: cliente },
-      createElement(SecaoDeIndicacao, { negocioId: ID, negocioNome: "Climatiza" }),
+      createElement(SecaoDeIndicacao, {
+        negocioId: ID,
+        negocioNome: "Climatiza",
+        folha: null,
+        setFolha: () => {},
+      }),
     ),
+  )
+}
+
+function renderizarVozes(cliente: QueryClient): string {
+  return renderToStaticMarkup(
+    createElement(
+      QueryClientProvider,
+      { client: cliente },
+      createElement(VozesDasFamilias, { negocioId: ID, abrir: () => {} }),
+    ),
+  )
+}
+
+/** O conteúdo da folha "Quem já indicou", que só monta quando a pessoa abre. */
+function renderizarLista(
+  indicacoes: readonly Indicacao[],
+  opcoes: { minhaId?: string; mais?: boolean; falhou?: boolean } = {},
+): string {
+  return renderToStaticMarkup(
+    createElement(QuemJaIndicou, {
+      notas: entradasDaListaDeIndicacoes(indicacoes),
+      minhaId: opcoes.minhaId,
+      consulta: {
+        hasNextPage: opcoes.mais ?? false,
+        isFetchNextPageError: opcoes.falhou ?? false,
+        isFetchingNextPage: false,
+        fetchNextPage: vi.fn(),
+      },
+      aoDenunciar: () => {},
+    }),
   )
 }
 
@@ -120,8 +156,8 @@ describe("regras da indicação", () => {
   it("total em famílias nunca é zero na tela", () => {
     expect(totalDeFamilias(0)).toBeNull()
     expect(totalDeFamilias(-1)).toBeNull()
-    expect(totalDeFamilias(1)).toBe("1 família indicou")
-    expect(totalDeFamilias(3)).toBe("3 famílias indicaram")
+    expect(totalDeFamilias(1)).toBe("1 família indica")
+    expect(totalDeFamilias(3)).toBe("3 famílias indicam")
   })
 
   it("dia da indicação não pula de fuso e valor torto vira vazio (negativo)", () => {
@@ -217,13 +253,13 @@ describe("regras da indicação", () => {
 describe("seção de indicação na ficha", () => {
   it("estado nenhuma com zero famílias mostra convite curto e nunca 0", () => {
     const html = renderizar(clienteComPaginas([pagina({ total: 0 })]))
-    expect(html).toContain("Nenhuma família indicou ainda")
-    expect(html).toContain("Seja a primeira família a indicar.")
-    expect(html).toContain("Indicar")
+    expect(html).toContain("Ainda sem indicações")
+    expect(html).toContain("Sua indicação ajuda outras famílias.")
+    expect(html).toContain("Já usei, indico")
     expect(html).not.toMatch(/\b0 famílias?\b/)
   })
 
-  it("estado minha mostra editar, retirar e a nota sem botão de denunciar a própria", () => {
+  it("estado minha mostra editar e a nota, sem botão de denunciar a própria", () => {
     const propria = minha({ id: "i1", nota: "Fizeram certo." })
     const html = renderizar(
       clienteComPaginas([
@@ -237,11 +273,13 @@ describe("seção de indicação na ficha", () => {
         }),
       ]),
     )
-    expect(html).toContain("1 família indicou")
-    expect(html).toContain("Editar indicação")
-    expect(html).toContain("Retirar indicação")
+    expect(html).toContain("1 família indica")
+    expect(html).toContain("Você indicou.")
+    expect(html).toContain("Sua família indicou")
+    expect(html).not.toContain("Já usei, indico")
     expect(html).toContain("Fizeram certo.")
-    expect(html).not.toContain(">Denunciar<")
+    expect(html).toContain("Sua nota aparece sem seu nome")
+    expect(renderizarLista([propria], { minhaId: "i1" })).not.toContain(">Denunciar<")
   })
 
   it("nota ocultada avisa sem acusar e mantém a indicação contando", () => {
@@ -273,7 +311,7 @@ describe("seção de indicação na ficha", () => {
       ]),
     )
     expect(html).toContain("Sua família já indicou este negócio.")
-    expect(html).not.toContain(">Indicar<")
+    expect(html).not.toContain("Já usei, indico")
     expect(html).not.toContain("Fulano")
     expect(html).not.toContain("user-1")
   })
@@ -281,7 +319,7 @@ describe("seção de indicação na ficha", () => {
   it("não pode indicar explica sem oferecer o botão", () => {
     const html = renderizar(clienteComPaginas([pagina({ total: 1, podeIndicar: false })]))
     expect(html).toContain("Sua conta não pode indicar este negócio.")
-    expect(html).not.toContain(">Indicar<")
+    expect(html).not.toContain("Já usei, indico")
   })
 
   it("nota vetada mostra só o voto com frase neutra", () => {
@@ -289,21 +327,11 @@ describe("seção de indicação na ficha", () => {
       clienteComPaginas([pagina({ total: 0, podeIndicar: true, podeEscreverNota: false })]),
     )
     expect(html).toContain(TEXTO_DA_INDICACAO_SEM_NOTA)
-    expect(html).toContain(">Indicar<")
+    expect(html).toContain("Já usei, indico")
   })
 
   it("lista notas com bairro e dia, Ver mais pelo cursor e denúncia na nota alheia", () => {
-    const html = renderizar(
-      clienteComPaginas([
-        pagina({
-          total: 3,
-          situacao: "nenhuma",
-          minhaIndicacao: null,
-          indicacoes: [nota({ id: "a1" })],
-          proximo: "c2",
-        }),
-      ]),
-    )
+    const html = renderizarLista([nota({ id: "a1" })], { mais: true })
     expect(html).toContain("Atendeu bem e no combinado.")
     expect(html).toContain("Família de Flores")
     expect(html).toContain("2026")
@@ -311,36 +339,50 @@ describe("seção de indicação na ficha", () => {
     expect(html).toContain(">Denunciar<")
   })
 
-  it("bairro de vila militar não aparece na tela (negativo)", () => {
-    const html = renderizar(
+  it("a nota alheia abre a ficha; a minha e a sem texto ficam fora das falas (negativo)", () => {
+    const propria = minha({ id: "i1", nota: "Fizeram certo." })
+    const html = renderizarVozes(
       clienteComPaginas([
         pagina({
-          total: 1,
-          indicacoes: [nota({ bairro: "Vila Militar de Ajuricaba" })],
+          total: 4,
+          situacao: "minha",
+          minhaIndicacao: propria,
+          indicacoes: [
+            propria,
+            nota({ id: "a1" }),
+            nota({ id: "a2", nota: null }),
+            nota({ id: "a3", nota: "Chegou no horário.", bairro: "Vila Militar" }),
+          ],
         }),
       ]),
     )
+    expect(html).toContain("Atendeu bem e no combinado.")
+    expect(html).toContain("Família de Flores")
+    expect(html).toContain("Uma família, em uma indicação")
+    expect(html).not.toContain("Fizeram certo.")
+    expect(html).not.toContain("Militar")
+    expect(renderizarVozes(clienteComPaginas([pagina()]))).toBe("")
+  })
+
+  it("a ação de indicar segue a situação da família", () => {
+    expect(acaoDeIndicar(null)).toBeNull()
+    expect(acaoDeIndicar(pagina())).toBe("indicar")
+    expect(acaoDeIndicar(pagina({ podeIndicar: false }))).toBeNull()
+    const dona = { situacao: "minha", podeEditar: true } as const
+    expect(acaoDeIndicar(pagina({ ...dona, minhaIndicacao: minha() }))).toBe("editar")
+    expect(acaoDeIndicar(pagina(dona))).toBeNull()
+    expect(acaoDeIndicar(pagina({ situacao: "outra-da-familia" }))).toBeNull()
+  })
+
+  it("bairro de vila militar não aparece na lista (negativo)", () => {
+    const html = renderizarLista([nota({ bairro: "Vila Militar de Ajuricaba" })])
     expect(html).not.toContain("Militar")
     expect(html).not.toContain("Ajuricaba")
     expect(html).not.toContain("Família de")
   })
 
   it("falha ao carregar mais notas mantém as notas e oferece Tentar de novo", () => {
-    const cliente = clienteComPaginas([
-      pagina({ total: 2, indicacoes: [nota({ id: "a1" })], proximo: "c2" }),
-    ])
-    const query = cliente.getQueryCache().find({
-      queryKey: chaveDasIndicacoes(CONTA, ID),
-      exact: true,
-    })
-    if (query === undefined) throw new Error("consulta de indicações não existe")
-    query.setState({
-      status: "error",
-      error: new FalhaDaApi("rede", 0),
-      fetchStatus: "idle",
-      fetchMeta: { fetchMore: { direction: "forward" as const } },
-    })
-    const html = renderizar(cliente)
+    const html = renderizarLista([nota({ id: "a1" })], { mais: true, falhou: true })
     expect(html).toContain("Atendeu bem e no combinado.")
     expect(html).toContain("Não foi possível carregar mais notas.")
     expect(html).toContain("Tentar de novo")
@@ -389,18 +431,12 @@ describe("seção de indicação: carregando, erro, sem conexão e 503", () => {
 
 describe("indicações sem nota e lista de quem já indicou", () => {
   it("com bairro autorizado aparece como Uma família de bairro indica, com o dia", () => {
-    const html = renderizar(
-      clienteComPaginas([
-        pagina({
-          total: 1,
-          indicacoes: [nota({ id: "b1", nota: null, bairro: "Flores", dia: "2026-12-23" })],
-        }),
-      ]),
-    )
+    const html = renderizarLista([
+      nota({ id: "b1", nota: null, bairro: "Flores", dia: "2026-12-23" }),
+    ])
     expect(html).toContain("Uma família de Flores indica")
     expect(html).toContain("2026")
     expect(html).not.toContain("Denunciar")
-    expect(html).not.toContain("Fizeram certo")
   })
 
   it("sem nota e sem bairro fica só na contagem, sem linha solta", () => {
@@ -412,7 +448,7 @@ describe("indicações sem nota e lista de quem já indicou", () => {
         }),
       ]),
     )
-    expect(html).toContain("2 famílias indicaram")
+    expect(html).toContain("2 famílias indicam")
     expect(html).not.toContain("Uma família")
     expect(html).not.toContain("Quem já indicou")
   })
@@ -428,13 +464,13 @@ describe("indicações sem nota e lista de quem já indicou", () => {
         }),
       ]),
     )
-    expect(html).toContain("1 família indicou")
+    expect(html).toContain("1 família indica")
     expect(html).not.toContain("Uma família")
     expect(html).not.toContain("Militar")
     expect(html).not.toContain("Ajuricaba")
   })
 
-  it("Ver mais nunca aparece sem o título da lista", () => {
+  it("há mais páginas: a lista abre mesmo sem nota na primeira", () => {
     const html = renderizar(
       clienteComPaginas([
         pagina({
@@ -444,9 +480,7 @@ describe("indicações sem nota e lista de quem já indicou", () => {
         }),
       ]),
     )
-    expect(html).toContain("Ver mais")
     expect(html).toContain("Quem já indicou")
-    expect(html.indexOf("Quem já indicou")).toBeLessThan(html.indexOf("Ver mais"))
   })
 
   it("a máquina de entradas só inclui quem tem nota ou bairro autorizado", () => {

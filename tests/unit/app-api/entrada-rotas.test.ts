@@ -35,6 +35,9 @@ const mockRpc = vi.fn()
 const mockRpcDoUsuario = vi.fn()
 const mockVinculoDoUsuario = vi.fn()
 const mockDeleteEq = vi.fn()
+// O perfil é gravado pelo cliente da sessão, sob RLS.
+const mockAtualizarPerfil = vi.fn()
+const mockAtualizarPerfilEq = vi.fn()
 const mockMaybeSingleLocalidade = vi.fn()
 const mockMaybeSingleCidade = vi.fn()
 
@@ -61,6 +64,10 @@ function clienteDoUsuario() {
   return {
     rpc: mockRpcDoUsuario,
     from: (tabela: string) => ({
+      update: (mudanca: unknown) => {
+        mockAtualizarPerfil(tabela, mudanca)
+        return { eq: mockAtualizarPerfilEq }
+      },
       select: () => ({
         eq: () => ({
           limit: () => ({
@@ -115,6 +122,7 @@ beforeEach(() => {
   }))
   mockVinculoDoUsuario.mockResolvedValue({ data: { locality_id: "x" }, error: null })
   mockDeleteEq.mockResolvedValue({ error: null })
+  mockAtualizarPerfilEq.mockResolvedValue({ error: null })
   mockMaybeSingleLocalidade.mockResolvedValue({ data: { locality_id: "x" }, error: null })
   mockMaybeSingleCidade.mockResolvedValue({
     data: { id: "00000000-0000-4000-8000-000000000001" },
@@ -489,6 +497,42 @@ describe("POST /api/app/entry/provision", () => {
     // (migration 20261104135131; prova em supabase/tests/entry-provision-atomic.sql).
     // A rota não faz uma segunda escrita que pudesse falhar por conta própria.
     expect(mockDeleteEq).not.toHaveBeenCalled()
+  })
+
+  it("grava o bairro só no próprio perfil, pela sessão e escondido das outras famílias", async () => {
+    const resposta = await PROVISIONAR(
+      requerer("provision", { ...CORPO, neighborhood: "  São   Lázaro " }),
+    )
+    expect(resposta.status).toBe(200)
+    expect(mockAtualizarPerfil).toHaveBeenCalledExactlyOnceWith("profiles", {
+      neighborhood: "São Lázaro",
+      show_neighborhood: false,
+    })
+    expect(mockAtualizarPerfilEq).toHaveBeenCalledWith("user_id", PESSOA.id)
+  })
+
+  it("sem bairro, ou de mudança, não toca no perfil", async () => {
+    await PROVISIONAR(requerer("provision", CORPO))
+    const chegando = { moment: "arriving", arrival_date: "2999-01-01", neighborhood: "Centro" }
+    const resposta = await PROVISIONAR(requerer("provision", { ...CORPO, ...chegando }))
+    expect(resposta.status).toBe(200)
+    expect(mockAtualizarPerfil).not.toHaveBeenCalled()
+  })
+
+  it.each(["69078-000", "529.982.247-25", "", "x".repeat(81), 7])(
+    "bairro com CEP, CPF ou fora da forma é 400 e não provisiona (%s)",
+    async (neighborhood) => {
+      const resposta = await PROVISIONAR(requerer("provision", { ...CORPO, neighborhood }))
+      expect(resposta.status).toBe(400)
+      expect(provisionar).not.toHaveBeenCalled()
+      expect(mockAtualizarPerfil).not.toHaveBeenCalled()
+    },
+  )
+
+  it("falha ao gravar o bairro não segura a entrada", async () => {
+    mockAtualizarPerfilEq.mockResolvedValue({ error: { code: "42501" } })
+    const resposta = await PROVISIONAR(requerer("provision", { ...CORPO, neighborhood: "Centro" }))
+    expect(resposta.status).toBe(200)
   })
 
   it("falha do provisionamento vira 503", async () => {

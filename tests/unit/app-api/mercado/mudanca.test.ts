@@ -188,8 +188,8 @@ function cliente(opcoes: Opcoes = {}) {
   const storage = {
     from: () => ({
       remove: vi.fn(),
-      createSignedUrl: async (p: string) => ({
-        data: { signedUrl: `https://assinada/${p}` },
+      createSignedUrls: async (paths: string[]) => ({
+        data: paths.map((path) => ({ path, signedUrl: `https://assinada/${path}`, error: null })),
         error: null,
       }),
     }),

@@ -24,7 +24,12 @@ export type CoordenadaDoCep = Readonly<{
  * bairro daqui). São texto da fonte, não validados: quem casa com
  * `neighborhoods` é o módulo da localização do anúncio.
  */
-type EnderecoDoCep = Readonly<{ cidade: string | null; bairro: string | null }>
+type EnderecoDoCep = Readonly<{
+  cidade: string | null
+  bairro: string | null
+  /** Sigla do estado, quando a fonte diz. */
+  uf?: string | null
+}>
 
 export type ResultadoDaGeocodificacao =
   | Readonly<{ estado: "encontrado"; coordenada: CoordenadaDoCep; endereco: EnderecoDoCep }>
@@ -117,6 +122,7 @@ async function tentarBrasilApi(
     const endereco = {
       cidade: textoDaFonte(corpo?.["city"]),
       bairro: textoDaFonte(corpo?.["neighborhood"]),
+      uf: textoDaFonte(corpo?.["state"]),
     }
     return coordenada === null
       ? { estado: "conhecido", endereco }
@@ -153,7 +159,7 @@ async function tentarGoogle(
     const coordenada = coordenadaValida(local?.["lat"], local?.["lng"])
     // A reserva só serve para a POSIÇÃO: cidade e bairro vêm da BrasilAPI
     // (RUN-175), então aqui eles chegam vazios.
-    const endereco = { cidade: null, bairro: null }
+    const endereco = { cidade: null, bairro: null, uf: null }
     return coordenada === null
       ? { estado: "conhecido", endereco }
       : { estado: "encontrado", ...coordenada, endereco }

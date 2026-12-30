@@ -1704,19 +1704,15 @@
 .lp .ficha div:nth-child(4) dd::after {
   transition-delay: 0.18s;
 }
-.lp .veem.outras dd {
+.lp .veem.outras dd[data-esconde] {
   color: transparent;
   user-select: none;
 }
-.lp .veem.outras dd::after {
+.lp .veem.outras dd[data-esconde]::after {
   transform: none;
 }
-.lp .veem.outras dd {
+.lp .veem.outras dd[data-esconde] {
   transition: color 0s 0.4s;
-}
-.lp .veem.outras .inicial {
-  color: transparent;
-  background: var(--ceu);
 }
 .lp .ficha small {
   display: block;

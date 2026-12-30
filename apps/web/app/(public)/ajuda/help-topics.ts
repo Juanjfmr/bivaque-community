@@ -33,7 +33,7 @@ export const HELP_TOPICS: ReadonlyArray<HelpTopic> = [
       ],
       [
         "Sou cônjuge ou dependente. Como entro?",
-        "Pelo convite de quem é militar, veterano ou pensionista. Essa pessoa cria o código em Você → Família convidada. O convite vale só para o e-mail de quem foi convidado, por 7 dias, e não pede CPF.",
+        "Pelo convite de quem é militar, veterano ou pensionista. Essa pessoa abre Você → Chave Familiar e convida pelo seu e-mail. A chave chega só para você, vale por 7 dias com esse mesmo e-mail e não pede CPF.",
       ],
       [
         "A fonte oficial não confirmou meu vínculo.",

@@ -18,7 +18,7 @@ const EXTENSOES = /\.(?:ts|tsx|js|jsx|mjs|css)$/
 // TETO: número atual de arquivos do painel que importam o legado.
 // A catraca só desce: ao migrar uma tela do painel para o Design System, baixe
 // o teto; quando chegar a zero, tire as dependências e esta exceção.
-const TETO_PAINEL = 11
+const TETO_PAINEL = 0
 
 // Única exceção nomeada fora do painel: a folha de estilo global serve ao painel.
 const EXCECAO_GLOBALS = { arquivo: "apps/web/app/globals.css", linha: '@import "@heroui/styles"' }

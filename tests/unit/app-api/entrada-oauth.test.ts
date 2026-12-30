@@ -179,17 +179,17 @@ describe("POST /api/app/entry/oauth", () => {
   it.each([
     [retornoValido, `/app/entrar?redirect=${encodeURIComponent(retornoValido)}`],
     [
-      "/admissions?tab=pendentes",
-      `/app/entrar?redirect=${encodeURIComponent("/admissions?tab=pendentes")}`,
+      "/painel?tab=pendentes",
+      `/app/entrar?redirect=${encodeURIComponent("/painel?tab=pendentes")}`,
     ],
     [
-      `/reports/${"60000000-0000-4000-8000-000000000001"}?estado=aberto`,
-      `/app/entrar?redirect=${encodeURIComponent(`/reports/${"60000000-0000-4000-8000-000000000001"}?estado=aberto`)}`,
+      `/painel/report/${"60000000-0000-4000-8000-000000000001"}?estado=aberto`,
+      `/app/entrar?redirect=${encodeURIComponent(`/painel/report/${"60000000-0000-4000-8000-000000000001"}?estado=aberto`)}`,
     ],
     ["https://hostil.invalid/app/negocios", "/app/entrar"],
     ["//hostil.invalid", "/app/entrar"],
     ["/app/../x", "/app/entrar"],
-    ["/admissionsx", "/app/entrar"],
+    ["/painelx", "/app/entrar"],
   ])("valida o retorno %s antes de enviar ao provedor", async (redirect, next) => {
     const resposta = await POST(
       requisicao({

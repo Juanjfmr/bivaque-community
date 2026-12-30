@@ -36,7 +36,7 @@ function rede(status: number, corpo: Record<string, unknown> = {}) {
 describe("jornada de entrada", () => {
   const base = progressoInicial()
 
-  it("pede aceite antes de escolher vínculo, e cidade, nome e momento após CPF", () => {
+  it("pede aceite antes de escolher vínculo, e cidade, momento e nome após CPF", () => {
     const conta = { ...base, autenticado: true }
     expect(passoDaJornada(conta)).toBe("aceite")
     const aceito = { ...conta, aceitePendente: false }
@@ -46,8 +46,8 @@ describe("jornada de entrada", () => {
     const confirmado = { ...militar, verificacao: "confirmada" as const }
     expect(passoDaJornada(confirmado)).toBe("cidade")
     const cidade = { ...confirmado, cidade: "Recife", cidadeIbge: "2611606" }
-    expect(passoDaJornada(cidade)).toBe("nome")
-    expect(passoDaJornada({ ...cidade, nome: { nome: "Lia", sobrenome: "" } })).toBe("momento")
+    expect(passoDaJornada(cidade)).toBe("momento")
+    expect(passoDaJornada({ ...cidade, momento: "morando" })).toBe("nome")
   })
 
   it("retoma o convite depois do aceite e documento pendente em tela própria", () => {
@@ -210,5 +210,16 @@ describe("respostas recuperáveis", () => {
       departure_date: "2027-02-01",
       destination_ibge_code: "2507507",
     })
+  })
+  it("manda o bairro só de quem já mora na cidade", () => {
+    const base = { ...progressoInicial(), cidadeIbge: "2611606", bairro: "Boa Viagem" }
+    expect(dadosParaProvisionar({ ...base, momento: "morando" })).toMatchObject({
+      neighborhood: "Boa Viagem",
+    })
+    expect(dadosParaProvisionar({ ...base, momento: "chegando" })).not.toHaveProperty(
+      "neighborhood",
+    )
+    expect(paraServidor(base).estado).toMatchObject({ bairro: "Boa Viagem" })
+    expect(paraServidor({ ...base, bairro: null }).estado).not.toHaveProperty("bairro")
   })
 })

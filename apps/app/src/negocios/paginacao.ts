@@ -1,16 +1,8 @@
-import { type FiltrosDeNegocios, recorteLocal } from "./filtros"
-
 /**
- * Com busca, salvos ou grupo de dois códigos, o recorte só termina depois de
- * percorrer as páginas seguintes: a lista busca uma de cada vez até o cursor
- * acabar, mostrando "Procurando em mais negócios" em vez de um vazio cedo.
+ * A lista percorre as páginas sozinha, uma de cada vez, até o cursor acabar: a
+ * ordem, a contagem e os filtros só valem sobre a cidade inteira.
  */
-export function devePercorrerPaginas(filtros: FiltrosDeNegocios): boolean {
-  return recorteLocal(filtros)
-}
-
 export function deveBuscarProximaPagina(opcoes: {
-  filtros: FiltrosDeNegocios
   temDados: boolean
   temMais: boolean
   buscandoProxima: boolean
@@ -22,7 +14,6 @@ export function deveBuscarProximaPagina(opcoes: {
 }): boolean {
   return (
     opcoes.temDados &&
-    devePercorrerPaginas(opcoes.filtros) &&
     opcoes.temMais &&
     !opcoes.buscandoProxima &&
     !opcoes.buscando &&
@@ -33,12 +24,11 @@ export function deveBuscarProximaPagina(opcoes: {
 }
 
 /**
- * A lista ainda vai receber mais páginas sozinha (percurso do recorte local).
- * Enquanto isso, uma linha acionada que ainda não apareceu pode chegar; quando
- * isso não é mais verdade, o foco pendente é descartado.
+ * A lista ainda vai receber mais páginas sozinha. Enquanto isso, uma linha
+ * acionada que ainda não apareceu pode chegar; quando isso não é mais verdade,
+ * o foco pendente é descartado.
  */
 export function aindaVaiCarregarLista(opcoes: {
-  filtros: FiltrosDeNegocios
   temMais: boolean
   buscando: boolean
   erroProxima: boolean
@@ -46,5 +36,5 @@ export function aindaVaiCarregarLista(opcoes: {
 }): boolean {
   if (opcoes.buscando) return true
   if (opcoes.erroProxima || opcoes.pausada) return false
-  return devePercorrerPaginas(opcoes.filtros) && opcoes.temMais
+  return opcoes.temMais
 }

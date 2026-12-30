@@ -5,6 +5,7 @@ export type AcaoQueFalha =
   | "lista"
   | "ficha"
   | "salvar"
+  | "correcao"
   | "relato"
   | "reivindicacao"
   | "indicacao"
@@ -16,7 +17,8 @@ const PADRAO: Readonly<Record<AcaoQueFalha, string>> = {
   lista: "Não foi possível carregar os negócios. Tente de novo.",
   ficha: "Não foi possível abrir o negócio. Tente de novo.",
   salvar: "Não foi possível salvar. Tente de novo.",
-  relato: "Não foi possível enviar a correção. Tente de novo.",
+  correcao: "Não foi possível enviar a correção. Tente de novo.",
+  relato: "Não foi possível enviar o relato. Tente de novo.",
   reivindicacao: "Não foi possível enviar o pedido. Tente de novo.",
   indicacao: "Não foi possível atualizar a indicação. Tente de novo.",
   denuncia: "Não foi possível enviar a denúncia. Tente de novo.",
@@ -36,7 +38,9 @@ function motivoDaFalha(falha: FalhaDaApi, acao: AcaoQueFalha): string | null {
   }
   if (falha.codigo === "recusado") {
     if (falha.motivoDoServidor === "nivel-dois-necessario")
-      return "Para enviar a foto, sua conta precisa da verificação de documento. Você pode enviar sem foto."
+      return acao === "reivindicacao"
+        ? "Assumir um negócio pede a verificação de documento. Confirme seu e-mail funcional ou envie um documento."
+        : "Para enviar a foto, sua conta precisa da verificação de documento. Você pode enviar sem foto."
     if (acao === "indicacao") return "Sua conta não pode indicar este negócio."
     if (acao === "denuncia") return "Sua conta não pode denunciar esta nota."
     if (acao === "sugestao") return "Sua conta não pode enviar sugestões de negócio agora."

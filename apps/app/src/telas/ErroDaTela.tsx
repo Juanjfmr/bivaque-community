@@ -1,10 +1,15 @@
 import type { ErrorComponentProps } from "@tanstack/react-router"
 import { Estado, TEXTOS_DO_MOLDE } from "@/src/ds"
 import { ehErroSemConexao } from "@/src/navegacao/preguicoso"
+import { useAoReconectar } from "@/src/sessao/rede"
 
 /** Limite de erro de cada tela: a falha de uma rota não derruba a moldura. */
 export function ErroDaTela({ error, reset }: ErrorComponentProps) {
-  if (ehErroSemConexao(error)) {
+  const semConexao = ehErroSemConexao(error)
+  useAoReconectar(() => {
+    if (semConexao) reset()
+  })
+  if (semConexao) {
     return (
       <Estado
         tipo="sem-conexao"

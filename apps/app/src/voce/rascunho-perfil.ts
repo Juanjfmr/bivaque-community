@@ -7,7 +7,7 @@ import { CAMPOS_DO_PERFIL_VAZIOS, type CamposDoPerfil } from "./perfil"
 const rascunhos = new Map<string, CamposDoPerfil>()
 
 function vazio(campos: CamposDoPerfil): boolean {
-  return campos.nome === "" && campos.bio === ""
+  return campos.nome === "" && campos.bio === "" && campos.bairro === undefined
 }
 
 export function lerRascunhoDoPerfil(escopo: string): CamposDoPerfil | undefined {
@@ -19,7 +19,11 @@ export function guardarRascunhoDoPerfil(escopo: string, campos: CamposDoPerfil):
     rascunhos.delete(escopo)
     return
   }
-  rascunhos.set(escopo, { nome: campos.nome, bio: campos.bio })
+  rascunhos.set(escopo, {
+    nome: campos.nome,
+    bio: campos.bio,
+    ...(campos.bairro === undefined ? {} : { bairro: campos.bairro }),
+  })
 }
 
 export function limparRascunhoDoPerfil(escopo: string): void {

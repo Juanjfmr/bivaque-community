@@ -50,6 +50,16 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
     return responder(request, { erro: "dados-invalidos", mensagem: problema }, 400)
   }
 
+  // Negócio citado: opcional. Quem confere se ele pode ser citado aqui é o banco.
+  const negocioId = lido.corpo["negocioId"] ?? null
+  if (negocioId !== null && !(typeof negocioId === "string" && ehUuid(negocioId))) {
+    return responder(
+      request,
+      { erro: "dados-invalidos", mensagem: "Escolha o negócio de novo." },
+      400,
+    )
+  }
+
   const userId = auth.sessao.usuario.id
   try {
     const client = auth.sessao.cliente
@@ -63,12 +73,20 @@ export async function POST(request: NextRequest, { params }: Context): Promise<N
 
     const resultado = await client
       .from("recommendation_replies")
-      .insert({ request_id: id, author_id: userId, body: texto })
+      .insert({
+        request_id: id,
+        author_id: userId,
+        body: texto,
+        ...(negocioId === null ? {} : { provider_id: negocioId }),
+      })
       .select("id,body,created_at")
       .single()
     if (resultado.error) {
       const falha = interpretarErroDoBanco(resultado.error.code, {
-        recusado: "Sua conta não pode responder esta pergunta.",
+        recusado:
+          negocioId === null
+            ? "Sua conta não pode responder esta pergunta."
+            : "Este negócio não pode ser indicado nesta resposta. Tire o negócio e tente de novo.",
         dados: "Revise a resposta: algo não é aceito.",
       })
       if (falha.status !== 503) return responder(request, falha.corpo, falha.status)

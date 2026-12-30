@@ -157,9 +157,26 @@ describe("conteúdo", () => {
     expect(saida).toContain('role="alert"')
     expect(saida).toContain("Tentar de novo")
   })
+
+  it("estado vazio só leva o + quando a ação cria alguma coisa", () => {
+    const vazio = (acao: string) =>
+      renderToStaticMarkup(
+        createElement(Estado, { tipo: "vazio", titulo: "Nada aqui", acao, onAcao: nada }),
+      )
+    expect(vazio("Fazer uma pergunta")).toContain('data-icon="add"')
+    expect(vazio("Sugerir um lugar")).toContain('data-icon="add"')
+    for (const acao of ["Limpar", "Explorar a cidade", "Ver desapegos"]) {
+      expect(vazio(acao), acao).not.toContain('data-icon="add"')
+    }
+  })
 })
 
 describe("cn", () => {
+  it("espaço de coluna e de linha convivem; o geral apaga os dois", () => {
+    expect(cn("gap-x-2.5 gap-y-3")).toBe("gap-x-2.5 gap-y-3")
+    expect(cn("gap-x-2 gap-y-3", "gap-4")).toBe("gap-4")
+  })
+
   it("tamanho e cor de texto não se anulam", () => {
     expect(cn("text-legenda", "text-primary")).toBe("text-legenda text-primary")
     expect(cn("text-primary", "text-legenda")).toBe("text-primary text-legenda")
@@ -168,5 +185,9 @@ describe("cn", () => {
   it("no mesmo grupo e na mesma variante, a última vence", () => {
     expect(cn("text-corpo px-4", "text-legenda p-2")).toBe("text-legenda p-2")
     expect(cn("bg-primary hover:bg-muted", "bg-card")).toBe("hover:bg-muted bg-card")
+  })
+
+  it("o recorte do fundo não apaga a cor do fundo", () => {
+    expect(cn("bg-secondary", "bg-clip-padding")).toBe("bg-secondary bg-clip-padding")
   })
 })

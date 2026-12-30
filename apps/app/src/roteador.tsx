@@ -43,10 +43,12 @@ const abas = createRoute({
   errorComponent: ErroDaTela,
 })
 
+const carregarExplorar = () => import("./telas/Explorar")
+
 const explorar = createRoute({
   getParentRoute: () => abas,
   path: "/",
-  component: componenteDaRota(() => import("./telas/Explorar"), "Explorar"),
+  component: componenteDaRota(carregarExplorar, "Explorar"),
   errorComponent: ErroDaTela,
 })
 
@@ -55,7 +57,7 @@ const explorar = createRoute({
 const inicio = createRoute({
   getParentRoute: () => abas,
   path: "/inicio",
-  component: componenteDaRota(() => import("./telas/Explorar"), "Explorar"),
+  component: componenteDaRota(carregarExplorar, "Explorar"),
   errorComponent: ErroDaTela,
 })
 
@@ -94,6 +96,13 @@ const sugerirNegocio = createRoute({
   errorComponent: ErroDaTela,
 })
 
+const indicar = createRoute({
+  getParentRoute: () => abas,
+  path: "/indicar",
+  component: componenteDaRota(() => import("./telas/negocios/Indicar"), "Indicar"),
+  errorComponent: ErroDaTela,
+})
+
 // F08: o Guia da cidade e o verbete entram sob demanda, como Negócios.
 const guia = createRoute({
   getParentRoute: () => abas,
@@ -109,10 +118,33 @@ const verbete = createRoute({
   errorComponent: ErroDaTela,
 })
 
+// F02: saúde e escolas da lista oficial, com página própria por lugar.
+const lugares = createRoute({
+  getParentRoute: () => abas,
+  path: "/lugares",
+  component: componenteDaRota(() => import("./telas/lugares/Lugares"), "Lugares"),
+  errorComponent: ErroDaTela,
+})
+
+const lugar = createRoute({
+  getParentRoute: () => abas,
+  path: "/lugar/$id",
+  component: componenteDaRota(() => import("./telas/lugares/Lugar"), "Lugar"),
+  errorComponent: ErroDaTela,
+})
+
 const pergunta = createRoute({
   getParentRoute: () => abas,
   path: "/pergunta/$id",
   component: componenteDaRota(() => import("./telas/comunidade/Pergunta"), "Pergunta"),
+  errorComponent: ErroDaTela,
+})
+
+// F10: o perfil de outra pessoa, aberto pelo nome de quem perguntou ou respondeu.
+const perfil = createRoute({
+  getParentRoute: () => abas,
+  path: "/perfil/$id",
+  component: componenteDaRota(() => import("./telas/comunidade/Perfil"), "Perfil"),
   errorComponent: ErroDaTela,
 })
 
@@ -122,6 +154,8 @@ const perguntar = createRoute({
   component: componenteDaRota(() => import("./telas/comunidade/Perguntar"), "Perguntar"),
   errorComponent: ErroDaTela,
 })
+
+const carregarFormularioDeAnuncio = () => import("./telas/comunidade/AnuncioForm")
 
 // Desapegos (F06): detalhe, publicar e editar entram sob demanda.
 const anuncio = createRoute({
@@ -134,14 +168,14 @@ const anuncio = createRoute({
 const anunciar = createRoute({
   getParentRoute: () => abas,
   path: "/anunciar",
-  component: componenteDaRota(() => import("./telas/comunidade/AnuncioForm"), "Anunciar"),
+  component: componenteDaRota(carregarFormularioDeAnuncio, "Anunciar"),
   errorComponent: ErroDaTela,
 })
 
 const editarAnuncio = createRoute({
   getParentRoute: () => abas,
   path: "/anuncio/$id/editar",
-  component: componenteDaRota(() => import("./telas/comunidade/AnuncioForm"), "EditarAnuncio"),
+  component: componenteDaRota(carregarFormularioDeAnuncio, "EditarAnuncio"),
   errorComponent: ErroDaTela,
 })
 
@@ -190,6 +224,14 @@ const bloqueados = createRoute({
   errorComponent: ErroDaTela,
 })
 
+// F02: a consulta a outra cidade, só leitura, aberta pela pílula da cidade.
+const cidade = createRoute({
+  getParentRoute: () => abas,
+  path: "/cidade/$id",
+  component: componenteDaRota(() => import("./telas/cidade/Cidade"), "Cidade"),
+  errorComponent: ErroDaTela,
+})
+
 // F12: a Minha Mudança mora em Você e abre também pelo cartão do Explorar.
 const mudanca = createRoute({
   getParentRoute: () => abas,
@@ -213,18 +255,20 @@ const apagarConta = createRoute({
   component: componenteDaRota(carregarVoce, "P"),
 })
 
+const carregarEntrar = () => import("./telas/Entrar")
+
 // O catálogo tem `/entrar/$estado` com a forma sem parâmetro `/entrar`.
 const entrar = createRoute({
   getParentRoute: () => raiz,
   path: "/entrar",
-  component: componenteDaRota(() => import("./telas/Entrar"), "Entrar"),
+  component: componenteDaRota(carregarEntrar, "Entrar"),
   errorComponent: ErroDaTela,
 })
 
 const entrarNoEstado = createRoute({
   getParentRoute: () => raiz,
   path: "/entrar/$estado",
-  component: componenteDaRota(() => import("./telas/Entrar"), "Entrar"),
+  component: componenteDaRota(carregarEntrar, "Entrar"),
   errorComponent: ErroDaTela,
 })
 
@@ -258,9 +302,13 @@ export const roteador = createRouter({
       negocios,
       negocio,
       sugerirNegocio,
+      indicar,
       guia,
       verbete,
+      lugares,
+      lugar,
       pergunta,
+      perfil,
       perguntar,
       anuncio,
       anunciar,
@@ -271,6 +319,7 @@ export const roteador = createRouter({
       voce,
       salvos,
       bloqueados,
+      cidade,
       mudanca,
       meuNegocio,
     ]),

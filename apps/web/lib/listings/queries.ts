@@ -141,16 +141,22 @@ export async function searchProperties(
   return { rows, count: count ?? rows.length }
 }
 
-// URL assinada curta para o bucket privado. A policy de select do storage
+/** Dez minutos, a mesma validade curta das outras mídias do app. */
+const SIGNED_PHOTO_SECONDS = 600
+
+// URL assinada curta para o bucket privado, em lote para a lista não virar N+1. A policy de select do storage
 // reconfere o acesso ao anúncio — a assinatura não é uma segunda autorização.
 export async function signPhotoPaths(
   client: Client,
   paths: string[],
 ): Promise<Map<string, string>> {
   const signed = new Map<string, string>()
-  for (const path of paths) {
-    const { data } = await client.storage.from("listing-photos").createSignedUrl(path, 3600)
-    if (data?.signedUrl) signed.set(path, data.signedUrl)
+  if (paths.length === 0) return signed
+  const { data } = await client.storage
+    .from("listing-photos")
+    .createSignedUrls(paths, SIGNED_PHOTO_SECONDS)
+  for (const photo of data ?? []) {
+    if (photo.path && photo.signedUrl && !photo.error) signed.set(photo.path, photo.signedUrl)
   }
   return signed
 }

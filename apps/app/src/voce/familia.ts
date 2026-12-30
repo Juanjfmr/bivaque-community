@@ -7,7 +7,7 @@ export function emailDeConviteValido(valor: string): boolean {
 }
 
 export const AVISO_DO_CONVITE =
-  "O familiar recebe um link por e-mail para entrar com a sua verificação. O convite vale por 7 dias."
+  "O familiar recebe por e-mail uma chave para entrar com esse mesmo endereço. Você não precisa mandar nada. O convite vale por 7 dias."
 
 export function textoDoVinculo(vinculoAceito: boolean): string {
   return vinculoAceito

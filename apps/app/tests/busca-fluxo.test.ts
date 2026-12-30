@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import {
-  criarFluxoDaBusca,
-  ESPERA_DA_BUSCA_MS,
-  focoAposApagar,
-  termoEmTela,
-} from "@/src/busca/fluxo"
+import { criarFluxoDaBusca, ESPERA_DA_BUSCA_MS, termoEmTela } from "@/src/busca/fluxo"
 import { lerRecentes, registrarRecente } from "@/src/busca/recentes"
 
 function armazenamento(inicial: Record<string, string> = {}): Storage {
@@ -174,33 +169,16 @@ describe("fluxo da Busca com relógio controlado", () => {
     expect(fluxo.obterEstado().recentes).toEqual(["berço"])
   })
 
-  it("apagar e limpar recentes mexem só na lista da conta atual", () => {
+  it("limpar recentes mexe só na lista da conta atual", () => {
     const local = armazenamento()
     registrarRecente("berço", local, "conta-a")
     registrarRecente("sofá", local, "conta-a")
     registrarRecente("mesa", local, "conta-b")
     const { fluxo } = montarFluxo("", local)
 
-    expect(fluxo.apagarRecente("berço")).toEqual(["sofá"])
-    expect(fluxo.obterEstado().recentes).toEqual(["sofá"])
-    expect(lerRecentes(local, "conta-b")).toEqual(["mesa"])
-
     fluxo.limparRecentes()
     expect(fluxo.obterEstado().recentes).toEqual([])
     expect(lerRecentes(local, "conta-a")).toEqual([])
     expect(lerRecentes(local, "conta-b")).toEqual(["mesa"])
-  })
-})
-
-describe("foco depois de apagar recente", () => {
-  it("vai ao próximo botão enquanto houver, e ao campo quando a lista acaba", () => {
-    // Lista de 3: apagar a primeira ou a do meio -> fica um próximo na mesma posição.
-    expect(focoAposApagar(0, 3)).toBe("proximo")
-    expect(focoAposApagar(1, 3)).toBe("proximo")
-    // Apagar a última -> campo.
-    expect(focoAposApagar(2, 3)).toBe("campo")
-    // Limpar a seção toda (total 1) -> campo.
-    expect(focoAposApagar(0, 1)).toBe("campo")
-    expect(focoAposApagar(-1, 3)).toBe("campo")
   })
 })

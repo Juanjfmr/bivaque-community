@@ -10,9 +10,15 @@ import { enviar, FalhaDaApi, ler } from "../api/cliente"
  * bug que o `apps/app/AGENTS.md` chama pelo nome.
  */
 
-export type FiltroDePerguntas = "ajuda" | "resolvidas" | "minhas"
+export type FiltroDePerguntas = "todas" | "ajuda" | "resolvidas" | "minhas"
 
 export type GrupoDaPergunta = Readonly<{ id: string; nome: string }>
+
+/** A resposta mais útil, só o texto e o negócio citado; nunca quem respondeu. */
+export type DestaqueDaPergunta = Readonly<{
+  trecho: string
+  negocio: Readonly<{ id: string; nome: string; categoria: string; foto: string | null }> | null
+}>
 
 export type PerguntaDaLista = Readonly<{
   id: string
@@ -27,8 +33,11 @@ export type PerguntaDaLista = Readonly<{
   propria: boolean
   resolvida: boolean
   respostas: number
+  /** Famílias que seguem a pergunta; só vem na que ainda não tem resposta. */
+  seguem: number
   /** Origem dupla (RUN-178): o grupo em que a pergunta também foi feita. */
   grupo: GrupoDaPergunta | null
+  destaque: DestaqueDaPergunta | null
 }>
 
 export type ListaDePerguntas = Readonly<{
@@ -55,7 +64,16 @@ export type RespostaDaConversa = Readonly<{
   editada: boolean
   /** O verbete do Guia que nasceu desta resposta, quando a moderação aprovou. */
   verbete: VerbeteDaResposta | null
+  /** O negócio que a resposta indica. */
+  negocio: NegocioDaResposta | null
+  util: UtilDaResposta
 }>
+
+/** "Útil": o número, se a marca é de quem lê e se dá para marcar. Nunca quem marcou. */
+export type UtilDaResposta = Readonly<{ total: number; minha: boolean; podeMarcar: boolean }>
+
+/** `id` nulo: o negócio saiu do ar ou não está disponível para quem lê. */
+export type NegocioDaResposta = Readonly<{ id: string | null; nome: string; categoria: string }>
 
 /** O que a resposta virou no Guia: só o id e o título, como a tela antiga lê. */
 export type VerbeteDaResposta = Readonly<{ id: string; nome: string }>
@@ -80,8 +98,15 @@ export type PerguntaDaConversa = Readonly<{
     grupo: GrupoDaPergunta | null
     /** Seguindo respostas: a pessoa salvou a pergunta (`recommendation_saves`). */
     salva: boolean
+    /** Quantas famílias seguem; só o número, nunca quem. */
+    seguem: number
   }>
   respostas: readonly RespostaDaConversa[]
+  /** "Resumo do Bivaque": texto da equipe, não é resposta de membro. */
+  resumo?: string | null
+  resumoFonte?: Readonly<{ nome: string; url: string }> | null
+  /** Recorte de Negócios que o resumo aponta. */
+  resumoNegocios?: Readonly<{ categoria: string; termo: string | null }> | null
 }>
 
 /** Uma pergunta que a pessoa está seguindo, para a tela Salvos. */
@@ -149,6 +174,11 @@ function exigirNumero(corpo: Corpo, chave: string): number {
   return valor
 }
 
+/** Contagem de apoio: ausente ou torta é zero, e a tela só não a mostra. */
+function contagem(valor: unknown): number {
+  return typeof valor === "number" && Number.isInteger(valor) && valor > 0 ? valor : 0
+}
+
 function assunto(valor: unknown): string {
   return typeof valor === "string" ? (ASSUNTOS[valor] ?? "") : ""
 }
@@ -158,6 +188,28 @@ function grupoDaPergunta(valor: unknown): GrupoDaPergunta | null {
   if (valor === null || valor === undefined) return null
   const grupo = exigirRegistro(valor)
   return { id: exigirTexto(grupo, "id"), nome: texto(grupo["nome"]) ?? "" }
+}
+
+/** Campo aditivo: ausente ou torto é "sem trecho", e a pergunta continua valendo. */
+function lerDestaque(valor: unknown): DestaqueDaPergunta | null {
+  if (valor === null || typeof valor !== "object") return null
+  const { trecho, negocio } = valor as Corpo
+  const lido = texto(trecho)
+  if (lido === null) return null
+  const citado = negocio === null || typeof negocio !== "object" ? {} : (negocio as Corpo)
+  const id = texto(citado["id"])
+  return {
+    trecho: lido,
+    negocio:
+      id === null
+        ? null
+        : {
+            id,
+            nome: texto(citado["nome"]) ?? "",
+            categoria: texto(citado["categoria"]) ?? "",
+            foto: texto(citado["foto"]),
+          },
+  }
 }
 
 function lerPergunta(linha: unknown): PerguntaDaLista {
@@ -172,7 +224,9 @@ function lerPergunta(linha: unknown): PerguntaDaLista {
     propria: pergunta["propria"] === true,
     resolvida: pergunta["resolvida"] === true,
     respostas: exigirNumero(pergunta, "respostas"),
+    seguem: contagem(pergunta["seguem"]),
     grupo: grupoDaPergunta(pergunta["grupo"]),
+    destaque: lerDestaque(pergunta["destaque"]),
   }
 }
 
@@ -188,6 +242,28 @@ function lerResposta(linha: unknown): RespostaDaConversa {
     removida: resposta["removida"] === true,
     editada: resposta["editada"] === true,
     verbete: lerVerbete(resposta["verbete"]),
+    negocio: lerNegocioDaResposta(resposta["negocio"]),
+    util: lerUtil(resposta["util"]),
+  }
+}
+
+/** Detalhe da resposta: ausente é "sem botão", e a conversa continua valendo. */
+function lerUtil(valor: unknown): UtilDaResposta {
+  const util = valor === null || typeof valor !== "object" ? {} : (valor as Corpo)
+  return {
+    total: contagem(util["total"]),
+    minha: util["minha"] === true,
+    podeMarcar: util["podeMarcar"] === true,
+  }
+}
+
+function lerNegocioDaResposta(valor: unknown): NegocioDaResposta | null {
+  if (valor === null || valor === undefined) return null
+  const negocio = exigirRegistro(valor)
+  return {
+    id: texto(negocio["id"]),
+    nome: texto(negocio["nome"]) ?? "",
+    categoria: texto(negocio["categoria"]) ?? "",
   }
 }
 
@@ -225,6 +301,22 @@ export async function lerPerguntas(
   }
 }
 
+function fonteDoResumo(valor: unknown) {
+  if (typeof valor !== "object" || valor === null) return null
+  const { nome, url } = valor as Record<string, unknown>
+  return typeof nome === "string" && typeof url === "string" && url.startsWith("https://")
+    ? { nome, url }
+    : null
+}
+
+function negociosDoResumo(valor: unknown) {
+  if (typeof valor !== "object" || valor === null) return null
+  const { categoria, termo } = valor as Record<string, unknown>
+  return typeof categoria === "string"
+    ? { categoria, termo: typeof termo === "string" ? termo : null }
+    : null
+}
+
 export async function buscarPergunta(
   id: string,
   opcoes: { signal?: AbortSignal } = {},
@@ -249,8 +341,12 @@ export async function buscarPergunta(
       cidade: texto(pergunta["cidade"]) ?? "",
       grupo: grupoDaPergunta(pergunta["grupo"]),
       salva: pergunta["salva"] === true,
+      seguem: contagem(pergunta["seguem"]),
     },
     respostas: respostas.map(lerResposta),
+    resumo: texto(corpo["resumo"]),
+    resumoFonte: fonteDoResumo(corpo["resumoFonte"]),
+    resumoNegocios: negociosDoResumo(corpo["resumoNegocios"]),
   }
 }
 
@@ -295,12 +391,15 @@ export async function lerPerguntasSalvas(
 export async function responderPergunta(
   id: string,
   textoDaResposta: string,
-  opcoes: { signal?: AbortSignal } = {},
+  opcoes: { signal?: AbortSignal; negocioId?: string | undefined } = {},
 ): Promise<RespostaDaConversa> {
   const corpo = await enviar(
     "POST",
     `/api/app/perguntas/${encodeURIComponent(id)}/respostas`,
-    { texto: textoDaResposta },
+    {
+      texto: textoDaResposta,
+      ...(opcoes.negocioId === undefined ? {} : { negocioId: opcoes.negocioId }),
+    },
     opcoes,
   )
   const gravada = exigirRegistro(corpo["resposta"])
@@ -317,7 +416,24 @@ export async function responderPergunta(
     // marca nem link, e presumi-los seria afirmar o que o banco não disse.
     editada: false,
     verbete: null,
+    negocio: null,
+    util: { total: 0, minha: false, podeMarcar: false },
   }
+}
+
+/** Marca ou tira o próprio "Útil". Devolve o estado GRAVADO, nunca o esperado. */
+export async function marcarRespostaUtil(
+  perguntaId: string,
+  respostaId: string,
+  marcar: boolean,
+): Promise<boolean> {
+  const corpo = await enviar(
+    marcar ? "PUT" : "DELETE",
+    `/api/app/perguntas/${encodeURIComponent(perguntaId)}/respostas/${encodeURIComponent(respostaId)}/util`,
+  )
+  const util = corpo["util"]
+  if (typeof util !== "boolean") throw foraDoContrato()
+  return util
 }
 
 /** O que a edição devolveu: o texto GRAVADO e a marca de edição do banco. */

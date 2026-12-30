@@ -1,4 +1,9 @@
-import { infiniteQueryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query"
 import { buscarNegocio, type ListaDeNegocios, lerNegocios } from "@/lib/dados/negocios"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { ehIdDeNegocio } from "./id"
@@ -46,6 +51,7 @@ export function juntarNegocios(paginas: readonly ListaDeNegocios[]): ListaDeNego
     negocios: ordenarPorNome(negocios),
     categorias: primeira.categorias,
     cidade: primeira.cidade,
+    comFotos: primeira.comFotos,
     proximo: todas ? ultima.proximo : primeira.proximo,
   }
 }
@@ -72,13 +78,15 @@ export function useNegocios(categoria: string | null) {
   return useInfiniteQuery(opcoesDaLista(escopo, categoria))
 }
 
-export function useNegocio(id: string) {
-  const escopo = escopoDaConta()
-  return useQuery({
+export function opcoesDaFicha(escopo: string, id: string) {
+  return queryOptions({
     queryKey: chaveDaFicha(escopo, id),
     queryFn: ({ signal }) => buscarNegocio(id, { signal }),
-    enabled: ehIdDeNegocio(id),
     retry: false,
     staleTime: 30_000,
   })
+}
+
+export function useNegocio(id: string) {
+  return useQuery({ ...opcoesDaFicha(escopoDaConta(), id), enabled: ehIdDeNegocio(id) })
 }

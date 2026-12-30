@@ -30,13 +30,14 @@ test.describe("jornada simulada: entrar e ser admitido", { tag: "@stateful" }, (
         "57-web-operacao-admissoes#0",
         page,
         async () => {
-          await page.goto("/admissions")
+          await page.goto("/painel")
+          await expect(page.getByRole("heading", { level: 1, name: "Fila" })).toBeVisible({
+            timeout: 20_000,
+          })
+          // O seed só tem falhas temporárias, que ficam recolhidas no fim da fila.
+          await page.locator("summary", { hasText: "com falha temporária" }).click()
           await expect(
-            page.getByRole("heading", { level: 1, name: "Fila de admissões" }),
-          ).toBeVisible({ timeout: 20_000 })
-          await expect(page.getByRole("table", { name: /Solicitações de admissão/ })).toBeVisible()
-          await expect(
-            page.getByRole("row").filter({ hasText: "Em análise" }).first(),
+            page.getByRole("link", { name: /Verificação|Documento/ }).first(),
           ).toBeVisible()
         },
         { persona: "operador" },
@@ -47,17 +48,14 @@ test.describe("jornada simulada: entrar e ser admitido", { tag: "@stateful" }, (
         page,
         async () => {
           await page
-            .getByRole("row")
-            .filter({ hasText: "Em análise" })
+            .getByRole("link", { name: /Verificação|Documento/ })
             .first()
-            .getByRole("link", { name: "Abrir" })
             .click()
-          await expect(page).toHaveURL(/\/admissions\/[0-9a-f-]+/)
-          await expect(page.getByRole("region", { name: "Resumo da verificação" })).toBeVisible({
+          await expect(page).toHaveURL(/\/painel\/(verification|document)\/[0-9a-f-]+/)
+          await expect(page.getByRole("region", { name: "Ações", exact: true })).toBeVisible({
             timeout: 20_000,
           })
-          await expect(page.getByRole("region", { name: "Ações" })).toBeVisible()
-          await expect(page.getByRole("region", { name: "Linha do tempo" })).toBeVisible()
+          await expect(page.getByRole("region", { name: "Registro das ações" })).toBeVisible()
           // Prancha 57: só o necessário ao operador — nenhum CPF na tela de análise.
           await expect(page.getByText(/\d{3}\.\d{3}\.\d{3}-\d{2}/)).toHaveCount(0)
         },

@@ -1,6 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest"
-import { responderChamado } from "web/app/(admin)/support-tickets/[id]/actions"
-import { codificarCursor, hrefDoPainel, lerCursor } from "web/lib/support/painel"
+import { responderChamado } from "web/app/(admin)/painel/acoes/ajuda"
 import { ROTULOS_DE_ASSUNTO_DE_AJUDA, rotuloDoAssuntoDeAjuda } from "web/lib/support/topicos"
 
 const mock = vi.hoisted(() => ({
@@ -43,17 +42,15 @@ it("recusa quem não é operador antes de responder", async () => {
   expect(mock.rpc).not.toHaveBeenCalled()
 })
 
-it("responde com a identidade do servidor, revalida a fila e volta ao chamado", async () => {
-  await expect(
-    responderChamado(id, "", formulario("  Resposta ao pedido de ajuda.  ")),
-  ).rejects.toThrow("REDIRECT")
+it("responde com a identidade do servidor, revalida a fila e fica na tela", async () => {
+  expect(await responderChamado(id, "", formulario("  Resposta ao pedido de ajuda.  "))).toBe("")
   expect(mock.rpc).toHaveBeenCalledWith("operator_answer_support_ticket", {
     p_operator_id: operador,
     p_ticket_id: id,
     p_reply: "Resposta ao pedido de ajuda.",
   })
-  expect(mock.revalidatePath).toHaveBeenCalledWith("/support-tickets")
-  expect(mock.redirect).toHaveBeenCalledWith(`/support-tickets/${id}?resposta=registrada`)
+  expect(mock.revalidatePath).toHaveBeenCalledWith("/painel", "layout")
+  expect(mock.redirect).not.toHaveBeenCalled()
 })
 
 it("exige resposta e confirmação antes de chamar o banco", async () => {
@@ -96,38 +93,6 @@ it("não redireciona quando a RPC não devolve linha", async () => {
     "Não foi possível",
   )
   expect(mock.redirect).not.toHaveBeenCalled()
-})
-
-it("cursor do painel vai e volta sem aceitar valor malformado", () => {
-  const linha = {
-    status: "open" as const,
-    created_at: "2026-12-20T12:00:00.123456+00:00",
-    id: "40000000-0000-4000-8000-000000000001",
-  }
-  const cursor = codificarCursor(linha)
-  expect(lerCursor(cursor)).toEqual({
-    status: "open",
-    createdAt: linha.created_at,
-    id: linha.id,
-  })
-  expect(lerCursor("answered|2026-12-20T12:00:00Z|40000000-0000-4000-8000-000000000001")).toEqual({
-    status: "answered",
-    createdAt: "2026-12-20T12:00:00Z",
-    id: "40000000-0000-4000-8000-000000000001",
-  })
-  for (const valor of [
-    null,
-    undefined,
-    "",
-    "aberto|2026-12-20T12:00:00Z|40000000-0000-4000-8000-000000000001",
-    "open|ontem|40000000-0000-4000-8000-000000000001",
-    "open|2026-12-20T12:00:00Z|nao-e-uuid",
-    "open|2026-12-20T12:00:00Z",
-  ]) {
-    expect(lerCursor(valor), String(valor)).toBeNull()
-  }
-  expect(hrefDoPainel()).toBe("/support-tickets")
-  expect(hrefDoPainel("open|a|b")).toBe("/support-tickets?depois=open%7Ca%7Cb")
 })
 
 it("rótulos novos primeiro e antigos preservados para o histórico", () => {

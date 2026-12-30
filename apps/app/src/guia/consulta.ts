@@ -123,11 +123,12 @@ export function useMinhasCorrecoes(id: string, habilitada: boolean) {
 }
 
 /** As referências do Guia salvas pela conta, para a tela de Salvos. */
-export function useGuiaSalvosDaConta() {
+export function useGuiaSalvosDaConta(ligada = true) {
   const escopo = escopoDaConta()
   return useQuery({
     queryKey: chaveDosSalvos(escopo),
     queryFn: ({ signal }) => lerSalvosDoGuia({ signal }),
+    enabled: ligada,
     retry: false,
     staleTime: 30_000,
   })

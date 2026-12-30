@@ -31,11 +31,12 @@ const nextConfig: NextConfig = {
   // domínio da web. Arquivos do build (`/app/assets`, `/app/fonts`, …) são
   // servidos direto do `public`; endereço sem arquivo cai no `index.html` do
   // app, que resolve a rota pelo próprio roteador. `/api` e `/auth` nunca são
-  // capturados por estas regras.
+  // capturados por estas regras. Arquivo do build que não existe responde 404:
+  // o `index.html` no lugar dele ficaria guardado por um ano (ver `headers`).
   async rewrites() {
     return [
       { source: "/app", destination: "/app/index.html" },
-      { source: "/app/:caminho*", destination: "/app/index.html" },
+      { source: "/app/:caminho((?!assets/).*)", destination: "/app/index.html" },
     ]
   },
   // SEC-007: nenhuma resposta do Next (páginas, rotas /api e o app em /app) pode
@@ -94,6 +95,13 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Os arquivos do build do app têm o hash no nome e nunca mudam. Sem esta
+      // regra o Next serve `public/` com `max-age=0`, e o navegador pede o arquivo
+      // de ícones de novo a cada ícone que aparece: sem internet, eles somem.
+      {
+        source: "/app/assets/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ]
   },
   // ENTRADA-WEB-ANTIGA (ADR-20261105-entrada-enxuta-e-r3-sem-parada): as telas
@@ -107,6 +115,38 @@ const nextConfig: NextConfig = {
     // o destino de retorno. Esta regra vem antes da genérica: o Next aplica a
     // primeira que casa, e a genérica descartaria a query.
     return [
+      // Painel antigo do operador (2026-12-25): tudo virou `/painel`. Cada caso mantém o id;
+      // o acesso continua decidido pelo layout do painel (operador com segundo fator).
+      {
+        source: "/admissions/document/:id",
+        destination: "/painel/documento/:id",
+        permanent: false,
+      },
+      { source: "/admissions/:id", destination: "/painel/verification/:id", permanent: false },
+      { source: "/reports/:id", destination: "/painel/report/:id", permanent: false },
+      { source: "/support-tickets/:id", destination: "/painel/support/:id", permanent: false },
+      {
+        source: "/business-suggestions/:id",
+        destination: "/painel/business_suggestion/:id",
+        permanent: false,
+      },
+      {
+        source: "/suspensions",
+        has: [{ type: "query", key: "membro", value: "(?<membro>[0-9a-fA-F-]{36})" }],
+        destination: "/painel/membros/:membro",
+        permanent: false,
+      },
+      { source: "/suspensions", destination: "/painel/membros", permanent: false },
+      ...[
+        "/admissions",
+        "/arrivals",
+        "/business-requests",
+        "/business-suggestions",
+        "/guide-queue",
+        "/operator-actions",
+        "/reports",
+        "/support-tickets",
+      ].map((source) => ({ source, destination: "/painel", permanent: false })),
       // N-2: o endereço antigo de um passo retirado cai no passo equivalente,
       // no mesmo salto, antes do rewrite que serve o app. A query segue pelo
       // Next; `retornoValido`, no app, recusa um `?redirect=` externo.

@@ -1,4 +1,4 @@
-import { ehCategoriaDeDesapego, ehCondicaoDeDesapego } from "./catalogo"
+import { ehCategoriaDeDesapego, ehCondicaoDeDesapego, ehPagamentoDeDesapego } from "./catalogo"
 import {
   CAMPOS_DO_DESAPEGO_VAZIOS,
   type CamposDoDesapego,
@@ -30,6 +30,7 @@ function texto(valor: unknown): string {
 function lerCampos(salvo: Record<string, unknown>): CamposDoDesapego {
   const categoria = texto(salvo["categoria"])
   const condicao = texto(salvo["condicao"])
+  const pagamento = texto(salvo["pagamento"])
   const modo: ModoDoFormulario = salvo["modo"] === "doar" ? "doar" : "vender"
   return {
     titulo: texto(salvo["titulo"]),
@@ -41,6 +42,7 @@ function lerCampos(salvo: Record<string, unknown>): CamposDoDesapego {
     bairro: texto(salvo["bairro"]),
     retirada: texto(salvo["retirada"]),
     disponivelAte: texto(salvo["disponivelAte"]),
+    pagamento: ehPagamentoDeDesapego(pagamento) ? pagamento : "",
   }
 }
 
@@ -155,5 +157,6 @@ export function camposDaEdicao(
     bairro: escolher("bairro"),
     retirada: escolher("retirada"),
     disponivelAte: escolher("disponivelAte"),
+    pagamento: escolher("pagamento"),
   }
 }

@@ -1,5 +1,5 @@
 import type { InfiniteData } from "@tanstack/react-query"
-import type { ListaDeAvisos } from "@/lib/dados/avisos"
+import type { AvisoRecebido, ListaDeAvisos } from "@/lib/dados/avisos"
 
 export type AlvoDeLidos = Readonly<{ tipo: "todas" }> | Readonly<{ tipo: "grupo"; grupo: string }>
 
@@ -24,4 +24,33 @@ export function comAvisosLidos(
       ),
     })),
   }
+}
+
+export type DiaDoAviso = "Hoje" | "Ontem" | "Antes"
+
+function inicioDoDia(data: Date): number {
+  return new Date(data.getFullYear(), data.getMonth(), data.getDate()).getTime()
+}
+
+/** O dia no relógio de quem lê; data torta vai para "Antes", nunca para "Hoje". */
+export function diaDoAviso(iso: string, agora: Date = new Date()): DiaDoAviso {
+  const quando = new Date(iso)
+  if (Number.isNaN(quando.getTime())) return "Antes"
+  const dias = Math.round((inicioDoDia(agora) - inicioDoDia(quando)) / 86_400_000)
+  if (dias <= 0) return "Hoje"
+  return dias === 1 ? "Ontem" : "Antes"
+}
+
+/** Os não lidos por dia, na ordem do servidor; dia sem aviso não aparece. */
+export function gruposDosAvisos(
+  avisos: readonly AvisoRecebido[],
+  agora: Date = new Date(),
+): readonly Readonly<{ dia: DiaDoAviso; avisos: readonly AvisoRecebido[] }>[] {
+  const naoLidos = avisos.filter((aviso) => !aviso.lida)
+  return (["Hoje", "Ontem", "Antes"] as const)
+    .map((dia) => ({
+      dia,
+      avisos: naoLidos.filter((aviso) => diaDoAviso(aviso.criadaEm, agora) === dia),
+    }))
+    .filter((grupo) => grupo.avisos.length > 0)
 }

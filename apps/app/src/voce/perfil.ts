@@ -1,7 +1,13 @@
 import { detectCep, detectCpf } from "@bivaque/domain"
+import { bairroEscrito } from "@/src/entrada/bairros"
 
 /** Regras do formulário de perfil: as mesmas da tela antiga, antecipadas para resposta rápida. */
-export type CamposDoPerfil = Readonly<{ nome: string; bio: string }>
+export type CamposDoPerfil = Readonly<{
+  nome: string
+  bio: string
+  /** Ausente é "não mexeu"; vazio apaga. O bairro é privado da própria pessoa. */
+  bairro?: string | undefined
+}>
 export type ErrosDoPerfil = Readonly<Partial<Record<keyof CamposDoPerfil, string>>>
 
 export const CAMPOS_DO_PERFIL_VAZIOS: CamposDoPerfil = { nome: "", bio: "" }
@@ -27,17 +33,30 @@ export function validarBioDoPerfil(bruto: string): string | null {
   return null
 }
 
+export function validarBairroDoPerfil(bruto: string | undefined): string | null {
+  if (bruto === undefined || bruto.trim() === "" || bairroEscrito(bruto) !== "") return null
+  return "Escreva o nome do bairro, sem CEP."
+}
+
+/** O que vai ao servidor: `undefined` não manda nada e `null` apaga. */
+export function bairroParaEnvio(bruto: string | undefined): string | null | undefined {
+  if (bruto === undefined) return undefined
+  return bruto.trim() === "" ? null : bairroEscrito(bruto)
+}
+
 export function errosDoPerfil(campos: CamposDoPerfil): ErrosDoPerfil {
   const nome = validarNomeDoPerfil(campos.nome)
   const bio = validarBioDoPerfil(campos.bio)
+  const bairro = validarBairroDoPerfil(campos.bairro)
   return {
     ...(nome === null ? {} : { nome }),
     ...(bio === null ? {} : { bio }),
+    ...(bairro === null ? {} : { bairro }),
   }
 }
 
 export function primeiroErroDoPerfil(erros: ErrosDoPerfil): string {
-  return erros.nome ?? erros.bio ?? ""
+  return erros.nome ?? erros.bairro ?? erros.bio ?? ""
 }
 
 export function bioNormalizada(bruto: string): string {

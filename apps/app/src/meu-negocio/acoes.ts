@@ -14,6 +14,10 @@ export type AcaoDoNegocio =
   | "remover"
   | "horario"
   | "bairros"
+  | "atendimento"
+  | "pagamento"
+  | "ferias"
+  | "hoje"
   | "telefone"
   | "alcance"
 
@@ -27,6 +31,12 @@ const PADRAO: Readonly<Record<AcaoDoNegocio, string>> = {
   remover: "Não foi possível remover. Tente de novo.",
   horario: "Não foi possível salvar o horário. Seus dados continuam preenchidos; tente de novo.",
   bairros: "Não foi possível salvar os bairros. Seus dados continuam preenchidos; tente de novo.",
+  atendimento:
+    "Não foi possível salvar como você atende. Suas escolhas continuam marcadas; tente de novo.",
+  pagamento:
+    "Não foi possível salvar o pagamento. Suas escolhas continuam marcadas; tente de novo.",
+  ferias: "Não foi possível mudar o aviso de férias. Tente de novo.",
+  hoje: "Não foi possível mudar o aviso de hoje. Tente de novo.",
   telefone: "Não foi possível salvar o telefone. Seus dados continuam preenchidos; tente de novo.",
   alcance: "Não foi possível mudar o alcance. Tente de novo.",
 }

@@ -58,7 +58,7 @@ function cliente(opcoes: { assinar?: (path: string) => Promise<unknown> } = {}) 
           : []
     const resultado = () => base.filter((linha) => filtros.every((filtro) => filtro(linha)))
     const query: Record<string, unknown> = {}
-    for (const metodo of ["select", "order", "limit", "gte", "neq", "in"]) {
+    for (const metodo of ["select", "order", "limit", "gte", "neq", "in", "or"]) {
       query[metodo] = () => query
     }
     query["eq"] = (coluna: string, valor: unknown) => {
@@ -82,13 +82,16 @@ function cliente(opcoes: { assinar?: (path: string) => Promise<unknown> } = {}) 
 
   const storage = {
     from: () => ({
-      createSignedUrl: async (path: string) => {
-        if (opcoes.assinar) return await opcoes.assinar(path)
+      createSignedUrls: async ([path]: string[]) => {
+        if (opcoes.assinar) return await opcoes.assinar(path ?? "")
         const foto = ANUNCIOS.flatMap((linha) => (linha["listing_photos"] as Foto[]) ?? []).find(
           (item) => item.path === path,
         )
         const posicao = foto?.position === 0 ? "capa" : "antiga"
-        return { data: { signedUrl: `https://midia.example.invalid/${posicao}` }, error: null }
+        return {
+          data: [{ path, signedUrl: `https://midia.example.invalid/${posicao}`, error: null }],
+          error: null,
+        }
       },
     }),
   }

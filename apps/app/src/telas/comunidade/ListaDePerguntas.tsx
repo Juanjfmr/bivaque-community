@@ -1,6 +1,10 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
-import type { FiltroDePerguntas } from "@/lib/dados/perguntas"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
+import {
+  type FiltroDePerguntas,
+  type PerguntaDaLista,
+  TOPICOS_DAS_PERGUNTAS,
+} from "@/lib/dados/perguntas"
 import { useBusca } from "@/src/busca/consulta"
 import { termoAceito } from "@/src/busca/termo-url"
 import {
@@ -9,9 +13,13 @@ import {
   Chip,
   classeDaLista,
   contar,
+  Escolha,
   Esqueleto,
   Estado,
+  LIMITE_DO_MURAL,
+  LinhaPergunta,
   Lista,
+  MuralPergunta,
   TEXTOS,
   useDisposicao,
   useRolagemGuardada,
@@ -19,7 +27,8 @@ import {
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
-import { usePerguntas, usePerguntasSalvas } from "@/src/perguntas/consulta"
+import { perfilDoAutor } from "@/src/perguntas/acoes"
+import { useCidadeSemPerguntas, usePerguntas, usePerguntasSalvas } from "@/src/perguntas/consulta"
 import {
   avisaComDados,
   escondeDadosPorPermissao,
@@ -31,25 +40,49 @@ import {
   lerFiltrosDaOrigem,
   urlDaComunidade,
 } from "@/src/perguntas/filtros"
-import { juntarPerguntas, LIMITE_DA_BUSCA } from "@/src/perguntas/lista"
-import { abrirPergunta, irParaFiltrosDaLista, irParaPerguntar } from "@/src/perguntas/navegacao"
+import { comAsMinhasPrimeiro, juntarPerguntas, LIMITE_DA_BUSCA } from "@/src/perguntas/lista"
+import {
+  abrirJaIndicando,
+  abrirPergunta,
+  irParaFiltrosDaLista,
+  irParaPerguntar,
+} from "@/src/perguntas/navegacao"
 import {
   chaveDaMemoriaDaLista,
   consumirLinhaDeOrigem,
   guardarLinhaDeOrigem,
   seletorDaLinha,
 } from "@/src/perguntas/origem"
+import { abrirPerfil } from "@/src/perguntas/perfil"
 import { estadoDaSalva } from "@/src/perguntas/salvar"
 import { useAlternarSalvaPergunta } from "@/src/perguntas/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
+import { haQuanto } from "@/src/telas/comum"
+import { BotaoSalvarDaPergunta } from "./BotaoSalvarDaPergunta"
 import { AvisoDeFalha, SemConexao } from "./Estados"
 import { FalhaDaLista, LinhaDaLista } from "./LinhasDaPergunta"
+import { RostoDoNegocio } from "./RostoDoNegocio"
 
-const FILTROS: readonly { id: FiltroDePerguntas; rotulo: string }[] = [
-  { id: "ajuda", rotulo: "Precisam de ajuda" },
-  { id: "resolvidas", rotulo: "Resolvidas" },
-  { id: "minhas", rotulo: "Minhas" },
+/* sem rede, a seção só não aparece */
+const SempreVoltam = lazy(() => import("./SempreVoltam").catch(() => ({ default: () => null })))
+
+/* só um endereço antigo chega com situação; ela aparece para dar para tirar */
+const SITUACAO: Readonly<Record<Exclude<FiltroDePerguntas, "todas">, string>> = {
+  ajuda: "Precisam de ajuda",
+  resolvidas: "Resolvidas",
+  minhas: "Minhas",
+}
+
+const ASSUNTOS: readonly (readonly [string, string])[] = [
+  ["todos", "Todos os assuntos"],
+  ...TOPICOS_DAS_PERGUNTAS.map((topico) => [topico.id, topico.rotulo] as const),
 ]
+
+function situacaoDasRespostas(pergunta: PerguntaDaLista): string {
+  return pergunta.respostas > 0
+    ? contar(pergunta.respostas, "resposta", "respostas")
+    : "Sem resposta ainda"
+}
 
 export function ListaDePerguntas({
   aoLado = false,
@@ -94,7 +127,15 @@ export function ListaDePerguntas({
   }, [aceito])
 
   const busca = useBusca(termo)
-  const lista = usePerguntas(filtros.filtro, !procurando)
+  const lista = usePerguntas(filtros.filtro, !procurando, filtros.topico)
+  const recorteInicial = !procurando && filtros.filtro === "todas" && filtros.topico === ""
+  /* cidade sem pergunta nenhuma: não há o que buscar nem filtrar */
+  const cidadeVazia = useCidadeSemPerguntas(recorteInicial)
+  const semRecorte = recorteInicial && cidadeVazia
+  /* o mural e as próprias não dependem de quantas páginas da lista já vieram */
+  const mostraTudo = !procurando && filtros.filtro === "todas"
+  const proprias = usePerguntas("minhas", mostraTudo, filtros.topico)
+  const abertas = usePerguntas("ajuda", mostraTudo && !aoLado && !emColuna, filtros.topico)
   const alternarSalva = useAlternarSalvaPergunta()
   const salvasConsulta = usePerguntasSalvas()
   const salvas = salvasConsulta.data
@@ -104,6 +145,13 @@ export function ListaDePerguntas({
     procurando || semPermissaoNaLista || lista.data === undefined
       ? null
       : juntarPerguntas(lista.data.pages)
+  const minhasPrimeiro =
+    juntada === null
+      ? []
+      : comAsMinhasPrimeiro(
+          juntada.perguntas,
+          mostraTudo && !escondeDadosPorPermissao(proprias) ? (proprias.data?.pages ?? []) : null,
+        )
   const pausadaNaLista =
     !procurando && juntada === null && !semPermissaoNaLista && pausadaSemDado(lista)
   const erroGeral =
@@ -128,7 +176,7 @@ export function ListaDePerguntas({
     ? false
     : procurando
       ? aceito !== "" && buscaPronta && buscaComDados && resultados.length > 0
-      : juntada !== null && juntada.perguntas.length > 0
+      : minhasPrimeiro.length > 0
 
   const origem = urlDaComunidade(filtros)
   const chaveMemoria = chaveDaMemoriaDaLista(escopo, filtros)
@@ -137,7 +185,7 @@ export function ListaDePerguntas({
     ? aceito !== "" && buscaPronta && buscaComDados
       ? resultados.map((pergunta) => pergunta.id)
       : []
-    : (juntada?.perguntas.map((pergunta) => pergunta.id) ?? [])
+    : minhasPrimeiro.map((pergunta) => pergunta.id)
   const temItensDaLista = idsDaLista.length > 0
 
   useEffect(() => {
@@ -163,6 +211,27 @@ export function ListaDePerguntas({
     linha.scrollIntoView({ block: "nearest" })
     linha.focus({ preventScroll: true })
   }, [idDaRota, temItensDaLista])
+
+  const [vez, setVez] = useState(0)
+  const emDestaque = !aoLado && !emColuna && filtros.filtro === "todas"
+  const esperando = emDestaque
+    ? (abertas.data === undefined || escondeDadosPorPermissao(abertas)
+        ? minhasPrimeiro
+        : (juntarPerguntas(abertas.data.pages)?.perguntas ?? [])
+      )
+        .filter((pergunta) => pergunta.respostas === 0 && !pergunta.propria)
+        .slice(0, LIMITE_DO_MURAL)
+    : []
+  const posicaoDoDestaque = esperando.length === 0 ? 0 : vez % esperando.length
+  const destaque = esperando[posicaoDoDestaque] ?? null
+  const perfilDoDestaque = destaque === null ? null : perfilDoAutor(destaque)
+  const detalheDoDestaque =
+    destaque === null
+      ? ""
+      : [perfilDoDestaque === null ? destaque.autor : "", haQuanto(destaque.criadaEm)]
+          .filter((parte) => parte !== "")
+          .join(", ")
+          .concat(destaque.seguem > 1 ? `. ${destaque.seguem} famílias querem saber.` : "")
 
   const irPara = (novos: typeof filtros) => {
     irParaFiltrosDaLista({
@@ -207,6 +276,110 @@ export function ListaDePerguntas({
     return () => alternarSalva.alternar(id, salva)
   }
 
+  /* no celular, depois das próprias e do mural: as já respondidas e quem espera e não coube nele */
+  const gruposDoCelular = !emDestaque
+    ? [{ rotulo: "Perguntas", comTitulo: false, perguntas: minhasPrimeiro }]
+    : [
+        {
+          rotulo: "Já têm resposta",
+          comTitulo: true,
+          perguntas: minhasPrimeiro.filter((p) => !p.propria && p.respostas > 0),
+        },
+        {
+          rotulo: "Também esperam resposta",
+          comTitulo: true,
+          perguntas: minhasPrimeiro.filter(
+            (p) => !p.propria && p.respostas === 0 && !esperando.some((e) => e.id === p.id),
+          ),
+        },
+      ]
+
+  const desenharGrupo = (grupo: {
+    rotulo: string
+    comTitulo: boolean
+    perguntas: readonly PerguntaDaLista[]
+  }) =>
+    grupo.perguntas.length > 0 && (
+      <section key={grupo.rotulo} aria-label={grupo.rotulo}>
+        {grupo.comTitulo && <h2 className="disp px-4 pt-8 text-titulo-3">{grupo.rotulo}</h2>}
+        <Lista variante="soltas">
+          {grupo.perguntas.map((pergunta) => {
+            const salva = salvaDa(pergunta.id)
+            const aoAlternar = alternarSalvar(pergunta.id)
+            const detalhe = [
+              situacaoDasRespostas(pergunta),
+              haQuanto(pergunta.criadaEm),
+              pergunta.grupo !== null ? `no grupo ${pergunta.grupo.nome}` : "",
+            ]
+            const marca = pergunta.propria
+              ? pergunta.resolvida
+                ? "Sua pergunta, resolvida"
+                : "Sua pergunta"
+              : pergunta.resolvida
+                ? "Resolvida"
+                : ""
+            return (
+              <div key={pergunta.id} data-pergunta={pergunta.id}>
+                <LinhaPergunta
+                  titulo={pergunta.titulo}
+                  trecho={pergunta.destaque?.trecho}
+                  miniatura={
+                    pergunta.destaque?.negocio && (
+                      <RostoDoNegocio negocio={pergunta.destaque.negocio} />
+                    )
+                  }
+                  detalhe={detalhe.filter((parte) => parte !== "").join(", ")}
+                  marca={marca}
+                  direita={
+                    salva !== undefined && aoAlternar !== undefined ? (
+                      <BotaoSalvarDaPergunta
+                        titulo={pergunta.titulo}
+                        salva={salva}
+                        salvando={alternarSalva.salvando(pergunta.id)}
+                        aoAlternar={aoAlternar}
+                      />
+                    ) : undefined
+                  }
+                  onClick={() => abrir(pergunta.id)}
+                />
+              </div>
+            )
+          })}
+        </Lista>
+      </section>
+    )
+
+  const vazioDaLista = cidadeVazia
+    ? {
+        titulo: "Nenhuma pergunta ainda",
+        descricao: "A primeira pode ser a sua.",
+        acao: "Fazer a primeira pergunta",
+        onAcao: perguntar,
+      }
+    : filtros.topico !== ""
+      ? {
+          titulo: "Nenhuma pergunta deste assunto",
+          descricao: "Veja os outros assuntos ou faça a sua pergunta.",
+          acao: "Ver todos os assuntos",
+          onAcao: () => irPara({ ...filtros, topico: "" }),
+        }
+      : filtros.filtro === "resolvidas"
+        ? {
+            titulo: "Nenhuma pergunta resolvida ainda",
+            descricao: "Quando alguém marcar uma resposta que resolveu, ela aparece aqui.",
+            acao: "Ver todas as perguntas",
+            onAcao: () => irPara({ ...filtros, filtro: "todas" }),
+          }
+        : {
+            titulo:
+              filtros.filtro === "minhas"
+                ? "Você ainda não perguntou nada"
+                : "Nenhuma pergunta esperando resposta",
+            descricao: "A próxima pode ser a sua.",
+            acao: TEXTOS.acoes.fazerUmaPergunta,
+            onAcao: perguntar,
+          }
+
   return (
     <section
       ref={raiz}
@@ -225,32 +398,41 @@ export function ListaDePerguntas({
           </Botao>
         </div>
       )}
-      <div className="flex-none px-4">
-        <CampoBusca
-          id="perguntas-busca"
-          valor={texto}
-          onChange={mudarTexto}
-          onLimpar={limparBusca}
-          rotulo="Buscar pergunta"
-          placeholder="Buscar pergunta"
-        />
-      </div>
+      {/* no celular a busca abre no topo da Comunidade */}
+      {emColuna && !semRecorte && (
+        <div className="flex-none px-4">
+          <CampoBusca
+            id="perguntas-busca"
+            valor={texto}
+            onChange={mudarTexto}
+            onLimpar={limparBusca}
+            rotulo="Buscar pergunta"
+            placeholder="Buscar pergunta"
+          />
+        </div>
+      )}
 
-      {!procurando && (
+      {!procurando && !semRecorte && (
         <div
-          className="sem-barra flex flex-none flex-wrap gap-2 px-4 py-3"
+          className={cn(
+            "flex flex-none flex-wrap items-center",
+            emColuna ? "gap-x-2 px-4 py-3" : "px-2 pt-1",
+          )}
           role="toolbar"
           aria-label="Filtros de perguntas"
         >
-          {FILTROS.map((filtro) => (
-            <Chip
-              key={filtro.id}
-              on={filtros.filtro === filtro.id}
-              onClick={() => irPara({ ...filtros, filtro: filtro.id })}
-            >
-              {filtro.rotulo}
+          <Escolha
+            rotulo="Assunto"
+            icone="forum"
+            valor={filtros.topico === "" ? "todos" : filtros.topico}
+            ops={ASSUNTOS}
+            onChange={(valor) => irPara({ ...filtros, topico: valor === "todos" ? "" : valor })}
+          />
+          {filtros.filtro !== "todas" && (
+            <Chip on onClick={() => irPara({ ...filtros, filtro: "todas" })}>
+              {SITUACAO[filtros.filtro]}
             </Chip>
-          ))}
+          )}
         </div>
       )}
 
@@ -381,65 +563,96 @@ export function ListaDePerguntas({
 
         {!procurando && juntada !== null && (
           <>
-            {!aoLado && juntada.cidade !== "" && (
+            {emColuna && !aoLado && !cidadeVazia && juntada.cidade !== "" && (
               <p className="px-4 pt-1 text-corpo-p text-muted-foreground">
                 Perguntas de {juntada.cidade}
               </p>
             )}
 
-            {juntada.perguntas.length > 0 ? (
-              <Lista variante="linhas" className="mt-2">
-                {juntada.perguntas.map((pergunta) => {
-                  const partes = [
-                    pergunta.assunto,
-                    pergunta.respostas > 0
-                      ? contar(pergunta.respostas, "resposta", "respostas")
-                      : "Sem resposta ainda",
-                    pergunta.grupo !== null ? `No grupo ${pergunta.grupo.nome}` : "",
-                    pergunta.propria ? "Sua pergunta" : "",
-                    pergunta.resolvida ? "Resolvida" : "",
-                  ]
-                  return (
-                    <LinhaDaLista
-                      key={pergunta.id}
-                      id={pergunta.id}
-                      titulo={pergunta.titulo}
-                      descricao={partes.filter((parte) => parte !== "").join(" · ")}
-                      atual={idDaRota !== "" && pergunta.id === idDaRota}
-                      salva={salvaDa(pergunta.id)}
-                      salvando={alternarSalva.salvando(pergunta.id)}
-                      aoAbrir={() => abrir(pergunta.id)}
-                      aoAlternarSalvar={alternarSalvar(pergunta.id)}
-                    />
-                  )
-                })}
-              </Lista>
+            {emDestaque &&
+              desenharGrupo({
+                rotulo: "Suas perguntas",
+                comTitulo: false,
+                perguntas: minhasPrimeiro.filter((p) => p.propria),
+              })}
+
+            {destaque !== null && (
+              <div data-pergunta={destaque.id}>
+                <MuralPergunta
+                  className="mt-2"
+                  rotulo="Ninguém respondeu ainda"
+                  titulo={destaque.titulo}
+                  detalhe={detalheDoDestaque}
+                  autor={
+                    perfilDoDestaque === null
+                      ? undefined
+                      : {
+                          nome: destaque.autor,
+                          onAbrir: () =>
+                            void abrirPerfil({ navegar, id: perfilDoDestaque, origem }),
+                        }
+                  }
+                  posicao={
+                    esperando.length > 1
+                      ? {
+                          atual: posicaoDoDestaque + 1,
+                          total: esperando.length,
+                        }
+                      : undefined
+                  }
+                  onOutra={() => setVez(posicaoDoDestaque + 1)}
+                  onConheco={() => {
+                    abrirJaIndicando(destaque.id)
+                    abrir(destaque.id)
+                  }}
+                  onVer={() => abrir(destaque.id)}
+                />
+              </div>
+            )}
+
+            {recorteInicial && !aoLado && !cidadeVazia && (
+              <Suspense>
+                <SempreVoltam abrir={abrir} />
+              </Suspense>
+            )}
+
+            {!emColuna && gruposDoCelular.map(desenharGrupo)}
+
+            {minhasPrimeiro.length > 0 ? (
+              emColuna && (
+                <Lista variante="linhas" className="mt-2">
+                  {minhasPrimeiro.map((pergunta) => {
+                    const partes = [
+                      pergunta.assunto,
+                      situacaoDasRespostas(pergunta),
+                      pergunta.grupo !== null ? `No grupo ${pergunta.grupo.nome}` : "",
+                      pergunta.propria ? "Sua pergunta" : "",
+                      pergunta.resolvida ? "Resolvida" : "",
+                    ]
+                    return (
+                      <LinhaDaLista
+                        key={pergunta.id}
+                        id={pergunta.id}
+                        titulo={pergunta.titulo}
+                        descricao={partes.filter((parte) => parte !== "").join(" · ")}
+                        atual={idDaRota !== "" && pergunta.id === idDaRota}
+                        salva={salvaDa(pergunta.id)}
+                        salvando={alternarSalva.salvando(pergunta.id)}
+                        aoAbrir={() => abrir(pergunta.id)}
+                        aoAlternarSalvar={alternarSalvar(pergunta.id)}
+                      />
+                    )
+                  })}
+                </Lista>
+              )
             ) : (
               <Estado
                 tipo="vazio"
-                ilustracao="busca"
-                titulo={
-                  filtros.filtro === "minhas"
-                    ? "Você ainda não perguntou nada"
-                    : filtros.filtro === "resolvidas"
-                      ? "Nenhuma pergunta resolvida ainda"
-                      : "Nenhuma pergunta esperando resposta"
-                }
-                descricao={
-                  filtros.filtro === "resolvidas"
-                    ? "Quando alguém marcar uma resposta que resolveu, ela aparece aqui."
-                    : "Faça uma pergunta para as famílias da cidade responderem."
-                }
-                acao={
-                  filtros.filtro === "resolvidas"
-                    ? "Ver perguntas que precisam de ajuda"
-                    : TEXTOS.acoes.fazerUmaPergunta
-                }
-                onAcao={
-                  filtros.filtro === "resolvidas"
-                    ? () => irPara({ ...filtros, filtro: "ajuda" })
-                    : perguntar
-                }
+                ilustracao="docs"
+                titulo={vazioDaLista.titulo}
+                descricao={vazioDaLista.descricao}
+                acao={vazioDaLista.acao}
+                onAcao={vazioDaLista.onAcao}
                 className="mx-auto max-w-2xl"
               />
             )}

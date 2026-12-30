@@ -7,7 +7,9 @@ import { Contribuicoes } from "./Contribuicoes"
 import { EditarPerfil } from "./EditarPerfil"
 import { Familia } from "./Familia"
 import { ForcaOm } from "./ForcaOm"
+import { MudarCidade } from "./MudarCidade"
 import { Preferencias } from "./Preferencias"
+import { Privacidade } from "./Privacidade"
 import { Verificacao } from "./Verificacao"
 
 const Ajuda = lazy(() => import("./Ajuda").then((modulo) => ({ default: modulo.Ajuda })))
@@ -19,6 +21,8 @@ const TELAS: Readonly<Record<Exclude<SecaoDoVoce, "ajuda">, ComponentType>> = {
   avisos: Preferencias,
   familia: Familia,
   "forca-om": ForcaOm,
+  cidade: MudarCidade,
+  privacidade: Privacidade,
   conta: Conta,
 }
 

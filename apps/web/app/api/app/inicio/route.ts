@@ -3,8 +3,10 @@ import type { NextRequest, NextResponse } from "next/server"
 import type { Database } from "supabase/database.generated"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
 import { lerLocaisDosEventos } from "../../../../lib/events/locais-dos-eventos"
+import { filtroNaLista } from "../../../../lib/listings/prazo"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
+import { negociosDoInicio } from "../../../../lib/providers/app-negocios"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
 import { fotosDeCapa } from "../mercado/_comum"
 
@@ -80,7 +82,7 @@ async function chegadaRecente(client: Cliente, userId: string): Promise<{ data: 
  * Leitura que não derruba o Início: falha vira `null` e fica no log, sem id nem
  * texto da pessoa. O bairro falho serve a lente Cidade; a chegada falha, sem cartão.
  */
-function leituraParcialFalhou(leitura: "bairro" | "chegada", falha: unknown): null {
+function leituraParcialFalhou(leitura: "bairro" | "chegada" | "negocios", falha: unknown): null {
   log.error("app inicio: leitura parcial indisponivel", {
     leitura,
     error: falha instanceof Error ? falha.message : "unknown",
@@ -104,6 +106,7 @@ async function consultaDeAnuncios(
     .select("id,title,kind,price_cents,neighborhood,listing_photos(path,position)")
     .eq("locality_id", cidadeId)
     .eq("status", "active")
+    .or(filtroNaLista())
   if (bairro !== null) consulta = consulta.ilike("neighborhood", literalParaIlike(bairro))
   return await consulta
     .order("created_at", { ascending: false })
@@ -173,12 +176,18 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // Com Bairro pedido, o filtro depende do bairro lido agora: os anúncios vêm
     // depois dele. Nos outros casos, todas as leituras correm juntas.
     const anunciosDependemDoBairro = lentePedida === "bairro"
-    const [bairro, chegada, perguntas, eventos, anunciosDeInicio, negocios, grupos] =
+    // Bairro, chegada e contagem de negócios são leituras à parte: se uma falha, o Início segue.
+    const lendoBairro = bairroDaSessao(client, userId).catch((falha: unknown) =>
+      leituraParcialFalhou("bairro", falha),
+    )
+    const [bairro, contagem, chegada, perguntas, eventos, anunciosDeInicio, negocios, grupos] =
       await Promise.all([
-        // Bairro e chegada são leituras à parte: se uma falha, o Início segue.
-        bairroDaSessao(client, userId).catch((falha: unknown) =>
-          leituraParcialFalhou("bairro", falha),
-        ),
+        lendoBairro,
+        primeira
+          ? lendoBairro
+              .then((bairro) => negociosDoInicio(client, cidade.id, bairro, TAMANHO))
+              .catch((falha: unknown) => leituraParcialFalhou("negocios", falha))
+          : Promise.resolve(null),
         primeira
           ? chegadaRecente(client, userId).catch((falha: unknown) =>
               leituraParcialFalhou("chegada", falha),
@@ -240,6 +249,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           title: linha.title,
           reply_count: linha.reply_count,
           is_resolved: linha.is_resolved,
+          created_at: linha.created_at,
           group_name: linha.group_name,
         })),
         eventos: eventosDaPagina.map((linha) => {
@@ -267,6 +277,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           display_name: linha.display_name,
           category: linha.category,
         })),
+        // Sem a leitura, a tela fica sem o total e sem o recorte por bairro.
+        negocios_total: contagem?.total ?? null,
+        negocios_bairro: contagem?.bairro ?? null,
         grupos,
         proximo: listas.some((lista) => lista.length > TAMANHO) ? pagina + 1 : null,
         // A lente efetiva (Bairro só com bairro no perfil), o bairro do próprio

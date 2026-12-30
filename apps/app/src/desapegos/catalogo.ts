@@ -8,7 +8,10 @@ export type CategoriaDeDesapego =
   | "veiculos"
   | "outros"
 
-export type CondicaoDeDesapego = "new" | "used"
+export type CondicaoDeDesapego = "new" | "like_new" | "used" | "needs_repair"
+
+/** Só o meio aceito: o app não guarda chave Pix nem participa do pagamento. */
+export type PagamentoDeDesapego = "pix_or_cash" | "pix" | "pix_cash_or_card"
 
 export type OrdemDosDesapegos = "recent" | "price_asc" | "price_desc"
 
@@ -29,7 +32,18 @@ export const CONDICOES_DOS_DESAPEGOS: readonly Readonly<{
   rotulo: string
 }>[] = [
   { valor: "new", rotulo: "Novo" },
-  { valor: "used", rotulo: "Usado" },
+  { valor: "like_new", rotulo: "Como novo" },
+  { valor: "used", rotulo: "Usado, bom estado" },
+  { valor: "needs_repair", rotulo: "Precisa de reparo" },
+]
+
+export const PAGAMENTOS_DOS_DESAPEGOS: readonly Readonly<{
+  valor: PagamentoDeDesapego
+  rotulo: string
+}>[] = [
+  { valor: "pix_or_cash", rotulo: "Pix ou dinheiro" },
+  { valor: "pix", rotulo: "Só Pix" },
+  { valor: "pix_cash_or_card", rotulo: "Pix, dinheiro ou cartão" },
 ]
 
 export const ORDENS_DOS_DESAPEGOS: readonly Readonly<{
@@ -67,6 +81,16 @@ export function rotuloDaCategoria(valor: string | null | undefined): string | nu
 export function rotuloDaCondicao(valor: string | null | undefined): string | null {
   if (valor === null || valor === undefined) return null
   return CONDICOES_DOS_DESAPEGOS.find((condicao) => condicao.valor === valor)?.rotulo ?? null
+}
+
+export function ehPagamentoDeDesapego(valor: unknown): valor is PagamentoDeDesapego {
+  return PAGAMENTOS_DOS_DESAPEGOS.some((pagamento) => pagamento.valor === valor)
+}
+
+/** Doação não tem pagamento; anúncio antigo, sem escolha gravada, é "A combinar". */
+export function rotuloDoPagamento(pagamento: string | null, precoCents: number | null): string {
+  if (precoCents === 0) return "Doação"
+  return PAGAMENTOS_DOS_DESAPEGOS.find((item) => item.valor === pagamento)?.rotulo ?? "A combinar"
 }
 
 export function rotuloDaOrdem(valor: OrdemDosDesapegos): string {

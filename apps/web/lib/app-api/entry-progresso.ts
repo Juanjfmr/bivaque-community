@@ -1,3 +1,5 @@
+import { normalizarBairro } from "../profile/bairro"
+
 /**
  * O rascunho da entrada: forma e validação no servidor (LAN-F01,
  * ADR-20261102-progresso-da-entrada, ADR-20261122-entrada-enxuta).
@@ -35,6 +37,8 @@ type EstadoDoRascunho = Readonly<{
   cidade?: string
   /** Código IBGE do catálogo (7 dígitos). */
   cidadeIbge?: string
+  /** Bairro opcional, privado; nunca CEP nem número de documento. */
+  bairro?: string
   /** Código IBGE do destino; só quando o momento é "saindo". */
   destinoIbge?: string
   /** Data da chegada em `YYYY-MM-DD`; só quando o momento é "chegando". */
@@ -176,6 +180,7 @@ const CHAVES_DO_ESTADO = new Set([
   "nome",
   "cidade",
   "cidadeIbge",
+  "bairro",
   "destinoIbge",
   "dataChegada",
   "dataSaida",
@@ -258,6 +263,7 @@ function validarEstadoDoRascunho(bruto: unknown): EstadoValidacao {
     nome?: { nome: string; sobrenome: string }
     cidade?: string
     cidadeIbge?: string
+    bairro?: string
     destinoIbge?: string
     dataChegada?: string
     dataSaida?: string
@@ -295,6 +301,12 @@ function validarEstadoDoRascunho(bruto: unknown): EstadoValidacao {
       return { ok: false, motivo: "estado-invalido" }
     }
     estado.cidadeIbge = estadoBruto["cidadeIbge"]
+  }
+
+  if (estadoBruto["bairro"] !== undefined) {
+    const bairro = normalizarBairro(estadoBruto["bairro"])
+    if (bairro === null) return { ok: false, motivo: "estado-invalido" }
+    estado.bairro = bairro
   }
 
   if (estadoBruto["destinoIbge"] !== undefined) {

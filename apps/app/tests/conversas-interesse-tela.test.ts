@@ -59,7 +59,11 @@ function anuncio(partes: Partial<AnuncioDetalhado> = {}): AnuncioDetalhado {
     endereco: null,
     donoNome: "Ana",
     donoId: "u-ana",
+    naListaAte: null,
+    pagamento: null,
+    mexidoEm: null,
     fotos: [],
+    fotosDoDono: [],
     meu: false,
     ...partes,
   }
@@ -105,7 +109,6 @@ describe("anúncio: Tenho interesse religado com as conversas", () => {
   it("quem não é o dono vê Tenho interesse e o texto não promete contato fora do app", () => {
     const html = renderizar(clienteCom(anuncio({ meu: false })))
     expect(html).toContain("Tenho interesse")
-    expect(html).toContain("A conversa fica no Bivaque.")
     expect(html).not.toMatch(/telefone|e-mail|whatsapp/i)
   })
 

@@ -44,8 +44,15 @@ select lives_ok(
 
 select public.declare_locality_transfer(
   '00000000-0000-4000-8000-000000000003'::uuid,
-  (current_date - interval '7 days')::date
+  current_date
 );
+
+-- O prazo não aceita data passada: o relógio anda aqui, fora da RLS.
+reset role;
+update public.locality_memberships
+   set leaving_at = current_date - 7
+ where user_id = '10000000-0000-4000-8000-000000000001' and kind = 'leaving';
+set local role authenticated;
 
 -- Positive, still active (leaving_at is in the past but the daily job has
 -- not run yet): organizing in the origin still works.

@@ -251,6 +251,8 @@ describe("todo tipo de outbox tem decisao declarada de preferencia", () => {
     provider_invite: null,
     // DATA-002: a resposta ao chamado que a própria pessoa abriu é transacional.
     support_answered: null,
+    // Aviso ao dono do painel: vai para o operador, não para um membro.
+    operator_notice: null,
   }
 
   it("o adaptador nao monta nenhum tipo sem decisao declarada", () => {

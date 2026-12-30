@@ -49,6 +49,26 @@ const PERGUNTA = {
 }
 
 describe("lista de perguntas", () => {
+  it("lê o trecho e o negócio; torto vira sem trecho, e a pergunta continua", async () => {
+    const negocio = { id: "n1", nome: "Clínica Sol", categoria: "saude_e_bem_estar", foto: null }
+    responder({
+      perguntas: [
+        { ...PERGUNTA, destaque: { trecho: "Vá na Sol.", negocio } },
+        { ...PERGUNTA, id: "q2", destaque: { trecho: "Sem negócio.", negocio: null } },
+        { ...PERGUNTA, id: "q3", destaque: "torto" },
+      ],
+      proximo: null,
+      cidade: "Manaus",
+      resolvidas: 0,
+    })
+    const { perguntas } = await lerPerguntas()
+    expect(perguntas.map(({ destaque }) => destaque)).toEqual([
+      { trecho: "Vá na Sol.", negocio },
+      { trecho: "Sem negócio.", negocio: null },
+      null,
+    ])
+  })
+
   it("pede o filtro padrão e traduz a página", async () => {
     const buscar = responder({
       perguntas: [PERGUNTA],
@@ -65,10 +85,12 @@ describe("lista de perguntas", () => {
       criadaEm: "2026-11-01T12:00:00.000Z",
       resolvida: false,
       respostas: 2,
+      seguem: 0,
       propria: false,
       autor: "Ana",
       autorId: "u-ana",
       grupo: null,
+      destaque: null,
     })
     expect(lista.proximo).toBe("20")
     expect(lista.cidade).toBe("Manaus")
@@ -177,6 +199,30 @@ describe("pergunta e respostas", () => {
     })
     const lida = await buscarPergunta("q1")
     expect(lida.respostas[0]).toMatchObject({ removida: true, corpo: "", autor: "" })
+  })
+
+  it("lê o negócio citado, o indisponível e quantas famílias seguem", async () => {
+    const base = { corpo: "Texto", criadaEm: "2026-11-01T12:00:00.000Z" }
+    responder({
+      pergunta: { ...PERGUNTA, seguem: 3 },
+      respostas: [
+        { ...base, id: "r1", negocio: { id: "n1", nome: "Clima Frio", categoria: "pets" } },
+        { ...base, id: "r2", negocio: { id: null, nome: "", categoria: "" } },
+        { ...base, id: "r3" },
+      ],
+    })
+    const lida = await buscarPergunta("q1")
+    expect(lida.pergunta.seguem).toBe(3)
+    expect(lida.respostas.map((resposta) => resposta.negocio)).toEqual([
+      { id: "n1", nome: "Clima Frio", categoria: "pets" },
+      { id: null, nome: "", categoria: "" },
+      null,
+    ])
+  })
+
+  it("servidor sem a contagem é zero, não falha", async () => {
+    responder({ pergunta: PERGUNTA, respostas: [] })
+    expect((await buscarPergunta("q1")).pergunta.seguem).toBe(0)
   })
 
   it("a marca de editada e o verbete chegam como o servidor mandou", async () => {
@@ -335,6 +381,20 @@ describe("responder", () => {
       removida: false,
       editada: false,
       verbete: null,
+      negocio: null,
+      util: { total: 0, minha: false, podeMarcar: false },
+    })
+  })
+
+  it("manda o negócio indicado só quando há um", async () => {
+    const buscar = responder(
+      { resposta: { id: "r1", corpo: "Indico este negócio.", criadaEm: "2026-11-01T12:00:00Z" } },
+      201,
+    )
+    await responderPergunta("q1", "Indico este negócio.", { negocioId: "n1" })
+    expect(JSON.parse(String(chamada(buscar).init.body))).toEqual({
+      texto: "Indico este negócio.",
+      negocioId: "n1",
     })
   })
 

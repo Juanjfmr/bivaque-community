@@ -365,6 +365,7 @@ function Conteudo() {
         util
         onUtil={nada}
       />
+      <ds.BotaoNome nome="Marina Duarte" onClick={nada} />
       <ds.CartaoResposta quem="Você" ha="" txt="Enviando agora." uteis={0} enviando />
       <ds.CartaoDestaque
         sobretitulo="Minha mudança"
@@ -377,7 +378,7 @@ function Conteudo() {
       <ds.ListaDeslizavel onAcao={nada}>
         <ds.LinhaAjuste icone="bookmark" titulo="Deslize para remover" onClick={nada} />
       </ds.ListaDeslizavel>
-      <ds.CapaNegocio nome="Frio Norte" altura={220} semFoto={<ds.ArteNegocio ilustracao="casa" />}>
+      <ds.CapaNegocio nome="Frio Norte" altura={336} arte={{ id: "frio", icone: "mode_fan" }}>
         <ds.Selo tipo="dono" />
       </ds.CapaNegocio>
       <ds.Galeria fotos={fotos} altura={180} aoAbrir={setVisor} />
@@ -405,7 +406,6 @@ function Conteudo() {
         <ds.Etiqueta icone="check" tom="sucesso">
           Feito
         </ds.Etiqueta>
-        <ds.SeloFila compacto />
         <ds.NumeroAnimado valor={1234} />
         <ds.TextoMorph texto="Salvo" />
       </Caso>
@@ -543,6 +543,25 @@ function Retorno() {
         onAcao={() => setPedido(false)}
         onDepois={() => setPedido(false)}
       />
+      <ds.CartaoCompartilhar
+        nome="Doce Aroma"
+        detalhe="Alimentação"
+        assinatura="Bivaque · Manaus"
+        semFoto={<ds.ArteNome id="1" nome="Doce Aroma" forma="sol" className="absolute inset-0" />}
+      />
+      <div className="relative h-90">
+        <ds.CartaoIndicar
+          nome="Doce Aroma"
+          detalhe="Alimentação, São Lázaro"
+          indicacoes="3 famílias indicam"
+          semFoto={
+            <ds.ArteNome id="1" nome="Doce Aroma" forma="sol" className="absolute inset-0" />
+          }
+          aoDecidir={nada}
+          aoSair={nada}
+          aoAbrir={nada}
+        />
+      </div>
       <ds.Novidades
         onFechar={nada}
         itens={[
@@ -555,6 +574,18 @@ function Retorno() {
             onAbrir: nada,
           },
         ]}
+      />
+      <ds.FaixaMomento
+        titulo="Volta às aulas"
+        texto="Resolva antes da primeira semana."
+        servicos={[
+          { nome: "Condução escolar", icone: "directions_bus", onAbrir: nada },
+          { nome: "Reforço escolar", icone: "school", onAbrir: nada },
+          { nome: "Ajuste de uniforme", icone: "checkroom", onAbrir: nada },
+        ]}
+        onPerguntar={nada}
+        onDesapegar={nada}
+        onFechar={nada}
       />
       <Caso estado="Carregando">
         <ds.Spinner />

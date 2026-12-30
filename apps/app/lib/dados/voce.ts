@@ -235,12 +235,22 @@ export async function cidadeDoLink(
   }
 }
 
-/** Força Armada e OM da própria pessoa — privados por construção (ADR-20261116). */
-export type AfiliacaoDaPessoa = Readonly<{ armedForce: string | null; om: string | null }>
+/** Força Armada e OM da própria pessoa, e se cada uma aparece no perfil dela. */
+export type AfiliacaoDaPessoa = Readonly<{
+  armedForce: string | null
+  om: string | null
+  armedForceVisible: boolean
+  omVisible: boolean
+}>
 
 function lerAfiliacao(corpo: Corpo): AfiliacaoDaPessoa {
   const afiliacao = registro(corpo["afiliacao"])
-  return { armedForce: textoOuNulo(afiliacao, "armedForce"), om: textoOuNulo(afiliacao, "om") }
+  return {
+    armedForce: textoOuNulo(afiliacao, "armedForce"),
+    om: textoOuNulo(afiliacao, "om"),
+    armedForceVisible: booleano(afiliacao, "armedForceVisible"),
+    omVisible: booleano(afiliacao, "omVisible"),
+  }
 }
 
 export async function lerAfilicao(opcoes: Opcoes = {}): Promise<AfiliacaoDaPessoa> {
@@ -248,14 +258,30 @@ export async function lerAfilicao(opcoes: Opcoes = {}): Promise<AfiliacaoDaPesso
 }
 
 /**
- * Grava Força Armada e OM. Campo vazio (ou `null`) apaga a linha; a rota não
- * aceita campo de visibilidade, e o que fica gravado é sempre privado.
+ * Grava Força Armada, OM e as duas chaves de exibição. Campo vazio (ou `null`)
+ * apaga a linha; omitir a visibilidade mantém a que está gravada.
  */
 export async function salvarAfilicao(
-  dados: { armedForce?: string | null; om?: string | null },
+  dados: Partial<AfiliacaoDaPessoa>,
   opcoes: Opcoes = {},
 ): Promise<AfiliacaoDaPessoa> {
   return lerAfiliacao(await enviar("PUT", "/api/app/voce/afiliacao", dados, opcoes))
+}
+
+/** O bairro do próprio perfil e o código do IBGE da cidade atual (abre a lista de bairros). */
+export type BairroDoPerfil = Readonly<{ bairro: string | null; cidadeIbge: string | null }>
+
+export async function lerBairro(opcoes: Opcoes = {}): Promise<BairroDoPerfil> {
+  const corpo = await ler("/api/app/voce/bairro", opcoes)
+  return { bairro: textoOuNulo(corpo, "bairro"), cidadeIbge: textoOuNulo(corpo, "cidadeIbge") }
+}
+
+/** Grava o bairro do próprio perfil; `null` apaga. Devolve o que ficou gravado. */
+export async function salvarBairro(
+  bairro: string | null,
+  opcoes: Opcoes = {},
+): Promise<string | null> {
+  return textoOuNulo(await enviar("PUT", "/api/app/voce/bairro", { bairro }, opcoes), "bairro")
 }
 
 /**

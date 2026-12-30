@@ -8,7 +8,10 @@ export type SituacaoDaVerificacao = Readonly<{
   texto: string
   /** O que a pessoa faz em seguida; `null` quando a conta já está completa. */
   proximoPasso: string | null
-  /** Qual formulário o próximo passo pede: nenhum, CPF (e documento) ou só documento. */
+  /**
+   * Qual formulário de CPF ou documento o próximo passo pede. O e-mail funcional
+   * não entra aqui: vale para todo nível 1, inclusive com documento em análise.
+   */
   acao: "nenhuma" | "cpf" | "documento" | "aguardar"
 }>
 
@@ -36,7 +39,7 @@ export function situacaoDaVerificacao(
         nivel,
         titulo: "CPF confirmado",
         texto: "Seu documento está em análise. A equipe confere e você recebe um aviso.",
-        proximoPasso: "Aguarde a análise do documento.",
+        proximoPasso: "Aguarde a análise ou confirme agora pelo e-mail funcional.",
         acao: "aguardar",
       }
     }
@@ -45,7 +48,8 @@ export function situacaoDaVerificacao(
         nivel,
         titulo: "CPF confirmado",
         texto: "Seu documento foi recusado. O acesso atual continua valendo.",
-        proximoPasso: "Envie outro documento para liberar todas as ações.",
+        proximoPasso:
+          "Confirme pelo e-mail funcional ou envie outro documento para liberar todas as ações.",
         acao: "documento",
       }
     }
@@ -54,7 +58,7 @@ export function situacaoDaVerificacao(
       titulo: "CPF confirmado",
       texto: "Falta confirmar sua conta para liberar todas as ações.",
       proximoPasso:
-        "Envie um documento para anunciar, conversar em particular e convidar familiares.",
+        "Confirme pelo e-mail funcional ou envie um documento para anunciar, conversar em particular e convidar familiares.",
       acao: "documento",
     }
   }

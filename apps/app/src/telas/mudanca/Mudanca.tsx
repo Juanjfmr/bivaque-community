@@ -54,6 +54,7 @@ import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/
 import { escopoDaConta } from "@/src/sessao/cache"
 import { ErroDeLeitura } from "@/src/telas/ErroDeLeitura"
 import { useBairroDaConta } from "@/src/voce/consulta"
+import { bairroParaPublicar } from "@/src/voce/vila-militar"
 import { ConteudoDoPasso, DetalheDoPasso } from "./DetalheDoPasso"
 import { SeletorDeMes } from "./SeletorDeMes"
 
@@ -112,7 +113,7 @@ export function Mudanca() {
     estado === null ? 0 : passos.filter((passo) => estado.feitos.includes(passo.id)).length
   const faltam = estado === null ? null : diasParaMudanca(estado.mes)
   const cidade = dadosDaConta.data?.cidade ?? ""
-  const bairro = dadosDaConta.data?.bairro ?? null
+  const bairro = bairroParaPublicar(dadosDaConta.data?.bairro ?? null)
   const titulo = tituloDaMudanca(cidade)
   const nativo = Capacitor.isNativePlatform()
   const rolagemLista = useRolagemGuardada("mudanca:lista", localizacao.pathname)

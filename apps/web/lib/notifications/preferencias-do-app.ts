@@ -40,6 +40,10 @@ export type PreferenciasDoAviso = Readonly<{
   indications: boolean
   /** Mensagens diretas: `direct_message` no banco, `messages` na coluna. */
   messages: boolean
+  /** Convite da Chave Familiar aceito (`invitation_updates`), só na central. */
+  convites: boolean
+  /** Das 22h às 7h, no fuso da cidade, nada de push (`private.in_quiet_hours`). */
+  silencio: boolean
   resumoCidade: "off" | "daily" | "weekly"
   channels: readonly CanalDaPreferencia[]
 }>
@@ -77,7 +81,9 @@ export async function lerPreferencias(
   const [preferencia, matriz] = await Promise.all([
     client
       .from("notification_preferences")
-      .select("comments, events, product_news, indications, messages, city_digest_frequency")
+      .select(
+        "comments, events, product_news, indications, messages, invitation_updates, quiet_hours, city_digest_frequency",
+      )
       .eq("user_id", userId)
       .maybeSingle(),
     client
@@ -124,6 +130,8 @@ export async function lerPreferencias(
     productNews,
     indications,
     messages,
+    convites: linha?.invitation_updates ?? true,
+    silencio: linha?.quiet_hours ?? false,
     resumoCidade: linha?.city_digest_frequency ?? "off",
     channels,
   }
@@ -151,6 +159,9 @@ export type AtualizacaoDePreferencias = Readonly<{
   productNews: boolean
   indications: boolean
   messages: boolean
+  /** Ausente (app instalado antes das duas escolhas) não muda o que está gravado. */
+  convites?: boolean | undefined
+  silencio?: boolean | undefined
   channels: readonly CanalDaPreferencia[] | null
 }>
 
@@ -181,9 +192,15 @@ export function validarAtualizacao(
     return null
   }
 
+  const convites = corpo["convites"]
+  const silencio = corpo["silencio"]
+  if (convites !== undefined && typeof convites !== "boolean") return null
+  if (silencio !== undefined && typeof silencio !== "boolean") return null
+  const tipos = { comments, events, productNews, indications, messages, convites, silencio }
+
   const brutos = corpo["channels"]
   if (brutos === undefined) {
-    return { comments, events, productNews, indications, messages, resumoCidade, channels: null }
+    return { ...tipos, resumoCidade, channels: null }
   }
   if (!Array.isArray(brutos)) return null
 
@@ -202,7 +219,7 @@ export function validarAtualizacao(
     vistos.add(chave)
     channels.push({ notificationType, channel, enabled })
   }
-  return { comments, events, productNews, indications, messages, resumoCidade, channels }
+  return { ...tipos, resumoCidade, channels }
 }
 
 export async function salvarPreferencias(
@@ -218,6 +235,8 @@ export async function salvarPreferencias(
     product_news: atualizacao.productNews,
     indications: atualizacao.indications,
     messages: atualizacao.messages,
+    ...(atualizacao.convites === undefined ? {} : { invitation_updates: atualizacao.convites }),
+    ...(atualizacao.silencio === undefined ? {} : { quiet_hours: atualizacao.silencio }),
     ...(atualizacao.resumoCidade === undefined
       ? {}
       : { city_digest_frequency: atualizacao.resumoCidade }),

@@ -1,6 +1,12 @@
 import { useNavigate } from "@tanstack/react-router"
-import { Botao, Estado } from "@/src/ds"
-import { type AcaoQueFalha, mensagemDaFalha, saidaDePermissao } from "@/src/voce/falha"
+import type { ReactNode } from "react"
+import { Botao, Esqueleto, Estado } from "@/src/ds"
+import {
+  type AcaoQueFalha,
+  mensagemDaFalha,
+  saidaDePermissao,
+  telaDaLeitura,
+} from "@/src/voce/falha"
 
 const CAIXA = "rounded-folha bg-card"
 
@@ -91,6 +97,73 @@ export function AvisoDeReleitura({
       <p className="min-w-0 flex-[1_1_12rem] text-corpo-p text-fechado wrap-break-word">{texto}</p>
       <Botao variante="texto" tamanho="p" onClick={tentar}>
         Tentar de novo
+      </Botao>
+    </div>
+  )
+}
+
+type ConsultaDaLista = Parameters<typeof telaDaLeitura>[0] & { refetch: () => unknown }
+
+/** Os estados de leitura de uma lista do Você; `children` só aparece com dados. */
+export function LeituraDaLista({
+  consulta,
+  acao,
+  semPermissao,
+  semDados,
+  semReler,
+  children,
+}: {
+  consulta: ConsultaDaLista
+  acao: AcaoQueFalha
+  semPermissao: string
+  semDados: string
+  semReler: string
+  children: ReactNode
+}) {
+  const tela = telaDaLeitura(consulta)
+  const tentar = () => void consulta.refetch()
+  if (tela === "carregando") return <Esqueleto variante="cartao" />
+  if (tela === "sem-permissao") {
+    return <SemPermissaoDaSecao titulo={semPermissao} erro={consulta.error} acao={acao} />
+  }
+  if (tela === "sem-conexao") return <SemConexaoDaSecao tentar={tentar} />
+  if (tela !== "dados") {
+    return <FalhaDaSecao titulo={semDados} erro={consulta.error} acao={acao} tentar={tentar} />
+  }
+  return (
+    <>
+      {consulta.isError && <AvisoDeReleitura texto={semReler} tentar={tentar} />}
+      {children}
+    </>
+  )
+}
+
+/** A próxima página de uma lista: Ver mais, ou o erro com nova tentativa. */
+export function VerMais({
+  consulta,
+}: {
+  consulta: Readonly<{
+    hasNextPage: boolean
+    isFetchingNextPage: boolean
+    isFetchNextPageError: boolean
+    fetchNextPage: () => unknown
+  }>
+}) {
+  const erro = consulta.isFetchNextPageError
+  if (!erro && !consulta.hasNextPage) return null
+  return (
+    <div role={erro ? "alert" : undefined} className="grid gap-1">
+      {erro && (
+        <p className="text-corpo-p text-fechado">Não foi possível carregar mais. Tente de novo.</p>
+      )}
+      <Botao
+        variante="texto"
+        cheio
+        carregando={consulta.isFetchingNextPage}
+        textoCarregando="Carregando"
+        onClick={() => void consulta.fetchNextPage()}
+      >
+        {erro ? "Tentar de novo" : "Ver mais"}
       </Botao>
     </div>
   )

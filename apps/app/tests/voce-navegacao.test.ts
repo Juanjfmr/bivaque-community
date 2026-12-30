@@ -8,16 +8,18 @@ describe("opções da área Você", () => {
   it("cada opção do menu aponta para o lugar certo", () => {
     const hrefs = Object.fromEntries(OPCOES_DE_VOCE.map((opcao) => [opcao.titulo, opcao.href]))
     expect(hrefs).toEqual({
-      "Editar perfil e foto": "/voce?opcao=editar",
+      "Editar perfil": "/voce?opcao=editar",
       "Minhas contribuições": "/voce?opcao=contribuicoes",
       Salvos: "/salvos",
+      "Sua cidade": "/voce?opcao=cidade",
       "Guia da cidade": "/guia",
       "Minha mudança": "/mudanca",
       "Meu negócio": "/meu-negocio",
-      "Preferências de avisos": "/voce?opcao=avisos",
+      "Preferências de aviso": "/voce?opcao=avisos",
       Família: "/voce?opcao=familia",
       "Pessoas bloqueadas": "/bloqueados",
-      "Força e OM": "/voce?opcao=forca-om",
+      "Força e unidade": "/voce?opcao=forca-om",
+      "O que as outras famílias veem": "/voce?opcao=privacidade",
       "Conta e privacidade": "/voce?opcao=conta",
       Ajuda: "/voce?opcao=ajuda",
     })
@@ -30,6 +32,8 @@ describe("opções da área Você", () => {
     expect(opcaoDaUrl("/voce", "?opcao=verificacao")).toBe("verificacao")
     expect(opcaoDaUrl("/voce", "?opcao=ajuda")).toBe("ajuda")
     expect(opcaoDaUrl("/voce", "?opcao=inventada")).toBeNull()
+    expect(opcaoDaUrl("/voce", "?mudar=abc")).toBe("cidade")
+    expect(opcaoDaUrl("/voce", "?opcao=editar&mudar=abc")).toBe("editar")
     expect(opcaoDaUrl("/salvos", "")).toBe("salvos")
     expect(opcaoDaUrl("/bloqueados", "")).toBe("bloqueados")
     expect(opcaoDaUrl("/outra", "?opcao=editar")).toBeNull()
@@ -52,17 +56,18 @@ describe("opções da área Você", () => {
     })
     expect(rotaPorNome("apagar-conta")).toMatchObject({
       caminho: "/apagar-conta",
-      titulo: "Apagar a conta",
+      titulo: "Excluir conta",
     })
     expect(rotaPeloCaminho("/salvos")?.nome).toBe("salvos")
     expect(tituloDaPagina("/salvos")).toBe("Salvos · Bivaque")
     expect(tituloDaPagina("/bloqueados")).toBe("Pessoas bloqueadas · Bivaque")
-    expect(tituloDaPagina("/apagar-conta")).toBe("Apagar a conta · Bivaque")
+    expect(tituloDaPagina("/apagar-conta")).toBe("Excluir conta · Bivaque")
     expect(tituloDaPagina("/voce")).toBe("Você · Bivaque")
   })
 
   it("o Você e Pessoas bloqueadas acendem a aba Você", () => {
     expect(abaDoCaminho("/voce")).toBe("voce")
     expect(abaDoCaminho("/bloqueados")).toBe("voce")
+    expect(abaDoCaminho("/salvos")).toBe("voce")
   })
 })

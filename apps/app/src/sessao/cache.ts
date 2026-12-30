@@ -162,9 +162,10 @@ function limparAoAvisoDeSaida(armazenamento: Storage | null, escopo: string): vo
   apagarRascunhosDoDesapego(escopo, armazenamento)
   if (armazenamento === null) return
   try {
-    // Mesma chave de `src/perguntas/rascunho.ts` e `src/ajuda/rascunho.ts`: aqui não se importa a tela.
+    // Mesmas chaves de `perguntas/rascunho.ts`, `ajuda/rascunho.ts` e `inicio/visita.ts`: aqui não se importa a tela.
     armazenamento.removeItem(`bivaque:perguntar:${escopo}`)
     armazenamento.removeItem(`bivaque:ajuda:${escopo}`)
+    armazenamento.removeItem(`bivaque:visita:${escopo}`)
   } catch {
     // Aparelho sem armazenamento: não há rascunho a apagar.
   }
@@ -245,8 +246,28 @@ export function limparCacheAoMudarConta(
   }
 }
 
+/**
+ * Quando a internet volta, relê o que falhou e está na tela. O TanStack Query só relê se viu a
+ * conexão cair: com o app aberto já sem internet, "Sem conexão" ficaria até um toque.
+ */
+export function relerAoReconectar(
+  cliente: Pick<QueryClient, "refetchQueries">,
+  alvo: AlvoDeAviso | null = alvoPadrao(),
+): () => void {
+  if (alvo === null) return () => {}
+  const aoVoltar: EventListener = () => {
+    void cliente.refetchQueries(
+      { type: "active", predicate: (consulta) => consulta.state.status === "error" },
+      { cancelRefetch: false },
+    )
+  }
+  alvo.addEventListener("online", aoVoltar)
+  return () => alvo.removeEventListener("online", aoVoltar)
+}
+
 export function criarClienteDeQuery(): QueryClient {
   const cliente = new QueryClient()
+  relerAoReconectar(cliente)
   limparCacheAoMudarConta(cliente)
   return cliente
 }

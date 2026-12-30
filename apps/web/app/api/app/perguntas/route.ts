@@ -14,7 +14,12 @@ import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { lerNovaPergunta } from "../../../../lib/recommendations/create"
 import { interpretarErroDoBanco } from "../eventos/_comum"
-import { apresentarPergunta, nomesDeAutores } from "./_comum"
+import {
+  apresentarPergunta,
+  contarQuemSegue,
+  destaquesDasPerguntas,
+  nomesDeAutores,
+} from "./_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -27,10 +32,11 @@ const TOPICOS = new Set<string>(INDICATION_CATEGORIES.map((item) => item.id))
 
 /**
  * Os filtros da tela viram os argumentos de `list_indications`, no servidor:
- * "Para ajudar" é pergunta aberta de outra pessoa, "Resolvidas" é resolvida, e
+ * "Todas" é a cidade inteira, "Para ajudar" é pergunta aberta de outra pessoa, "Resolvidas" é resolvida, e
  * "Minhas" é a autoria de quem lê. `null` é "não filtra".
  */
 const FILTROS = {
+  todas: { p_resolved: null, p_mine: null },
   ajuda: { p_resolved: false, p_mine: false },
   resolvidas: { p_resolved: true, p_mine: null },
   minhas: { p_resolved: null, p_mine: true },
@@ -128,10 +134,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       if (pedidos.error) throw pedidos.error
       for (const pedido of pedidos.data ?? []) autores.set(pedido.id, pedido.author_id)
     }
-    const nomes = await nomesDeAutores(client, [...autores.values()])
+    // Só a pergunta sem resposta mostra quantas famílias querem saber.
+    const semResposta = linhas.filter((linha) => linha.reply_count === 0).map((linha) => linha.id)
+    const comResposta = linhas.filter((linha) => linha.reply_count > 0).map((linha) => linha.id)
+    const [nomes, seguem, destaques] = await Promise.all([
+      nomesDeAutores(client, [...autores.values()]),
+      contarQuemSegue(client, semResposta),
+      destaquesDasPerguntas(client, comResposta),
+    ])
 
-    const perguntas = linhas.map((linha) =>
-      apresentarPergunta(
+    const perguntas = linhas.map((linha) => ({
+      ...apresentarPergunta(
         {
           id: linha.id,
           title: linha.title,
@@ -145,8 +158,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         },
         nomes,
         userId,
+        seguem.get(linha.id) ?? 0,
       ),
-    )
+      destaque: destaques.get(linha.id) ?? null,
+    }))
     return responder(
       request,
       {

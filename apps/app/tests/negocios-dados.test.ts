@@ -94,14 +94,13 @@ describe("porta de negócios e pedidos", () => {
         servicos: [{ id: "s1", titulo: "Limpeza", descricao: null, precoCentavos: null }],
         horario: null,
         bairros: [],
-        foto: null,
-        fotoDescricao: null,
+        fotos: [],
       },
     })
     const dados = await buscarNegocio("id/com barra")
     expect(fetch.mock.calls[0]?.[0]).toBe("/api/app/negocios/id%2Fcom%20barra")
     expect(dados.servicos[0]?.titulo).toBe("Limpeza")
-    expect(dados.foto).toBeNull()
+    expect(dados.fotos).toEqual([])
   })
 
   it("confirma o estado salvo pelo servidor e preserva falhas", async () => {
@@ -263,6 +262,9 @@ const ficha = {
   fotos: [{ id: "f1", url: "https://midia.example.invalid/assinada", legenda: "Trabalho" }],
   horario: null,
   bairros: [],
+  modos: [],
+  pagamentos: [],
+  pausa: null,
 }
 
 describe("porta do negócio próprio (F07 RUN-177)", () => {

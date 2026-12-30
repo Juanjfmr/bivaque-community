@@ -12,7 +12,7 @@ import {
  */
 
 describe("filtros da Comunidade na URL", () => {
-  it("sem parâmetro é Perguntas, precisam de ajuda e sem busca", () => {
+  it("sem parâmetro é Perguntas, todas e sem busca", () => {
     expect(lerFiltrosDaComunidade("")).toEqual(FILTROS_DA_COMUNIDADE_PADRAO)
     expect(lerFiltrosDaComunidade({})).toEqual(FILTROS_DA_COMUNIDADE_PADRAO)
   })
@@ -21,17 +21,26 @@ describe("filtros da Comunidade na URL", () => {
     expect(lerFiltrosDaComunidade("?aba=perguntas&filtro=minhas&q=+pediatra+infantil+")).toEqual({
       aba: "perguntas",
       filtro: "minhas",
+      topico: "",
       q: "pediatra infantil",
     })
     expect(lerFiltrosDaComunidade({ filtro: "resolvidas", q: "escola" }).filtro).toBe("resolvidas")
   })
 
   it("filtro desconhecido ou torto não inventa filtro (negativo)", () => {
-    expect(lerFiltrosDaComunidade("?filtro=recentes").filtro).toBe("ajuda")
-    expect(lerFiltrosDaComunidade("?filtro=").filtro).toBe("ajuda")
-    expect(lerFiltrosDaComunidade({ filtro: 42 }).filtro).toBe("ajuda")
+    expect(lerFiltrosDaComunidade("?filtro=recentes").filtro).toBe("todas")
+    expect(lerFiltrosDaComunidade("?filtro=").filtro).toBe("todas")
+    expect(lerFiltrosDaComunidade({ filtro: 42 }).filtro).toBe("todas")
     expect(lerFiltrosDaComunidade({ q: 42 }).q).toBe("")
     expect(lerFiltrosDaComunidade({ q: ["a", "b"] }).q).toBe("")
+  })
+
+  it("o assunto escolhido vai para o endereço; assunto que não existe é ignorado", () => {
+    const url = urlDaComunidade({ aba: "perguntas", filtro: "todas", topico: "educacao", q: "" })
+    expect(url).toBe("/comunidade?topico=educacao")
+    expect(lerFiltrosDaComunidade("?topico=educacao").topico).toBe("educacao")
+    expect(lerFiltrosDaComunidade("?topico=inventado").topico).toBe("")
+    expect(lerFiltrosDaComunidade({ topico: 42 }).topico).toBe("")
   })
 
   it("Desapegos só aparece quando a tela dele existe; sem ela, o link cai em Perguntas", () => {
@@ -43,14 +52,20 @@ describe("filtros da Comunidade na URL", () => {
 
   it("o padrão some do endereço; o que está ativo volta e é lido de novo", () => {
     expect(urlDaComunidade(FILTROS_DA_COMUNIDADE_PADRAO)).toBe("/comunidade")
-    const url = urlDaComunidade({ aba: "perguntas", filtro: "resolvidas", q: "oficina" })
+    const url = urlDaComunidade({
+      aba: "perguntas",
+      filtro: "resolvidas",
+      topico: "",
+      q: "oficina",
+    })
     expect(url).toBe("/comunidade?filtro=resolvidas&q=oficina")
     expect(lerFiltrosDaComunidade(url.slice("/comunidade".length))).toEqual({
       aba: "perguntas",
       filtro: "resolvidas",
+      topico: "",
       q: "oficina",
     })
-    expect(urlDaComunidade({ aba: "desapegos", filtro: "ajuda", q: "" })).toBe(
+    expect(urlDaComunidade({ aba: "desapegos", filtro: "todas", topico: "", q: "" })).toBe(
       "/comunidade?aba=desapegos",
     )
   })

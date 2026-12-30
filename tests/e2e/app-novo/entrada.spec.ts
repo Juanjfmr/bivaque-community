@@ -19,7 +19,9 @@ test("membro com sessão chega ao Explorar, visitante recebe o convite e sair fu
   await expect(page.getByRole("heading", { name: "Manaus", level: 1 })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Do que você precisa hoje?" })).toBeVisible()
 
-  await page.goto("/app/voce?opcao=conta")
+  // No celular a linha do Você sai com um toque; no computador, a tela Conta e privacidade.
+  const celular = (page.viewportSize()?.width ?? 0) < 1000
+  await page.goto(celular ? "/app/voce" : "/app/voce?opcao=conta")
   await expect(page.getByRole("heading", { name: "Conta e privacidade" })).toBeVisible()
   await page.getByRole("button", { name: "Sair da conta" }).click()
   await page.waitForURL((url) => url.pathname === "/app/" || url.pathname === "/app")

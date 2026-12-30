@@ -18,6 +18,10 @@ import {
 const acaoCompartilhada: AcaoOtimista = criarAcaoOtimista()
 
 function atualizarCache(cliente: QueryClient, escopo: string, id: string, salvo: boolean): void {
+  cliente.setQueriesData<DadosDaLista>(
+    { queryKey: ["voce", escopo, "negocios-salvos"] },
+    (anterior) => (anterior === undefined ? undefined : atualizarPaginas(anterior, id, salvo)),
+  )
   cliente.setQueriesData<DadosDaLista>({ queryKey: ["negocios", escopo, "lista"] }, (anterior) =>
     anterior === undefined ? undefined : atualizarPaginas(anterior, id, salvo),
   )
@@ -28,11 +32,13 @@ function atualizarCache(cliente: QueryClient, escopo: string, id: string, salvo:
 
 function cancelarLeituras(cliente: QueryClient, escopo: string, id: string): void {
   void cliente.cancelQueries({ queryKey: ["negocios", escopo, "lista"] })
+  void cliente.cancelQueries({ queryKey: ["voce", escopo, "negocios-salvos"] })
   void cliente.cancelQueries({ queryKey: ["negocios", escopo, "ficha", id] })
 }
 
 function invalidarAoTerminar(cliente: QueryClient, escopo: string, id: string): void {
   void cliente.invalidateQueries({ queryKey: ["negocios", escopo, "lista"] })
+  void cliente.invalidateQueries({ queryKey: ["voce", escopo, "negocios-salvos"] })
   void cliente.invalidateQueries({ queryKey: ["negocios", escopo, "ficha", id] })
 }
 

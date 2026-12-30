@@ -162,7 +162,7 @@ interface ValidatedListingEdit {
   title: string
   category: ListingCategory
   condition: ListingCondition
-  description: string
+  description: string | null
   neighborhood: string
   address: string | null
   priceCents: number
@@ -201,8 +201,7 @@ export function validateListingEdit(draft: ListingEditDraft): ListingEditValidat
   if (condition === null) errors.condition = "Escolha a condição do item."
 
   const description = draft.description.trim()
-  if (description.length === 0) errors.description = "Descreva o item."
-  else if (description.length > 2000) errors.description = "A descrição passa de 2000 caracteres."
+  if (description.length > 2000) errors.description = "A descrição passa de 2000 caracteres."
 
   const neighborhood = draft.neighborhood.trim()
   // Opcional desde o RUN-175 (ADR-20261022 §2): o desapego pode aparecer só com
@@ -233,7 +232,7 @@ export function validateListingEdit(draft: ListingEditDraft): ListingEditValidat
       title,
       category: draft.category,
       condition,
-      description,
+      description: description === "" ? null : description,
       neighborhood,
       address: address.value,
       priceCents: price,

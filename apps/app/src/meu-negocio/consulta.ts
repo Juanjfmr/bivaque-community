@@ -27,10 +27,11 @@ export function chaveDoAtendimento(escopo: string) {
   return ["meu-negocio", escopo, "atendimento"] as const
 }
 
-export function useMinhaFicha(escopo: string) {
+export function useMinhaFicha(escopo: string, habilitado = true) {
   return useQuery({
     queryKey: chaveDaMinhaFicha(escopo),
     queryFn: ({ signal }) => lerMinhaFicha({ signal }),
+    enabled: habilitado,
     retry: false,
   })
 }

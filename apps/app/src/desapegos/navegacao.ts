@@ -23,7 +23,8 @@ export type Rotador = Readonly<{
 
 export const LISTA_DE_DESAPEGOS = urlDosDesapegos(FILTROS_DOS_DESAPEGOS_VAZIOS)
 
-const ORIGENS_INTERNAS = /^\/(?:comunidade|anunciar|anuncio\/[^/?#]+(?:\/editar)?)(?:[?#].*)?$/
+const ORIGENS_INTERNAS =
+  /^\/(?:comunidade|cidade\/[^/?#]+|anunciar|anuncio\/[^/?#]+(?:\/editar)?)(?:[?#].*)?$/
 
 export function estadoComOrigem(
   anterior: unknown,
