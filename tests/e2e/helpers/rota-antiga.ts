@@ -13,7 +13,7 @@ const TELAS: Readonly<Record<string, Readonly<{ titulo: string; conteudoDeMembro
   "/app/inicio": { titulo: "Entre para participar", conteudoDeMembro: "Explorar" },
   "/app/comunidade": { titulo: "Entre para participar", conteudoDeMembro: "Comunidade" },
   "/app/conversas": { titulo: "Entre para participar", conteudoDeMembro: "Conversas" },
-  "/app/avisos": { titulo: "Entre para participar", conteudoDeMembro: "Avisos" },
+  "/app/avisos": { titulo: "Entre para participar", conteudoDeMembro: "Notificações" },
   "/app/guia": { titulo: "Entre para participar", conteudoDeMembro: "Guia da cidade" },
   "/app/voce": { titulo: "Entre para participar", conteudoDeMembro: "Você" },
   "/app/negocios": { titulo: "Negócios" },

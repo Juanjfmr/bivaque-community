@@ -51,8 +51,8 @@ import {
   BotaoCoracao,
   CampoBusca,
   CartaoDesapego,
-  Chip,
   classeDaLista,
+  contar,
   Escolha,
   Esqueleto,
   Estado,
@@ -351,9 +351,19 @@ export function Desapegos({
           ops={ORDENS_DOS_DESAPEGOS.map((item) => [item.valor, item.rotulo] as const)}
           onChange={(valor) => irPara({ ...filtros, ordem: valor as OrdemDosDesapegos })}
         />
-        <Chip menu icone="tune" conta={ativos} onClick={() => setFiltrosAbertos(true)}>
+        <Botao
+          variante="texto"
+          tamanho="p"
+          icone="tune"
+          aria-haspopup="dialog"
+          {...(ativos === 0
+            ? {}
+            : { "aria-label": `Filtrar: ${contar(ativos, "filtro ligado", "filtros ligados")}` })}
+          className={cn(ativos > 0 && "bg-secondary")}
+          onClick={() => setFiltrosAbertos(true)}
+        >
           Filtrar
-        </Chip>
+        </Botao>
         {ativos > 0 && (
           <Botao variante="texto" tamanho="p" onClick={limparFiltros}>
             Limpar filtros

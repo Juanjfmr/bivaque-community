@@ -92,7 +92,7 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
     await expect(page.getByText(descartavel, { exact: true })).toHaveCount(0)
 
     await page.goto("/app/avisos")
-    await expect(page.getByRole("heading", { name: "Avisos", exact: true })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Notificações", exact: true })).toBeVisible()
     await expect(
       page.getByText(`${outra.persona.nome} respondeu à sua pergunta`, {
         exact: true,
@@ -121,7 +121,7 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
     await expect(page.getByText(outra.persona.nome)).toBeVisible()
 
     await page.goto("/app/avisos")
-    await expect(page.getByRole("heading", { name: "Avisos", exact: true })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Notificações", exact: true })).toBeVisible()
     await expect(page.getByText(/respondeu à sua pergunta/)).toHaveCount(0)
     await expect(page.getByText("Nenhum aviso ainda")).toBeVisible()
   } finally {

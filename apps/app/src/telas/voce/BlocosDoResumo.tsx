@@ -15,6 +15,7 @@ import {
   Trilho,
 } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
+import { useGuiaSalvosDaConta } from "@/src/guia/consulta"
 import { irParaPerguntar } from "@/src/perguntas/navegacao"
 import {
   type AbaDasContribuicoes,
@@ -218,6 +219,15 @@ export function SalvosDoResumo({ className }: { className?: string }) {
       : []
     ).map((anuncio) => <CartaoDoDesapegoSalvo key={`d-${anuncio.id}`} anuncio={anuncio} />),
   ].slice(0, NO_TRILHO)
+  const perguntas = usePerguntasSalvasDaConta()
+  const semCartao = cartoes.length === 0 && !leitura.carregando && !leitura.falhou
+  const semPergunta = perguntas.data !== undefined && perguntas.data.length === 0
+  /* o Guia não aparece aqui: só pergunta por ele quando é o que falta para saber se há o que ver */
+  const guia = useGuiaSalvosDaConta(semCartao && semPergunta)
+  const semNada =
+    leitura.carregando ||
+    perguntas.isPending ||
+    (semCartao && semPergunta && !guia.isError && !guia.data?.length)
 
   return (
     <section aria-labelledby="titulo-salvos" className={cn("min-w-0", className)}>
@@ -225,9 +235,11 @@ export function SalvosDoResumo({ className }: { className?: string }) {
         <h2 id="titulo-salvos" className={TITULO}>
           Salvos
         </h2>
-        <Botao variante="texto" tamanho="p" className="-my-3 -mr-3" onClick={() => ir("/salvos")}>
-          Ver salvos
-        </Botao>
+        {!semNada && (
+          <Botao variante="texto" tamanho="p" className="-my-3 -mr-3" onClick={() => ir("/salvos")}>
+            Ver salvos
+          </Botao>
+        )}
       </div>
       {leitura.falhou && (
         <AvisoDeReleitura

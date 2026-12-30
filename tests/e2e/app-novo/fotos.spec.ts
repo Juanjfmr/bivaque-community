@@ -465,7 +465,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
       await page.getByRole("button", { name: "Opções da conversa" }).click()
       await expect(page.getByRole("menuitem", { name: `Bloquear ${b.nome}` })).toBeVisible()
     })
-    await fotografar(page, testInfo, falhas, "24-avisos", "Avisos", async () => {
+    await fotografar(page, testInfo, falhas, "24-avisos", "Notificações", async () => {
       await page.goto("/app/avisos")
       await expect(page.getByText(/enviou uma mensagem direta/).first()).toBeVisible()
     })
@@ -656,7 +656,7 @@ test("conta nova: estados vazios de conversas, avisos, salvos e bloqueados", asy
     await page.goto("/app/conversas")
     await expect(page.getByText("Nenhuma conversa ainda", { exact: true })).toBeVisible()
   })
-  await fotografar(page, testInfo, falhas, "44-avisos-vazia", "Avisos", async () => {
+  await fotografar(page, testInfo, falhas, "44-avisos-vazia", "Notificações", async () => {
     await page.goto("/app/avisos")
     await expect(page.getByText("Nenhum aviso ainda", { exact: true })).toBeVisible()
   })

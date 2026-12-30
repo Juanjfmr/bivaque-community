@@ -153,9 +153,9 @@ tela certa de cada aviso sem caçar link morto.
 
 - **Onde abre:** no celular, uma folha alta por cima do Explorar, que fecha de volta para onde a
   pessoa estava; no computador, uma página.
-- **Mostra:** título, atalhos para Conversas e para as preferências de aviso, quantos faltam ler,
-  "Marcar todas como lidas" quando há não lidos, e a lista com ícone do tipo, texto, a pergunta de que o aviso fala, hora e total
-  do grupo. Os não lidos ficam em Hoje, Ontem e Antes; os lidos, em "Já lidas". Sem não lidos, a
+- **Mostra:** título "Notificações" (o mesmo nome do sino), atalhos para Conversas e para as preferências de aviso, quantos faltam ler,
+  "Marcar todas como lidas" quando há não lidos, e a lista com ícone do tipo, texto, a pergunta de que o aviso fala, e total
+  do grupo. O dia vem do título de cada parte; o aviso não repete data nem hora. Os não lidos ficam em Hoje, Ontem e Antes; os lidos, em "Já lidas". Sem não lidos, a
   tela diz "Tudo em dia".
 - **Ações:** abrir o aviso com destino (marca o grupo como lido e navega), marcar como lida
   um aviso sem abrir, abrir as preferências de aviso, marcar todas como lidas, ver mais avisos.

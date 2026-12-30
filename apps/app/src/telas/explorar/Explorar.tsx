@@ -434,7 +434,7 @@ export function Explorar() {
               onClick={vazio ? () => perguntar() : abrirBuscaDaCidade}
               className="min-h-12 text-corpo-p"
             />
-            <BotaoIcone icone="notifications" rotulo="Avisos" onClick={() => ir("avisos")} />
+            <BotaoIcone icone="notifications" rotulo="Notificações" onClick={() => ir("avisos")} />
             <BotaoPerfil
               {...(nome === "" ? {} : { iniciais: iniciaisDoNome(nome) })}
               onClick={() => ir("voce")}
@@ -505,7 +505,7 @@ export function Explorar() {
             <BotaoIcone
               variante="vidro"
               icone="notifications"
-              rotulo="Avisos"
+              rotulo="Notificações"
               onClick={() => ir("avisos")}
             />
             <BotaoPerfil

@@ -11,7 +11,7 @@ import {
 } from "@/lib/dados/avisos"
 import { juntarAvisos } from "@/src/avisos/consulta"
 import { caminhoDoAviso } from "@/src/avisos/destino"
-import { mensagemDoAviso, quandoDoAviso } from "@/src/avisos/estado"
+import { mensagemDoAviso } from "@/src/avisos/estado"
 import { comAvisosLidos, diaDoAviso, gruposDosAvisos } from "@/src/avisos/lista"
 import { mensagemDaFalha } from "@/src/conversas/estado"
 
@@ -168,11 +168,6 @@ describe("avisos: porta e mensagens", () => {
     expect(mensagemDoAviso(new FalhaDaApi("indisponivel", 503), "marcar-todas")).toBe(
       "Não foi possível marcar todos como lidos. Tente de novo.",
     )
-  })
-
-  it("data inválida do aviso não inventa hora", () => {
-    expect(quandoDoAviso("data torta")).toBe("")
-    expect(quandoDoAviso("2026-12-23T12:00:00.000Z")).not.toBe("")
   })
 })
 

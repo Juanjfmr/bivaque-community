@@ -57,7 +57,9 @@ test("anunciar com foto, outra conta demonstra interesse, responder e o aviso ab
     // destino `/app/conversa/<id>`; hoje só a conversa de pergunta de evento
     // notifica (ver relatório 11a).
     await comprador.page.goto("/app/avisos")
-    await expect(comprador.page.getByRole("heading", { name: "Avisos", exact: true })).toBeVisible()
+    await expect(
+      comprador.page.getByRole("heading", { name: "Notificações", exact: true }),
+    ).toBeVisible()
     const aviso = comprador.page.getByText(`${vendedora.nome} enviou uma mensagem direta`, {
       exact: true,
     })

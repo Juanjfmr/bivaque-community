@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { FalhaDaApi } from "@/lib/api/cliente"
 import { ProvedorDeAvisos } from "@/src/ds"
+import { chaveDosSalvos } from "@/src/guia/consulta"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { CHAVE_DA_SESSAO } from "@/src/sessao/useSessao"
 import { Contribuicoes } from "@/src/telas/voce/Contribuicoes"
@@ -158,7 +159,6 @@ describe("tela Você (resumo)", () => {
     expect(html).toContain("https://exemplo.invalid/foto.jpg")
     expect(html).toContain("Conta confirmada")
     for (const caminho of [
-      "Ver salvos",
       "Editar perfil",
       "Chave Familiar",
       "Alguém em casa tem um negócio?",
@@ -287,6 +287,22 @@ describe("o que você publicou, salvos e seguidas no resumo", () => {
     expect(html).not.toContain("O que você publicou")
     expect(html).toContain("Guarde um negócio ou um desapego e ele fica aqui.")
     expect(html).not.toContain("Perguntas que você segue")
+  })
+
+  it('"Ver salvos" só aparece quando há algo guardado, também do Guia ou pergunta', () => {
+    const cliente = comPerfil()
+    cliente.setQueryData(chaveDosSalvos(CONTA), [])
+    expect(renderizar(cliente, createElement(Resumo))).not.toContain("Ver salvos")
+
+    const comGuia = comPerfil()
+    comGuia.setQueryData(chaveDosSalvos(CONTA), [{ id: "g1" }])
+    expect(renderizar(comGuia, createElement(Resumo))).toContain("Ver salvos")
+
+    const comPergunta = comPerfil()
+    comPergunta.setQueryData(chaveDasPerguntasSalvas(CONTA), [
+      { id: "p1", titulo: "Quem faz frete?", assunto: "Mudança", resolvida: false },
+    ])
+    expect(renderizar(comPergunta, createElement(Resumo))).toContain("Ver salvos")
   })
 
   it("mostra só os três mais novos, do mais novo para o mais antigo", () => {

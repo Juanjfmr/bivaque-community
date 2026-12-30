@@ -8,7 +8,6 @@ import {
   CampoBusca,
   CartaoMural,
   Chip,
-  ChipEscolha,
   classeDaLista,
   contar,
   Esqueleto,
@@ -33,7 +32,6 @@ import { juntarNegocios, useNegocios } from "@/src/negocios/consulta"
 import { estadoDaFalha } from "@/src/negocios/falha"
 import {
   buscaDoRoteador,
-  comCategoria,
   escolhidos,
   FILTROS_DE_NEGOCIOS_VAZIOS,
   type FiltrosDeNegocios,
@@ -484,13 +482,15 @@ export function ListaDeNegocios({
         >
           Filtros
         </Chip>
-        <ChipEscolha
-          rotulo="Categoria"
-          todos="Todas as categorias"
-          valor={filtros.categoria}
-          ops={categorias.map((categoria) => [categoria.id, categoria.nome] as const)}
-          onChange={(categoria) => irPara(comCategoria(filtros, categoria))}
-        />
+        <Chip
+          menu
+          on={categoriaEscolhida !== undefined}
+          aria-haspopup="dialog"
+          aria-label={`Categoria: ${categoriaEscolhida ?? "todas"}`}
+          onClick={() => setFolha("filtros")}
+        >
+          {categoriaEscolhida ?? "Categoria"}
+        </Chip>
         {grupo !== null && (
           <Chip on icone={grupo.icone} onClick={() => irPara({ ...filtros, grupo: null })}>
             {grupo.rotulo}
