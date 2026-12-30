@@ -76,7 +76,9 @@ test("criar a página do negócio, telefone privado e público, e a visibilidade
       'span:text-is("Não atende hoje"):not([data-lista] span)',
     )
     await expect(avisoDaFicha).toBeVisible()
-    await expect(daCidade.page.getByText("Dá garantia", { exact: true })).toBeVisible()
+    await expect(
+      daCidade.page.getByLabel("Como atende").getByText("Dá garantia", { exact: true }),
+    ).toBeVisible()
 
     // O que tem hoje: telefone é recusado; publicado, a cidade vê, denuncia e some ao retirar.
     const oferta = textoUnico("Conserto hoje").slice(0, 60)
@@ -112,7 +114,9 @@ test("criar a página do negócio, telefone privado e público, e a visibilidade
     await page.getByRole("switch", { name: "Hoje não atendo" }).click()
     await expect(page.getByText("Aviso retirado.", { exact: true })).toBeVisible()
     await daCidade.page.reload()
-    await expect(daCidade.page.getByText("Dá garantia", { exact: true })).toBeVisible()
+    await expect(
+      daCidade.page.getByLabel("Como atende").getByText("Dá garantia", { exact: true }),
+    ).toBeVisible()
     await expect(avisoDaFicha).toHaveCount(0)
 
     expect(privada.negocio.telefone, "o telefone privado não sai para outra conta").toBeNull()
