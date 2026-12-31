@@ -12,11 +12,18 @@ import {
   destinoDoAviso,
   rotuloDoAvisoComAtor,
 } from "../../../../lib/notifications/destino-do-app"
-import { detalheDoLembrete, fraseDoLembrete } from "../../../../lib/notifications/lembretes"
+import {
+  detalheDoAchado,
+  detalheDoLembrete,
+  fraseDoLembrete,
+} from "../../../../lib/notifications/lembretes"
 import { nomesDeAutores } from "../perguntas/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
+
+/** Avisos do próprio Bivaque que citam um negócio ou um anúncio. */
+const TIPOS_COM_ALVO_LIDO: ReadonlySet<string> = new Set(["reminder", "wanted_item"])
 
 const LIMITE_PADRAO = 20
 const LIMITE_MAXIMO = 50
@@ -209,12 +216,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       for (const pergunta of lidas.data ?? []) titulos.set(pergunta.id, pergunta.title)
     }
 
-    // Lembrete: o nome do negócio e o título do próprio anúncio, pela sessão. O que
+    // Lembrete e "o que você procura": o nome do negócio e o título do anúncio, pela sessão. O que
     // ela não lê (ou falhar) fica com a frase sem nome.
     const alvosDoLembrete = (alvoTipo: string) => [
       ...new Set(
         avisosDoBanco
-          .filter((aviso) => aviso.tipo === "reminder" && aviso.alvoTipo === alvoTipo)
+          .filter((aviso) => TIPOS_COM_ALVO_LIDO.has(aviso.tipo) && aviso.alvoTipo === alvoTipo)
           .map((aviso) => aviso.alvoId),
       ),
     ]
@@ -241,9 +248,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           assunto:
             aviso.tipo === "reminder"
               ? detalheDoLembrete(aviso, alvos)
-              : aviso.acao === "digest"
-                ? null
-                : (titulos.get(aviso.alvoId) ?? null),
+              : aviso.tipo === "wanted_item"
+                ? detalheDoAchado(alvos.anuncios.get(aviso.alvoId))
+                : aviso.acao === "digest"
+                  ? null
+                  : (titulos.get(aviso.alvoId) ?? null),
           destino: destinoDoAviso(aviso, alvosDaDenuncia.get(aviso.alvoId) ?? null),
           lida: aviso.lida,
           criadaEm: aviso.criadaEm,

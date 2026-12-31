@@ -50,6 +50,7 @@ type NotificationPreferencesRow = Pick<
   | "product_news"
   | "indications"
   | "reminders"
+  | "wanted_items"
 >
 type NotificationChannelPreferencesRow =
   Database["public"]["Tables"]["notification_channel_preferences"]["Row"]
@@ -249,7 +250,7 @@ async function processBatch(
         supabase
           .from("notification_preferences")
           .select(
-            "user_id, comments, events, messages, mentions, product_news, indications, reminders",
+            "user_id, comments, events, messages, mentions, product_news, indications, reminders, wanted_items",
           )
           .in("user_id", userIds),
       ),

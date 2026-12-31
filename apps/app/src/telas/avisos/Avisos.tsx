@@ -56,6 +56,7 @@ const ICONE_DO_TIPO: Readonly<Record<string, NomeIcone>> = {
   recommendation_request: "forum",
   service_request: "build",
   listing_alert: "sell",
+  wanted_item: "chair",
   report_resolved: "verified_user",
   admission_rejected: "verified_user",
   verification_decision: "verified_user",

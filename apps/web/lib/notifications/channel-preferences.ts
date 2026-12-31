@@ -18,6 +18,7 @@ export type NotificationTypeKey =
   | "product_news"
   | "indications"
   | "reminders"
+  | "wanted_items"
 
 // The outbox writes a notification type; the matrix stores a preference key.
 const OUTBOX_TYPE_TO_PREFERENCE_KEY: Record<string, NotificationTypeKey> = {
@@ -36,6 +37,7 @@ const OUTBOX_TYPE_TO_PREFERENCE_KEY: Record<string, NotificationTypeKey> = {
   recommendation_request: "indications",
   indications_digest: "indications",
   reminder: "reminders",
+  wanted_item: "wanted_items",
 }
 
 // Only the outbox `email` channel maps to a user-facing matrix channel.
@@ -55,6 +57,7 @@ export interface TypePreferenceRow {
   product_news: boolean
   indications?: boolean
   reminders?: boolean
+  wanted_items?: boolean
 }
 
 export interface ChannelPreferenceRow {

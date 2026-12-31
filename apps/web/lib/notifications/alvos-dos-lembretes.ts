@@ -30,7 +30,7 @@ export async function lerAlvosDosLembretes(
     anuncios: new Map(
       (anuncios?.data ?? []).map((linha) => [
         linha.id,
-        { titulo: linha.title, doacao: linha.price_cents === 0 },
+        { titulo: linha.title, precoCents: linha.price_cents },
       ]),
     ),
   }

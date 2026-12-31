@@ -470,6 +470,26 @@ describe("rotas de avisos do app", () => {
       ])
     })
 
+    it("o que você procura diz título e preço, nunca quem anuncia; vendido, só a frase", async () => {
+      const ANUNCIO = "90000000-0000-4000-8000-000000000083"
+      const avisos = [{ ...linha, type: "wanted_item", target_type: "listing", target_id: ANUNCIO }]
+      const perfis = [{ user_id: OUTRA_PESSOA, display_name: "Ana" }]
+      const ler = async (listings: { id: string; title: string; price_cents?: number }[]) => {
+        autenticar(mockClient({ avisos, perfis, conteudos: { listings } }))
+        const lido = ((await json(await listar(req("GET"))))["avisos"] as unknown[])[0]
+        expect(JSON.stringify(lido)).not.toContain("Ana")
+        return lido
+      }
+      expect(await ler([{ id: ANUNCIO, title: "Berço branco", price_cents: 15000 }])).toMatchObject(
+        {
+          texto: "Apareceu o que você procura",
+          assunto: "Berço branco, R$\u00a0150",
+          destino: `/app/anuncio/${ANUNCIO}`,
+        },
+      )
+      expect(await ler([])).toMatchObject({ texto: "Apareceu o que você procura", assunto: null })
+    })
+
     it("ator nulo ou perfil ilegível vira Alguém na frente da frase", async () => {
       const mockSemAtor = mockClient({
         avisos: [{ ...linha, actor_user_id: null }],

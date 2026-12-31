@@ -217,10 +217,9 @@ describe("tela de preferências de avisos", () => {
     expect(html).toContain("Chave Familiar")
     expect(html).toContain("Horário de silêncio")
     expect(html).toContain("Lembretes")
-    // Sem envio que as respeite, estas não aparecem.
-    for (const texto of ["O que você procura", "Novas cidades"]) {
-      expect(html).not.toContain(texto)
-    }
+    expect(html).toContain("O que você procura")
+    // Sem envio que a respeite, esta não aparece.
+    expect(html).not.toContain("Novas cidades")
     expect(html).toContain("Até a primeira mudança valem as escolhas padrão.")
   })
 

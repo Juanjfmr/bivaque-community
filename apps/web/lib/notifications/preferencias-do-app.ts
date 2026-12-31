@@ -48,6 +48,9 @@ export type PreferenciasDoAviso = Readonly<{
   lembretes: boolean
   /** O canal celular dos lembretes na matriz; nasce desligado. */
   lembretesNoCelular: boolean
+  /** "O que você procura" (`wanted_items`), também fora de `channels`. */
+  procura: boolean
+  procuraNoCelular: boolean
   resumoCidade: "off" | "daily" | "weekly"
   channels: readonly CanalDaPreferencia[]
 }>
@@ -86,7 +89,7 @@ export async function lerPreferencias(
     client
       .from("notification_preferences")
       .select(
-        "comments, events, product_news, indications, messages, invitation_updates, quiet_hours, reminders, city_digest_frequency",
+        "comments, events, product_news, indications, messages, invitation_updates, quiet_hours, reminders, wanted_items, city_digest_frequency",
       )
       .eq("user_id", userId)
       .maybeSingle(),
@@ -137,6 +140,8 @@ export async function lerPreferencias(
     convites: linha?.invitation_updates ?? true,
     silencio: linha?.quiet_hours ?? false,
     lembretes: linha?.reminders ?? true,
+    procura: linha?.wanted_items ?? true,
+    procuraNoCelular: guardado.get("wanted_items:push") ?? false,
     lembretesNoCelular: guardado.get("reminders:push") ?? false,
     resumoCidade: linha?.city_digest_frequency ?? "off",
     channels,
@@ -170,10 +175,19 @@ export type AtualizacaoDePreferencias = Readonly<{
   silencio?: boolean | undefined
   lembretes?: boolean | undefined
   lembretesNoCelular?: boolean | undefined
+  procura?: boolean | undefined
+  procuraNoCelular?: boolean | undefined
   channels: readonly CanalDaPreferencia[] | null
 }>
 
-const ESCOLHAS_OPCIONAIS = ["convites", "silencio", "lembretes", "lembretesNoCelular"] as const
+const ESCOLHAS_OPCIONAIS = [
+  "convites",
+  "silencio",
+  "lembretes",
+  "lembretesNoCelular",
+  "procura",
+  "procuraNoCelular",
+] as const
 
 /** Corpo do PATCH, ou `null` quando não é o que esta rota aceita. */
 export function validarAtualizacao(
@@ -250,6 +264,7 @@ export async function salvarPreferencias(
     messages: atualizacao.messages,
     ...(atualizacao.convites === undefined ? {} : { invitation_updates: atualizacao.convites }),
     ...(atualizacao.silencio === undefined ? {} : { quiet_hours: atualizacao.silencio }),
+    ...(atualizacao.procura === undefined ? {} : { wanted_items: atualizacao.procura }),
     ...(atualizacao.lembretes === undefined ? {} : { reminders: atualizacao.lembretes }),
     ...(atualizacao.resumoCidade === undefined
       ? {}
@@ -277,14 +292,12 @@ export async function salvarPreferencias(
     updated_at: agora,
   }))
   // Desligar o tipo não apaga a escolha do celular: ligar de novo a traz de volta.
-  if (atualizacao.lembretesNoCelular !== undefined) {
-    linhas.push({
-      user_id: userId,
-      notification_type: "reminders",
-      channel: "push",
-      enabled: atualizacao.lembretesNoCelular,
-      updated_at: agora,
-    })
+  for (const [notification_type, enabled] of [
+    ["reminders", atualizacao.lembretesNoCelular],
+    ["wanted_items", atualizacao.procuraNoCelular],
+  ] as const) {
+    if (enabled === undefined) continue
+    linhas.push({ user_id: userId, notification_type, channel: "push", enabled, updated_at: agora })
   }
   if (linhas.length === 0) return
   const { error: erroDaMatriz } = await client

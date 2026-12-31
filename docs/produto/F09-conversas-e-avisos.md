@@ -127,6 +127,16 @@ tela certa de cada aviso sem caçar link morto.
   anúncio são lidos na hora de mostrar, pela sessão; sem leitura, a frase fica sem nome. No
   celular a frase é fixa, sem nome nem título. Não há e-mail. A exclusão da conta apaga a última
   chamada e o registro dos lembretes.
+- **R15.** "Apareceu o que você procura" (tipo `wanted_item`): um desapego novo combina com uma
+  pergunta aberta da própria pessoa que é pedido de compra ("Procuro berço", "Quero comprar sofá
+  usado"). A comparação é de títulos, no banco: vale a coisa pedida, sem acento, com plural e
+  apelidos ("bike" é bicicleta, "tv" é televisão); conserto, aluguel, montagem e "vendo" ficam
+  fora. Conta o anúncio das últimas 24 horas, publicado depois do pedido e ainda na lista, e o
+  pedido dos últimos 90 dias, da cidade em que a pessoa mora. Só sai para quem pode abrir o
+  anúncio, sem bloqueio em nenhum dos sentidos, com as duas contas ativas e a preferência "O que
+  você procura" ligada (F10 R7); no máximo três em 24 horas, e nunca duas vezes o mesmo anúncio.
+  Mostra o título e o preço, sem bairro e sem dizer quem anuncia, e abre o anúncio; vendido ou
+  apagado, fica só a frase. Quem anuncia não fica sabendo do pedido. Não há e-mail.
 
 ## Telas e estados
 
@@ -187,6 +197,8 @@ tela certa de cada aviso sem caçar link morto.
 
 ## Critérios de aceite
 
+- Pedido de compra aberto recebe o desapego que combina, uma vez; serviço, coisa diferente,
+  pedido resolvido, outra cidade, bloqueio, conta suspensa e preferência desligada não recebem.
 - Cada lembrete sai uma vez por ocasião, só para a própria pessoa, só com a preferência ligada, e
   leva à tela em que ela responde; bloqueio, conta suspensa e mudança de cidade o impedem.
 - Com aviso não lido, o sino tem ponto e o nome com a contagem; marcar todas como lidas tira o

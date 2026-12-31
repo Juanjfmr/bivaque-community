@@ -1785,6 +1785,7 @@ export type Database = {
           reminders: boolean
           updated_at: string
           user_id: string
+          wanted_items: boolean
         }
         Insert: {
           city_digest_frequency?: Database["public"]["Enums"]["city_digest_frequency"]
@@ -1799,6 +1800,7 @@ export type Database = {
           reminders?: boolean
           updated_at?: string
           user_id: string
+          wanted_items?: boolean
         }
         Update: {
           city_digest_frequency?: Database["public"]["Enums"]["city_digest_frequency"]
@@ -1813,6 +1815,7 @@ export type Database = {
           reminders?: boolean
           updated_at?: string
           user_id?: string
+          wanted_items?: boolean
         }
         Relationships: []
       }
@@ -5043,6 +5046,7 @@ export type Database = {
         | "account_suspension"
         | "provider_suggestion_reviewed"
         | "reminder"
+        | "wanted_item"
       outbox_channel: "email" | "push"
       outbox_status: "pending" | "sent" | "failed" | "skipped"
       post_type: "text" | "photo" | "link" | "poll"
@@ -5300,6 +5304,7 @@ export const Constants = {
         "account_suspension",
         "provider_suggestion_reviewed",
         "reminder",
+        "wanted_item",
       ],
       outbox_channel: ["email", "push"],
       outbox_status: ["pending", "sent", "failed", "skipped"],

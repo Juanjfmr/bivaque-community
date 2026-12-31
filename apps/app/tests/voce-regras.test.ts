@@ -33,6 +33,8 @@ function preferencias(): PreferenciasDeAviso {
     messages: true,
     convites: true,
     silencio: false,
+    procura: true,
+    procuraNoCelular: false,
     lembretes: true,
     lembretesNoCelular: false,
     resumoCidade: "off",
@@ -150,9 +152,10 @@ describe("preferências de aviso", () => {
     expect(canalLigado(desligado, "comments", "in_app")).toBe(true)
   })
 
-  it("Avisar no celular leva os lembretes junto; o e-mail não", () => {
+  it("Avisar no celular leva junto os lembretes e o que você procura; o e-mail não", () => {
     const ligado = comCanalEmTodos(preferencias(), "push", true)
-    expect(ligado.lembretesNoCelular).toBe(true)
+    expect(ligado).toMatchObject({ lembretesNoCelular: true, procuraNoCelular: true })
+    expect(canalLigadoEmAlgum({ ...preferencias(), procuraNoCelular: true }, "push")).toBe(true)
     expect(comCanalEmTodos(ligado, "push", false).lembretesNoCelular).toBe(false)
     expect(comCanalEmTodos(preferencias(), "email", true).lembretesNoCelular).toBe(false)
     expect(canalLigadoEmAlgum({ ...preferencias(), lembretesNoCelular: true }, "push")).toBe(true)

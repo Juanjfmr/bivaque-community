@@ -134,6 +134,8 @@ export async function tentarSalvarPreferencias(opcoes: {
       messages: opcoes.preferencias.messages,
       convites: opcoes.preferencias.convites,
       silencio: opcoes.preferencias.silencio,
+      procura: opcoes.preferencias.procura,
+      procuraNoCelular: opcoes.preferencias.procuraNoCelular,
       lembretes: opcoes.preferencias.lembretes,
       lembretesNoCelular: opcoes.preferencias.lembretesNoCelular,
       resumoCidade: opcoes.preferencias.resumoCidade,

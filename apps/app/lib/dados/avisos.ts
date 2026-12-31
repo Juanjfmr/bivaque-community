@@ -75,6 +75,9 @@ export type PreferenciasDeAviso = Readonly<{
   lembretes: boolean
   /** Os lembretes também no celular; só com escolha explícita. */
   lembretesNoCelular: boolean
+  /** Desapego novo que combina com um pedido da própria pessoa. */
+  procura: boolean
+  procuraNoCelular: boolean
   resumoCidade: "off" | "daily" | "weekly"
   channels: readonly CanalDaPreferencia[]
 }>
@@ -82,7 +85,14 @@ export type PreferenciasDeAviso = Readonly<{
 /** O tipo do aviso no servidor e a chave da preferência não têm o mesmo nome. */
 export type ChaveDaPreferencia = Exclude<
   keyof PreferenciasDeAviso,
-  "channels" | "resumoCidade" | "convites" | "silencio" | "lembretes" | "lembretesNoCelular"
+  | "channels"
+  | "resumoCidade"
+  | "convites"
+  | "silencio"
+  | "lembretes"
+  | "lembretesNoCelular"
+  | "procura"
+  | "procuraNoCelular"
 >
 
 export function chaveDaPreferencia(tipo: TipoDoAviso): ChaveDaPreferencia {
@@ -167,6 +177,8 @@ function lerPreferenciasDoCorpo(corpo: Corpo): PreferenciasDeAviso {
     convites: exigirBooleano(preferencias, "convites"),
     silencio: exigirBooleano(preferencias, "silencio"),
     lembretes: exigirBooleano(preferencias, "lembretes"),
+    procura: exigirBooleano(preferencias, "procura"),
+    procuraNoCelular: exigirBooleano(preferencias, "procuraNoCelular"),
     lembretesNoCelular: exigirBooleano(preferencias, "lembretesNoCelular"),
     resumoCidade,
     channels: canais.map((valor) => {

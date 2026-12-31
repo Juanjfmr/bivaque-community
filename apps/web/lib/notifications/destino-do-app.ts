@@ -58,6 +58,7 @@ export function rotuloDoAviso(aviso: AvisoDoBanco): string {
   // "nova notificação" para um aviso que tem frase própria.
   if (aviso.tipo === "support_answered") return "Respondemos o seu chamado"
   if (aviso.tipo === "reminder") return fraseDoLembrete(aviso)
+  if (aviso.tipo === "wanted_item") return "Apareceu o que você procura"
   if (aviso.tipo === "listing_alert") return "Um anúncio novo bate com o que você procura"
   return formatNotificationLabel(comoLinhaDaWeb(aviso))
 }

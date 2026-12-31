@@ -51,6 +51,7 @@ function message(overrides: Partial<OutboxMessage> = {}): OutboxMessage {
 describe("notification channel preference rule (RECON-031)", () => {
   it("lembrete segue a própria preferência, e o celular só com escolha", () => {
     expect(preferenceKeyForOutboxType("reminder")).toBe("reminders")
+    expect(preferenceKeyForOutboxType("wanted_item")).toBe("wanted_items")
     const base = {
       comments: true,
       events: true,
