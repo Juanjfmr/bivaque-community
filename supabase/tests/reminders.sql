@@ -81,6 +81,23 @@ select is(
   'o job roda de hora em hora'
 );
 
+-- A regra de quem vê o negócio existe em dois lugares: mudou uma, muda a outra.
+select is(
+  (select regexp_replace(replace(replace(prosrc, '(select auth.uid())', 'p_user_id'),
+            'private.is_locality_member(r.scope_id)',
+            'exists ( select 1 from public.locality_memberships lm where lm.user_id = p_user_id and lm.locality_id = r.scope_id )'),
+            '\s+', ' ', 'g')
+     from pg_proc where oid = 'private.can_see_provider(uuid)'::regprocedure),
+  (select regexp_replace(prosrc, '\s+', ' ', 'g')
+     from pg_proc where oid = 'private.can_user_see_provider(uuid, uuid)'::regprocedure),
+  'can_user_see_provider e a mesma regra de can_see_provider'
+);
+select ok(
+  not has_function_privilege('authenticated', 'private.can_user_see_provider(uuid, uuid)', 'execute')
+  and not has_function_privilege('service_role', 'private.can_user_see_provider(uuid, uuid)', 'execute'),
+  'ninguem pergunta pela visao de outra pessoa'
+);
+
 -- ── registrar a chamada ─────────────────────────────────────────────────────
 select pg_temp.agir('10000000-0000-4000-8000-000000000001');
 select ok(public.register_provider_call('90000000-0000-4000-8000-000000000001'), 'membro registra a chamada');
@@ -148,7 +165,22 @@ update private.last_provider_calls set locality_id = '00000000-0000-4000-8000-00
 select is(private.dispatch_reminders(pg_temp.manaus()), 0, 'mudou de cidade: a chamada de la nao vira lembrete');
 update private.last_provider_calls set locality_id = '00000000-0000-4000-8000-000000000001';
 
+-- O dono sai da cidade: o negócio fica, mas ela não o vê mais.
+update public.locality_memberships set access = 'read_only'
+ where user_id = '10000000-0000-4000-8000-000000000002';
+select ok(
+  not private.can_user_see_provider('10000000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000002'),
+  'ela deixou de ver o negocio'
+);
+select is(private.dispatch_reminders(pg_temp.manaus()), 0, 'negocio que ela nao ve mais nao vira lembrete');
+update public.locality_memberships set access = 'active'
+ where user_id = '10000000-0000-4000-8000-000000000002';
+
 select is(private.dispatch_reminders(pg_temp.manaus()), 1, 'no dia seguinte pergunta se deu certo');
+select is(
+  (select cycle from private.reminder_deliveries where kind = 'provider_call'), 'chamada',
+  'o registro nao guarda a hora da chamada'
+);
 select is(
   (select row(action, target_type, target_id, actor_user_id)::text from public.notifications
     where recipient_user_id = '10000000-0000-4000-8000-000000000001' and type = 'reminder'),
@@ -161,6 +193,68 @@ select is(
 );
 select is(private.dispatch_reminders(pg_temp.manaus()), 0, 'rodar de novo nao repete');
 select is(private.dispatch_reminders(pg_temp.manaus() + interval '3 days'), 0, 'nem dias depois');
+
+
+-- bloqueio depois do aviso: some da caixa e da contagem, nos dois sentidos
+savepoint bloqueio;
+insert into public.dm_blocks (blocker_user_id, blocked_user_id)
+values ('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000004');
+select is(pg_temp.avisos('10000000-0000-4000-8000-000000000001'), 1, 'bloquear outra pessoa nao mexe no aviso');
+insert into public.dm_blocks (blocker_user_id, blocked_user_id)
+values ('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002');
+select is(
+  (select count(*)::int from public.notifications where type = 'reminder'), 0,
+  'ela bloqueou o dono: o aviso some'
+);
+rollback to savepoint bloqueio;
+insert into public.dm_blocks (blocker_user_id, blocked_user_id)
+values ('10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001');
+select is(
+  (select count(*)::int from public.notifications where type = 'reminder'), 0,
+  'o dono a bloqueou: o aviso some tambem'
+);
+rollback to savepoint bloqueio;
+-- ficha sem dono, reivindicada depois por quem ela bloqueou
+update public.provider_profiles set owner_user_id = null
+ where id = '90000000-0000-4000-8000-000000000002';
+insert into public.dm_blocks (blocker_user_id, blocked_user_id)
+values ('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002');
+select is(pg_temp.avisos('10000000-0000-4000-8000-000000000001'), 1, 'sem dono, o bloqueio nao mexe no aviso');
+update public.provider_profiles set owner_user_id = '10000000-0000-4000-8000-000000000002'
+ where id = '90000000-0000-4000-8000-000000000002';
+select private.dispatch_reminders(pg_temp.manaus());
+select is(pg_temp.avisos('10000000-0000-4000-8000-000000000001'), 0, 'reivindicada por ele, o aviso some na rodada seguinte');
+rollback to savepoint bloqueio;
+
+-- 30 dias: some o registro, o aviso (lido ou não) e o envio ao celular
+savepoint prazo;
+delete from private.last_provider_calls;
+insert into public.outbox (recipient, channel, type, payload, created_at)
+values ('10000000-0000-4000-8000-000000000001', 'push', 'reminder', '{"target_type":"provider"}', now()),
+       ('10000000-0000-4000-8000-000000000001', 'push', 'reminder', '{"target_type":"listing"}', now());
+insert into private.reminder_deliveries (user_id, kind, target_id, cycle, created_at)
+values ('10000000-0000-4000-8000-000000000001', 'listing_check', gen_random_uuid(), 'x', now());
+select private.dispatch_reminders(now() + interval '29 days');
+select is(
+  (select count(*)::int from private.reminder_deliveries where kind = 'provider_call')
+  + (select count(*)::int from public.notifications where type = 'reminder' and target_type = 'provider')
+  + (select count(*)::int from public.outbox where type = 'reminder' and payload ->> 'target_type' = 'provider'),
+  3, 'antes de 30 dias ficam'
+);
+update public.notifications set read_at = now() where type = 'reminder';
+select private.dispatch_reminders(pg_temp.manaus() + interval '30 days');
+select is(
+  (select count(*)::int from private.reminder_deliveries where kind = 'provider_call')
+  + (select count(*)::int from public.notifications where type = 'reminder' and target_type = 'provider')
+  + (select count(*)::int from public.outbox where type = 'reminder' and payload ->> 'target_type' = 'provider'),
+  0, 'aos 30 dias nada mais diz qual negocio ela chamou'
+);
+select is(
+  (select count(*)::int from private.reminder_deliveries where kind = 'listing_check')
+  + (select count(*)::int from public.outbox where type = 'reminder' and payload ->> 'target_type' = 'listing'),
+  2, 'os outros lembretes seguem o prazo deles'
+);
+rollback to savepoint prazo;
 
 select pg_temp.agir('10000000-0000-4000-8000-000000000001');
 select public.dismiss_provider_call('90000000-0000-4000-8000-000000000002');
@@ -318,11 +412,16 @@ insert into private.last_provider_calls (user_id, provider_id, locality_id)
 values ('10000000-0000-4000-8000-000000000002', '90000000-0000-4000-8000-000000000001',
         '00000000-0000-4000-8000-000000000001')
 on conflict do nothing;
+insert into public.outbox (recipient, channel, type, payload)
+values ('10000000-0000-4000-8000-000000000002', 'push', 'reminder', '{}'),
+       ('10000000-0000-4000-8000-000000000002', 'push', 'wanted_item', '{}');
 select is(public.finalize_account_deletion('10000000-0000-4000-8000-000000000002'), 'purged', 'a purga conclui');
 select is(
-  (select count(*)::int from private.last_provider_calls) + (select count(*)::int from private.reminder_deliveries),
+  (select count(*)::int from private.last_provider_calls) + (select count(*)::int from private.reminder_deliveries)
+  + (select count(*)::int from public.outbox
+      where recipient = '10000000-0000-4000-8000-000000000002' and type in ('reminder', 'wanted_item')),
   0,
-  'e nao sobra chamada nem registro'
+  'e nao sobra chamada, registro nem envio'
 );
 
 select * from finish();

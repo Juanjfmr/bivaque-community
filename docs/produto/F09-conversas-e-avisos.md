@@ -114,8 +114,10 @@ tela certa de cada aviso sem caçar link morto.
   dela, para quem mora na cidade com acesso ativo e não está com a conta suspensa ou de saída:
   - **"Deu certo com X?"**: a pessoa chamou o negócio há 20 horas ou mais e não respondeu (F07
     R26). Abre a página do negócio. O mesmo negócio só volta depois de 30 dias. Não sai se há
-    bloqueio com o dono, se o dono está suspenso, se a família já indicou ou se a pessoa mudou de
-    cidade.
+    bloqueio com o dono, se o dono está suspenso, se a família já indicou, se a pessoa mudou de
+    cidade ou se ela não pode mais ver o negócio. Bloqueio posterior, em qualquer dos sentidos,
+    tira o aviso da caixa e da contagem. O aviso, o registro dele e o envio ao celular são apagados
+    em 30 dias.
   - **"Já vendeu?"** (ou "Já doou?"): o desapego dela está parado há 10 dias, ou falta menos de 3
     dias para sair da lista e ela não mexe nele há 3 (F06 R18). Abre o anúncio. Um por dia, o que
     acaba antes primeiro.
@@ -126,13 +128,14 @@ tela certa de cada aviso sem caçar link morto.
   anúncio, fazer ou dispensar o passo) dá o aviso por lido. O nome do negócio e o título do
   anúncio são lidos na hora de mostrar, pela sessão; sem leitura, a frase fica sem nome. No
   celular a frase é fixa, sem nome nem título. Não há e-mail. A exclusão da conta apaga a última
-  chamada e o registro dos lembretes.
+  chamada, o registro dos lembretes e os envios ao celular.
 - **R15.** "Apareceu o que você procura" (tipo `wanted_item`): um desapego novo combina com uma
   pergunta aberta da própria pessoa que é pedido de compra ("Procuro berço", "Quero comprar sofá
   usado"). A comparação é de títulos, no banco: vale a coisa pedida, sem acento, com plural e
   apelidos ("bike" é bicicleta, "tv" é televisão); conserto, aluguel, montagem e "vendo" ficam
   fora. Conta o anúncio das últimas 24 horas, publicado depois do pedido e ainda na lista, e o
-  pedido dos últimos 90 dias, da cidade em que a pessoa mora. Só sai para quem pode abrir o
+  pedido dos últimos 90 dias, os dois da cidade em que a pessoa mora; a cidade de onde ela está
+  saindo não conta. Só sai para quem pode abrir o
   anúncio, sem bloqueio em nenhum dos sentidos, com as duas contas ativas e a preferência "O que
   você procura" ligada (F10 R7); no máximo três em 24 horas, e nunca duas vezes o mesmo anúncio.
   Mostra o título e o preço, sem bairro e sem dizer quem anuncia, e abre o anúncio; vendido ou

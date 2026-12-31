@@ -109,8 +109,9 @@ revoke all on table private.last_provider_calls
 
 -- ── 3. o registro de cada lembrete ──────────────────────────────────────────
 --
--- `cycle` separa uma ocasião da seguinte: a chamada, a última mexida no anúncio,
--- o mês da mudança. A chave impede o mesmo lembrete duas vezes.
+-- `cycle` separa uma ocasião da seguinte: a última mexida no anúncio, o mês da
+-- mudança. A chave impede o mesmo lembrete duas vezes. Da chamada não se guarda a
+-- hora: o texto é fixo, e a linha some em 30 dias, quando pode perguntar de novo.
 
 create table private.reminder_deliveries (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -408,6 +409,130 @@ begin
 end;
 $$;
 
+-- `private.can_see_provider` para uma pessoa dita, porque o job não tem sessão. É o
+-- mesmo corpo com `p_user_id` no lugar de `auth.uid()`; pgTAP reprova se um mudar
+-- sem o outro (supabase/tests/reminders.sql).
+create function private.can_user_see_provider(p_user_id uuid, p_provider_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+      from public.provider_profiles p
+     where p.id = p_provider_id
+       and p.owner_user_id = p_user_id
+  )
+  or exists (
+    select 1
+      from public.provider_profiles p
+      join public.provider_reach r
+        on r.provider_id = p.id
+       and r.active
+     where p.id = p_provider_id
+       and p.is_deleted = false
+       and (
+         (p.owner_user_id is null and r.source = 'free' and (
+           (r.scope_type = 'locality' and exists (
+             select 1 from public.locality_memberships lm
+              where lm.user_id = p_user_id and lm.locality_id = r.scope_id
+           ))
+           or (r.scope_type = 'community' and exists (
+             select 1 from public.community_memberships cm
+              where cm.community_id = r.scope_id and cm.user_id = p_user_id
+                and cm.status = 'approved'
+           ))
+         ))
+         or (
+           exists (
+             select 1
+               from public.provider_accounts pa
+              where pa.auth_user_id = p.owner_user_id
+                and pa.revoked_at is null
+           )
+           and (
+             (
+               r.scope_type = 'community'
+               and exists (
+                 select 1
+                   from public.community_memberships cm
+                  where cm.community_id = r.scope_id
+                    and cm.user_id = p_user_id
+                    and cm.status = 'approved'
+               )
+             )
+             or (
+               r.scope_type = 'locality'
+               and exists (
+                 select 1
+                   from public.locality_memberships lm
+                  where lm.locality_id = r.scope_id
+                    and lm.user_id = p_user_id
+               )
+             )
+           )
+         )
+         or (
+           not exists (
+             select 1 from public.provider_accounts pa
+              where pa.auth_user_id = p.owner_user_id
+           )
+           and r.scope_type = 'locality'
+           and r.source = 'free'
+           and exists (
+             select 1
+               from public.locality_memberships owner_membership
+              where owner_membership.user_id = p.owner_user_id
+                and owner_membership.locality_id = r.scope_id
+                and owner_membership.kind = 'current'
+                and owner_membership.access = 'active'
+           )
+           and exists (
+           select 1
+               from public.locality_memberships viewer_membership
+              where viewer_membership.user_id = p_user_id
+                and viewer_membership.locality_id = r.scope_id
+                and viewer_membership.kind = 'current'
+                and viewer_membership.access = 'active'
+         )
+         )
+       )
+  );
+$$;
+
+-- O "Deu certo?" sobre o negócio de alguém bloqueado some da caixa e da contagem,
+-- nos dois sentidos. O aviso não tem ator, então o filtro de atores não o alcança.
+create function private.drop_reminders_on_block()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.notifications n
+   using public.provider_profiles p
+   where n.type = 'reminder'
+     and n.target_type = 'provider'
+     and n.target_id = p.id
+     and (
+       (n.recipient_user_id = new.blocker_user_id and p.owner_user_id = new.blocked_user_id)
+       or (n.recipient_user_id = new.blocked_user_id and p.owner_user_id = new.blocker_user_id)
+     );
+  return null;
+end;
+$$;
+
+create trigger dm_blocks_drop_reminders
+after insert on public.dm_blocks
+for each row execute function private.drop_reminders_on_block();
+
+revoke all on function private.can_user_see_provider(uuid, uuid)
+  from public, anon, authenticated, service_role;
+revoke all on function private.drop_reminders_on_block()
+  from public, anon, authenticated, service_role;
+
 create function private.dispatch_reminders(p_now timestamptz default now())
 returns integer
 language plpgsql
@@ -426,13 +551,30 @@ begin
   end if;
 
   delete from private.last_provider_calls where called_at < p_now - interval '30 days';
-  delete from private.reminder_deliveries where created_at < p_now - interval '1 year';
+  delete from private.reminder_deliveries
+   where created_at < p_now - interval '1 year'
+      or (kind = 'provider_call' and created_at <= p_now - interval '30 days');
+  -- O aviso e o envio ao celular também dizem qual negócio ela chamou.
+  delete from public.notifications
+   where type = 'reminder' and target_type = 'provider'
+     and created_at <= p_now - interval '30 days';
+  delete from public.outbox
+   where type = 'reminder' and payload ->> 'target_type' = 'provider'
+     and created_at <= p_now - interval '30 days';
+  -- Negócio reivindicado depois do aviso por alguém com bloqueio.
+  delete from public.notifications n
+   using public.provider_profiles p, public.dm_blocks b
+   where n.type = 'reminder' and n.target_type = 'provider' and n.target_id = p.id
+     and (
+       (b.blocker_user_id = n.recipient_user_id and b.blocked_user_id = p.owner_user_id)
+       or (b.blocker_user_id = p.owner_user_id and b.blocked_user_id = n.recipient_user_id)
+     );
 
   -- "Deu certo?": 20 h depois da chamada (com a janela do dia, nunca no mesmo
-  -- dia), enquanto o negócio existe na cidade em que a pessoa mora. O mesmo
+  -- dia), enquanto ela mora na cidade do negócio e ainda pode vê-lo. O mesmo
   -- negócio só volta a ser perguntado depois de 30 dias.
   for v_row in
-    select a.user_id, c.provider_id, c.called_at
+    select a.user_id, c.provider_id
       from private.reminder_audience(p_now) a
       join private.last_provider_calls c
         on c.user_id = a.user_id and c.locality_id = a.locality_id
@@ -456,12 +598,12 @@ begin
           where d.user_id = a.user_id
             and d.kind = 'provider_call'
             and d.target_id = p.id
-            and d.created_at > p_now - interval '30 days'
        )
+       and private.can_user_see_provider(a.user_id, p.id)
   loop
     if private.send_reminder(
       v_row.user_id, 'provider_call', 'provider', v_row.provider_id, 'provider_call',
-      v_row.called_at::text, interval '20 hours', p_now
+      'chamada', interval '20 hours', p_now
     ) then
       v_count := v_count + 1;
     end if;
@@ -564,8 +706,8 @@ select cron.schedule('bivaque-reminders', '7 * * * *', 'select private.dispatch_
 
 -- ── 8. a exclusão da conta conhece as duas tabelas ──────────────────────────
 --
--- Cópia da definição vigente (20261223140000_moving_plans) com duas linhas a
--- mais; o resto é o mesmo corpo.
+-- Cópia da definição vigente (20261223140000_moving_plans) com as linhas
+-- destes avisos a mais; o resto é o mesmo corpo.
 create or replace function public.finalize_account_deletion(
   p_user_id uuid,
   p_error text default null
@@ -666,6 +808,8 @@ begin
   delete from public.moving_plans where profile_id = p_user_id;
   delete from private.last_provider_calls where user_id = p_user_id;
   delete from private.reminder_deliveries where user_id = p_user_id;
+  delete from public.outbox
+   where recipient = p_user_id::text and type in ('reminder', 'wanted_item');
 
   delete from public.outbox o
    where o.type = 'support_answered'

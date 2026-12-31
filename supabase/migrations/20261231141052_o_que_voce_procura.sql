@@ -214,7 +214,8 @@ $$;
 -- ── 4. o envio ──────────────────────────────────────────────────────────────
 --
 -- Anúncio das últimas 24 h, publicado depois do pedido; pedido aberto dos últimos
--- 90 dias, da cidade em que a pessoa mora hoje. Só chega o que ela pode abrir. O
+-- 90 dias; os dois da cidade em que a pessoa mora hoje (o vínculo com a cidade de
+-- onde ela saiu ainda lê, mas não avisa). Só chega o que ela pode abrir. O
 -- ator é quem anuncia, para um bloqueio posterior esconder o aviso; a tela nunca
 -- o nomeia.
 create function private.dispatch_wanted_items(p_now timestamptz default now())
@@ -236,8 +237,10 @@ begin
 
   for v_row in
     with fresh as (
-      select l.id, l.owner_user_id, l.title, l.published_at
+      select l.id, l.owner_user_id, l.title, l.published_at,
+             coalesce(l.locality_id, c.locality_id) as locality_id
         from public.listings l
+        left join public.communities c on c.id = l.community_id
        where l.kind = 'item'
          and l.status = 'active'
          and not l.moderation_hidden
@@ -250,7 +253,7 @@ begin
          )
          and not private.account_unavailable(l.owner_user_id)
     ), wanted as (
-      select r.author_id, r.created_at, private.wanted_item_words(r.title) as words
+      select r.author_id, r.created_at, m.locality_id, private.wanted_item_words(r.title) as words
         from public.recommendation_requests r
         left join public.groups g on g.id = r.group_id
         join public.locality_memberships m
@@ -267,6 +270,7 @@ begin
       from wanted w
       join fresh f
         on f.owner_user_id <> w.author_id
+       and f.locality_id = w.locality_id
        and f.published_at > w.created_at
        and private.wanted_item_matches(w.words, f.title)
      where pg_catalog.cardinality(w.words) > 0

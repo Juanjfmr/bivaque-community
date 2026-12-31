@@ -148,6 +148,38 @@ select is(private.dispatch_wanted_items(), 0, 'pedido de mais de 90 dias nao avi
 update public.recommendation_requests set created_at = now() - interval '3 days'
  where author_id = '10000000-0000-4000-8000-000000000001';
 
+-- De saída de outra cidade ela ainda lê o que há lá, mas o pedido é daqui.
+savepoint saida;
+delete from public.listings where id = 'a0000000-0000-4000-8000-000000000004';
+insert into public.locality_memberships (user_id, locality_id, kind, leaving_at)
+values ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'leaving', current_date + 30);
+select ok(
+  private.can_user_read_listing('10000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000003'),
+  'com o vinculo de saida ela abre o anuncio de la'
+);
+select is(private.dispatch_wanted_items(), 0, 'mas anuncio da cidade de onde saiu nao avisa');
+
+-- O anúncio de comunidade vale pela cidade da comunidade.
+insert into public.communities (id, locality_id, name, created_by, owner_user_id)
+select ('c0000000-0000-4000-8000-00000000000' || n)::uuid, ('00000000-0000-4000-8000-00000000000' || n)::uuid,
+       'Comunidade ' || n, '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000002'
+  from generate_series(1, 2) n;
+insert into public.community_memberships (community_id, user_id, status)
+select ('c0000000-0000-4000-8000-00000000000' || n)::uuid, '10000000-0000-4000-8000-000000000001', 'approved'
+  from generate_series(1, 2) n;
+insert into public.listings (
+  id, owner_user_id, kind, status, title, community_id, published_at, category, price_cents, condition
+)
+select ('a0000000-0000-4000-8000-00000000002' || n)::uuid, '10000000-0000-4000-8000-000000000002', 'item', 'active',
+       'Berço da comunidade', ('c0000000-0000-4000-8000-00000000000' || n)::uuid, now(), 'casa_moveis', 1, 'used'
+  from generate_series(1, 2) n;
+select is(private.dispatch_wanted_items(), 1, 'da comunidade daqui avisa, da de la nao');
+select is(
+  (select count(*)::int from public.notifications where target_id = 'a0000000-0000-4000-8000-000000000021'), 1,
+  'e e o anuncio daqui'
+);
+rollback to savepoint saida;
+
 -- ── teto do dia e celular por escolha ───────────────────────────────────────
 insert into public.notification_channel_preferences (user_id, notification_type, channel, enabled)
 values ('10000000-0000-4000-8000-000000000001', 'wanted_items', 'push', true);
