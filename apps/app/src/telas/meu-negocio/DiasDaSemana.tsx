@@ -1,4 +1,4 @@
-import { Botao, BotaoIcone, Campo, Chip, ErroDoCampo, Selecao } from "@/src/ds"
+import { AreaToque, Botao, BotaoIcone, Campo, Chip, ErroDoCampo, Selecao } from "@/src/ds"
 import { cn } from "@/src/ds/cn"
 import {
   alternarDiaInteiro,
@@ -86,25 +86,24 @@ export function DiasDaSemana({
               )}
             </div>
             <div className="@container">
-              <div className="grid grid-cols-4 gap-1.5 @min-[17rem]:grid-cols-7">
+              <div className="grid grid-cols-4 gap-1 @min-[17rem]:grid-cols-7">
                 {DIAS_DA_SEMANA.map(([dia, curto, inteiroNome]) => {
                   const ligado = turno.dias.includes(dia)
                   return (
-                    <button
+                    <AreaToque
                       key={dia}
-                      type="button"
                       aria-pressed={ligado}
                       aria-label={inteiroNome}
                       onClick={() => aoMudar(marcarDia(turnos, qual, dia))}
                       className={cn(
-                        "toque min-h-12 min-w-0 rounded-medio text-rotulo font-semibold focus-visible:outline-3 focus-visible:outline-ring",
+                        "min-h-12 min-w-0 rounded-medio text-center text-rotulo font-semibold",
                         ligado
                           ? "bg-primary text-primary-foreground"
                           : "bg-card shadow-[inset_0_0_0_1px_var(--bv-linha)]",
                       )}
                     >
                       {curto}
-                    </button>
+                    </AreaToque>
                   )
                 })}
               </div>
