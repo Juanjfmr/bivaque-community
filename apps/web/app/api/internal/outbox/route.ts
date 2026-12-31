@@ -42,7 +42,15 @@ type BatchCounts = {
 type OutboxRow = Database["public"]["Tables"]["outbox"]["Row"]
 type NotificationPreferencesRow = Pick<
   Database["public"]["Tables"]["notification_preferences"]["Row"],
-  "user_id" | "comments" | "events" | "messages" | "mentions" | "product_news"
+  | "user_id"
+  | "comments"
+  | "events"
+  | "messages"
+  | "mentions"
+  | "product_news"
+  | "indications"
+  | "reminders"
+  | "wanted_items"
 >
 type NotificationChannelPreferencesRow =
   Database["public"]["Tables"]["notification_channel_preferences"]["Row"]
@@ -241,7 +249,9 @@ async function processBatch(
       deliveryLookup(
         supabase
           .from("notification_preferences")
-          .select("user_id, comments, events, messages, mentions, product_news, indications")
+          .select(
+            "user_id, comments, events, messages, mentions, product_news, indications, reminders, wanted_items",
+          )
           .in("user_id", userIds),
       ),
       deliveryLookup(

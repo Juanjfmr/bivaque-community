@@ -1,6 +1,7 @@
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
 import { log } from "../../../../lib/logger"
+import { lerAlvosDosLembretes } from "../../../../lib/notifications/alvos-dos-lembretes"
 import {
   alvosVisiveisDasDenuncias,
   type DenunciaLida,
@@ -11,10 +12,18 @@ import {
   destinoDoAviso,
   rotuloDoAvisoComAtor,
 } from "../../../../lib/notifications/destino-do-app"
+import {
+  detalheDoAchado,
+  detalheDoLembrete,
+  fraseDoLembrete,
+} from "../../../../lib/notifications/lembretes"
 import { nomesDeAutores } from "../perguntas/_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
+
+/** Avisos do próprio Bivaque que citam um negócio ou um anúncio. */
+const TIPOS_COM_ALVO_LIDO: ReadonlySet<string> = new Set(["reminder", "wanted_item"])
 
 const LIMITE_PADRAO = 20
 const LIMITE_MAXIMO = 50
@@ -24,7 +33,7 @@ type LinhaDeAviso = {
   id: string
   tipo: string
   texto: string
-  /** O título da pergunta; `null` nos outros avisos ou quando ela não pode ser lida. */
+  /** O título da pergunta ou o detalhe do lembrete; `null` quando não há o que dizer. */
   assunto: string | null
   destino: string
   lida: boolean
@@ -97,9 +106,20 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       .is("read_at", null)
     if (bloqueados.length > 0) consultaContagem = consultaContagem.or(filtroDeAtores)
 
-    const [pagina, contagem] = await Promise.all([consulta, consultaContagem])
+    const [pagina, contagem, quieto] = await Promise.all([
+      consulta,
+      consultaContagem,
+      client.rpc("my_quiet_hours_now"),
+    ])
     if (pagina.error) throw pagina.error
     if (contagem.error) throw contagem.error
+    // Só decide se o sino mostra o ponto: sem resposta, a caixa segue sem silêncio.
+    if (quieto.error) {
+      log.error("app avisos: quiet hours unreadable", {
+        error: quieto.error.message ?? "unknown",
+        userId,
+      })
+    }
 
     // Avisos agrupados (ADR-20261107 item 3): mesmo tipo, ação e alvo viram uma
     // linha só — a mais recente, com a contagem. A chave do grupo viaja opaca na
@@ -196,6 +216,20 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       for (const pergunta of lidas.data ?? []) titulos.set(pergunta.id, pergunta.title)
     }
 
+    // Lembrete e "o que você procura": o nome do negócio e o título do anúncio, pela sessão. O que
+    // ela não lê (ou falhar) fica com a frase sem nome.
+    const alvosDoLembrete = (alvoTipo: string) => [
+      ...new Set(
+        avisosDoBanco
+          .filter((aviso) => TIPOS_COM_ALVO_LIDO.has(aviso.tipo) && aviso.alvoTipo === alvoTipo)
+          .map((aviso) => aviso.alvoId),
+      ),
+    ]
+    const alvos = await lerAlvosDosLembretes(client, {
+      negocios: alvosDoLembrete("provider"),
+      anuncios: alvosDoLembrete("listing"),
+    })
+
     const grupos = new Map<string, LinhaDeAviso>()
     for (const aviso of avisosDoBanco) {
       const chave = `${aviso.tipo}|${aviso.acao}|${aviso.alvoTipo}|${aviso.alvoId}`
@@ -204,11 +238,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         grupos.set(chave, {
           id: aviso.id,
           tipo: aviso.tipo,
-          texto: rotuloDoAvisoComAtor(
-            aviso,
-            aviso.atorId === null ? null : (nomesDosAtores.get(aviso.atorId) ?? null),
-          ),
-          assunto: aviso.acao === "digest" ? null : (titulos.get(aviso.alvoId) ?? null),
+          texto:
+            aviso.tipo === "reminder"
+              ? fraseDoLembrete(aviso, alvos)
+              : rotuloDoAvisoComAtor(
+                  aviso,
+                  aviso.atorId === null ? null : (nomesDosAtores.get(aviso.atorId) ?? null),
+                ),
+          assunto:
+            aviso.tipo === "reminder"
+              ? detalheDoLembrete(aviso, alvos)
+              : aviso.tipo === "wanted_item"
+                ? detalheDoAchado(alvos.anuncios.get(aviso.alvoId))
+                : aviso.acao === "digest"
+                  ? null
+                  : (titulos.get(aviso.alvoId) ?? null),
           destino: destinoDoAviso(aviso, alvosDaDenuncia.get(aviso.alvoId) ?? null),
           lida: aviso.lida,
           criadaEm: aviso.criadaEm,
@@ -228,6 +272,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         avisos,
         proximo: linhas.length === limite ? String(depois + limite) : null,
         naoLidos: contagem.count ?? 0,
+        silencio: quieto.data === true,
       },
       200,
     )

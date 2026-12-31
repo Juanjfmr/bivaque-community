@@ -103,6 +103,7 @@ function respostas(cheio: boolean): Record<string, unknown> {
     "/api/app/mercado/meus": { anuncios: [], proximo: null },
     "/api/app/mercado/salvos": { anuncios: [], proximo: null },
     "/api/app/perguntas": { perguntas, proximo: null, cidade: "Manaus", resolvidas: 0 },
+    "/api/app/avisos": { avisos: [], proximo: null, naoLidos: 0, silencio: false },
     "/api/app/perguntas/salvas": { perguntas: [] },
     "/api/app/perguntas/sempre-voltam": {
       perguntas: cheio

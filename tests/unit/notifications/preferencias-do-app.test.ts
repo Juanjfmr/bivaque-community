@@ -21,6 +21,8 @@ type LinhaDaPreferencia = {
   messages: boolean
   invitation_updates: boolean
   quiet_hours: boolean
+  reminders: boolean
+  wanted_items: boolean
   city_digest_frequency: "off" | "daily" | "weekly"
 }
 
@@ -67,6 +69,8 @@ const LINHA: LinhaDaPreferencia = {
   messages: false,
   invitation_updates: false,
   quiet_hours: true,
+  reminders: false,
+  wanted_items: false,
   city_digest_frequency: "weekly",
 }
 
@@ -176,6 +180,76 @@ describe("Chave Familiar e horário de silêncio", () => {
     await salvarPreferencias(mock.client, "user-1", atualizacao)
     expect(mock.upserts[0]?.valor).not.toHaveProperty("invitation_updates")
     expect(mock.upserts[0]?.valor).not.toHaveProperty("quiet_hours")
+  })
+})
+
+describe("Lembretes e o que você procura", () => {
+  const base = {
+    comments: true,
+    events: true,
+    productNews: false,
+    indications: true,
+    messages: true,
+  }
+
+  it("nascem ligados na central e desligados no celular, fora da lista de canais", async () => {
+    const lidas = await lerPreferencias(cliente().client, "user-1")
+    expect(lidas).toMatchObject({
+      lembretes: true,
+      lembretesNoCelular: false,
+      procura: true,
+      procuraNoCelular: false,
+    })
+    // O app já instalado recusa a resposta inteira se achar em `channels` um tipo que não conhece.
+    expect([...new Set(lidas.channels.map((canal) => canal.notificationType))].sort()).toEqual(
+      [...TIPOS_DO_AVISO].sort(),
+    )
+    const matriz = ["reminders", "wanted_items"].map((notification_type) => ({
+      notification_type,
+      channel: "push",
+      enabled: true,
+    }))
+    expect(await lerPreferencias(cliente({ linha: LINHA, matriz }).client, "u")).toMatchObject({
+      lembretes: false,
+      lembretesNoCelular: true,
+      procura: false,
+      procuraNoCelular: true,
+    })
+  })
+
+  it("grava a coluna e o celular na matriz, e recusa o que não é booleano", async () => {
+    expect(validarAtualizacao({ ...base, lembretes: "sim" })).toBeNull()
+    expect(validarAtualizacao({ ...base, procura: null })).toBeNull()
+    expect(validarAtualizacao({ ...base, lembretesNoCelular: 1 })).toBeNull()
+    const atualizacao = validarAtualizacao({
+      ...base,
+      lembretes: false,
+      lembretesNoCelular: true,
+      procura: false,
+      procuraNoCelular: false,
+    })
+    if (atualizacao === null) throw new Error("corpo válido recusado")
+    const mock = cliente()
+    await salvarPreferencias(mock.client, "user-1", atualizacao)
+    expect(mock.upserts[0]?.valor).toMatchObject({ reminders: false, wanted_items: false })
+    expect(mock.upserts[1]?.valor).toEqual([
+      expect.objectContaining({ notification_type: "reminders", channel: "push", enabled: true }),
+      expect.objectContaining({
+        notification_type: "wanted_items",
+        channel: "push",
+        enabled: false,
+      }),
+    ])
+  })
+
+  it("app antigo, sem os campos, não mexe no que está gravado", async () => {
+    const atualizacao = validarAtualizacao(base)
+    if (atualizacao === null) throw new Error("corpo válido recusado")
+    const mock = cliente()
+    await salvarPreferencias(mock.client, "user-1", atualizacao)
+    expect(mock.upserts).toHaveLength(1)
+    expect(mock.upserts[0]?.valor).not.toHaveProperty("reminders")
+    expect(mock.upserts[0]?.valor).not.toHaveProperty("wanted_items")
   })
 })
 

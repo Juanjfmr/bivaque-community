@@ -42,6 +42,10 @@ function preferencias(): PreferenciasDeAviso {
     messages: true,
     convites: true,
     silencio: false,
+    procura: true,
+    procuraNoCelular: false,
+    lembretes: true,
+    lembretesNoCelular: false,
     resumoCidade: "off",
     channels: [
       { notificationType: "comments", channel: "in_app", enabled: true },
@@ -63,6 +67,7 @@ describe("porta de avisos", () => {
       avisos: [{ ...aviso, assunto: null }],
       proximo: "20",
       naoLidos: 3,
+      silencio: false,
     })
     responder({ avisos: [{ ...aviso, assunto: "Frete?" }], proximo: null, naoLidos: 1 })
     expect((await lerAvisos()).avisos[0]?.assunto).toBe("Frete?")
@@ -161,6 +166,10 @@ describe("porta de avisos", () => {
       messages: true,
       convites: true,
       silencio: false,
+      procura: true,
+      procuraNoCelular: false,
+      lembretes: true,
+      lembretesNoCelular: false,
       resumoCidade: "off",
       channels: preferencias().channels.map((canal) => ({
         notificationType: canal.notificationType as "comments",

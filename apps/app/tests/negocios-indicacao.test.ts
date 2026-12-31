@@ -24,6 +24,11 @@ import {
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { QuemJaIndicou, SecaoDeIndicacao, VozesDasFamilias } from "@/src/telas/negocios/Indicacao"
 
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => vi.fn(),
+  useLocation: () => ({ pathname: "/negocio/x", searchStr: "", state: {} }),
+}))
+
 const CONTA = "a".repeat(32)
 const ID = "7f1c2a9e-3b4d-4c5e-8f6a-1b2c3d4e5f60"
 
@@ -362,6 +367,22 @@ describe("seção de indicação na ficha", () => {
     expect(html).not.toContain("Fizeram certo.")
     expect(html).not.toContain("Militar")
     expect(renderizarVozes(clienteComPaginas([pagina()]))).toBe("")
+  })
+
+  it("quem chamou e não respondeu é perguntado se deu certo; os outros, não", () => {
+    const html = renderizar(clienteComPaginas([pagina({ chamou: true })]))
+    expect(html).toContain("Deu certo com Climatiza?")
+    expect(html).toContain("Deu certo, indico")
+    expect(html).toContain("Não deu")
+    for (const partes of [
+      {},
+      { chamou: true, podeIndicar: false },
+      { chamou: true, situacao: "outra-da-familia" as const },
+    ]) {
+      const outra = renderizar(clienteComPaginas([pagina(partes)]))
+      expect(outra).not.toContain("Deu certo")
+      expect(outra).not.toContain("Não deu")
+    }
   })
 
   it("a ação de indicar segue a situação da família", () => {

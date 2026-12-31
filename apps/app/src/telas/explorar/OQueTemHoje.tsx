@@ -6,6 +6,7 @@ import { enviarDenuncia } from "@/lib/dados/denuncias"
 import { lerOfertasDeHoje, type OfertaDeHoje } from "@/lib/dados/ofertas"
 import { AreaToque, Botao, BotaoIcone, Etiqueta, TituloSecao } from "@/src/ds"
 import { chaveDasOfertas, linkParaMandar, pedidoDaOferta } from "@/src/hoje/oferta"
+import { useRegistrarChamada } from "@/src/negocios/chamada"
 import { useNegocio } from "@/src/negocios/consulta"
 import { linkDoWhatsApp } from "@/src/negocios/contato"
 import { motivoDaDenuncia } from "@/src/perguntas/acoes"
@@ -25,13 +26,22 @@ const abrirFora = (href: string) => window.open(href, "_blank", "noopener,norefe
 /** O telefone vem da página do negócio, que só o devolve a quem pode ver. */
 function Pedir({ oferta }: { oferta: OfertaDeHoje }) {
   const { data } = useNegocio(oferta.negocio)
+  const registrarChamada = useRegistrarChamada()
   const mensagem = pedidoDaOferta(oferta.texto)
   const href =
     linkDoWhatsApp(data?.telefone ?? null, mensagem) ??
     linkDoWhatsApp(data?.telefoneSecundario ?? null, mensagem)
   if (href === null) return null
   return (
-    <Botao variante="tonal" tamanho="p" icone="chat" onClick={() => abrirFora(href)}>
+    <Botao
+      variante="tonal"
+      tamanho="p"
+      icone="chat"
+      onClick={() => {
+        registrarChamada(oferta.negocio)
+        abrirFora(href)
+      }}
+    >
       Pedir
     </Botao>
   )

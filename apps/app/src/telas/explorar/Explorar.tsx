@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import type { InicioDaCidade } from "@/lib/dados/inicio"
 import { type Lente, opcoesDeLente } from "@/lib/lentes"
+import { useNaoLidasDoSino } from "@/src/avisos/sino"
 import { rotuloDoPreco } from "@/src/desapegos/anuncio"
 import {
   AreaToque,
@@ -233,6 +234,7 @@ export function Explorar() {
   const abrirBusca = useAbrirBusca()
   const ir = useIrPara()
   const navegar = useNavigate()
+  const naoLidas = useNaoLidasDoSino()
   const nome = usePerfilDaConta().data?.perfil.nome?.trim() ?? ""
 
   useEffect(() => {
@@ -435,7 +437,12 @@ export function Explorar() {
               onClick={vazio ? () => perguntar() : abrirBuscaDaCidade}
               className="min-h-12 text-corpo-p"
             />
-            <BotaoIcone icone="notifications" rotulo="Notificações" onClick={() => ir("avisos")} />
+            <BotaoIcone
+              icone="notifications"
+              ponto={naoLidas > 0}
+              rotulo={TEXTOS.rotulos.notificacoes(naoLidas)}
+              onClick={() => ir("avisos")}
+            />
             <BotaoPerfil
               {...(nome === "" ? {} : { iniciais: iniciaisDoNome(nome) })}
               onClick={() => ir("voce")}
@@ -506,7 +513,8 @@ export function Explorar() {
             <BotaoIcone
               variante="vidro"
               icone="notifications"
-              rotulo="Notificações"
+              ponto={naoLidas > 0}
+              rotulo={TEXTOS.rotulos.notificacoes(naoLidas)}
               onClick={() => ir("avisos")}
             />
             <BotaoPerfil

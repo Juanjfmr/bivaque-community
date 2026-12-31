@@ -49,6 +49,29 @@ function message(overrides: Partial<OutboxMessage> = {}): OutboxMessage {
 }
 
 describe("notification channel preference rule (RECON-031)", () => {
+  it("lembrete segue a própria preferência, e o celular só com escolha", () => {
+    expect(preferenceKeyForOutboxType("reminder")).toBe("reminders")
+    expect(preferenceKeyForOutboxType("wanted_item")).toBe("wanted_items")
+    const base = {
+      comments: true,
+      events: true,
+      messages: true,
+      mentions: true,
+      product_news: false,
+    }
+    const push = { type: "reminder", channel: "push" as const }
+    const ligado = [{ notification_type: "reminders", channel: "push" as const, enabled: true }]
+    expect(notificationChannelAllows({ ...push, preference: base, matrix: [] })).toBe(false)
+    expect(notificationChannelAllows({ ...push, preference: base, matrix: ligado })).toBe(true)
+    expect(
+      notificationChannelAllows({
+        ...push,
+        preference: { ...base, reminders: false },
+        matrix: ligado,
+      }),
+    ).toBe(false)
+  })
+
   it("maps outbox types to matrix preference keys", () => {
     expect(preferenceKeyForOutboxType("comment")).toBe("comments")
     expect(preferenceKeyForOutboxType("event_change")).toBe("events")

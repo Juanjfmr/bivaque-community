@@ -1,4 +1,5 @@
 import { formatNotificationLabel, type NotificationRow, rendersWithActor } from "./deep-links"
+import { fraseDoLembrete } from "./lembretes"
 
 /**
  * O aviso do banco e o seu destino dentro do app (F09).
@@ -56,6 +57,8 @@ export function rotuloDoAviso(aviso: AvisoDoBanco): string {
   // Tipos que `formatNotificationLabel` não conhece: o app não devolve
   // "nova notificação" para um aviso que tem frase própria.
   if (aviso.tipo === "support_answered") return "Respondemos o seu chamado"
+  if (aviso.tipo === "reminder") return fraseDoLembrete(aviso)
+  if (aviso.tipo === "wanted_item") return "Apareceu o que você procura"
   if (aviso.tipo === "listing_alert") return "Um anúncio novo bate com o que você procura"
   return formatNotificationLabel(comoLinhaDaWeb(aviso))
 }
@@ -145,6 +148,10 @@ export function destinoDoAviso(
   // ela vive na tela Você. Decisão RUN-027, registrada no relatório.
   if (aviso.tipo === "invitation_accepted") return DESTINO_SEGURO
   if (aviso.tipo === "provider_suggestion_reviewed") return "/app/negocios"
+  if (aviso.tipo === "reminder" && aviso.alvoTipo === "provider") {
+    return `/app/negocio/${aviso.alvoId}`
+  }
+  if (aviso.tipo === "reminder" && aviso.alvoTipo === "moving_plan") return "/app/mudanca"
   // A denúncia aponta para a linha do report, que não é tela no app. Abre o
   // conteúdo denunciado só se ele ainda é lido (conferido na rota); apagado,
   // oculto, sem alvo ou tipo sem tela endereçável, a tela segura. A frase é

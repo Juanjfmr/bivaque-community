@@ -30,3 +30,22 @@ export const MudancaPassoSchema = z
 export const MudancaPatchSchema = z.union([MudancaMesSchema, MudancaPassoSchema]).readonly()
 
 export type MudancaPatch = z.infer<typeof MudancaPatchSchema>
+
+/**
+ * Os passos da Minha Mudança: o app mostra a lista e o servidor lembra o da semana.
+ * `dias` conta a partir do primeiro dia do mês previsto (negativo é antes). O banco tem os mesmos
+ * ids e dias em `private.moving_reminder_steps`; tests/scope confere.
+ */
+export const PASSOS_DA_MUDANCA = [
+  { id: "g1a", titulo: "Fechar o frete e a descarga", dias: -30 },
+  { id: "g2a", titulo: "Pedir o histórico escolar", dias: -20 },
+  { id: "g1b", titulo: "Limpar o ar-condicionado", dias: -3 },
+  { id: "g1c", titulo: "Fazer a faxina antes da descarga", dias: -2 },
+  { id: "g3a", titulo: "Revisar a parte elétrica", dias: 2 },
+  { id: "g1e", titulo: "Achar padaria, mercado e farmácia", dias: 3 },
+  { id: "g2b", titulo: "Visitar as escolas", dias: 5 },
+  { id: "g2c", titulo: "Combinar a condução escolar", dias: 10 },
+  { id: "g1d", titulo: "Atualizar o documento do carro", dias: 15 },
+] as const
+
+export type IdDoPassoDaMudanca = (typeof PASSOS_DA_MUDANCA)[number]["id"]

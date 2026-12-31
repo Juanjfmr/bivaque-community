@@ -50,6 +50,8 @@ describe("avisos: destino só quando a tela existe no app", () => {
       nome: "pergunta",
       caminho: "/pergunta/p1",
     })
+    expect(caminhoDoAviso("/app/negocio/n1")).toEqual({ nome: "negocio", caminho: "/negocio/n1" })
+    expect(caminhoDoAviso("/app/mudanca")).toEqual({ nome: "mudanca", caminho: "/mudanca" })
     expect(caminhoDoAviso("/app/anuncio/a1")).toEqual({ nome: "anuncio", caminho: "/anuncio/a1" })
     expect(caminhoDoAviso("/app/entrar/analise")).toEqual({
       nome: "entrar",

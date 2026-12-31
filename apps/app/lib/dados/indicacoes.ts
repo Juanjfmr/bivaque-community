@@ -19,6 +19,8 @@ export type PaginaDeIndicacoes = Readonly<{
   podeIndicar: boolean
   podeEditar: boolean
   podeEscreverNota: boolean
+  /** A pessoa chamou este negócio e ainda não disse se deu certo. */
+  chamou?: boolean
   minhaIndicacao: MinhaIndicacao | null
   indicacoes: readonly Indicacao[]
   proximo: string | null
@@ -78,6 +80,7 @@ export async function lerIndicacoes(
     minhaIndicacao,
     indicacoes,
     proximo,
+    chamou,
   } = await ler(caminho(negocioId) + busca, opcoes)
   if (
     typeof total !== "number" ||
@@ -98,6 +101,7 @@ export async function lerIndicacoes(
     podeIndicar,
     podeEditar,
     podeEscreverNota,
+    ...(chamou === true ? { chamou } : {}),
     minhaIndicacao: minhaIndicacao === null ? null : minhaIndicacaoDe(minhaIndicacao),
     indicacoes: indicacoes.map(indicacaoDe),
     proximo: textoOpcional(proximo),
@@ -161,4 +165,18 @@ export async function denunciarNotaDaIndicacao(
   const { id } = objeto(resposta["denuncia"])
   if (typeof id !== "string" || id === "") return foraDoContrato()
   return id
+}
+
+function caminhoDaChamada(negocioId: string) {
+  return `/api/app/negocios/${encodeURIComponent(negocioId)}/chamada`
+}
+
+/** A pessoa tocou em chamar: fica guardado só o último negócio, para perguntar se deu certo. */
+export async function registrarChamada(negocioId: string): Promise<void> {
+  await enviar("POST", caminhoDaChamada(negocioId))
+}
+
+/** "Não deu": a chamada é esquecida. O negócio não fica sabendo. */
+export async function esquecerChamada(negocioId: string): Promise<void> {
+  await enviar("DELETE", caminhoDaChamada(negocioId))
 }

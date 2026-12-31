@@ -29,6 +29,22 @@ export const TIPOS_DE_AVISO: readonly RotuloDoTipo[] = [
   },
 ] as const
 
+/** Os avisos que o próprio Bivaque manda à pessoa: na central e, por escolha, no celular. */
+export const AVISOS_DO_BIVAQUE = [
+  {
+    id: "procura",
+    noCelular: "procuraNoCelular",
+    rotulo: "O que você procura",
+    ajuda: "Quando alguém anuncia algo que você pediu.",
+  },
+  {
+    id: "lembretes",
+    noCelular: "lembretesNoCelular",
+    rotulo: "Lembretes",
+    ajuda: "“Deu certo?”, “já vendeu?” e os passos da mudança.",
+  },
+] as const
+
 export const CANAIS_DE_AVISO: readonly RotuloDoCanal[] = [
   { canal: "in_app", rotulo: "Aplicativo" },
   { canal: "email", rotulo: "E-mail" },
@@ -92,7 +108,10 @@ export function canalLigadoEmAlgum(
   preferencias: PreferenciasDeAviso,
   canal: CanalDoAviso,
 ): boolean {
-  return TIPOS_DE_AVISO.some((item) => canalLigado(preferencias, item.tipo, canal))
+  return (
+    TIPOS_DE_AVISO.some((item) => canalLigado(preferencias, item.tipo, canal)) ||
+    (canal === "push" && AVISOS_DO_BIVAQUE.some((item) => preferencias[item.noCelular]))
+  )
 }
 
 /** Liga ou desliga o canal em todos os tipos da tela; os que ela não mostra ficam como estão. */
@@ -103,6 +122,8 @@ export function comCanalEmTodos(
 ): PreferenciasDeAviso {
   return TIPOS_DE_AVISO.reduce(
     (atual, item) => comCanal(atual, item.tipo, canal, ativo),
-    preferencias,
+    canal === "push"
+      ? { ...preferencias, lembretesNoCelular: ativo, procuraNoCelular: ativo }
+      : preferencias,
   )
 }

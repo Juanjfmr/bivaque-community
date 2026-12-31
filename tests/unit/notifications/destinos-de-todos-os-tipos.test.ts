@@ -64,6 +64,8 @@ const FIXURAS: Readonly<Record<string, Readonly<{ acao: string; alvoTipo: string
   verification_decision: { acao: "approved", alvoTipo: "user" },
   moderation_decision: { acao: "hide", alvoTipo: "user" },
   account_suspension: { acao: "applied", alvoTipo: "user" },
+  wanted_item: { acao: "created", alvoTipo: "listing" },
+  reminder: { acao: "provider_call", alvoTipo: "provider" },
 }
 
 function aviso(tipo: string): AvisoDoBanco {

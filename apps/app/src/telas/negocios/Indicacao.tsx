@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query"
+import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { FalhaDaApi } from "@/lib/api/cliente"
-import { type Indicacao, retirarIndicacao } from "@/lib/dados/indicacoes"
+import { esquecerChamada, type Indicacao, retirarIndicacao } from "@/lib/dados/indicacoes"
 import {
   AreaToque,
   Botao,
@@ -31,6 +32,7 @@ import {
   totalDeFamilias,
   useIndicacoes,
 } from "@/src/negocios/indicacoes"
+import { irParaPerguntar, type Navegar } from "@/src/perguntas/navegacao"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
 import { FolhaDaDenuncia, FolhaDaIndicacao } from "./FolhasDaIndicacao"
@@ -184,6 +186,10 @@ export function SecaoDeIndicacao({
   const [mensagem, setMensagem] = useState("")
   const [erroDaAcao, setErroDaAcao] = useState("")
   const [retirando, setRetirando] = useState(false)
+  const [esquecendo, setEsquecendo] = useState(false)
+  const [respondeuQueNao, setRespondeuQueNao] = useState(false)
+  const navegar = useNavigate() as unknown as Navegar
+  const { pathname, searchStr } = useLocation()
 
   const semAcesso = consulta.isError && estadoDaFalha(consulta.error) === "sem-permissao"
   const dados =
@@ -214,8 +220,23 @@ export function SecaoDeIndicacao({
     }
   }
 
+  const naoDeu = async () => {
+    setEsquecendo(true)
+    setErroDaAcao("")
+    try {
+      await esquecerChamada(negocioId)
+      atualizar()
+      setRespondeuQueNao(true)
+    } catch (falha) {
+      setErroDaAcao(mensagemDaFalha(falha, "indicacao"))
+    } finally {
+      setEsquecendo(false)
+    }
+  }
+
   const totalTexto = dados === null ? null : totalDeFamilias(dados.total)
   const acao = acaoDeIndicar(dados)
+  const perguntar = acao === "indicar" && dados?.chamou === true
   const minha = dados?.minhaIndicacao ?? null
   const minhaNota = notaDaIndicacao(minha?.nota ?? null)
   const notas = dados === null ? [] : entradasDaListaDeIndicacoes(dados.indicacoes)
@@ -229,6 +250,17 @@ export function SecaoDeIndicacao({
         <p role="status" className="text-corpo text-foreground">
           {mensagem}
         </p>
+      )}
+      {respondeuQueNao && !perguntar && (
+        <div role="status" className="flex flex-wrap items-center gap-x-2">
+          <p className="text-corpo text-foreground">Tudo bem. Quer pedir outra indicação?</p>
+          <Botao
+            variante="texto"
+            onClick={() => void irParaPerguntar({ navegar, origem: `${pathname}${searchStr}` })}
+          >
+            Perguntar
+          </Botao>
+        </div>
       )}
       {erroDaAcao !== "" && <ErroDoCampo>{erroDaAcao}</ErroDoCampo>}
 
@@ -261,8 +293,14 @@ export function SecaoDeIndicacao({
             )}
           </span>
           <div className="min-w-0 flex-1">
-            <b className="block text-corpo font-semibold">{totalTexto ?? "Ainda sem indicações"}</b>
-            <p className="mt-0.5 text-corpo-p">{fraseDaSituacao(dados)}</p>
+            <b className="block text-corpo font-semibold wrap-break-word">
+              {perguntar ? `Deu certo com ${negocioNome}?` : (totalTexto ?? "Ainda sem indicações")}
+            </b>
+            <p className="mt-0.5 text-corpo-p">
+              {perguntar
+                ? "Sua resposta ajuda a próxima família a escolher."
+                : fraseDaSituacao(dados)}
+            </p>
             {minha?.notaOcultada === true && (
               <p className="mt-1 text-corpo-p">
                 Sua nota não está mais visível; a indicação continua contando.
@@ -280,7 +318,21 @@ export function SecaoDeIndicacao({
                   setFolha(acao)
                 }}
               >
-                {acao === "editar" ? "Sua família indicou" : "Já usei, indico"}
+                {acao === "editar"
+                  ? "Sua família indicou"
+                  : perguntar
+                    ? "Deu certo, indico"
+                    : "Já usei, indico"}
+              </Botao>
+            )}
+            {perguntar && (
+              <Botao
+                variante="texto"
+                className="mt-3"
+                carregando={esquecendo}
+                onClick={() => void naoDeu()}
+              >
+                Não deu
               </Botao>
             )}
             {temQuemVer && (

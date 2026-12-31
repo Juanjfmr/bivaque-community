@@ -1782,8 +1782,10 @@ export type Database = {
           messages: boolean
           product_news: boolean
           quiet_hours: boolean
+          reminders: boolean
           updated_at: string
           user_id: string
+          wanted_items: boolean
         }
         Insert: {
           city_digest_frequency?: Database["public"]["Enums"]["city_digest_frequency"]
@@ -1795,8 +1797,10 @@ export type Database = {
           messages?: boolean
           product_news?: boolean
           quiet_hours?: boolean
+          reminders?: boolean
           updated_at?: string
           user_id: string
+          wanted_items?: boolean
         }
         Update: {
           city_digest_frequency?: Database["public"]["Enums"]["city_digest_frequency"]
@@ -1808,8 +1812,10 @@ export type Database = {
           messages?: boolean
           product_news?: boolean
           quiet_hours?: boolean
+          reminders?: boolean
           updated_at?: string
           user_id?: string
+          wanted_items?: boolean
         }
         Relationships: []
       }
@@ -3574,6 +3580,10 @@ export type Database = {
         Args: { p_id: string; p_provider_id: string }
         Returns: boolean
       }
+      dismiss_provider_call: {
+        Args: { p_provider_id: string }
+        Returns: undefined
+      }
       distance_to_neighborhood: {
         Args: { p_neighborhood_id: string }
         Returns: number
@@ -4122,6 +4132,11 @@ export type Database = {
         Args: { p_group_id: string }
         Returns: Database["public"]["Enums"]["group_notify_level"]
       }
+      my_open_provider_call: {
+        Args: { p_provider_id: string }
+        Returns: boolean
+      }
+      my_quiet_hours_now: { Args: never; Returns: boolean }
       my_verification_document: {
         Args: { p_user_id: string }
         Returns: {
@@ -4546,6 +4561,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: undefined
+      }
+      register_provider_call: {
+        Args: { p_provider_id: string }
+        Returns: boolean
       }
       register_push_subscription: {
         Args: {
@@ -5026,6 +5045,8 @@ export type Database = {
         | "moderation_decision"
         | "account_suspension"
         | "provider_suggestion_reviewed"
+        | "reminder"
+        | "wanted_item"
       outbox_channel: "email" | "push"
       outbox_status: "pending" | "sent" | "failed" | "skipped"
       post_type: "text" | "photo" | "link" | "poll"
@@ -5282,6 +5303,8 @@ export const Constants = {
         "moderation_decision",
         "account_suspension",
         "provider_suggestion_reviewed",
+        "reminder",
+        "wanted_item",
       ],
       outbox_channel: ["email", "push"],
       outbox_status: ["pending", "sent", "failed", "skipped"],

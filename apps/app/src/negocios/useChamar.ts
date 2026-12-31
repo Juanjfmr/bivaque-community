@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { type NovoAviso, useAvisos } from "@/src/ds"
 import { escopoDaConta } from "@/src/sessao/cache"
+import { useRegistrarChamada } from "./chamada"
 import { opcoesDaFicha } from "./consulta"
 import { linkDoWhatsApp } from "./contato"
 import { mensagemDaFalha } from "./falha"
@@ -31,6 +32,7 @@ const SEM_CONTATO: NovoAviso = {
 export function useChamar() {
   const cliente = useQueryClient()
   const avisar = useAvisos()
+  const registrar = useRegistrarChamada()
   const emCurso = useRef(false)
   const [chamando, setChamando] = useState<string | null>(null)
   const chamar = async (id: string) => {
@@ -41,7 +43,10 @@ export function useChamar() {
       const ficha = await cliente.fetchQuery(opcoesDaFicha(escopoDaConta(), id))
       const link = linkDoWhatsApp(ficha.telefone, escreverMensagem([], []))
       if (link === null) avisar(SEM_CONTATO)
-      else abrirConversa(link)
+      else {
+        registrar(id)
+        abrirConversa(link)
+      }
     } catch (falha) {
       avisar({ texto: mensagemDaFalha(falha, "ficha"), tipo: "erro" })
     } finally {

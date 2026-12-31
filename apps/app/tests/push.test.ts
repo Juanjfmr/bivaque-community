@@ -229,6 +229,10 @@ describe("preferência do push", () => {
       messages: true,
       convites: true,
       silencio: false,
+      procura: true,
+      procuraNoCelular: false,
+      lembretes: true,
+      lembretesNoCelular: false,
       resumoCidade: "off" as const,
       channels: [
         { notificationType: "comments" as const, channel: "email" as const, enabled: true },

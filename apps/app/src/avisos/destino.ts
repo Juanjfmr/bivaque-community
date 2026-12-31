@@ -12,6 +12,8 @@ export const TELAS_DE_DESTINO: ReadonlySet<string> = new Set([
   "anuncio",
   "comunidade",
   "negocios",
+  "negocio",
+  "mudanca",
   "verbete",
   "voce",
   "entrar",

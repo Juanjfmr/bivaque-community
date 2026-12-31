@@ -102,6 +102,11 @@ pessoa entre celular e computador.
   um destino interno (`ir`, caminho do catálogo ou `href` literal) não existir
   no roteador, salvo bloco explicitamente escondido naquele ponto.
 
+- **R15.** O passo da semana chega como aviso (F09 R14): vale o passo aberto com data a até 7
+  dias de hoje, um por semana, com a preferência "Lembretes" ligada. Sem mês, não há aviso; fazer
+  ou dispensar o passo e trocar o mês dão o aviso por lido. Títulos e dias dos passos moram em
+  `packages/contracts/src/mudanca.ts`, a fonte da tela e do aviso.
+
 ## Telas e estados
 
 ### Minha Mudança (`/mudanca`)
@@ -200,4 +205,4 @@ pessoa entre celular e computador.
   Mudança tem a própria tabela e as próprias operações.
 - Telas de evento, grupo e verbete do guia: pertencem às suas próprias jornadas;
   até existirem, os blocos correspondentes ficam escondidos em Explorar e Busca.
-- Notificações ou lembretes automáticos dos passos: fora desta entrega.
+- Lembrete por e-mail e lembrete na agenda do aparelho sem a pessoa pedir.

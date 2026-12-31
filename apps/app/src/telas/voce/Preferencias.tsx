@@ -13,6 +13,7 @@ import {
 import { tentarSalvarPreferencias } from "@/src/voce/envio"
 import { mensagemDaFalha, telaDaLeitura } from "@/src/voce/falha"
 import {
+  AVISOS_DO_BIVAQUE,
   CANAIS_DE_AVISO,
   canalLigado,
   canalLigadoEmAlgum,
@@ -184,6 +185,17 @@ export function Preferencias() {
             alterar={(ligado) => void aplicar(comTipoDeAviso(preferencias, item.tipo, ligado))}
           />
         ))}
+        {AVISOS_DO_BIVAQUE.map((item) => (
+          <LinhaDePreferencia
+            key={item.id}
+            id={`aviso-${item.id}`}
+            rotulo={item.rotulo}
+            ajuda={item.ajuda}
+            ligado={preferencias[item.id]}
+            disabled={salvando}
+            alterar={(ligado) => void aplicar({ ...preferencias, [item.id]: ligado })}
+          />
+        ))}
         <LinhaDePreferencia
           id="aviso-convites"
           rotulo="Chave Familiar"
@@ -206,7 +218,7 @@ export function Preferencias() {
         <LinhaDePreferencia
           id="aviso-silencio"
           rotulo="Horário de silêncio"
-          ajuda="Das 22h às 7h, só na central, sem tocar o celular."
+          ajuda="Das 22h às 7h, só na central: sem tocar o celular e sem o ponto no sino."
           ligado={preferencias.silencio}
           disabled={salvando}
           alterar={(silencio) => void aplicar({ ...preferencias, silencio })}
@@ -260,6 +272,25 @@ export function Preferencias() {
                           </Chip>
                         )
                       })}
+                    </div>
+                  </fieldset>
+                ))}
+                {AVISOS_DO_BIVAQUE.map((item) => (
+                  <fieldset key={item.id} className="grid min-w-0 gap-2 py-3">
+                    <legend className="text-corpo font-semibold">{item.rotulo}</legend>
+                    <div className="flex flex-wrap gap-2">
+                      <Chip
+                        on={preferencias[item.noCelular]}
+                        disabled={salvando}
+                        onClick={() =>
+                          void aplicar({
+                            ...preferencias,
+                            [item.noCelular]: !preferencias[item.noCelular],
+                          })
+                        }
+                      >
+                        Celular
+                      </Chip>
                     </div>
                   </fieldset>
                 ))}

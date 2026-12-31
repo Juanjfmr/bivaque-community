@@ -18,6 +18,7 @@ import {
   telaDaLeitura,
 } from "@/src/avisos/estado"
 import { comAvisosLidos, gruposDosAvisos } from "@/src/avisos/lista"
+import { descontarDoSino } from "@/src/avisos/sino"
 import { mensagemDaFalha } from "@/src/conversas/estado"
 import { CAMINHO_DAS_CONVERSAS } from "@/src/conversas/navegacao"
 import { voltarDaTela } from "@/src/desapegos/navegacao"
@@ -55,12 +56,26 @@ const ICONE_DO_TIPO: Readonly<Record<string, NomeIcone>> = {
   recommendation_request: "forum",
   service_request: "build",
   listing_alert: "sell",
+  wanted_item: "chair",
   report_resolved: "verified_user",
   admission_rejected: "verified_user",
   verification_decision: "verified_user",
   moderation_decision: "warning",
   account_suspension: "warning",
   provider_suggestion_reviewed: "storefront",
+}
+
+/** Os lembretes são um tipo só; o alvo, terceira parte do grupo, diz do que falam. */
+const ICONE_DO_LEMBRETE: Readonly<Record<string, NomeIcone>> = {
+  provider: "thumb_up",
+  listing: "event",
+  moving_plan: "local_shipping",
+}
+
+function iconeDoAviso({ tipo, grupo }: AvisoRecebido): NomeIcone {
+  const icone =
+    tipo === "reminder" ? ICONE_DO_LEMBRETE[grupo.split("|")[2] ?? ""] : ICONE_DO_TIPO[tipo]
+  return icone ?? "notifications"
 }
 
 function TextoDoAviso({ aviso }: { aviso: AvisoRecebido }) {
@@ -100,7 +115,7 @@ function CartaoDeAviso({
   const conteudo = (
     <>
       <span className="grid size-10 flex-none place-items-center rounded-pilula bg-secondary text-primary">
-        <Icon name={ICONE_DO_TIPO[aviso.tipo] ?? "notifications"} />
+        <Icon name={iconeDoAviso(aviso)} />
       </span>
       <span className="sr-only">Não lida.</span>
       <TextoDoAviso aviso={aviso} />
@@ -143,10 +158,7 @@ function LinhaJaLida({
   const destino = caminhoDoAviso(aviso.destino)
   const conteudo = (
     <>
-      <Icon
-        name={ICONE_DO_TIPO[aviso.tipo] ?? "notifications"}
-        className="flex-none text-muted-foreground"
-      />
+      <Icon name={iconeDoAviso(aviso)} className="flex-none text-muted-foreground" />
       <TextoDoAviso aviso={aviso} />
     </>
   )
@@ -210,6 +222,7 @@ export function CaixaDeAvisos({
     cliente.setQueryData<InfiniteData<ListaDeAvisos>>(chaveDosAvisos(escopo), (dados) =>
       dados === undefined ? dados : comAvisosLidos(dados, alvo, atualizados),
     )
+    void descontarDoSino(cliente, escopo, atualizados)
   }
 
   const marcarComoLida = (aviso: AvisoRecebido) => {

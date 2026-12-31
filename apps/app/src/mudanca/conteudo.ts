@@ -7,6 +7,8 @@
  * guarda o que foi feito e o que foi dispensado.
  */
 
+import { type IdDoPassoDaMudanca, PASSOS_DA_MUDANCA } from "@bivaque/contracts/mudanca"
+
 export type CategoriaDoPasso = "mudanca_e_transporte" | "casa_e_reformas" | "educacao_e_aulas"
 
 export type PassoDaMudanca = Readonly<{
@@ -43,70 +45,51 @@ export const NOMES_MES = [
   "dezembro",
 ] as const
 
-export const PASSOS: readonly PassoDaMudanca[] = [
-  {
-    id: "g1a",
-    titulo: "Fechar o frete e a descarga",
+type DetalhesDoPasso = Omit<PassoDaMudanca, "id" | "titulo" | "dias">
+
+const DETALHES: Readonly<Record<IdDoPassoDaMudanca, DetalhesDoPasso>> = {
+  g1a: {
     descricao: "Combine com um mês de folga. Em dezembro e janeiro a agenda enche.",
-    dias: -30,
     categoria: "mudanca_e_transporte",
   },
-  {
-    id: "g2a",
-    titulo: "Pedir o histórico escolar",
+  g2a: {
     descricao: "É mais fácil buscar na escola antiga antes de sair da cidade.",
-    dias: -20,
   },
-  {
-    id: "g1b",
-    titulo: "Limpar o ar-condicionado",
+  g1b: {
     descricao: "Assim ele já funciona bem na primeira noite.",
-    dias: -3,
     categoria: "casa_e_reformas",
   },
-  {
-    id: "g1c",
-    titulo: "Fazer a faxina antes da descarga",
+  g1c: {
     descricao: "Com a casa vazia é mais rápido.",
-    dias: -2,
     categoria: "casa_e_reformas",
   },
-  {
-    id: "g3a",
-    titulo: "Revisar a parte elétrica",
+  g3a: {
     descricao: "Confira tomadas, chuveiro e disjuntor antes de ligar tudo.",
-    dias: 2,
     categoria: "casa_e_reformas",
   },
-  {
-    id: "g1e",
-    titulo: "Achar padaria, mercado e farmácia",
+  g1e: {
     descricao: "Quem já mora perto sabe onde vale a pena.",
-    dias: 3,
     pergunta: "Qual padaria, mercado e farmácia vocês indicam perto de {lugar}?",
   },
-  {
-    id: "g2b",
-    titulo: "Visitar as escolas",
+  g2b: {
     descricao: "Veja a rotina da tarde e o caminho até em casa.",
-    dias: 5,
     pergunta: "Que escola vocês indicam perto de {lugar}?",
   },
-  {
-    id: "g2c",
-    titulo: "Combinar a condução escolar",
+  g2c: {
     descricao: "Procure logo depois da matrícula, antes de as vagas acabarem.",
-    dias: 10,
     categoria: "educacao_e_aulas",
   },
-  {
-    id: "g1d",
-    titulo: "Atualizar o documento do carro",
+  g1d: {
     descricao: "Confira no Detran o que muda para quem trocou de cidade.",
-    dias: 15,
     pergunta: "Como vocês fizeram para atualizar o documento do carro?",
   },
-]
+}
+
+/** Id, título e dia vêm do contrato, que o servidor também usa para lembrar. */
+export const PASSOS: readonly PassoDaMudanca[] = PASSOS_DA_MUDANCA.map((passo) => ({
+  ...passo,
+  ...DETALHES[passo.id],
+}))
 
 export const FASES: readonly FaseDaMudanca[] = [
   { titulo: "Antes de chegar", pertence: (dias) => dias < 0 },

@@ -37,6 +37,10 @@ function preferencias(): PreferenciasDeAviso {
     messages: true,
     convites: true,
     silencio: false,
+    procura: true,
+    procuraNoCelular: false,
+    lembretes: true,
+    lembretesNoCelular: false,
     resumoCidade: "off",
     channels: [
       { notificationType: "comments", channel: "in_app", enabled: true },
@@ -187,6 +191,10 @@ describe("preferências de aviso", () => {
       productNews: false,
       convites: true,
       silencio: true,
+      procura: true,
+      procuraNoCelular: false,
+      lembretes: true,
+      lembretesNoCelular: false,
       resumoCidade: "off",
       channels: gravadas.channels,
     })

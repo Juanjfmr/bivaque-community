@@ -15,6 +15,7 @@ export type DadosDasIndicacoes = Readonly<{
   podeIndicar: boolean
   podeEditar: boolean
   podeEscreverNota: boolean
+  chamou?: boolean
   minhaIndicacao: MinhaIndicacao | null
   indicacoes: readonly Indicacao[]
   proximo: string | null
@@ -45,6 +46,7 @@ export function juntarIndicacoes(
     podeIndicar: primeira.podeIndicar,
     podeEditar: primeira.podeEditar,
     podeEscreverNota: primeira.podeEscreverNota,
+    chamou: primeira.chamou === true,
     minhaIndicacao: primeira.minhaIndicacao,
     indicacoes,
     proximo: ultima.proximo,

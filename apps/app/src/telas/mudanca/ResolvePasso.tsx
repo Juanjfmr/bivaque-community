@@ -6,6 +6,7 @@ import { Botao, Esqueleto } from "@/src/ds"
 import { type PassoDaMudanca, TEXTOS_DA_MUDANCA } from "@/src/mudanca/conteudo"
 import { resolverPergunta } from "@/src/mudanca/regras"
 import { sugerirPerguntaSemApagarRascunho } from "@/src/mudanca/sugestao"
+import { useRegistrarChamada } from "@/src/negocios/chamada"
 import { useNegocio } from "@/src/negocios/consulta"
 import { contatosDaFicha } from "@/src/negocios/contato"
 
@@ -41,6 +42,7 @@ export function ResolvePasso({
   })
   const primeiro = categoria === undefined ? undefined : lista.data?.negocios[0]
   const ficha = useNegocio(primeiro?.id ?? "")
+  const registrarChamada = useRegistrarChamada()
   const contato = ficha.data === undefined ? undefined : contatosDaFicha(ficha.data)[0]
 
   const abrirNegocio = (id: string) => {
@@ -86,7 +88,10 @@ export function ResolvePasso({
             {contato !== undefined && (
               <Botao
                 icone={contato.tipo === "whatsapp" ? "chat" : "smartphone"}
-                onClick={() => window.location.assign(contato.href)}
+                onClick={() => {
+                  registrarChamada(primeiro.id)
+                  window.location.assign(contato.href)
+                }}
               >
                 {contato.rotulo}
               </Botao>

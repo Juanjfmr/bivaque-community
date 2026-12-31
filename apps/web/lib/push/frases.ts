@@ -63,6 +63,12 @@ function frasePorTipo(tipo: string, acao: string): string {
       return "Novidades do Bivaque."
     case "listing_alert":
       return "Um anúncio que você acompanha mudou."
+    case "wanted_item":
+      return "Apareceu um anúncio do que você procura."
+    case "reminder":
+      if (acao === "provider_call") return "Deu certo com o negócio que você chamou?"
+      if (acao === "listing_check") return "Seu anúncio continua na lista. Ainda está disponível?"
+      return "Tem um passo da sua mudança para esta semana."
     default:
       return "Você tem uma atualização no Bivaque."
   }

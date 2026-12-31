@@ -6,6 +6,7 @@ import {
   opcoesDoApp,
   responder,
 } from "../../../../../../lib/app-api/rota-do-app"
+import { log } from "../../../../../../lib/logger"
 import {
   clienteDeIndicacoes,
   minhaIndicacaoPublica,
@@ -26,13 +27,26 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
   if (depois !== null && !ehUuid(depois))
     return responder(request, { erro: "dados-invalidos" }, 400)
   try {
-    const { data, error } = await clienteDeIndicacoes(auth.sessao.cliente).rpc(
-      "read_provider_referrals",
-      { p_provider_id: id, ...(depois === null ? {} : { p_after: depois }) },
-    )
+    const [{ data, error }, chamada] = await Promise.all([
+      clienteDeIndicacoes(auth.sessao.cliente).rpc("read_provider_referrals", {
+        p_provider_id: id,
+        ...(depois === null ? {} : { p_after: depois }),
+      }),
+      // Só a primeira página pergunta "Deu certo?"; sem resposta, a página não pergunta.
+      depois === null
+        ? auth.sessao.cliente.rpc("my_open_provider_call", { p_provider_id: id })
+        : null,
+    ])
     if (error?.code === "P0002") return responder(request, { erro: "negocio-nao-encontrado" }, 404)
     if (error) throw error
-    return responder(request, paginaPublica(data), 200)
+    if (chamada?.error) {
+      log.error("app indicacoes: open call unreadable", { error: chamada.error.message })
+    }
+    return responder(
+      request,
+      { ...paginaPublica(data), ...(chamada === null ? {} : { chamou: chamada.data === true }) },
+      200,
+    )
   } catch {
     return responder(request, { erro: "leitura-indisponivel" }, 503)
   }
