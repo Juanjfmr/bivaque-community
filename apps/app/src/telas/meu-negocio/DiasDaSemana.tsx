@@ -1,85 +1,173 @@
-import { Botao, Entrada, Interruptor } from "@/src/ds"
-import { DIAS_DA_SEMANA, type FaixaEmEdicao, type SemanaEmEdicao } from "@/src/meu-negocio/semana"
+import { AreaToque, Botao, BotaoIcone, Campo, Chip, ErroDoCampo, Selecao } from "@/src/ds"
+import { cn } from "@/src/ds/cn"
+import {
+  alternarDiaInteiro,
+  alternarPausa,
+  DIAS_DA_SEMANA,
+  diasLivres,
+  ehDiaInteiro,
+  erroDoTurno,
+  type FaixaEmEdicao,
+  maisUmTurno,
+  marcarDia,
+  TURNOS_MAX,
+  type Turno,
+} from "@/src/meu-negocio/semana"
 
-const PADRAO: FaixaEmEdicao = { abre: "08:00", fecha: "18:00" }
+const MEIAS_HORAS = Array.from({ length: 49 }, (_, indice) => indice * 30)
+const hora = (minutos: number) =>
+  `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}`
 
-/** Liga o dia, diz a hora de abrir e fechar; um intervalo (almoço) vira a segunda faixa. */
-export function DiasDaSemana({
-  semana,
+function EscolhaDeHora({
+  id,
+  rotulo,
+  valor,
+  opcoes,
   aoMudar,
 }: {
-  semana: SemanaEmEdicao
-  aoMudar: (semana: SemanaEmEdicao) => void
+  id: string
+  rotulo: string
+  valor: number
+  opcoes: readonly number[]
+  aoMudar: (minutos: number) => void
 }) {
-  const trocar = (dia: string, faixas: readonly FaixaEmEdicao[]) => {
-    const { [dia]: _fora, ...resto } = semana
-    aoMudar(faixas.length === 0 ? resto : { ...resto, [dia]: faixas })
-  }
+  /* hora quebrada, gravada antes por outro caminho, continua na lista */
+  const todas = opcoes.includes(valor) ? opcoes : [...opcoes, valor].sort((a, b) => a - b)
+  return (
+    <Campo id={id} rotulo={rotulo}>
+      <Selecao
+        id={id}
+        value={String(valor)}
+        onChange={(evento) => aoMudar(Number(evento.target.value))}
+      >
+        {todas.map((minutos) => (
+          <option key={minutos} value={minutos}>
+            {hora(minutos)}
+          </option>
+        ))}
+      </Selecao>
+    </Campo>
+  )
+}
+
+/** Grupos de dias com o mesmo horário, com ou sem pausa. Um dia só fica em um grupo. */
+export function DiasDaSemana({
+  turnos,
+  aoMudar,
+}: {
+  turnos: readonly Turno[]
+  aoMudar: (turnos: readonly Turno[]) => void
+}) {
+  const trocar = (qual: number, turno: Turno) =>
+    aoMudar(turnos.map((atual, indice) => (indice === qual ? turno : atual)))
 
   return (
-    <fieldset className="grid gap-3">
-      <legend className="text-corpo-p font-semibold">Dias e horas</legend>
-      <p className="text-corpo-p text-muted-foreground">
-        Marque para aparecer no filtro "Aberto agora".
-      </p>
-      {DIAS_DA_SEMANA.map(([dia, nome]) => {
-        const faixas = semana[dia] ?? []
+    <div className="grid min-w-0 gap-6">
+      {turnos.map((turno, qual) => {
+        const inteiro = ehDiaInteiro(turno)
+        const nome = turnos.length > 1 ? `Horário ${qual + 1}` : "Dias"
+        const erro = turno.dias.length === 0 ? null : erroDoTurno(turno)
+        const mudarFaixa = (indice: number, faixa: FaixaEmEdicao) =>
+          trocar(qual, {
+            ...turno,
+            faixas: turno.faixas.map((atual, i) => (i === indice ? faixa : atual)),
+          })
         return (
-          <div key={dia} className="grid gap-2">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-corpo">{nome}</span>
-              <Interruptor
-                aria-label={`Abre ${nome}`}
-                checked={faixas.length > 0}
-                onCheckedChange={(ligado) => trocar(dia, ligado ? [PADRAO] : [])}
-              />
+          // biome-ignore lint/suspicious/noArrayIndexKey: os grupos não mudam de ordem
+          <section key={qual} aria-label={nome} className="grid min-w-0 gap-3">
+            <div className="flex min-h-12 items-center justify-between">
+              <h2 className="text-corpo font-semibold">{nome}</h2>
+              {turnos.length > 1 && (
+                <BotaoIcone
+                  icone="close"
+                  rotulo={`Tirar o horário ${qual + 1}`}
+                  onClick={() => aoMudar(turnos.filter((_, indice) => indice !== qual))}
+                />
+              )}
             </div>
-            {faixas.map((faixa, indice) => (
-              <div
-                // biome-ignore lint/suspicious/noArrayIndexKey: as faixas do dia não mudam de ordem
-                key={indice}
-                className="grid grid-cols-2 gap-3"
-              >
-                {(["abre", "fecha"] as const).map((campo) => (
-                  <Entrada
-                    key={campo}
-                    type="time"
-                    aria-label={`${nome}: ${campo}`}
-                    value={faixa[campo]}
-                    onChange={(evento) =>
-                      trocar(
-                        dia,
-                        faixas.map((atual, i) =>
-                          i === indice ? { ...atual, [campo]: evento.target.value } : atual,
-                        ),
-                      )
-                    }
-                  />
-                ))}
-              </div>
-            ))}
-            {faixas.length > 0 && (
-              <Botao
-                type="button"
-                variante="texto"
-                onClick={() =>
-                  trocar(
-                    dia,
-                    faixas.length > 1
-                      ? faixas.slice(0, 1)
-                      : [
-                          { abre: faixas[0]?.abre ?? PADRAO.abre, fecha: "12:00" },
-                          { abre: "13:00", fecha: faixas[0]?.fecha ?? PADRAO.fecha },
-                        ],
+            <div className="@container">
+              <div className="grid grid-cols-4 gap-1 @min-[17rem]:grid-cols-7">
+                {DIAS_DA_SEMANA.map(([dia, curto, inteiroNome]) => {
+                  const ligado = turno.dias.includes(dia)
+                  return (
+                    <AreaToque
+                      key={dia}
+                      aria-pressed={ligado}
+                      aria-label={inteiroNome}
+                      onClick={() => aoMudar(marcarDia(turnos, qual, dia))}
+                      className={cn(
+                        "min-h-12 min-w-0 rounded-medio text-center text-rotulo font-semibold",
+                        ligado
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-card shadow-[inset_0_0_0_1px_var(--bv-linha)]",
+                      )}
+                    >
+                      {curto}
+                    </AreaToque>
                   )
-                }
-              >
-                {faixas.length > 1 ? "Tirar o intervalo" : "Adicionar intervalo"}
-              </Botao>
-            )}
-          </div>
+                })}
+              </div>
+            </div>
+            {!inteiro &&
+              turno.faixas.map(([abre, fecha], indice) => {
+                const comPausa = turno.faixas.length > 1
+                const id = `horario-${qual}-${indice}`
+                return (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: as faixas do dia não mudam de ordem
+                  <div key={indice} className="grid grid-cols-2 gap-3">
+                    <EscolhaDeHora
+                      id={`${id}-abre`}
+                      rotulo={
+                        comPausa ? (indice === 0 ? "Antes da pausa" : "Depois da pausa") : "Abre"
+                      }
+                      valor={abre}
+                      opcoes={MEIAS_HORAS.slice(0, -1)}
+                      aoMudar={(minutos) => mudarFaixa(indice, [minutos, fecha])}
+                    />
+                    <EscolhaDeHora
+                      id={`${id}-fecha`}
+                      rotulo={comPausa ? "Até" : "Fecha"}
+                      valor={fecha}
+                      opcoes={MEIAS_HORAS.slice(1)}
+                      aoMudar={(minutos) => mudarFaixa(indice, [abre, minutos])}
+                    />
+                    {fecha < abre && erro === null && (
+                      <p className="col-span-2 text-corpo-p text-muted-foreground">
+                        Fecha às {hora(fecha)} do dia seguinte.
+                      </p>
+                    )}
+                  </div>
+                )
+              })}
+            {erro !== null && <ErroDoCampo>{erro}</ErroDoCampo>}
+            <div className="flex flex-wrap gap-2">
+              <Chip on={inteiro} onClick={() => trocar(qual, alternarDiaInteiro(turno))}>
+                24 horas
+              </Chip>
+              {!inteiro && (
+                <Chip
+                  on={turno.faixas.length > 1}
+                  onClick={() => trocar(qual, alternarPausa(turno))}
+                >
+                  Fecho para o almoço
+                </Chip>
+              )}
+            </div>
+          </section>
         )
       })}
-    </fieldset>
+      {turnos.length < TURNOS_MAX &&
+        diasLivres(turnos).length > 0 &&
+        turnos.every((turno) => turno.dias.length > 0) && (
+          <Botao
+            type="button"
+            variante="tonal"
+            icone="add"
+            onClick={() => aoMudar(maisUmTurno(turnos))}
+          >
+            Outro horário para os outros dias
+          </Botao>
+        )}
+    </div>
   )
 }

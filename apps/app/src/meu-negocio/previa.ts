@@ -5,6 +5,7 @@ import { erroDaVolta } from "@/src/negocios/atendimento"
 import { bairrosDoTexto, centavosDoTexto } from "@/src/negocios/formulario"
 import { telefoneE164 } from "./partes"
 import { type Rascunhos, rascunhoDaParte } from "./rascunho"
+import { textoDosTurnos } from "./semana"
 
 /**
  * F07 — a prévia de "Meu negócio": monta o mesmo `Negocio` que a página
@@ -106,9 +107,7 @@ export function montarPrevia(entrada: EntradaDaPrevia): Previa {
 
   const horario =
     rHorario !== undefined
-      ? rHorario.texto.trim() === ""
-        ? null
-        : rHorario.texto.trim()
+      ? rHorario.texto.trim() || textoDosTurnos(rHorario.turnos ?? []) || null
       : ficha.horario
   const bairros = rBairros !== undefined ? bairrosDoTexto(rBairros.texto) : [...ficha.bairros]
 

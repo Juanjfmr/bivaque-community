@@ -11,7 +11,13 @@ import {
   type RascunhoDeHorario,
   rascunhoDaParte,
 } from "@/src/meu-negocio/rascunho"
-import { daSemana, erroDaSemana, paraSemana, type SemanaEmEdicao } from "@/src/meu-negocio/semana"
+import {
+  erroDosTurnos,
+  paraSemana,
+  type Turno,
+  textoDosTurnos,
+  turnosDaSemana,
+} from "@/src/meu-negocio/semana"
 import { bairrosDoTexto, validarDetalhes } from "@/src/negocios/formulario"
 import { DiasDaSemana } from "./DiasDaSemana"
 import { chaveDaParte, useEnvio } from "./useEnvio"
@@ -21,7 +27,10 @@ import { chaveDaParte, useEnvio } from "./useEnvio"
  * trava (`detalhes`) e cada envio lê do cache o valor atual do outro campo.
  */
 
-/** Texto livre (até 240 caracteres), que a página mostra, e os dias e horas do "Aberto agora". */
+/**
+ * Os dias e as horas, que valem em "Aberto agora" e "Atendem agora", e o texto que a página
+ * mostra (até 240 caracteres). Texto vazio é escrito a partir dos dias marcados.
+ */
 export function EditorDeHorario({
   escopo,
   ficha,
@@ -37,21 +46,22 @@ export function EditorDeHorario({
 }) {
   const cliente = useQueryClient()
   const envio = useEnvio(chaveDaParte(escopo, "detalhes"))
-  const salvo = ficha.horario ?? ""
+  const horarioSalvo = ficha.horario ?? ""
+  const turnosSalvos = turnosDaSemana(ficha.semana ?? null, horarioSalvo !== "")
+  const turnos = rascunho?.turnos ?? turnosSalvos
+  /* o texto que o app escreveu não volta como se fosse do dono: muda junto com os dias */
+  const salvo = horarioSalvo === textoDosTurnos(turnosSalvos) ? "" : horarioSalvo
   const texto = rascunho?.texto ?? salvo
-  const semanaSalva = daSemana(ficha.semana ?? null)
-  const semana = rascunho?.semana ?? semanaSalva
   const problema = erroDoHorario(texto)
 
-  const guardar = (valor: string, dias: SemanaEmEdicao) => {
+  const guardar = (valor: string, dias: readonly Turno[]) => {
     envio.setErro("")
-    const igual = valor === salvo && JSON.stringify(dias) === JSON.stringify(semanaSalva)
-    aoMudar(igual ? null : { tipo: "horario", texto: valor, semana: dias })
+    const igual = valor === salvo && JSON.stringify(dias) === JSON.stringify(turnosSalvos)
+    aoMudar(igual ? null : { tipo: "horario", texto: valor, turnos: dias })
   }
-  const mudar = (valor: string) => guardar(valor, semana)
 
   const enviar = async () => {
-    const recusa = problema ?? erroDaSemana(semana)
+    const recusa = problema ?? erroDosTurnos(turnos)
     if (recusa !== null) {
       envio.setErro(recusa)
       return
@@ -59,7 +69,11 @@ export function EditorDeHorario({
     const enviado = rascunhoDaParte(lerRascunhos(escopo), "horario")
     const bairrosAtuais = lerFichaDoCache(cliente, escopo)?.bairros ?? ficha.bairros
     const resultado = await envio.executar("horario", () =>
-      salvarDetalhes({ horario: texto, bairros: bairrosAtuais, semana: paraSemana(semana) }),
+      salvarDetalhes({
+        horario: texto.trim() === "" ? textoDosTurnos(turnos) : texto,
+        bairros: bairrosAtuais,
+        semana: paraSemana(turnos),
+      }),
     )
     if (resultado.tipo !== "enviado") return
     atualizarFichaNoCache(cliente, escopo, (atual) => ({
@@ -79,24 +93,24 @@ export function EditorDeHorario({
         void enviar()
       }}
     >
+      <DiasDaSemana turnos={turnos} aoMudar={(novos) => guardar(texto, novos)} />
+
       <Campo
         id="negocio-horario"
         rotulo="Horário de atendimento"
-        ajuda="Escreva como você atende. Ex.: Segunda a sexta, das 8h às 18h."
+        ajuda="Se preferir, escreva do seu jeito. Vazio, a página mostra os dias e as horas acima."
         erro={problema ?? undefined}
         contador={`${texto.length}/240`}
       >
         <AreaDeTexto
           id="negocio-horario"
-          className="min-h-28"
+          className="min-h-20"
           value={texto}
           maxLength={240}
-          placeholder="Segunda a sexta, das 8h às 18h"
-          onChange={(evento) => mudar(evento.target.value)}
+          placeholder={textoDosTurnos(turnos) || "Ex.: Só com hora marcada"}
+          onChange={(evento) => guardar(evento.target.value, turnos)}
         />
       </Campo>
-
-      <DiasDaSemana semana={semana} aoMudar={(dias) => guardar(texto, dias)} />
 
       {envio.erro !== "" && <ErroDoCampo>{envio.erro}</ErroDoCampo>}
 

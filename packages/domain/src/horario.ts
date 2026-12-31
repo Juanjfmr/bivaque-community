@@ -19,19 +19,117 @@ function diaEMinuto(agora: Date, fuso: string): readonly [number, number] {
   return [DIAS.indexOf(de("weekday")), Number(de("hour")) * 60 + Number(de("minute"))]
 }
 
-/** Está aberto neste instante, no fuso da cidade do negócio? */
-export function abertoAgora(horario: HorarioSemanal, agora: Date, fuso: string): boolean {
-  const [dia, minuto] = diaEMinuto(agora, fuso)
-  const deHoje = (horario[dia] ?? []).some(
-    ([abre, fecha]) => minuto >= abre && (fecha > abre ? minuto < fecha : true),
-  )
-  const deOntem = (horario[(dia + 6) % 7] ?? []).some(
-    ([abre, fecha]) => fecha < abre && minuto < fecha,
-  )
-  return deHoje || deOntem
+const MINUTOS_NO_DIA = 24 * 60
+const NOMES_DOS_DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]
+
+/** "8h", "13h30" e, no fim do dia, "24h". */
+export function horaCurta(minutos: number): string {
+  const resto = minutos % 60
+  return `${Math.floor(minutos / 60)}h${resto === 0 ? "" : String(resto).padStart(2, "0")}`
 }
 
-const MINUTOS_NO_DIA = 24 * 60
+const emOrdem = (faixas: readonly Faixa[] | undefined) =>
+  [...(faixas ?? [])].sort((a, b) => a[0] - b[0])
+
+/** "8h às 12h e 13h às 18h", ou "24 horas". */
+export function faixasPorExtenso(faixas: readonly Faixa[]): string {
+  if (faixas.some(([abre, fecha]) => abre === 0 && fecha === MINUTOS_NO_DIA)) return "24 horas"
+  return emOrdem(faixas)
+    .map(([abre, fecha]) => `${horaCurta(abre)} às ${horaCurta(fecha)}`)
+    .join(" e ")
+}
+
+/** Os códigos do filtro Quando, na ordem em que a tela os mostra. */
+export const QUANDO_ATENDE = ["aberto", "hoje", "noite", "amanha"] as const
+export type QuandoAtende = (typeof QUANDO_ATENDE)[number]
+
+export type SituacaoDoHorario = Readonly<{
+  quando: readonly QuandoAtende[]
+  /** Aberto, fechando (45 minutos ou menos) ou fechado. */
+  tom: "ok" | "fim" | "fe"
+  /** O que vem depois de "Aberto", "Fecha" ou "Fechado". */
+  detalhe: string
+  /** As horas de amanhã, para quem filtrou por amanhã. */
+  amanha: string | null
+}>
+
+const FALTA_POUCO = 45
+const AINDA_DA_TEMPO = 30
+
+/** O fim da faixa contado do início do dia dela: atravessar a meia-noite passa de 24 horas. */
+const fimDaFaixa = ([abre, fecha]: Faixa) => (fecha > abre ? fecha : fecha + MINUTOS_NO_DIA)
+
+/** Quantos minutos faltam para fechar, ou `null` se está fechado. */
+export function minutosAteFechar(
+  horario: HorarioSemanal,
+  agora: Date,
+  fuso: string,
+): number | null {
+  const [dia, minuto] = diaEMinuto(agora, fuso)
+  const restam = [
+    ...(horario[dia] ?? [])
+      .filter(([abre]) => minuto >= abre)
+      .map((faixa) => fimDaFaixa(faixa) - minuto),
+    ...(horario[(dia + 6) % 7] ?? []).map((faixa) => fimDaFaixa(faixa) - MINUTOS_NO_DIA - minuto),
+  ].filter((falta) => falta > 0)
+  return restam.length === 0 ? null : Math.max(...restam)
+}
+
+function quandoAbre(horario: HorarioSemanal, dia: number, minuto: number): string {
+  for (let passo = 0; passo <= 7; passo++) {
+    const alvo = (dia + passo) % 7
+    const proxima = emOrdem(horario[alvo]).find(([abre]) => passo > 0 || abre > minuto)
+    if (proxima === undefined) continue
+    const nome = passo === 0 ? "hoje" : passo === 1 ? "amanhã" : (NOMES_DOS_DIAS[alvo] ?? "")
+    return `abre ${nome} às ${horaCurta(proxima[0])}`
+  }
+  return ""
+}
+
+/**
+ * O horário lido neste instante, no fuso da cidade. "Ainda hoje" vale até as 17h e "Hoje à
+ * noite", das 12h às 18h: fora disso o código não sai e a opção some. A pausa do dono vale mais.
+ */
+export function situacaoDoHorario(
+  horario: HorarioSemanal,
+  agora: Date,
+  fuso: string,
+  pausa: Readonly<{ hoje: boolean; voltaEm: string | null }> | null = null,
+): SituacaoDoHorario {
+  const [dia, minuto] = diaEMinuto(agora, fuso)
+  const falta = minutosAteFechar(horario, agora, fuso)
+  const fimDeHoje = Math.max(-1, ...(horario[dia] ?? []).map(fimDaFaixa))
+  const daTempo = fimDeHoje - minuto >= AINDA_DA_TEMPO
+  const deAmanha = horario[(dia + 1) % 7] ?? []
+  /* AAAA-MM-DD na cidade; o Brasil não tem mais horário de verão */
+  const amanha = new Date(agora.getTime() + 24 * 3_600_000).toLocaleDateString("en-CA", {
+    timeZone: fuso,
+  })
+  const voltouAmanha = (pausa?.voltaEm ?? null) === null || (pausa?.voltaEm ?? "") <= amanha
+  const vale: Record<QuandoAtende, boolean> = {
+    aberto: pausa === null && falta !== null,
+    hoje: pausa === null && minuto < 17 * 60 && daTempo,
+    noite:
+      pausa === null && minuto >= 12 * 60 && minuto < 18 * 60 && daTempo && fimDeHoje >= 20 * 60,
+    amanha: deAmanha.length > 0 && voltouAmanha,
+  }
+  const comum = {
+    quando: QUANDO_ATENDE.filter((codigo) => vale[codigo]),
+    amanha: deAmanha.length > 0 ? faixasPorExtenso(deAmanha) : null,
+  }
+  if (falta === null) return { ...comum, tom: "fe", detalhe: quandoAbre(horario, dia, minuto) }
+  const dia24 = (horario[dia] ?? []).some(([a, f]) => a === 0 && f === MINUTOS_NO_DIA)
+  if (dia24) return { ...comum, tom: "ok", detalhe: "24 horas" }
+  if (falta <= FALTA_POUCO) {
+    return { ...comum, tom: "fim", detalhe: `em ${Math.max(5, Math.round(falta / 5) * 5)} min` }
+  }
+  const fim = minuto + falta
+  return {
+    ...comum,
+    tom: "ok",
+    detalhe: `até ${horaCurta(fim > MINUTOS_NO_DIA ? fim - MINUTOS_NO_DIA : fim)}`,
+  }
+}
 
 /**
  * Lê um horário semanal vindo de fora. `null` é "não informado" (ausente, nulo ou sem dia

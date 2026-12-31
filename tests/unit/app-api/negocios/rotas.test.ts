@@ -396,11 +396,15 @@ describe("F07 — rotas sob a sessão", () => {
       autenticar(cliente(opcoes))
       return (await (await listar(req("negocios"))).json()).negocios[0]
     }
-    expect(await ler({})).not.toHaveProperty("abertoAgora")
+    expect(await ler({})).not.toHaveProperty("agora")
     const comDias = [{ ...negocio, weekly_hours: sempre }]
-    expect((await ler({ negocios: comDias })).abertoAgora).toBe(true)
+    expect((await ler({ negocios: comDias })).agora).toMatchObject({
+      quando: expect.arrayContaining(["aberto", "amanha"]),
+      tom: "ok",
+      detalhe: "24 horas",
+    })
     const pausas = [{ provider_id: ID, closed_today: true, back_on: null }]
-    expect((await ler({ negocios: comDias, pausas })).abertoAgora).toBe(false)
+    expect((await ler({ negocios: comDias, pausas })).agora.quando).toEqual(["amanha"])
   })
 
   it("salvos=1 falha fechado quando os favoritos não são lidos", async () => {

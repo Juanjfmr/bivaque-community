@@ -261,6 +261,7 @@ const ficha = {
   servicos: [{ id: "s1", titulo: "Limpeza", descricao: null, precoCentavos: null }],
   fotos: [{ id: "f1", url: "https://midia.example.invalid/assinada", legenda: "Trabalho" }],
   horario: null,
+  semana: null,
   bairros: [],
   modos: [],
   pagamentos: [],

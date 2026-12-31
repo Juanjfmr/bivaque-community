@@ -29,7 +29,7 @@ test("criar a página do negócio, telefone privado e público, e a visibilidade
   await page.getByLabel("Descrição").fill("Conserto de eletrodomésticos na cidade.")
   await page.getByRole("button", { name: "Criar minha página" }).click()
   await expect(page.getByText("Sua página de negócio foi criada.")).toBeVisible()
-  await expect(page.getByText("Página criada", { exact: true })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Sua página" })).toBeVisible()
 
   const minhaFicha = (await lerCorpoDaApi(page, "/api/app/negocio")) as {
     negocio: { id: string } | null

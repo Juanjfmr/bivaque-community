@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { ListaDeNegocios, ResumoDoNegocio } from "@/lib/dados/negocios"
+import { statusDoNegocio } from "@/src/negocios/atendimento"
 import { juntarNegocios } from "@/src/negocios/consulta"
 import {
   buscaComFiltros,
@@ -15,10 +16,13 @@ import {
 } from "@/src/negocios/filtros"
 import { ordenarNegocios, ordensDisponiveis } from "@/src/negocios/opcoes"
 import {
+  alternarAtendimento,
   opcoesDeAtendimento,
   opcoesDeBairro,
+  opcoesDeQuando,
   opcoesDeTipo,
   oQueTirar,
+  quandoDaBarra,
 } from "@/src/negocios/recorte"
 
 function resumo(partes: Partial<ResumoDoNegocio> & { id: string; nome: string }): ResumoDoNegocio {
@@ -276,6 +280,76 @@ describe("tipo, atendimento, bairro e ordem", () => {
     expect(ordenarNegocios(comDistancia, "perto").map((n) => n.id)).toEqual(["c", "b", "a"])
     expect(ordensDisponiveis(comDistancia).map((o) => o.id)).toContain("perto")
     expect(ordensDisponiveis(lista).map((o) => o.id)).not.toContain("perto")
+  })
+
+  it("quando: uma escolha só, conta quem atende e some quando não separa nada", () => {
+    const quando = (id: string, ...codigos: string[]) =>
+      resumo({
+        id,
+        nome: id,
+        agora: { quando: codigos, tom: "ok", detalhe: "até 18h", amanha: null },
+      })
+    const cidade = [
+      quando("a", "aberto", "hoje", "amanha"),
+      quando("b", "hoje", "amanha"),
+      resumo({ id: "c", nome: "C" }),
+    ]
+    const opcoes = opcoesDeQuando(cidade, F)
+    expect(opcoes.map((o) => [o.valor, o.conta])).toEqual([
+      ["aberto", 1],
+      ["hoje", 2],
+      ["amanha", 2],
+    ])
+    expect(quandoDaBarra(opcoes)?.rotulo).toBe("Aberto agora")
+    expect(opcoesDeQuando(cidade, { ...F, categoria: "casa_e_reformas" })[0]?.rotulo).toBe(
+      "Atende agora",
+    )
+    // "Ainda hoje" igual a "Aberto agora" some; ninguém ou todos também.
+    expect(
+      opcoesDeQuando([quando("a", "aberto", "hoje"), resumo({ id: "c", nome: "C" })], F).map(
+        (o) => o.valor,
+      ),
+    ).toEqual(["aberto"])
+    expect(opcoesDeQuando([quando("a", "aberto")], F)).toEqual([])
+    expect(alternarAtendimento(["foto", "aberto"], "amanha")).toEqual(["foto", "amanha"])
+    expect(alternarAtendimento(["foto", "aberto"], "aberto")).toEqual(["foto"])
+    expect(filtrarNegocios(cidade, { ...F, atendimento: ["aberto"] }).map((n) => n.id)).toEqual([
+      "a",
+    ])
+  })
+
+  it("distância: só passos conhecidos no endereço; sem distância, o negócio sai", () => {
+    expect(lerFiltrosDeNegocios({ km: 5 }).km).toBe(5)
+    expect(lerFiltrosDeNegocios(buscaComFiltros({ ...F, km: 2 })).km).toBe(2)
+    expect(lerFiltrosDeNegocios({ km: "7" }).km).toBeNull()
+    const cidade = [
+      resumo({ id: "a", nome: "A", distanciaKm: 1.4 }),
+      resumo({ id: "b", nome: "B", distanciaKm: 6 }),
+      resumo({ id: "c", nome: "C" }),
+    ]
+    expect(filtrarNegocios(cidade, { ...F, km: 2 }).map((n) => n.id)).toEqual(["a"])
+    expect(oQueTirar(cidade.slice(1), { ...F, km: 1 })).toMatchObject([
+      { rotulo: "Até 1 km", conta: 2 },
+    ])
+  })
+
+  it("a linha diz o horário; o aviso do dono vale mais", () => {
+    const agora = {
+      quando: ["amanha"],
+      tom: "ok",
+      detalhe: "até 18h",
+      amanha: "8h às 12h",
+    } as const
+    const base = { categoria: "alimentacao", agora }
+    expect(statusDoNegocio(base)).toEqual({ tom: "ok", forte: "Aberto", resto: " até 18h" })
+    expect(statusDoNegocio({ ...base, categoria: "beleza" })?.forte).toBe("Atende")
+    expect(statusDoNegocio(base, true)?.forte).toBe("Amanhã, 8h às 12h")
+    const hoje = { ...base, pausa: { hoje: true, voltaEm: null } }
+    expect(statusDoNegocio(hoje)?.forte).toBe("Fechado hoje")
+    expect(statusDoNegocio(hoje, true)?.forte).toBe("Amanhã, 8h às 12h")
+    const ferias = { ...base, pausa: { hoje: false, voltaEm: "2027-01-10" } }
+    expect(statusDoNegocio(ferias, true)?.forte).toBe("De férias")
+    expect(statusDoNegocio({ categoria: "alimentacao" })).toBeNull()
   })
 
   it("as opções contam o que sobra e somem quando não separam nada", () => {

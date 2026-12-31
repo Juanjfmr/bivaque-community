@@ -3,7 +3,7 @@ import { rotuloDaCategoria } from "@/src/inicio/categorias"
 import { VILA_DE_MANAUS } from "@/src/voce/vila-militar"
 import { segmento } from "./busca"
 import { comCategoria, type FiltrosDeNegocios, filtrarNegocios, grupoDe } from "./filtros"
-import { ATENDIMENTOS, rotuloDoAtendimento } from "./opcoes"
+import { ATENDIMENTOS, ehQuando, QUANDO, rotuloDoAtendimento } from "./opcoes"
 
 export type Opcao = Readonly<{ valor: string; rotulo: string; conta: number; ligada: boolean }>
 
@@ -12,6 +12,14 @@ const porNome = (a: string, b: string) => a.localeCompare(b, "pt-BR", { sensitiv
 /** Liga ou desliga um valor, sem repetir. */
 export function alternar(lista: readonly string[], valor: string): readonly string[] {
   return lista.includes(valor) ? lista.filter((item) => item !== valor) : [...lista, valor]
+}
+
+/** O Quando é uma escolha só: marcar "Amanhã" tira "Aberto agora". */
+export function alternarAtendimento(lista: readonly string[], codigo: string): readonly string[] {
+  return alternar(
+    ehQuando(codigo) ? lista.filter((item) => item === codigo || !ehQuando(item)) : lista,
+    codigo,
+  )
 }
 
 function contagem(negocios: readonly ResumoDoNegocio[], valores: (n: ResumoDoNegocio) => string[]) {
@@ -64,6 +72,43 @@ export function opcoesDeAtendimento(
   })
 }
 
+/**
+ * Quando atende. Some o que ninguém tem, o que todos têm e o "Ainda hoje" ou "Hoje à noite"
+ * que traria os mesmos de "Aberto agora".
+ */
+export function opcoesDeQuando(
+  negocios: readonly ResumoDoNegocio[],
+  filtros: FiltrosDeNegocios,
+): Opcao[] {
+  const base = filtrarNegocios(negocios, {
+    ...filtros,
+    atendimento: filtros.atendimento.filter((codigo) => !ehQuando(codigo)),
+  })
+  const quem = (codigo: string) =>
+    base.filter((negocio) => negocio.agora?.quando.includes(codigo) === true).map(({ id }) => id)
+  const agora = quem("aberto").join()
+  return QUANDO.flatMap((valor) => {
+    const ids = quem(valor)
+    const ligada = filtros.atendimento.includes(valor)
+    const repete = (valor === "hoje" || valor === "noite") && ids.join() === agora
+    return ligada || (ids.length > 0 && ids.length < base.length && !repete)
+      ? [
+          {
+            valor,
+            rotulo: rotuloDoAtendimento(valor, filtros.categoria),
+            conta: ids.length,
+            ligada,
+          },
+        ]
+      : []
+  })
+}
+
+/** O chip da barra: a escolha feita ou a primeira que ajuda; "Hoje à noite" fica nos filtros. */
+export function quandoDaBarra(opcoes: readonly Opcao[]): Opcao | undefined {
+  return opcoes.find((opcao) => opcao.ligada) ?? opcoes.find((opcao) => opcao.valor !== "noite")
+}
+
 export type FiltroQueSai = Readonly<{ rotulo: string; conta: number; filtros: FiltrosDeNegocios }>
 
 /** Quando nada sobra: os filtros que, tirados, mais devolvem negócios. */
@@ -77,13 +122,16 @@ export function oQueTirar(
       filtros: { ...filtros, tipos: alternar(filtros.tipos, tipo) },
     })),
     ...filtros.atendimento.map((codigo) => ({
-      rotulo: rotuloDoAtendimento(codigo),
+      rotulo: rotuloDoAtendimento(codigo, filtros.categoria),
       filtros: { ...filtros, atendimento: alternar(filtros.atendimento, codigo) },
     })),
     ...filtros.bairros.map((bairro) => ({
       rotulo: bairro,
       filtros: { ...filtros, bairros: alternar(filtros.bairros, bairro) },
     })),
+    ...(filtros.km === null
+      ? []
+      : [{ rotulo: `Até ${filtros.km} km`, filtros: { ...filtros, km: null } }]),
     ...(filtros.vila ? [{ rotulo: VILA_DE_MANAUS, filtros: { ...filtros, vila: false } }] : []),
     ...(filtros.salvo ? [{ rotulo: "Salvos", filtros: { ...filtros, salvo: false } }] : []),
     ...(filtros.categoria === null

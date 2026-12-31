@@ -1,11 +1,26 @@
 import type { ResumoDoNegocio } from "@/lib/dados/negocios"
+import { atendeEmLoja } from "./mensagem"
 
 /** O que dá para escolher na lista de Negócios: atendimento, ordem e o atalho de cada categoria. */
+
+/** Uma escolha só, com os códigos que o servidor calcula na leitura (`agora.quando`). */
+export const QUANDO = ["aberto", "hoje", "noite", "amanha"] as const
+
+export const ehQuando = (codigo: string) => (QUANDO as readonly string[]).includes(codigo)
+
+function rotuloDoQuando(codigo: string, categoria: string | null, hoje = new Date()): string {
+  if (codigo === "hoje") return "Ainda hoje"
+  if (codigo === "noite") return "Hoje à noite"
+  if (codigo === "amanha") {
+    const dia = (hoje.getDay() + 1) % 7
+    return dia === 6 ? "Amanhã, sábado" : dia === 0 ? "Amanhã, domingo" : "Amanhã"
+  }
+  return categoria === null || atendeEmLoja(categoria) ? "Aberto agora" : "Atende agora"
+}
 
 /** Na ordem do painel de filtros. Os códigos de "como atende" são os do servidor. */
 export const ATENDIMENTOS = [
   { id: "foto", rotulo: "Com fotos" },
-  { id: "aberto", rotulo: "Aberto agora" },
   { id: "entrega", rotulo: "Faz entrega" },
   { id: "retirada", rotulo: "Retirada no local" },
   { id: "encomenda", rotulo: "Por encomenda" },
@@ -18,16 +33,17 @@ export const ATENDIMENTOS = [
 ] as const
 
 export function ehAtendimento(codigo: string): boolean {
-  return ATENDIMENTOS.some((item) => item.id === codigo)
+  return ehQuando(codigo) || ATENDIMENTOS.some((item) => item.id === codigo)
 }
 
-export function rotuloDoAtendimento(codigo: string): string {
+export function rotuloDoAtendimento(codigo: string, categoria: string | null = null): string {
+  if (ehQuando(codigo)) return rotuloDoQuando(codigo, categoria)
   return ATENDIMENTOS.find((item) => item.id === codigo)?.rotulo ?? codigo
 }
 
 export function temAtendimento(negocio: ResumoDoNegocio, codigo: string): boolean {
   if (codigo === "foto") return negocio.foto !== undefined
-  if (codigo === "aberto") return negocio.abertoAgora === true
+  if (ehQuando(codigo)) return negocio.agora?.quando.includes(codigo) === true
   if (codigo === "cartao") return negocio.aceitaCartao === true
   return negocio.modos?.includes(codigo) === true
 }
@@ -58,9 +74,14 @@ export const ORDENS = [
     rotulo: "Mais completos",
     descricao: "Citados por famílias, depois quem mostra mais do trabalho",
   },
-  { id: "nome", rotulo: "De A a Z", descricao: "Em ordem alfabética" },
+  {
+    id: "nome",
+    rotulo: "De A a Z",
+    naFolha: "Nome de A a Z",
+    descricao: "Em ordem alfabética",
+  },
+  { id: "perto", rotulo: "Mais perto", naFolha: "Mais perto de você", descricao: "" },
   { id: "indicados", rotulo: "Mais indicados", descricao: "Pelas famílias da cidade" },
-  { id: "perto", rotulo: "Mais perto", descricao: "Do seu bairro, em distância aproximada" },
 ] as const
 
 export type OrdemDosNegocios = (typeof ORDENS)[number]["id"]
@@ -83,6 +104,9 @@ export function ordenarNegocios(
     ordem === "indicados" ? negocio.indicacoes : (negocio.completo ?? 0)
   return [...negocios].sort((a, b) => nota(b) - nota(a))
 }
+
+/** Os cortes do filtro de distância; além do último vale qualquer uma. */
+export const DISTANCIAS_KM = [1, 2, 5, 10] as const
 
 /** "Mais indicados" pede a primeira indicação; "Mais perto", bairro no perfil e no negócio. */
 export function ordensDisponiveis(negocios: readonly ResumoDoNegocio[]) {

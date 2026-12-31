@@ -1,7 +1,7 @@
 /**
  * Filtros da aba Negócios no endereço: busca (`q`), categoria do servidor
  * (`categoria`), grupo do Explorar (`grupo`), salvos (`salvo=1`), tipo de serviço
- * (`tipo`), atendimento (`atende`), bairros (`bairro`), vila (`vila=1`, só para quem
+ * (`tipo`), atendimento (`atende`), bairros (`bairro`), distância (`km`), vila (`vila=1`, só para quem
  * mora nela) e ordem (`ordem`). Lógica pura, sem roteador: é aqui que a leitura e a escrita da URL são provadas por teste.
  *
  * Todo filtro é recorte sobre a lista da cidade inteira, que o diretório pede em
@@ -16,7 +16,14 @@ import {
   negocioDoGrupo,
 } from "@/src/inicio/categorias"
 import { corresponde, segmento } from "./busca"
-import { ehAtendimento, ehOrdemDosNegocios, type OrdemDosNegocios, temAtendimento } from "./opcoes"
+import {
+  DISTANCIAS_KM,
+  ehAtendimento,
+  ehOrdemDosNegocios,
+  ehQuando,
+  type OrdemDosNegocios,
+  temAtendimento,
+} from "./opcoes"
 
 export type FiltrosDeNegocios = Readonly<{
   q: string
@@ -26,6 +33,8 @@ export type FiltrosDeNegocios = Readonly<{
   tipos: readonly string[]
   atendimento: readonly string[]
   bairros: readonly string[]
+  /** Até quantos quilômetros do bairro de quem lê; `null` é qualquer distância. */
+  km: number | null
   /** Os negócios da vila; a tela só aplica para quem recebe a marca do servidor. */
   vila: boolean
   ordem: OrdemDosNegocios
@@ -39,6 +48,7 @@ export const FILTROS_DE_NEGOCIOS_VAZIOS: FiltrosDeNegocios = {
   tipos: [],
   atendimento: [],
   bairros: [],
+  km: null,
   vila: false,
   ordem: "completos",
 }
@@ -62,6 +72,7 @@ function escolhasNaBusca(filtros: FiltrosDeNegocios): Record<string, string> {
     ...(filtros.tipos.length > 0 ? { tipo: filtros.tipos.join(SEPARADOR) } : {}),
     ...(filtros.atendimento.length > 0 ? { atende: filtros.atendimento.join(SEPARADOR) } : {}),
     ...(filtros.bairros.length > 0 ? { bairro: filtros.bairros.join(SEPARADOR) } : {}),
+    ...(filtros.km === null ? {} : { km: String(filtros.km) }),
     ...(filtros.vila ? { vila: "1" } : {}),
     ...(filtros.ordem === "completos" ? {} : { ordem: filtros.ordem }),
   }
@@ -100,6 +111,7 @@ export function lerFiltrosDeNegocios(
     tipos: listaDe(busca, "tipo"),
     atendimento: listaDe(busca, "atende").filter(ehAtendimento),
     bairros: listaDe(busca, "bairro"),
+    km: DISTANCIAS_KM.find((km) => String(km) === String(valorDe(busca, "km"))) ?? null,
     vila: ligado(busca, "vila"),
     ordem: ehOrdemDosNegocios(ordem) ? ordem : "completos",
   }
@@ -149,15 +161,20 @@ export function buscaComFiltros(filtros: FiltrosDeNegocios): string {
  */
 export function buscaDoRoteador(
   filtros: FiltrosDeNegocios,
-): Readonly<Record<string, string | boolean>> {
-  const busca: Record<string, string | boolean> = {}
+): Readonly<Record<string, string | boolean | number>> {
+  const busca: Record<string, string | boolean | number> = {}
   const q = filtros.q.trim()
   if (q !== "") busca["q"] = q
   if (filtros.categoria !== null && categoriaConhecida(filtros.categoria))
     busca["categoria"] = filtros.categoria
   if (filtros.grupo !== null && grupoDe(filtros.grupo) !== null) busca["grupo"] = filtros.grupo
   if (filtros.salvo) busca["salvo"] = true
-  return { ...busca, ...escolhasNaBusca(filtros) }
+  /* número de verdade: como texto o roteador o escreveria entre aspas no endereço */
+  return {
+    ...busca,
+    ...escolhasNaBusca(filtros),
+    ...(filtros.km === null ? {} : { km: filtros.km }),
+  }
 }
 
 export function urlComFiltros(caminho: string, filtros: FiltrosDeNegocios): string {
@@ -177,6 +194,7 @@ export function filtrarNegocios(
     if (filtros.q !== "" && !corresponde(negocio, filtros.q)) return false
     if (filtros.tipos.length > 0 && !filtros.tipos.includes(segmento(negocio))) return false
     if (!filtros.atendimento.every((codigo) => temAtendimento(negocio, codigo))) return false
+    if (filtros.km !== null && (negocio.distanciaKm ?? Number.MAX_VALUE) > filtros.km) return false
     if (
       filtros.bairros.length > 0 &&
       !filtros.bairros.some((bairro) => negocio.bairros?.includes(bairro))
@@ -211,12 +229,17 @@ export function temFiltroAtivo(filtros: FiltrosDeNegocios): boolean {
   )
 }
 
-/** Quantas escolhas o chip Filtros conta: tipo, atendimento e bairro. */
+/** Quantas escolhas o chip Filtros conta: tipo, atendimento, bairro e distância. */
 export function escolhidos(filtros: FiltrosDeNegocios): number {
-  return filtros.tipos.length + filtros.atendimento.length + filtros.bairros.length
+  return (
+    filtros.tipos.length +
+    filtros.atendimento.length +
+    filtros.bairros.length +
+    (filtros.km === null ? 0 : 1)
+  )
 }
 
-/** Trocar de categoria tira o que só existia na anterior; "Com fotos" vale em todas. */
+/** Trocar de categoria tira o que só existia na anterior; "Com fotos" e o Quando valem em todas. */
 export function comCategoria(
   filtros: FiltrosDeNegocios,
   categoria: string | null,
@@ -226,6 +249,6 @@ export function comCategoria(
     categoria,
     grupo: null,
     tipos: [],
-    atendimento: filtros.atendimento.filter((codigo) => codigo === "foto"),
+    atendimento: filtros.atendimento.filter((codigo) => codigo === "foto" || ehQuando(codigo)),
   }
 }

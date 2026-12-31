@@ -1,11 +1,58 @@
 import { describe, expect, it } from "vitest"
-import { abertoAgora, fusoDaUf, type HorarioSemanal, lerHorarioSemanal } from "./horario"
+import {
+  fusoDaUf,
+  type HorarioSemanal,
+  lerHorarioSemanal,
+  minutosAteFechar,
+  situacaoDoHorario,
+} from "./horario"
 
 const fuso = "America/Manaus" // UTC-4
 // 2026-12-31 é quinta-feira (dia 4).
 const as = (hora: string) => new Date(`2026-12-31T${hora}:00-04:00`)
 
-describe("abertoAgora", () => {
+const abertoAgora = (h: HorarioSemanal, agora: Date, fusoDaCidade: string) =>
+  minutosAteFechar(h, agora, fusoDaCidade) !== null
+
+describe("situacaoDoHorario", () => {
+  const semana: HorarioSemanal = { 4: [[480, 1080]], 5: [[480, 720]], 1: [[540, 1200]] }
+  const ler = (hora: string, h = semana, pausa: Parameters<typeof situacaoDoHorario>[3] = null) =>
+    situacaoDoHorario(h, as(hora), fuso, pausa)
+
+  it("diz até que horas, quando falta pouco e quando abre", () => {
+    expect(ler("10:00")).toEqual({
+      quando: ["aberto", "hoje", "amanha"],
+      tom: "ok",
+      detalhe: "até 18h",
+      amanha: "8h às 12h",
+    })
+    expect(ler("17:41")).toMatchObject({ tom: "fim", detalhe: "em 20 min" })
+    expect(ler("07:00")).toMatchObject({ tom: "fe", detalhe: "abre hoje às 8h" })
+    expect(ler("19:00")).toMatchObject({
+      tom: "fe",
+      detalhe: "abre amanhã às 8h",
+      quando: ["amanha"],
+    })
+    expect(ler("19:00", { 1: [[570, 600]] }).detalhe).toBe("abre segunda às 9h30")
+    expect(ler("19:00", { 4: [[0, 1440]] }).detalhe).toBe("24 horas")
+    expect(ler("23:00", { 4: [[1080, 120]] }).detalhe).toBe("até 2h")
+  })
+  it("Ainda hoje e Hoje à noite só valem nas horas em que ajudam", () => {
+    const noite: HorarioSemanal = { 4: [[1080, 1320]] }
+    expect(ler("11:00", noite).quando).toEqual(["hoje"])
+    expect(ler("13:00", noite).quando).toEqual(["hoje", "noite"])
+    expect(ler("17:30", noite).quando).toEqual(["noite"])
+    expect(ler("18:30", noite).quando).toEqual(["aberto"])
+    expect(ler("16:45", { 4: [[480, 1020]] }).quando).toEqual(["aberto"])
+  })
+  it("a pausa tira de agora e de hoje; férias tiram também de amanhã", () => {
+    expect(ler("10:00", semana, { hoje: true, voltaEm: null }).quando).toEqual(["amanha"])
+    expect(ler("10:00", semana, { hoje: false, voltaEm: "2027-01-01" }).quando).toEqual(["amanha"])
+    expect(ler("10:00", semana, { hoje: false, voltaEm: "2027-01-02" }).quando).toEqual([])
+  })
+})
+
+describe("aberto neste instante", () => {
   const comIntervalo: HorarioSemanal = {
     4: [
       [480, 720],

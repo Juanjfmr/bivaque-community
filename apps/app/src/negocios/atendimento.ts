@@ -1,4 +1,4 @@
-import type { Pausa } from "@/lib/dados/negocios"
+import type { Pausa, ResumoDoNegocio } from "@/lib/dados/negocios"
 import type { NomeIcone, Status } from "@/src/ds"
 import { atendeEmLoja } from "./mensagem"
 
@@ -55,6 +55,35 @@ export function statusDaPausa(pausa: Pausa | null | undefined, categoria: string
   }
   if (!pausa.hoje) return null
   return { tom: "fe", forte: atendeEmLoja(categoria) ? "Fechado hoje" : "Não atende hoje" }
+}
+
+/**
+ * O que a linha e a página dizem do horário. O aviso do dono vale mais; com o filtro Amanhã,
+ * a linha mostra as horas de amanhã. Sem dias e horas marcados, nada.
+ */
+export function statusDoNegocio(
+  negocio: Pick<ResumoDoNegocio, "pausa" | "categoria" | "agora">,
+  paraAmanha = false,
+): Status | null {
+  const { pausa, categoria, agora } = negocio
+  const deAmanha = paraAmanha ? agora?.amanha : null
+  if (pausa !== undefined && !(deAmanha && pausa.voltaEm === null))
+    return statusDaPausa(pausa, categoria)
+  if (agora === undefined) return null
+  if (deAmanha) return { tom: "ok", forte: `Amanhã, ${deAmanha}` }
+  return statusDoHorario(agora, categoria)
+}
+
+export function statusDoHorario(
+  { tom, detalhe }: Readonly<{ tom: "ok" | "fim" | "fe"; detalhe: string }>,
+  categoria: string,
+): Status {
+  if (tom === "fim") return { tom, forte: `Fecha ${detalhe}` }
+  if (tom === "fe") return { tom, forte: "Fechado", ...(detalhe ? { resto: ` · ${detalhe}` } : {}) }
+  const verbo = atendeEmLoja(categoria) ? "Aberto" : "Atende"
+  return detalhe === "24 horas"
+    ? { tom, forte: `${verbo} 24 horas` }
+    : { tom, forte: verbo, resto: ` ${detalhe}` }
 }
 
 export const DIAS_DE_FERIAS_MAX = 180

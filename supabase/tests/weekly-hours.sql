@@ -1,4 +1,4 @@
--- Horário por dia da semana (20261231170000). Execução somente em Supabase LOCAL.
+-- Horário por dia da semana (20261231180000). Execução somente em Supabase LOCAL.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(8);

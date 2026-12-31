@@ -6,7 +6,7 @@ import { lerLocaisDosEventos } from "../../../../lib/events/locais-dos-eventos"
 import { filtroNaLista } from "../../../../lib/listings/prazo"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
-import { negociosDoInicio } from "../../../../lib/providers/app-negocios"
+import { negociosAbertos, negociosDoInicio } from "../../../../lib/providers/app-negocios"
 import { campoDaVila } from "../../../../lib/providers/vila"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
 import { fotosDeCapa } from "../mercado/_comum"
@@ -84,7 +84,10 @@ async function chegadaRecente(client: Cliente, userId: string): Promise<{ data: 
  * Leitura que não derruba o Início: falha vira `null` e fica no log, sem id nem
  * texto da pessoa. O bairro falho serve a lente Cidade; a chegada falha, sem cartão.
  */
-function leituraParcialFalhou(leitura: "bairro" | "chegada" | "negocios", falha: unknown): null {
+function leituraParcialFalhou(
+  leitura: "bairro" | "chegada" | "negocios" | "abertos",
+  falha: unknown,
+): null {
   log.error("app inicio: leitura parcial indisponivel", {
     leitura,
     error: falha instanceof Error ? falha.message : "unknown",
@@ -182,42 +185,56 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const lendoBairro = bairroDaSessao(client, userId).catch((falha: unknown) =>
       leituraParcialFalhou("bairro", falha),
     )
-    const [bairro, contagem, chegada, perguntas, eventos, anunciosDeInicio, negocios, grupos] =
-      await Promise.all([
-        lendoBairro,
-        primeira
-          ? lendoBairro
-              .then((bairro) => negociosDoInicio(client, cidade.id, bairro, TAMANHO))
-              .catch((falha: unknown) => leituraParcialFalhou("negocios", falha))
-          : Promise.resolve(null),
-        primeira
-          ? chegadaRecente(client, userId).catch((falha: unknown) =>
-              leituraParcialFalhou("chegada", falha),
-            )
-          : Promise.resolve(null),
-        // A RPC já esconde as perguntas que a própria pessoa ocultou (hidden_questions).
-        client.rpc("list_indications", {
-          p_locality_id: cidade.id,
-          p_resolved: false,
-          p_limit: TAMANHO + 1,
-          p_offset: inicio,
-        }),
-        client
-          .from("events")
-          .select("id,title,starts_at,organizer_id")
-          .eq("locality_id", cidade.id)
-          .eq("status", "upcoming")
-          .gte("starts_at", new Date().toISOString())
-          .order("starts_at", { ascending: true })
-          .order("id", { ascending: true })
-          .range(inicio, fim),
-        anunciosDependemDoBairro
-          ? Promise.resolve(null)
-          : consultaDeAnuncios(client, cidade.id, null, inicio, fim),
-        // O alcance de cada negócio é decidido dentro da RPC (can_see_provider).
-        primeira ? client.rpc("search_providers") : Promise.resolve({ data: [], error: null }),
-        primeira ? gruposDaPessoa(client, userId, cidade.id) : Promise.resolve([]),
-      ])
+    const [
+      bairro,
+      contagem,
+      abertos,
+      chegada,
+      perguntas,
+      eventos,
+      anunciosDeInicio,
+      negocios,
+      grupos,
+    ] = await Promise.all([
+      lendoBairro,
+      primeira
+        ? lendoBairro
+            .then((bairro) => negociosDoInicio(client, cidade.id, bairro, TAMANHO))
+            .catch((falha: unknown) => leituraParcialFalhou("negocios", falha))
+        : Promise.resolve(null),
+      primeira
+        ? lendoBairro
+            .then((bairro) => negociosAbertos(client, cidade, bairro))
+            .catch((falha: unknown) => leituraParcialFalhou("abertos", falha))
+        : Promise.resolve(null),
+      primeira
+        ? chegadaRecente(client, userId).catch((falha: unknown) =>
+            leituraParcialFalhou("chegada", falha),
+          )
+        : Promise.resolve(null),
+      // A RPC já esconde as perguntas que a própria pessoa ocultou (hidden_questions).
+      client.rpc("list_indications", {
+        p_locality_id: cidade.id,
+        p_resolved: false,
+        p_limit: TAMANHO + 1,
+        p_offset: inicio,
+      }),
+      client
+        .from("events")
+        .select("id,title,starts_at,organizer_id")
+        .eq("locality_id", cidade.id)
+        .eq("status", "upcoming")
+        .gte("starts_at", new Date().toISOString())
+        .order("starts_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(inicio, fim),
+      anunciosDependemDoBairro
+        ? Promise.resolve(null)
+        : consultaDeAnuncios(client, cidade.id, null, inicio, fim),
+      // O alcance de cada negócio é decidido dentro da RPC (can_see_provider).
+      primeira ? client.rpc("search_providers") : Promise.resolve({ data: [], error: null }),
+      primeira ? gruposDaPessoa(client, userId, cidade.id) : Promise.resolve([]),
+    ])
     // Sem bairro no perfil (ou falha ao lê-lo), Bairro vira cidade inteira.
     const lente: LenteDoInicio = lentePedida === "bairro" && bairro !== null ? "bairro" : "cidade"
     const anuncios =
@@ -283,6 +300,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         // Sem a leitura, a tela fica sem o total e sem o recorte por bairro.
         negocios_total: contagem?.total ?? null,
         negocios_bairro: contagem?.bairro ?? null,
+        negocios_abertos: abertos ?? [],
         grupos,
         proximo: listas.some((lista) => lista.length > TAMANHO) ? pagina + 1 : null,
         // A lente efetiva (Bairro só com bairro no perfil), o bairro do próprio

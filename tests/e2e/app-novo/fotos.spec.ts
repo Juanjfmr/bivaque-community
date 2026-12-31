@@ -284,7 +284,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     await page.getByLabel("Categoria").selectOption("assistencia_tecnica")
     await page.getByLabel("Descrição").fill("Conserto de eletrodomésticos na cidade.")
     await page.getByRole("button", { name: "Criar minha página" }).click()
-    await expect(page.getByText("Página criada", { exact: true })).toBeVisible()
+    await expect(page.getByRole("region", { name: "Sua página" })).toBeVisible()
 
     // Um passo da Minha Mudança concluído.
     await page.goto("/app/mudanca")
@@ -551,7 +551,7 @@ test("membro: todas as rotas do app com dados sintéticos", async ({
     )
     await fotografar(page, testInfo, falhas, "38-meu-negocio", "Meu negócio", async () => {
       await page.goto("/app/meu-negocio")
-      await expect(page.getByText("Página criada", { exact: true })).toBeVisible()
+      await expect(page.getByRole("region", { name: "Sua página" })).toBeVisible()
     })
     await fotografar(
       page,

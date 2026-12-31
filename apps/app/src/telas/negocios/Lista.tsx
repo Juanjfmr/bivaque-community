@@ -26,7 +26,7 @@ import { cn } from "@/src/ds/cn"
 import { formaDaCategoria, iconeDaCategoria } from "@/src/inicio/categorias"
 import { lerTopoDaLista } from "@/src/navegacao/rolagem-coluna"
 import { consumirFocoNaLinhaPorSeta, limparLinhaPorSeta } from "@/src/navegacao/teclado"
-import { statusDaPausa } from "@/src/negocios/atendimento"
+import { statusDoNegocio } from "@/src/negocios/atendimento"
 import { segmento } from "@/src/negocios/busca"
 import { juntarNegocios, useNegocios } from "@/src/negocios/consulta"
 import { estadoDaFalha } from "@/src/negocios/falha"
@@ -64,7 +64,15 @@ import {
   guardarOrigemDaLista,
 } from "@/src/negocios/origem"
 import { aindaVaiCarregarLista, deveBuscarProximaPagina } from "@/src/negocios/paginacao"
-import { alternar, opcoesDeAtendimento, opcoesDeTipo, oQueTirar } from "@/src/negocios/recorte"
+import {
+  alternar,
+  alternarAtendimento,
+  opcoesDeAtendimento,
+  opcoesDeQuando,
+  opcoesDeTipo,
+  oQueTirar,
+  quandoDaBarra,
+} from "@/src/negocios/recorte"
 import { useChamar } from "@/src/negocios/useChamar"
 import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
@@ -367,6 +375,7 @@ export function ListaDeNegocios({
   const mostrarAtalho =
     atalho !== null &&
     opcoesDeAtendimento(daCidade, filtros).some((opcao) => opcao.valor === atalho)
+  const quando = quandoDaBarra(opcoesDeQuando(daCidade, filtros))
   const idsDaLista = visiveis.map((negocio) => negocio.id)
   useTeclado(
     idsDaLista,
@@ -524,6 +533,19 @@ export function ListaDeNegocios({
             {rotuloDaEscolha(filtros.tipos, "Tipo")}
           </Chip>
         )}
+        {quando !== undefined && (
+          <Chip
+            on={quando.ligada}
+            onClick={() =>
+              irPara({
+                ...filtros,
+                atendimento: alternarAtendimento(filtros.atendimento, quando.valor),
+              })
+            }
+          >
+            {quando.rotulo}
+          </Chip>
+        )}
         {mostrarAtalho && (
           <Chip
             on={filtros.atendimento.includes(atalho)}
@@ -649,14 +671,28 @@ export function ListaDeNegocios({
                   ))}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {mostrarContagem && (
-                    <p className="num text-corpo-p text-muted-foreground" aria-live="polite">
-                      {rotuloDaContagem}
-                      {/* com o mural aberto, o total com fotos já está no alto */}
-                      {mural.length === 0 && textoDasFotos}
-                    </p>
+                    <div className="flex items-center text-corpo-p text-muted-foreground">
+                      <p className="num" aria-live="polite">
+                        {temFiltro && !temMais
+                          ? `${visiveis.length} de ${daCidade.length}`
+                          : rotuloDaContagem}
+                        {/* com o mural aberto, o total com fotos já está no alto */}
+                        {!temFiltro && mural.length === 0 && textoDasFotos}
+                      </p>
+                      {temFiltro && (
+                        <>
+                          <span aria-hidden="true" className="pl-1">
+                            ·
+                          </span>
+                          <Botao variante="texto" tamanho="p" className="px-1" onClick={limpar}>
+                            {TEXTOS.acoes.limpar}
+                          </Botao>
+                        </>
+                      )}
+                    </div>
                   )}
                   <div className="ml-auto flex flex-wrap items-center">
-                    {temFiltro && (
+                    {temFiltro && !mostrarContagem && (
                       <Botao variante="texto" tamanho="p" onClick={limpar}>
                         {TEXTOS.acoes.limpar}
                       </Botao>
@@ -687,7 +723,7 @@ export function ListaDeNegocios({
                   <div key={negocio.id} data-negocio={negocio.id} data-linha={negocio.id}>
                     <LinhaCatalogo
                       negocio={comoNegocio(negocio)}
-                      status={statusDaPausa(negocio.pausa, negocio.categoria)}
+                      status={statusDoNegocio(negocio, filtros.atendimento.includes("amanha"))}
                       atributos={fatosDaLinha(negocio, filtros.atendimento)}
                       totalFotos={negocio.totalFotos}
                       semFoto={<Arte negocio={negocio} mini />}

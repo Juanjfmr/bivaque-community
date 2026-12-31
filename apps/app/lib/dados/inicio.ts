@@ -42,6 +42,7 @@ export type NegocioDoInicio = Readonly<{
   categoria: string
   vila?: VinculoComAVila
 }>
+export type NegocioAberto = NegocioDoInicio & Readonly<{ tom: "ok" | "fim"; detalhe: string }>
 export type NegocioDaBusca = NegocioDoInicio &
   Readonly<{ bairro: string | null; indicacoes: number }>
 export type GrupoDoInicio = Readonly<{ id: string; nome: string; membros: number }>
@@ -65,6 +66,8 @@ export type InicioDaCidade = Readonly<{
     /** Só no recorte da vila: quantos são de quem mora nela. */
     moradores?: number
   }> | null
+  /** Abertos neste momento, os do bairro primeiro; servidor antigo não manda. */
+  abertos?: NegocioAberto[]
   grupos: GrupoDoInicio[]
   proximo: number | null
   /** A lente que o servidor aplicou: Bairro só com bairro no perfil. */
@@ -144,6 +147,11 @@ const negocio = (l: Linha): NegocioDoInicio => ({
   nome: exigirTexto(l, "display_name"),
   categoria: textoOuNulo(l, "category") ?? "",
   ...vilaDe(l["vila"]),
+})
+const negocioAberto = (l: Linha): NegocioAberto => ({
+  ...negocio(l),
+  tom: l["tom"] === "fim" ? "fim" : "ok",
+  detalhe: exigirTexto(l, "detalhe"),
 })
 // Servidor antigo não manda bairro nem indicações: a linha segue sem eles.
 const negocioDaBusca = (l: Linha): NegocioDaBusca => ({
@@ -231,6 +239,10 @@ export async function lerInicio(
     negocios: lista(corpo, "negocios", negocio),
     totalDeNegocios: numeroOuNulo(corpo, "negocios_total"),
     negociosDoBairro: negociosDoBairro(corpo),
+    abertos:
+      corpo["negocios_abertos"] === undefined
+        ? []
+        : lista(corpo, "negocios_abertos", negocioAberto),
     grupos: lista(corpo, "grupos", grupo),
     proximo,
     lente: lenteDaResposta(corpo),

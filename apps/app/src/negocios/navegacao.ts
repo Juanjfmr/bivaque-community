@@ -8,7 +8,7 @@ export function destinoDosFiltrosDaLista(opcoes: {
   aoLado: boolean
 }): {
   to: string
-  search: Readonly<Record<string, string | boolean>>
+  search: Readonly<Record<string, string | boolean | number>>
   replace: true
   state?: (anterior: unknown) => Record<string, unknown>
 } {

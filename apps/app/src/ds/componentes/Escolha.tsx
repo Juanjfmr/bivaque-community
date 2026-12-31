@@ -26,7 +26,7 @@ export function Escolha({
     <MenuSuspenso>
       <MenuSuspensoGatilho
         aria-label={`${rotulo}: ${atual}`}
-        className="toque flex min-h-12 min-w-0 items-center gap-1 rounded-pilula px-1 text-corpo-p font-semibold text-primary focus-visible:outline-3 focus-visible:outline-ring"
+        className="toque flex min-h-12 min-w-0 items-center gap-1 rounded-pilula px-2 text-corpo-p font-semibold text-primary focus-visible:outline-3 focus-visible:outline-ring"
       >
         <Icon name={icone} className="size-5" />
         <span className="truncate">{atual}</span>

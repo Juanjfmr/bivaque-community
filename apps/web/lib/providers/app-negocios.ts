@@ -1,12 +1,16 @@
 import {
   distanciaAteOsBairros,
+  fusoDaUf,
   type HorarioSemanal,
   lerHorarioSemanal,
+  minutosAteFechar,
   type Ponto,
   PROVIDER_CATEGORY_LABELS,
+  situacaoDoHorario,
 } from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
+import { pausasDosNegocios } from "./app-atendimento"
 import { campoDaVila, marcasDaVila } from "./vila"
 
 type Cliente = SupabaseClient<Database>
@@ -110,6 +114,70 @@ export async function negociosDoInicio(
               : {}),
           },
   }
+}
+
+const ABERTOS_NO_INICIO = 10
+
+/**
+ * "Atendem agora": quem marcou os dias e as horas e está aberto neste momento, sem pausa. Os do
+ * bairro da pessoa primeiro; depois, quem fecha antes. Nunca por plano nem pagamento.
+ */
+export async function negociosAbertos(
+  client: Cliente,
+  cidade: Readonly<{ id: string; uf?: string }>,
+  bairro: string | null,
+  agora = new Date(),
+) {
+  const [alcance, ocultos] = await Promise.all([
+    alcanceDaCidade(client, cidade.id),
+    client.rpc("hidden_provider_ids"),
+  ])
+  if (ocultos.error) throw ocultos.error
+  const fora = (ocultos.data ?? []).slice(0, TETO_DE_OCULTOS)
+  const consulta = client
+    .from("provider_profiles")
+    .select(
+      "id,display_name,category,neighborhoods_served,weekly_hours,provider_reach!inner(active)",
+    )
+    .eq("is_deleted", false)
+    .eq("provider_reach.active", true)
+    .or(alcance, { referencedTable: "provider_reach" })
+    .not("weekly_hours", "is", null)
+  const { data, error } = await (fora.length === 0
+    ? consulta
+    : consulta.not("id", "in", `(${fora.join(",")})`)
+  )
+    .order("id", { ascending: true })
+    .limit(1000)
+  if (error) throw error
+  const fuso = fusoDaUf(cidade.uf)
+  const abertos = (data ?? []).flatMap((linha) => {
+    const semana = lerHorarioSemanal(linha.weekly_hours) ?? null
+    const falta = semana === null ? null : minutosAteFechar(semana, agora, fuso)
+    if (semana === null || falta === null) return []
+    const { tom, detalhe } = situacaoDoHorario(semana, agora, fuso)
+    const perto = bairro !== null && (linha.neighborhoods_served ?? []).includes(bairro)
+    return [{ linha, tom, detalhe, perto, falta: detalhe === "24 horas" ? Infinity : falta }]
+  })
+  abertos.sort((a, b) =>
+    a.perto !== b.perto ? (a.perto ? -1 : 1) : a.falta === b.falta ? 0 : a.falta - b.falta,
+  )
+  /* 100 ids por vez cabem na consulta da pausa e sobram para encher o trilho */
+  const candidatos = abertos.slice(0, 100)
+  const pausas = await pausasDosNegocios(
+    client,
+    candidatos.map(({ linha }) => linha.id),
+  )
+  return candidatos
+    .filter(({ linha }) => !pausas.has(linha.id))
+    .slice(0, ABERTOS_NO_INICIO)
+    .map(({ linha: { id, display_name, category }, tom, detalhe }) => ({
+      id,
+      display_name,
+      category,
+      tom,
+      detalhe,
+    }))
 }
 
 export function resumoDoNegocio(perfil: Perfil, indicacoes: number) {
