@@ -2,7 +2,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(10);
 
 \ir fixtures/foundation.inc
 
@@ -20,6 +20,10 @@ select is(has_table_privilege('authenticated', 'public.question_summaries', 'DEL
   'authenticated nao apaga');
 select is(has_table_privilege('anon', 'public.question_summaries', 'SELECT'), false,
   'anonimo nao le');
+select is(has_column_privilege('service_role', 'public.recommendation_requests', 'title', 'INSERT'), true,
+  'a carga cria a pergunta');
+select is(has_column_privilege('service_role', 'public.recommendation_requests', 'id', 'INSERT'), false,
+  'a carga nao escolhe o id');
 
 set local role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', true);

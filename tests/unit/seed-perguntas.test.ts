@@ -5,7 +5,7 @@ const item = {
   titulo: "Quem indica um frete?",
   categoria: "transporte",
   resumo: "Há contatos de frete em Negócios.",
-  negocios: { categoria: "auto_mecanica_transporte", termo: "frete" },
+  negocios: { categoria: "mudanca_e_transporte", termo: "frete" },
 }
 
 describe("carga de perguntas", () => {
@@ -21,6 +21,7 @@ describe("carga de perguntas", () => {
     { ...item, titulo: "Qual o preço do frete?" },
     { ...item, fonte: { nome: "ANTT", url: "http://exemplo.invalid" } },
     { ...item, resumo: "curto" },
+    { ...item, negocios: { categoria: "auto_mecanica_transporte" } },
   ])("recusa entrada inválida %#", (invalido) => {
     expect(() => prepareQuestions([invalido])).toThrow()
   })
