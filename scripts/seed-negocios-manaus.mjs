@@ -103,8 +103,32 @@ function canonicalPhone(phone) {
 // Quem mora na vila ou entrega nela vem de um arquivo à parte, ligado pelo mesmo
 // telefone da carga. A marca vai para a tabela que só quem mora na vila lê (decisão
 // 0005); por isso o texto público não pode dizer a mesma coisa, e o arquivo também
-// traz o nome e a descrição sem a menção, quando for o caso.
-const VILLAGE_MENTION = /ajuricaba|vila\s+militar/i
+// troca ou anula o texto e o contato que citam a vila.
+const VILLAGE_FIELDS = ["nome_exibicao", "descricao_servico", "instagram", "link_cardapio_site"]
+// No @ e no link as palavras vêm coladas ("@bolosdavila"): ali vale o trecho, não a palavra.
+const GLUED_FIELDS = new Set(["instagram", "link_cardapio_site"])
+
+// "named": cita a vila militar, nunca passa. "generic": só diz "vila", que pode ser
+// outro lugar ou sobrenome; não passa em quem tem vínculo e vai para revisão nos demais.
+export function villageMention(value, { glued = false } = {}) {
+  if (!value) return null
+  let text = String(value)
+  if (glued) {
+    try {
+      text = decodeURIComponent(text)
+    } catch {
+      // Link com % solto: confere como está.
+    }
+  }
+  const words = text
+    .normalize("NFKD")
+    .replace(/[\p{M}\p{Cf}]/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+  const compact = words.replaceAll(" ", "")
+  if (/ajuricaba|vilas?militar/.test(compact)) return "named"
+  return (glued ? /vila/.test(compact) : /\bvilas?\b/.test(words)) ? "generic" : null
+}
 
 async function readVillage(villagePath) {
   let file
@@ -117,21 +141,15 @@ async function readVillage(villagePath) {
   if (name.length < 2 || name.length > 80 || !Array.isArray(file.negocios))
     throw new Error("Arquivo da vila inválido")
   const entries = new Map()
-  for (const {
-    telefone_normalizado,
-    vinculo = null,
-    nome_exibicao,
-    descricao_servico,
-  } of file.negocios) {
+  for (const { telefone_normalizado, vinculo = null, ...rest } of file.negocios) {
     if (![null, "mora", "entrega"].includes(vinculo)) throw new Error("Vínculo com a vila inválido")
     const phone = canonicalPhone(telefone_normalizado)
     if (entries.has(phone)) throw new Error("Telefone repetido no arquivo da vila")
     entries.set(phone, {
       relation: { mora: "lives", entrega: "delivers" }[vinculo] ?? null,
-      text: {
-        ...(nome_exibicao === undefined ? {} : { nome_exibicao }),
-        ...(descricao_servico === undefined ? {} : { descricao_servico }),
-      },
+      text: Object.fromEntries(
+        VILLAGE_FIELDS.filter((field) => rest[field] !== undefined).map((f) => [f, rest[f]]),
+      ),
     })
   }
   return { name, entries }
@@ -178,11 +196,18 @@ export async function prepare(datasetPath, { preview = false, villagePath = null
     categorias_destino: {},
   }
   const village = villagePath === null ? null : await readVillage(villagePath)
-  if (village) summary.vila = { mora: 0, entrega: 0, textos_trocados: 0 }
+  if (village)
+    summary.vila = {
+      mora: 0,
+      entrega: 0,
+      sem_vinculo: 0,
+      textos_trocados: 0,
+      revisar: [],
+    }
   const villageMatched = new Set()
   const contacts = new Set()
   const records = []
-  for (const original of dataset) {
+  for (const [index, original] of dataset.entries()) {
     const villageEntry = village?.entries.get(canonicalPhone(original.telefone_normalizado))
     const row = villageEntry ? { ...original, ...villageEntry.text } : original
     if (!Object.hasOwn(categories, row.categoria))
@@ -256,16 +281,23 @@ export async function prepare(datasetPath, { preview = false, villagePath = null
       mapped,
       photos,
       neighborhoods: neighborhoods.has(neighborhood) ? [neighborhood] : [],
-      ...(villageEntry?.relation
-        ? { village: { name: village.name, relation: villageEntry.relation } }
-        : {}),
+      // Sem vínculo, a relação nula manda apagar a marca que houver.
+      ...(villageEntry ? { village: { name: village.name, relation: villageEntry.relation } } : {}),
     })
-    if (village && VILLAGE_MENTION.test(`${name} ${row.descricao_servico}`))
-      throw new Error("Há nome ou descrição que ainda cita a vila")
+    // Só a posição e o campo saem na mensagem, nunca o texto.
+    for (const campo of village ? VILLAGE_FIELDS : []) {
+      const mention = villageMention(row[campo], {
+        glued: GLUED_FIELDS.has(campo),
+      })
+      if (mention === "named" || (mention && villageEntry?.relation))
+        throw new Error(`Negócio ${index + 1} da carga ainda cita a vila em ${campo}`)
+      if (mention) summary.vila.revisar.push({ negocio: index + 1, campo })
+    }
     if (villageEntry) {
       villageMatched.add(phone)
       if (villageEntry.relation === "lives") summary.vila.mora++
       if (villageEntry.relation === "delivers") summary.vila.entrega++
+      if (!villageEntry.relation) summary.vila.sem_vinculo++
       if (Object.keys(villageEntry.text).length) summary.vila.textos_trocados++
     }
     summary.elegiveis++
@@ -363,6 +395,64 @@ async function saveVillageMark(config, id, { name, relation }) {
   if (!response.ok) throw new Error(`Marca da vila falhou (HTTP ${response.status})`)
 }
 
+async function restRows(config, query, method = "GET") {
+  const response = await fetch(`${config.url}/rest/v1/${query}`, {
+    method,
+    headers: {
+      apikey: config.key,
+      Authorization: `Bearer ${config.key}`,
+      ...(method === "DELETE" ? { Prefer: "return=representation" } : {}),
+    },
+  })
+  const table = query.split("?")[0]
+  if (!response.ok) throw new Error(`Consulta a ${table} falhou (HTTP ${response.status})`)
+  const rows = await response.json()
+  if (!Array.isArray(rows)) throw new Error(`Resposta inválida de ${table}`)
+  return rows
+}
+
+// A RPC devolve a ficha que já existe sem trocar o texto, e o dono pode ter escrito
+// outro: o que vale é o que está gravado, não o que a carga mandou.
+async function storedTextMentionsVillage(config, id) {
+  const rows = await restRows(
+    config,
+    `provider_profiles?select=display_name,bio,instagram_handle,external_url,neighborhoods_served&id=eq.${id}`,
+  )
+  if (rows.length !== 1) throw new Error("Ficha gravada não encontrada para conferir a vila")
+  const [stored] = rows
+  return (
+    [stored.display_name, stored.bio].some((text) => villageMention(text)) ||
+    [stored.instagram_handle, stored.external_url].some((text) =>
+      villageMention(text, { glued: true }),
+    ) ||
+    // Há bairro civil com "Vila" no nome; aqui só a vila militar pelo nome conta.
+    (stored.neighborhoods_served ?? []).some((text) => villageMention(text) === "named")
+  )
+}
+
+// A RPC devolve nulo para ficha já assumida pelo dono; a retirada vale para ela também,
+// então acha a ficha pelo telefone.
+async function removeVillageMark(config, importedId, phone) {
+  const ids = importedId
+    ? [importedId]
+    : (
+        await restRows(
+          config,
+          `provider_profiles?select=id&is_deleted=is.false&contact_phone=eq.${encodeURIComponent(phone)}`,
+        )
+      ).map(({ id }) => id)
+  let removed = 0
+  for (const id of ids)
+    removed += (
+      await restRows(
+        config,
+        `provider_village_marks?provider_id=eq.${id}&select=provider_id`,
+        "DELETE",
+      )
+    ).length
+  return { found: ids.length > 0, removed }
+}
+
 export async function importProfiles(config, records) {
   const totals = {
     processados: 0,
@@ -370,6 +460,13 @@ export async function importProfiles(config, records) {
     fotos_anexadas: 0,
     fotos_pendentes_ou_ignoradas: 0,
   }
+  if (records.some(({ village }) => village))
+    totals.vila = {
+      marcadas: 0,
+      pendentes: 0,
+      retiradas: 0,
+      sem_vinculo_sem_ficha: 0,
+    }
   for (const { row, phone, secondary, mapped, photos, neighborhoods, village } of records) {
     const id = await rpc(config, "import_cold_start_provider", {
       p_phone: phone,
@@ -383,16 +480,24 @@ export async function importProfiles(config, records) {
       p_neighborhoods_served: neighborhoods,
       p_locality_id: config.locality,
     })
+    if (id !== null && (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)))
+      throw new Error("Resposta inválida da importação")
+    if (village && !village.relation) {
+      const { found, removed } = await removeVillageMark(config, id, phone)
+      totals.vila.retiradas += removed
+      if (!found) totals.vila.sem_vinculo_sem_ficha++
+    }
     if (id === null) {
       totals.ignorados++
       continue
     }
-    if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))
-      throw new Error("Resposta inválida da importação")
     totals.processados++
-    if (village) {
-      await saveVillageMark(config, id, village)
-      totals.marcas_da_vila = (totals.marcas_da_vila ?? 0) + 1
+    if (village?.relation) {
+      if (await storedTextMentionsVillage(config, id)) totals.vila.pendentes++
+      else {
+        await saveVillageMark(config, id, village)
+        totals.vila.marcadas++
+      }
     }
     for (const [position, photo] of photos.entries()) {
       const photoPath = `${id}/cold-start/${randomUUID()}.webp`

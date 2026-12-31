@@ -36,10 +36,20 @@ node scripts/seed-negocios-manaus.mjs --import C:\caminho\negocios.json --vila C
 }
 ```
 
-- `vinculo` é `mora` ou `entrega`; sem ele, a linha só troca o texto.
-- `nome_exibicao` e `descricao_servico` são opcionais e substituem os da carga. A cidade inteira lê esses textos, então a carga para se algum ainda disser “Ajuricaba” ou “Vila Militar”.
-- A carga também para se houver telefone repetido ou que não está no arquivo principal. O resumo diz quantos moram, quantos entregam e quantos textos foram trocados, sem nome nem telefone.
-- A importação grava a marca logo depois da ficha, por `provider_village_marks`. Rodar de novo atualiza a marca, mas não o texto de ficha que já existe: use `--vila` já na primeira importação.
+- `vinculo` é `mora` ou `entrega`. Sem ele, a linha troca o texto, se houver, e apaga a marca daquele negócio.
+- `nome_exibicao`, `descricao_servico`, `instagram` e `link_cardapio_site` são opcionais e substituem os da carga; `null` anula o Instagram ou o link. A cidade inteira lê esses campos.
+- A carga para se algum deles citar “Ajuricaba” ou “Vila Militar”, com ou sem acento, hífen ou pontuação. Em negócio com vínculo, para também na palavra “vila” (no Instagram e no link, mesmo colada a outra). Nos demais, a prévia lista em `vila.revisar` a posição do negócio no arquivo e o campo, porque pode ser outro lugar ou sobrenome: leia cada um antes de importar.
+- A carga também para se houver telefone repetido ou que não está no arquivo principal. O resumo não traz nome nem telefone.
+- A importação cria a ficha, lê o texto gravado e só então grava a marca em `provider_village_marks`. Se o texto gravado citar a vila, a marca não é gravada e o negócio conta em `vila.pendentes`. Rodar de novo não troca o texto de ficha que já existe: use `--vila` já na primeira importação; para resolver um pendente, corrija a ficha e rode outra vez.
+
+#### Retirar a marca de um negócio
+
+Quando alguém pede para sair, ou deixa de morar ou entregar na vila:
+
+1. No arquivo da vila, tire o `vinculo` da linha do negócio e **mantenha a linha** com o telefone. Apagar a linha não retira a marca: negócio fora do arquivo fica como está.
+2. Rode a prévia e confira `vila.sem_vinculo`.
+3. Rode a importação com os mesmos dois arquivos. `vila.retiradas` conta as marcas de fato apagadas, inclusive em ficha já assumida pelo dono. `vila.sem_vinculo_sem_ficha` conta as linhas cujo telefone não achou ficha no ar: se o negócio trocou de telefone, localize a ficha e apague a marca pelo identificador.
+4. Não devolva o vínculo ao arquivo nas próximas cargas. Remover o negócio também apaga a marca, sem passo manual.
 
 `--dry-run` e `--import` exigem arquivo; `--cleanup` não recebe arquivo. Argumentos inválidos exibem a mensagem de uso.
 
