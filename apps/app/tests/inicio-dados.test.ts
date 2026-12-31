@@ -52,6 +52,15 @@ describe("dados do início e busca", () => {
     expect(dados.totalDeNegocios).toBe(7)
     expect(dados.negociosDoBairro).toMatchObject({ total: 1, itens: [{ id: "n" }] })
 
+    expect(dados.negociosDoBairro).not.toHaveProperty("moradores")
+
+    const daVila = { ...corpoDoInicio.negocios[0], vila: "mora" }
+    responder({ negocios_bairro: { total: 1, itens: [daVila], moradores: 1 } })
+    expect((await lerInicio()).negociosDoBairro).toMatchObject({
+      moradores: 1,
+      itens: [{ id: "n", vila: "mora" }],
+    })
+
     responder({})
     const antigo = await lerInicio()
     expect(antigo.totalDeNegocios).toBeNull()

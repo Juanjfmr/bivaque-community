@@ -76,6 +76,8 @@ type Opcoes = {
   rpcSemId?: boolean
   erroFoto?: boolean
   comFoto?: boolean
+  /** O que a RLS deixa esta sessão ler da vila (decisão 0005). */
+  marcas?: { provider_id: string; relation: string }[]
   /** V1-005: ids que o banco devolve como ocultos por relato de segurança. */
   ocultos?: string[]
   erroOcultos?: boolean
@@ -154,6 +156,7 @@ function cliente(opcoes: Opcoes = {}) {
             : { locality_id: CIDADE, localities: { city_name: "Manaus" } },
           error: null,
         }
+      if (tabela === "provider_village_marks") return { data: opcoes.marcas ?? [], error: null }
       if (tabela === "communities") return { data: [{ id: COMUNIDADE }], error: null }
       if (tabela === "provider_profiles")
         return {
@@ -371,6 +374,25 @@ describe("F07 — rotas sob a sessão", () => {
     const mock = cliente({ erroTabela: "provider_favorites" })
     autenticar(mock)
     expect((await listar(req("negocios?salvos=1"))).status).toBe(503)
+  })
+
+  it("a marca da vila sai na lista e na página só quando o banco a entrega à sessão", async () => {
+    autenticar(cliente({ marcas: [{ provider_id: ID, relation: "lives" }] }))
+    expect((await (await listar(req("negocios"))).json()).negocios[0].vila).toBe("mora")
+    expect((await (await detalhe(req(`negocios/${ID}`), contexto)).json()).negocio.vila).toBe(
+      "mora",
+    )
+    // Quem é de fora, ou falha na leitura: nenhum campo e nenhum parâmetro que mude isso.
+    for (const mock of [cliente(), cliente({ erroTabela: "provider_village_marks" })]) {
+      autenticar(mock)
+      for (const resposta of [
+        await listar(req("negocios?vila=1&lente=vila&bairro=Vila%20Ajuricaba")),
+        await detalhe(req(`negocios/${ID}?vila=1`), contexto),
+      ]) {
+        expect(resposta.status).toBe(200)
+        expect(await resposta.text()).not.toMatch(/vila/i)
+      }
+    }
   })
 
   it("lista categorias e negócios só na cidade current, sem aceitar escopo da query", async () => {

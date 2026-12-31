@@ -73,6 +73,13 @@ describe("pílulas de lente no Explorar", () => {
     expect(html).not.toContain("Vila")
   })
 
+  it("quem mora na vila vê o selo no cartão da cidade; os outros não", () => {
+    const loja = { id: "n1", nome: "Clima Frio", categoria: "assistencia_tecnica" }
+    const html = renderizarExplorar(cidadeVazia({ negocios: [{ ...loja, vila: "entrega" }] }))
+    expect(html).toContain("Entrega na vila")
+    expect(renderizarExplorar(cidadeVazia({ negocios: [loja] }))).not.toContain("na vila")
+  })
+
   it("sem bairro ou sem a contagem do servidor, não inventa total nem botões (negativo)", () => {
     const html = renderizarExplorar(
       cidadeVazia({ negocios: [{ id: "n1", nome: "Clima Frio", categoria: "pets" }] }),

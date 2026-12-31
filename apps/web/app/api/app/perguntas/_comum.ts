@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
 import { log } from "../../../../lib/logger"
 import { primeirasFotos } from "../../../../lib/providers/app-negocios-fotos"
+import { campoDaVila, marcasDaVila, type VinculoComAVila } from "../../../../lib/providers/vila"
 
 /**
  * O que as rotas de perguntas compartilham entre si.
@@ -68,7 +69,13 @@ export async function uteisDasRespostas(
 }
 
 /** Negócio citado numa resposta; `id` nulo é o que não está mais disponível para quem lê. */
-export type NegocioCitado = Readonly<{ id: string | null; nome: string; categoria: string }>
+export type NegocioCitado = Readonly<{
+  id: string | null
+  nome: string
+  categoria: string
+  /** Só vem para quem mora na vila (decisão 0005). */
+  vila?: VinculoComAVila
+}>
 
 /**
  * Os negócios citados na conversa, por resposta. O banco decide o que esta
@@ -92,6 +99,24 @@ export async function negociosCitados(
         nome: linha.display_name ?? "",
         categoria: linha.category ?? "",
       },
+    ]),
+  )
+}
+
+/** Os citados com o selo da vila, que só existe para quem mora nela. */
+export async function negociosCitadosComVila(
+  client: SupabaseClient<Database>,
+  perguntaId: string,
+): Promise<ReadonlyMap<string, NegocioCitado>> {
+  const citados = await negociosCitados(client, perguntaId)
+  const marcas = await marcasDaVila(
+    client,
+    [...citados.values()].flatMap(({ id }) => id ?? []),
+  )
+  return new Map(
+    [...citados].map(([resposta, citado]) => [
+      resposta,
+      { ...citado, ...campoDaVila(marcas, citado.id) },
     ]),
   )
 }

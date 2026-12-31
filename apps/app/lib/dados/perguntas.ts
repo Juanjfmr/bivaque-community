@@ -1,4 +1,5 @@
 import { enviar, FalhaDaApi, ler } from "../api/cliente"
+import { type VinculoComAVila, vilaDe } from "./vila"
 
 /**
  * A porta da jornada de perguntas da cidade (F04), no molde do F05: fala só com
@@ -73,7 +74,12 @@ export type RespostaDaConversa = Readonly<{
 export type UtilDaResposta = Readonly<{ total: number; minha: boolean; podeMarcar: boolean }>
 
 /** `id` nulo: o negócio saiu do ar ou não está disponível para quem lê. */
-export type NegocioDaResposta = Readonly<{ id: string | null; nome: string; categoria: string }>
+export type NegocioDaResposta = Readonly<{
+  id: string | null
+  nome: string
+  categoria: string
+  vila?: VinculoComAVila
+}>
 
 /** O que a resposta virou no Guia: só o id e o título, como a tela antiga lê. */
 export type VerbeteDaResposta = Readonly<{ id: string; nome: string }>
@@ -264,6 +270,7 @@ function lerNegocioDaResposta(valor: unknown): NegocioDaResposta | null {
     id: texto(negocio["id"]),
     nome: texto(negocio["nome"]) ?? "",
     categoria: texto(negocio["categoria"]) ?? "",
+    ...vilaDe(negocio["vila"]),
   }
 }
 

@@ -35,7 +35,15 @@ describe("bairro da conta", () => {
       cliente.setQueryData(chaveDoInicio(conta, "cidade"), { pages: [pagina()], pageParams: [1] })
       cliente.setQueryData(chaveDoBairro(conta), { cidade: "Manaus", bairro: "Centro", lido: true })
     }
+    for (const area of ["negocios", "perguntas"]) {
+      for (const conta of [CONTA, outra]) cliente.setQueryData([area, conta, "lista"], [area])
+    }
     aplicarBairroGravado(cliente, CONTA, null)
+    /* selo e filtro da vila não podem sobrar no cache de quem trocou de bairro */
+    for (const area of ["negocios", "perguntas"]) {
+      expect(cliente.getQueryData([area, CONTA, "lista"])).toBeUndefined()
+      expect(cliente.getQueryData([area, outra, "lista"])).toBeDefined()
+    }
     expect(cliente.getQueryData(chaveDoBairro(CONTA))).toMatchObject({ bairro: null })
     expect(cliente.getQueryData(chaveDoInicio(CONTA, "cidade"))).toBeUndefined()
     expect(cliente.getQueryData(chaveDoBairro(outra))).toMatchObject({ bairro: "Centro" })

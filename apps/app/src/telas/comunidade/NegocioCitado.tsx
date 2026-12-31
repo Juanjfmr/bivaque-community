@@ -4,6 +4,7 @@ import { caminhoComParametros } from "@/lib/navegacao/rotas"
 import { AreaToque, ArteNome, Botao, Icon } from "@/src/ds"
 import { formaDaCategoria, rotuloDaCategoria } from "@/src/inicio/categorias"
 import { linkParaMandarNegocio } from "@/src/perguntas/negocioDaResposta"
+import { VILA_DE_MANAUS } from "@/src/voce/vila-militar"
 
 const CAIXA = "mt-2 rounded-grande bg-background p-2 shadow-[inset_0_0_0_1px_var(--bv-linha)]"
 
@@ -34,6 +35,11 @@ export function NegocioCitado({ negocio }: { negocio: NegocioDaResposta }) {
           <span className="block text-legenda text-muted-foreground">
             {rotuloDaCategoria(negocio.categoria)}
           </span>
+          {negocio.vila !== undefined && (
+            <span className="block text-legenda font-semibold text-primary">
+              {negocio.vila === "mora" ? `Na ${VILA_DE_MANAUS}` : "Entrega na vila"}
+            </span>
+          )}
         </span>
         <Icon name="chevron_right" className="text-muted-foreground" />
       </AreaToque>

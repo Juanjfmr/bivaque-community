@@ -38,6 +38,7 @@ import {
   filtrarNegocios,
   grupoDe,
   lerFiltrosDaLocalizacao,
+  semVilaDeFora,
   temFiltroAtivo,
 } from "@/src/negocios/filtros"
 import {
@@ -69,6 +70,7 @@ import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { CriarFlutuante } from "@/src/telas/CriarFlutuante"
 import { CaminhoDosLugares } from "@/src/telas/lugares/CaminhoDosLugares"
+import { VILA_DE_MANAUS } from "@/src/voce/vila-militar"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
 import type { FolhaDaLista } from "./FolhasDaLista"
 import { QuemJaChamou } from "./QuemJaChamou"
@@ -181,8 +183,16 @@ export function ListaDeNegocios({
   const escopo = escopoDaConta()
   const disposicao = useDisposicao()
   const emColuna = !disposicao.umaColuna
-  const filtros = lerFiltrosDaLocalizacao(localizacao)
   const consulta = useNegocios(null)
+  const semPermissao = consulta.isError && estadoDaFalha(consulta.error) === "sem-permissao"
+  const erroDeAcesso = semPermissao ? consulta.error : null
+  const juntada =
+    erroDeAcesso !== null || consulta.data === undefined
+      ? null
+      : juntarNegocios(consulta.data.pages)
+  const daCidade = juntada?.negocios ?? []
+  const doEndereco = lerFiltrosDaLocalizacao(localizacao)
+  const filtros = semVilaDeFora(doEndereco, daCidade)
   const alternarSalvo = useAlternarSalvo()
   const { chamar, chamando } = useChamar()
   const [texto, setTexto] = useState(filtros.q)
@@ -191,7 +201,7 @@ export function ListaDeNegocios({
   const memoriaDaChave = useRef<string | null>(null)
   const [linhaParaFocar, setLinhaParaFocar] = useState<string | null>(null)
   const [folha, setFolha] = useState<FolhaDaLista | null>(null)
-  const chaveMemoria = chaveDaMemoriaDaLista(escopo, filtros)
+  const chaveMemoria = chaveDaMemoriaDaLista(escopo, doEndereco)
   const [folhaJaAberta, setFolhaJaAberta] = useState(false)
   if (folha !== null && !folhaJaAberta) setFolhaJaAberta(true)
   const [, redesenhar] = useState(0)
@@ -202,13 +212,6 @@ export function ListaDeNegocios({
     aoLado && localizacao.pathname.startsWith(prefixoDoNegocio)
       ? decodeURIComponent(localizacao.pathname.slice(prefixoDoNegocio.length))
       : ""
-
-  const semPermissao = consulta.isError && estadoDaFalha(consulta.error) === "sem-permissao"
-  const erroDeAcesso = semPermissao ? consulta.error : null
-  const juntada =
-    erroDeAcesso !== null || consulta.data === undefined
-      ? null
-      : juntarNegocios(consulta.data.pages)
 
   useEffect(() => {
     if (filtros.q !== texto.trim()) setTexto(filtros.q)
@@ -241,13 +244,13 @@ export function ListaDeNegocios({
       rolagemAplicada.current = true
       if (deveRestaurarRolagem({ temDados: true, jaAplicada: false, visivel })) {
         const rolavel = elementoRolavel(caixa)
-        const topo = consumirRolagemDaLista(escopo, filtros)
+        const topo = consumirRolagemDaLista(escopo, doEndereco)
         if (rolavel !== null && topo > 0) rolavel.scrollTop = topo
       }
     }
     if (aoLado || memoriaDaChave.current === chaveMemoria) return
     memoriaDaChave.current = chaveMemoria
-    const linha = consumirLinhaDeOrigem(escopo, filtros)
+    const linha = consumirLinhaDeOrigem(escopo, doEndereco)
     if (linha !== null) setLinhaParaFocar(linha)
   }, [juntada, chaveMemoria, aoLado])
 
@@ -324,7 +327,7 @@ export function ListaDeNegocios({
     if (destino === undefined) return
     if (!pelaSeta) limparLinhaPorSeta()
     const topo = lerTopoDaLista(emColuna, rolagem.ref.current, elementoRolavel(raiz.current))
-    guardarOrigemDaLista(escopo, filtros, id, topo)
+    guardarOrigemDaLista(escopo, doEndereco, id, topo)
     void navegar({
       to: destino,
       params: { id },
@@ -357,7 +360,6 @@ export function ListaDeNegocios({
   const grupo = grupoDe(filtros.grupo)
   const categorias = juntada?.categorias ?? []
   const categoriaEscolhida = categorias.find((item) => item.id === filtros.categoria)?.nome
-  const daCidade = juntada?.negocios ?? []
   const visiveis = ordenarNegocios(filtrarNegocios(daCidade, filtros), filtros.ordem)
   const temTipos = opcoesDeTipo(daCidade, filtros).length > 0
   const temBairros = daCidade.some((negocio) => (negocio.bairros?.length ?? 0) > 0)
@@ -386,7 +388,9 @@ export function ListaDeNegocios({
   }, [idDaRota, juntada, visiveis.length])
 
   const cidade = juntada?.cidade ?? ""
-  const naCidade = cidade === "" ? "" : ` em ${cidade}`
+  /* só quem mora na vila recebe a marca: sem ela, o chip nem existe */
+  const temVila = daCidade.some((negocio) => negocio.vila !== undefined)
+  const naCidade = filtros.vila ? ` na ${VILA_DE_MANAUS}` : cidade === "" ? "" : ` em ${cidade}`
   const temFiltro = temFiltroAtivo(filtros)
   const temMais = consulta.hasNextPage || erroDePagina
   const mostrarContagem = juntada !== null && !procurando && (visiveis.length > 0 || !temMais)
@@ -482,6 +486,15 @@ export function ListaDeNegocios({
         >
           Filtros
         </Chip>
+        {temVila && (
+          <Chip
+            on={filtros.vila}
+            {...(filtros.vila ? { icone: "holiday_village" as const } : {})}
+            onClick={() => irPara({ ...filtros, vila: !filtros.vila })}
+          >
+            {VILA_DE_MANAUS}
+          </Chip>
+        )}
         <Chip
           menu
           on={categoriaEscolhida !== undefined}

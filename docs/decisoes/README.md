@@ -54,6 +54,7 @@ cabeçalho, status, seções e índice.
 | [0002](0002-sugestao-de-negocio-por-membro.md) | Sugestão de negócio por membro, com revisão do operador | aceita |
 | [0003](0003-util-na-resposta.md) | "Útil" na resposta, só com o número | aceita |
 | [0004](0004-endereco-de-saude-e-escolas.md) | Endereço de postos, hospitais e escolas | aceita |
+| [0005](0005-filtro-da-vila-por-declaracao.md) | Filtro da vila militar, só para quem declara morar nela | aceita |
 
 ## Decisões antigas
 
