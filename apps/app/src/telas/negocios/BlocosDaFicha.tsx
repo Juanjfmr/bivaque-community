@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react"
 import type { Negocio, ServicoDaFicha } from "@/lib/dados/negocios"
+import type { VinculoComAVila } from "@/lib/dados/vila"
 import {
   AreaToque,
   Botao,
@@ -15,6 +16,7 @@ import { formaDaCategoria, iconeDaCategoria } from "@/src/inicio/categorias"
 import { modosDe, textoDoPagamento } from "@/src/negocios/atendimento"
 import { descricao, segmento } from "@/src/negocios/busca"
 import { precoDoServico } from "@/src/negocios/ficha"
+import { VILA_DE_MANAUS } from "@/src/voce/vila-militar"
 
 const SERVICOS_A_VISTA = 4
 
@@ -142,9 +144,26 @@ export function Resumo({ negocio }: { negocio: Negocio }) {
   )
 }
 
-/** Como atende, em duas colunas, com o ícone de cada modo. */
-export function ComoAtende({ modos }: { modos: readonly string[] }) {
-  const itens = modosDe(modos)
+/** Como atende, em duas colunas, com o ícone de cada modo. A vila só vem para quem mora nela. */
+export function ComoAtende({
+  modos,
+  vila,
+}: {
+  modos: readonly string[]
+  vila?: VinculoComAVila | undefined
+}) {
+  const itens: { id: string; icone: NomeIcone; rotulo: string }[] = [
+    ...(vila === undefined
+      ? []
+      : [
+          {
+            id: "vila",
+            icone: "holiday_village" as const,
+            rotulo: `${vila === "mora" ? "Mora" : "Entrega"} na ${VILA_DE_MANAUS}`,
+          },
+        ]),
+    ...modosDe(modos),
+  ]
   if (itens.length === 0) return null
   return (
     <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3" aria-label="Como atende">

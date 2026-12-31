@@ -42,7 +42,7 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 - **R27.** Os arquivos do build do app (`/app/assets`) têm o hash no nome e ficam guardados no navegador: ícone que aparece depois de a internet cair é desenhado do mesmo jeito. Arquivo de build que não existe responde 404, nunca o `index.html`.
 - **R28.** A faixa da época aparece pela data do aparelho: Natal (1 a 24/12), "Época de mudança" (25/12 a 14/1 e 20/6 a 14/7) e "Volta às aulas" (15/1 a 20/2 e 15/7 a 5/8). Traz três caminhos que abrem Negócios já filtrado, "Perguntar às famílias" com a pergunta escrita (sem apagar um rascunho) e, fora do Natal, "Anunciar um desapego". O X tira a faixa naquela época, só neste aparelho e nesta conta. Quem tem o cartão Minha Mudança não vê a "Época de mudança"; a cidade vazia não mostra faixa.
 - **R29.** O mural de perguntas passa por até seis que esperam resposta, com "1 de N" e os pontos, e diz há quanto tempo a pergunta espera ("há 3 h"). "Já têm resposta" diz quantas respostas e quando a pergunta foi feita. No Explorar não aparece o nome de quem perguntou.
-- **R30.** “Negócios da cidade” diz quantos negócios a cidade tem e, para quem tem bairro no perfil, oferece “Toda <cidade>” e o nome do bairro. O bairro mostra quem disse que atende lá, com a contagem, e “Ver todos” abre Negócios com esse filtro. O total e o recorte vêm do servidor, com o mesmo critério da aba Negócios; se a leitura falhar, a seção fica sem eles e o Explorar segue. A vila não é recorte.
+- **R30.** “Negócios da cidade” diz quantos negócios a cidade tem e, para quem tem bairro no perfil, oferece “Toda <cidade>” e o nome do bairro. O bairro mostra quem disse que atende lá, com a contagem, e “Ver todos” abre Negócios com esse filtro. O total e o recorte vêm do servidor, com o mesmo critério da aba Negócios; se a leitura falhar, a seção fica sem eles e o Explorar segue. Para quem tem a vila como bairro no perfil, o recorte vira “Negócios da vila” ([decisão 0005](../decisoes/0005-filtro-da-vila-por-declaracao.md)): quem mora nela e quem entrega nela, com “N negócios, M de moradores”, o selo “Na vila” ou “Entrega na vila” no cartão, também em “Toda <cidade>”, e “Ver todos” abre Negócios com o filtro da vila. Quem é de fora não recebe nada sobre a vila.
 
 ## Telas e estados
 
@@ -81,6 +81,7 @@ Quem tem conta vê o começo da cidade na aba Explorar e busca conteúdo em perg
 
 - Provar que conta diferente não lê Início nem recentes da conta anterior (caso positivo e negativo), inclusive com troca de cookie entre abas, campo de conta ausente ou torto e foco que relê a sessão.
 - Provar que a lente Bairro some sem bairro, filtra só desapegos e mantém a seção com pílulas e vazio curto quando não há anúncio; pílulas ficam também no vazio geral e na falha da troca de lente.
+- Provar que os negócios da vila, a contagem e os selos só vão a quem tem a vila como bairro no perfil.
 - Provar que a falha da página seguinte mantém os itens e que o erro da primeira troca a tela; página de outro recorte não é juntada e recomeça da página 1.
 - Provar que termo inválido não consulta e que o recente só é gravado no Enter, no toque ou ao abrir resultado; texto bruto 42/true/null vale na URL.
 - Provar com relógio controlado que a Busca espera a pausa, Enter cancela o temporizador, limpar tudo é imediato e resultado antigo não corresponde ao texto novo.

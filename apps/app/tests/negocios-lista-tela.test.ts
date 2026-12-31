@@ -114,6 +114,30 @@ function clienteDeTela(): QueryClient {
   })
 }
 
+describe("lista: o filtro da vila", () => {
+  const vizinho = resumo({ id: "n1", nome: "Do Vizinho", vila: "mora" })
+  const deFora = resumo({ id: "n2", nome: "Climatiza" })
+
+  it("quem recebe as marcas tem o chip, e ele recorta a lista", () => {
+    const cliente = clienteComPaginas([pagina({ negocios: [vizinho, deFora] })])
+    expect(renderizar(cliente)).toContain("Vila Ajuricaba")
+    tela.localizacao.search = { vila: "1" }
+    const html = renderizar(cliente)
+    expect(html).toContain("Negócios na Vila Ajuricaba")
+    expect(html).toContain("Do Vizinho")
+    expect(html).not.toContain("Climatiza")
+  })
+
+  it("quem é de fora não vê chip, nem com o parâmetro no endereço (negativo)", () => {
+    const cliente = clienteComPaginas([pagina({ negocios: [deFora] })])
+    const semParametro = renderizar(cliente)
+    tela.localizacao.search = { vila: "1" }
+    expect(renderizar(cliente)).toBe(semParametro)
+    expect(semParametro).toContain("Climatiza")
+    expect(semParametro).not.toMatch(/vila/i)
+  })
+})
+
 describe("lista: busca e salvos não declaram vazio antes do cursor", () => {
   it("com busca e cursor, mostra que ainda carrega, e não o vazio", () => {
     const cliente = clienteComPaginas([

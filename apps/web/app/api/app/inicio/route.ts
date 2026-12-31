@@ -7,6 +7,7 @@ import { filtroNaLista } from "../../../../lib/listings/prazo"
 import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { negociosDoInicio } from "../../../../lib/providers/app-negocios"
+import { campoDaVila } from "../../../../lib/providers/vila"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
 import { fotosDeCapa } from "../mercado/_comum"
 
@@ -17,7 +18,8 @@ const TAMANHO = 20
 
 /**
  * As lentes do Início (V1-002, ADR-20261130). A lista é a do app
- * (`apps/app/lib/lentes.ts`); aqui ela é a que a rota aceita. Vila não é lente.
+ * (`apps/app/lib/lentes.ts`); aqui ela é a que a rota aceita. Vila não é lente: quem mora
+ * nela vê os negócios da vila no recorte do próprio bairro (decisão 0005).
  */
 const LENTES = ["cidade", "bairro"] as const
 type LenteDoInicio = (typeof LENTES)[number]
@@ -276,6 +278,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           id: linha.id,
           display_name: linha.display_name,
           category: linha.category,
+          ...(contagem === null ? {} : campoDaVila(contagem.marcas, linha.id)),
         })),
         // Sem a leitura, a tela fica sem o total e sem o recorte por bairro.
         negocios_total: contagem?.total ?? null,

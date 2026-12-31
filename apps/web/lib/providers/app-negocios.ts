@@ -1,6 +1,7 @@
 import { PROVIDER_CATEGORY_LABELS } from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
+import { campoDaVila, marcasDaVila } from "./vila"
 
 type Cliente = SupabaseClient<Database>
 type Perfil = Pick<
@@ -46,6 +47,7 @@ const TETO_DE_OCULTOS = 200
 /**
  * O total da cidade e os negócios que atendem o bairro, no mesmo recorte da aba Negócios. O
  * bairro casa pelo nome exato, como o filtro Bairro de lá, para "Ver todos" abrir a mesma conta.
+ * Para quem mora na vila, o recorte do bairro são os negócios marcados (decisão 0005).
  */
 export async function negociosDoInicio(
   client: Cliente,
@@ -53,9 +55,10 @@ export async function negociosDoInicio(
   bairro: string | null,
   limite: number,
 ) {
-  const [alcance, ocultos] = await Promise.all([
+  const [alcance, ocultos, marcas] = await Promise.all([
     alcanceDaCidade(client, cidadeId),
     client.rpc("hidden_provider_ids"),
+    bairro === null ? new Map<string, never>() : marcasDaVila(client),
   ])
   if (ocultos.error) throw ocultos.error
   const fora = (ocultos.data ?? []).slice(0, TETO_DE_OCULTOS)
@@ -71,20 +74,20 @@ export async function negociosDoInicio(
       .or(alcance, { referencedTable: "provider_reach" })
     return fora.length === 0 ? consulta : consulta.not("id", "in", `(${fora.join(",")})`)
   }
+  const recorteDoBairro = (nome: string) =>
+    marcas.size > 0
+      ? recorte(false).in("id", [...marcas.keys()])
+      : /* entre aspas: vírgula ou chave no nome não vira outro item do array */
+        recorte(false).contains("neighborhoods_served", `{"${nome.replace(/["\\]/g, "\\$&")}"}`)
   const [cidade, doBairro] = await Promise.all([
     recorte(true),
-    bairro === null
-      ? null
-      : recorte(false)
-          /* entre aspas: vírgula ou chave no nome não vira outro item do array */
-          .contains("neighborhoods_served", `{"${bairro.replace(/["\\]/g, "\\$&")}"}`)
-          .order("id", { ascending: true })
-          .limit(limite),
+    bairro === null ? null : recorteDoBairro(bairro).order("id", { ascending: true }).limit(limite),
   ])
   if (cidade.error) throw cidade.error
   if (doBairro?.error) throw doBairro.error
   return {
     total: cidade.count,
+    marcas,
     bairro:
       doBairro === null
         ? null
@@ -94,7 +97,11 @@ export async function negociosDoInicio(
               id,
               display_name,
               category,
+              ...campoDaVila(marcas, id),
             })),
+            ...(marcas.size > 0
+              ? { moradores: [...marcas.values()].filter((vinculo) => vinculo === "mora").length }
+              : {}),
           },
   }
 }

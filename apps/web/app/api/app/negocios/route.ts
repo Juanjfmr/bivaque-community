@@ -23,6 +23,7 @@ import {
 } from "../../../../lib/providers/app-negocios"
 import { contarComFotos, fotosDaLista } from "../../../../lib/providers/app-negocios-fotos"
 import { validateCategory } from "../../../../lib/providers/showcase"
+import { campoDaVila, marcasDaVila } from "../../../../lib/providers/vila"
 import { ehUuid } from "../eventos/_comum"
 
 export const runtime = "nodejs"
@@ -111,9 +112,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       if (favoritos.error) throw favoritos.error
       for (const f of favoritos.data ?? []) salvos.add(f.provider_id)
     }
-    const [indicacoes, dados] = await Promise.all([
+    const [indicacoes, dados, marcas] = await Promise.all([
       contarIndicacoes(client, ids),
       dadosDaLista(client, ids),
+      marcasDaVila(client, ids),
     ])
     // Foto é enfeite da lista: se falhar, os negócios aparecem sem ela.
     let fotos: ReadonlyMap<string, readonly string[]> = new Map()
@@ -152,6 +154,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       return {
         ...resumo,
         ...recorteDoNegocio(resumo, dados.get(n.id)),
+        ...campoDaVila(marcas, n.id),
         foto: fotos.get(n.id)?.[0] ?? null,
         ...(lote ? { fotos: fotos.get(n.id) ?? [] } : {}),
         temWhatsApp: comContato.has(n.id),

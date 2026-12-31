@@ -1,4 +1,5 @@
 import { enviar, enviarFormulario, FalhaDaApi, ler } from "../api/cliente"
+import { type VinculoComAVila, vilaDe } from "./vila"
 
 /** A pausa que vale hoje, já conferida pelo servidor: aviso vencido não chega aqui. */
 export type Pausa = Readonly<{
@@ -34,6 +35,8 @@ export type ResumoDoNegocio = Readonly<{
   temWhatsApp?: boolean
   /** Nota da ordem "Mais completos", calculada no servidor. */
   completo?: number
+  /** Só vem para quem tem a vila como bairro no perfil (decisão 0005). */
+  vila?: VinculoComAVila
 }>
 export type Negocio = ResumoDoNegocio &
   Readonly<{
@@ -224,6 +227,7 @@ function resumo(valor: unknown): ResumoDoNegocio {
     ...(typeof corpo["totalFotos"] === "number" ? { totalFotos: corpo["totalFotos"] } : {}),
     ...(typeof corpo["temWhatsApp"] === "boolean" ? { temWhatsApp: corpo["temWhatsApp"] } : {}),
     ...(typeof corpo["completo"] === "number" ? { completo: corpo["completo"] } : {}),
+    ...vilaDe(corpo["vila"]),
     id: texto(corpo, "id"),
     nome: texto(corpo, "nome"),
     categoria: texto(corpo, "categoria"),

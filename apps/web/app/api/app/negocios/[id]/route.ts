@@ -9,6 +9,7 @@ import {
   resumoDoNegocio,
 } from "../../../../../lib/providers/app-negocios"
 import { fotosDaGaleria } from "../../../../../lib/providers/app-negocios-fotos"
+import { campoDaVila, marcasDaVila } from "../../../../../lib/providers/vila"
 import { ehUuid } from "../../eventos/_comum"
 import { detalhesDaFicha, servicosComPreco } from "../../negocio/_ficha"
 
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
     if (perfil.error) throw perfil.error
     if (perfil.data === null) return responder(request, { erro: "negocio-nao-encontrado" }, 404)
 
-    const [servicos, detalhes, atendimento, fotos, contatos, favorito, indicacoes] =
+    const [servicos, detalhes, atendimento, fotos, contatos, favorito, indicacoes, marcas] =
       await Promise.all([
         servicosComPreco(client, id),
         detalhesDaFicha(client, id),
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
           .eq("user_id", auth.sessao.usuario.id)
           .maybeSingle(),
         contarIndicacoes(client, [id]),
+        marcasDaVila(client, [id]),
       ])
     if (contatos.error) throw contatos.error
     if (favorito.error) throw favorito.error
@@ -52,6 +54,7 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
       {
         negocio: {
           ...resumoDoNegocio(perfil.data, indicacoes.get(id) ?? 0),
+          ...campoDaVila(marcas, id),
           cidade: cidade.nome,
           podePedir:
             perfil.data.owner_user_id !== null &&

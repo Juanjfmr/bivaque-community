@@ -118,6 +118,16 @@ describe("ficha: id malformado não chama o servidor", () => {
 })
 
 describe("ficha: aviso de pausa, como atende e pagamento", () => {
+  it("a vila aparece como fato só quando o servidor manda a marca", () => {
+    expect(renderizar(clienteComFicha(negocio({ vila: "mora" })))).toContain(
+      "Mora na Vila Ajuricaba",
+    )
+    expect(renderizar(clienteComFicha(negocio({ vila: "entrega" })))).toContain(
+      "Entrega na Vila Ajuricaba",
+    )
+    expect(renderizar(clienteComFicha(negocio()))).not.toMatch(/vila/i)
+  })
+
   it("mostra o aviso em curso, os modos e o pagamento informados", () => {
     const html = renderizar(
       clienteComFicha(
