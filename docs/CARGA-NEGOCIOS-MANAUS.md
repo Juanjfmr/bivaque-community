@@ -18,6 +18,29 @@ A importação requer as migrações de cold-start e de reserva de fotos aplicad
 node scripts/seed-negocios-manaus.mjs --import C:\caminho\negocios_bivaque_manaus.json
 ```
 
+### Quem mora ou entrega na vila
+
+Um segundo arquivo, também fora do repositório, liga cada negócio à vila pelo mesmo `telefone_normalizado` da carga ([decisão 0005](decisoes/0005-filtro-da-vila-por-declaracao.md)). O contrato do arquivo da carga não muda, e sem `--vila` a carga é a de sempre.
+
+```powershell
+node scripts/seed-negocios-manaus.mjs --dry-run C:\caminho\negocios.json --vila C:\caminho\vila.json
+node scripts/seed-negocios-manaus.mjs --import C:\caminho\negocios.json --vila C:\caminho\vila.json
+```
+
+```json
+{
+  "vila": "nome da vila, como no bairro do perfil",
+  "negocios": [
+    { "telefone_normalizado": "…", "vinculo": "mora", "descricao_servico": "texto sem a menção" }
+  ]
+}
+```
+
+- `vinculo` é `mora` ou `entrega`; sem ele, a linha só troca o texto.
+- `nome_exibicao` e `descricao_servico` são opcionais e substituem os da carga. A cidade inteira lê esses textos, então a carga para se algum ainda disser “Ajuricaba” ou “Vila Militar”.
+- A carga também para se houver telefone repetido ou que não está no arquivo principal. O resumo diz quantos moram, quantos entregam e quantos textos foram trocados, sem nome nem telefone.
+- A importação grava a marca logo depois da ficha, por `provider_village_marks`. Rodar de novo atualiza a marca, mas não o texto de ficha que já existe: use `--vila` já na primeira importação.
+
 `--dry-run` e `--import` exigem arquivo; `--cleanup` não recebe arquivo. Argumentos inválidos exibem a mensagem de uso.
 
 A RPC decide conflitos, supressões e fichas já reivindicadas. Os contadores de fotos pendentes ou ignoradas não comprovam que todas foram anexadas: podem representar ficha removida, posição já preenchida ou reserva anterior ainda ativa. Uma nova tentativa após expirar a reserva permite retomar; não sobrescreve anexos. O script não imprime dados das fichas nem a resposta de erro do servidor.

@@ -234,3 +234,82 @@ test("bloqueia contatos compartilhados e restringe o envelope privado à prévia
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+test("o arquivo da vila liga pelo telefone, troca o texto público e recusa o que sobra", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "seed-vila-"))
+  const row = (i, nome_exibicao, descricao_servico = "") => ({
+    categoria: "gas_e_agua",
+    subcategoria: "",
+    nome_exibicao,
+    origem: "divulgacao_direta",
+    telefone_normalizado: `9299999990${i}`,
+    fotos_locais: [],
+    qtd_fotos_aprovadas: 0,
+    descricao_servico,
+    qtd_indicadores_unicos: 0,
+    bairro_referencia: null,
+  })
+  const file = path.join(dir, "carga.json")
+  const villagePath = path.join(dir, "vila.json")
+  const run = async (negocios) => {
+    await writeFile(villagePath, JSON.stringify({ vila: "Vila Exemplo", negocios }))
+    return prepare(file, { villagePath })
+  }
+  const mark = (i, extra) => ({ telefone_normalizado: `+55 92 99999-990${i}`, ...extra })
+  try {
+    await writeFile(
+      file,
+      JSON.stringify([
+        row(1, "Exemplo Um", "Bolos. Local: Vila Militar Exemplo."),
+        row(2, "Exemplo Dois"),
+        row(3, "Exemplo Três"),
+      ]),
+    )
+    const one = mark(1, { vinculo: "mora", descricao_servico: "Bolos." })
+    const { summary, records } = await run([one, mark(2, { vinculo: "entrega" })])
+    assert.deepEqual(summary.vila, { mora: 1, entrega: 1, textos_trocados: 1 })
+    assert.deepEqual(records[0].village, { name: "Vila Exemplo", relation: "lives" })
+    assert.equal(records[0].row.descricao_servico, "Bolos.")
+    assert.deepEqual(records[1].village, { name: "Vila Exemplo", relation: "delivers" })
+    assert.equal(records[2].village, undefined)
+
+    await assert.rejects(run([mark(1, { vinculo: "mora" })]), /ainda cita a vila/)
+    await assert.rejects(run([one, mark(9, { vinculo: "mora" })]), /não está na carga/)
+    await assert.rejects(run([one, one]), /repetido/)
+    await assert.rejects(run([{ ...one, vinculo: "outro" }]), /Vínculo/)
+
+    // Sem o arquivo da vila, a carga é a de sempre.
+    const plain = await prepare(file)
+    assert.equal("vila" in plain.summary, false)
+    assert.equal(plain.records[0].village, undefined)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test("a marca da vila vai para a tabela própria, nunca para a ficha", async () => {
+  const oldFetch = globalThis.fetch
+  const id = "00000000-0000-4000-8000-000000000002"
+  const requests = []
+  globalThis.fetch = async (url, init) => {
+    requests.push({ url, init })
+    if (url.includes("/provider_village_marks")) return new Response(null, { status: 201 })
+    return new Response(JSON.stringify(requests.length === 1 ? id : null))
+  }
+  try {
+    const village = { name: "Vila Exemplo", relation: "lives" }
+    const marked = { ...record, village }
+    const totals = await importProfiles(config, [marked, marked])
+    assert.equal(totals.marcas_da_vila, 1)
+    assert.equal(requests.length, 3)
+    assert.doesNotMatch(requests[0].init.body, /Vila/)
+    assert.deepEqual(JSON.parse(requests[1].init.body), {
+      provider_id: id,
+      locality_id: config.locality,
+      village: "Vila Exemplo",
+      relation: "lives",
+    })
+  } finally {
+    globalThis.fetch = oldFetch
+  }
+})
