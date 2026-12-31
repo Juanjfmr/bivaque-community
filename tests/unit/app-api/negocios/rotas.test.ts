@@ -390,6 +390,19 @@ describe("F07 — rotas sob a sessão", () => {
     expect(sem.negocios[0]).not.toHaveProperty("distanciaKm")
   })
 
+  it("diz se está aberto só para quem informou os dias, e nunca em pausa", async () => {
+    const sempre = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((dia) => [dia, [[0, 1440]]]))
+    const ler = async (opcoes: Parameters<typeof cliente>[0]) => {
+      autenticar(cliente(opcoes))
+      return (await (await listar(req("negocios"))).json()).negocios[0]
+    }
+    expect(await ler({})).not.toHaveProperty("abertoAgora")
+    const comDias = [{ ...negocio, weekly_hours: sempre }]
+    expect((await ler({ negocios: comDias })).abertoAgora).toBe(true)
+    const pausas = [{ provider_id: ID, closed_today: true, back_on: null }]
+    expect((await ler({ negocios: comDias, pausas })).abertoAgora).toBe(false)
+  })
+
   it("salvos=1 falha fechado quando os favoritos não são lidos", async () => {
     const mock = cliente({ erroTabela: "provider_favorites" })
     autenticar(mock)

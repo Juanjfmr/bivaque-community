@@ -2576,6 +2576,7 @@ export type Database = {
           seed_referrals_count: number
           service_modes: string[]
           updated_at: string
+          weekly_hours: Json | null
         }
         Insert: {
           away_until?: string | null
@@ -2600,6 +2601,7 @@ export type Database = {
           seed_referrals_count?: number
           service_modes?: string[]
           updated_at?: string
+          weekly_hours?: Json | null
         }
         Update: {
           away_until?: string | null
@@ -2624,6 +2626,7 @@ export type Database = {
           seed_referrals_count?: number
           service_modes?: string[]
           updated_at?: string
+          weekly_hours?: Json | null
         }
         Relationships: []
       }
@@ -4878,6 +4881,10 @@ export type Database = {
         Returns: undefined
       }
       set_profile_bio: { Args: { p_bio: string }; Returns: undefined }
+      set_provider_weekly_hours: {
+        Args: { p_hours: Json; p_provider_id: string }
+        Returns: undefined
+      }
       settle_account_possessions: {
         Args: { p_user_id: string }
         Returns: undefined

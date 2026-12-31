@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { abertoAgora, type HorarioSemanal } from "./horario"
+import { abertoAgora, fusoDaUf, type HorarioSemanal, lerHorarioSemanal } from "./horario"
 
 const fuso = "America/Manaus" // UTC-4
 // 2026-12-31 é quinta-feira (dia 4).
@@ -31,5 +31,31 @@ describe("abertoAgora", () => {
     const h: HorarioSemanal = { 4: [[540, 600]] }
     expect(abertoAgora(h, as("09:30"), fuso)).toBe(true)
     expect(abertoAgora(h, as("09:30"), "America/Sao_Paulo")).toBe(false)
+  })
+})
+
+describe("lerHorarioSemanal", () => {
+  it("aceita faixas válidas e trata vazio como não informado", () => {
+    expect(lerHorarioSemanal({ "1": [[480, 1080]] })).toEqual({ 1: [[480, 1080]] })
+    expect(lerHorarioSemanal({})).toBeNull()
+    expect(lerHorarioSemanal(null)).toBeNull()
+  })
+  it("recusa o que o banco recusa", () => {
+    for (const ruim of [
+      [],
+      "8h",
+      { "7": [[0, 60]] },
+      { "1": [] },
+      { "1": [[60, 60]] },
+      { "1": [[1440, 60]] },
+      { "1": [[0, 1441]] },
+      { "1": [[0.5, 60]] },
+      { "1": [[0, 60, 90]] },
+    ])
+      expect(lerHorarioSemanal(ruim)).toBeUndefined()
+  })
+  it("acha o fuso pela UF", () => {
+    expect(fusoDaUf("AM")).toBe("America/Manaus")
+    expect(fusoDaUf("RJ")).toBe("America/Sao_Paulo")
   })
 })

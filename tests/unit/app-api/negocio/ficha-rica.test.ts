@@ -228,6 +228,7 @@ describe("V1-003 — detalhes da ficha: gravação", () => {
     })
     expect((await resposta.json()).detalhes).toEqual({
       horario: "Seg a sex, 8h às 18h",
+      semana: null,
       bairros: ["Centro", "Flores"],
     })
   })
@@ -246,6 +247,26 @@ describe("V1-003 — detalhes da ficha: gravação", () => {
       p_provider_id: FICHA,
       p_opening_hours: null,
       p_neighborhoods: ["Centro", "centro", "Flores Novas"],
+    })
+  })
+
+  it("grava os dias e as horas depois do resto, e recusa faixa torta sem gravar nada", async () => {
+    const mock = cliente()
+    autenticar(mock)
+    const enviar = (semana: unknown) =>
+      gravar(
+        req(
+          "negocio/detalhes",
+          "PATCH",
+          JSON.stringify({ horario: "8h às 18h", bairros: [], semana }),
+        ),
+      )
+    expect((await enviar({ "1": [[60, 60]] })).status).toBe(400)
+    expect(mock.rpc).not.toHaveBeenCalled()
+    expect((await enviar({ "1": [[480, 1080]] })).status).toBe(200)
+    expect(mock.rpc).toHaveBeenLastCalledWith("set_provider_weekly_hours", {
+      p_provider_id: FICHA,
+      p_hours: { 1: [[480, 1080]] },
     })
   })
 
