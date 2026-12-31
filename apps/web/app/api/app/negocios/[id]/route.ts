@@ -1,3 +1,4 @@
+import { fusoDaUf, situacaoDoHorario } from "@bivaque/domain"
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../../lib/app-api/rota-do-app"
 import { cidadeDaSessao } from "../../../../../lib/locality/cidade-da-sessao"
@@ -66,6 +67,16 @@ export async function GET(request: NextRequest, { params }: Contexto): Promise<N
           salvo: favorito.data !== null,
           servicos,
           horario: detalhes.horario,
+          ...(detalhes.semana === null
+            ? {}
+            : {
+                agora: situacaoDoHorario(
+                  detalhes.semana,
+                  new Date(),
+                  fusoDaUf(cidade.uf),
+                  atendimento.pausa,
+                ),
+              }),
           bairros: detalhes.bairros,
           ...atendimento,
           fotos,

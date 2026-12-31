@@ -8,7 +8,6 @@ import {
   classeDaLista,
   Esqueleto,
   Estado,
-  Etiqueta,
   Faixa,
   Icon,
   LinhaAjuste,
@@ -180,10 +179,10 @@ function ListaDePartes({
             : parte.progresso
               ? "Falta preencher"
               : "Toque para ajustar"
-        const icone: "check_circle" | "add_circle" | "chevron_right" = parte.progresso
+        const icone: "check_circle" | "add" | "chevron_right" = parte.progresso
           ? preenchida
             ? "check_circle"
-            : "add_circle"
+            : "add"
           : "chevron_right"
         return (
           <div key={parte.id} data-linha={parte.id}>
@@ -686,15 +685,8 @@ export function MeuNegocio() {
   }
 
   const subtituloDaLista =
-    progresso.feitos === progresso.total
-      ? "Sua página está completa"
-      : `Complete sua página: ${progresso.feitos} de ${progresso.total}`
-
-  const etiquetaDoEstado = (
-    <Etiqueta tom="primaria" icone="check_circle">
-      Página criada
-    </Etiqueta>
-  )
+    progresso.feitos === progresso.total ? "Sua página está completa" : "Complete sua página"
+  const quantasPartes = `${progresso.feitos} de ${progresso.total}`
 
   const listaComProgresso = (
     <div className="grid min-w-0 gap-6">
@@ -702,7 +694,9 @@ export function MeuNegocio() {
       <section aria-label="Sua página" className="grid gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <p className="text-corpo font-semibold">{subtituloDaLista}</p>
-          {etiquetaDoEstado}
+          <span className="num text-corpo-p font-semibold text-muted-foreground">
+            {quantasPartes}
+          </span>
         </div>
         <Progresso
           valor={progresso.total === 0 ? 0 : (progresso.feitos / progresso.total) * 100}
@@ -718,8 +712,7 @@ export function MeuNegocio() {
         {umaColuna && (
           <Botao
             cheio
-            variante={faltando === undefined ? "principal" : "tonal"}
-            icone="visibility"
+            variante={faltando === undefined ? "principal" : "texto"}
             onClick={abrirPrevia}
           >
             Ver como as famílias veem
@@ -821,7 +814,7 @@ export function MeuNegocio() {
         <div className="mx-auto grid w-full max-w-2xl min-w-0 gap-6 px-4 pb-10">
           <CabecalhoDaParte
             titulo="Meu negócio"
-            descricao="O que as famílias veem na sua página."
+            descricao={ficha.nome}
             aoVoltar={setaDaTela}
             rotuloVoltar="Voltar para Você"
           />
@@ -861,7 +854,9 @@ export function MeuNegocio() {
                 </p>
               ) : (
                 <>
-                  <p className="text-corpo-p text-muted-foreground">{subtituloDaLista}</p>
+                  <p className="text-corpo-p text-muted-foreground">
+                    {subtituloDaLista}: {quantasPartes}
+                  </p>
                   <Progresso
                     className="mt-2"
                     valor={progresso.total === 0 ? 0 : (progresso.feitos / progresso.total) * 100}

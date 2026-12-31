@@ -194,7 +194,7 @@ function ResumoNoCelular({
           <LinhaAjuste
             icone="local_shipping"
             titulo="Vai mudar de cidade?"
-            desc="Informe o mês e o app organiza a chegada."
+            desc="Informe o mês e o app organiza a chegada semana a semana."
             onClick={ir("/mudanca")}
           />
         </Lista>

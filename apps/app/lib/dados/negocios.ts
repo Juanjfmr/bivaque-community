@@ -10,6 +10,14 @@ export type Pausa = Readonly<{
 }>
 /** O bairro só vem quando a família autorizou e ele é civil. */
 export type NotaDaLista = Readonly<{ texto: string; bairro: string | null }>
+/** O horário lido no servidor, no fuso da cidade (`situacaoDoHorario` do domínio). */
+export type SituacaoDoHorario = Readonly<{
+  quando: readonly string[]
+  tom: "ok" | "fim" | "fe"
+  detalhe: string
+  /** As horas de amanhã; `null` quando não abre. */
+  amanha: string | null
+}>
 export type ResumoDoNegocio = Readonly<{
   id: string
   nome: string
@@ -22,7 +30,7 @@ export type ResumoDoNegocio = Readonly<{
   /** Do bairro de quem lê ao bairro atendido mais próximo, em linha reta; só quando dá. */
   distanciaKm?: number
   /** No momento da leitura; ausente quando o dono não informou os dias e as horas. */
-  abertoAgora?: boolean
+  agora?: SituacaoDoHorario
   /** Primeira foto do negócio, com URL assinada curta; só a lista manda. */
   foto?: string
   /** Só vem quando há aviso em curso. */
@@ -213,6 +221,21 @@ function atendimentoDaFichaDe(corpo: Corpo): AtendimentoDaFicha {
     pausa: pausaDe(corpo["pausa"]),
   }
 }
+/** Só enfeita a linha e alimenta o filtro: ausente ou torto, o negócio aparece sem horário. */
+function agoraDe(valor: unknown): { agora?: SituacaoDoHorario } {
+  if (valor === null || typeof valor !== "object" || Array.isArray(valor)) return {}
+  const corpo = valor as Corpo
+  const { tom, detalhe, amanha } = corpo
+  if ((tom !== "ok" && tom !== "fim" && tom !== "fe") || typeof detalhe !== "string") return {}
+  return {
+    agora: {
+      quando: codigos(corpo, "quando"),
+      tom,
+      detalhe,
+      amanha: typeof amanha === "string" ? amanha : null,
+    },
+  }
+}
 function resumo(valor: unknown): ResumoDoNegocio {
   const corpo = registro(valor)
   const pausa = pausaDe(corpo["pausa"])
@@ -244,7 +267,7 @@ function resumo(valor: unknown): ResumoDoNegocio {
     categoria: texto(corpo, "categoria"),
     categoriaNome: texto(corpo, "categoriaNome"),
     descricao: opcional(corpo, "descricao"),
-    ...(typeof corpo["abertoAgora"] === "boolean" ? { abertoAgora: corpo["abertoAgora"] } : {}),
+    ...agoraDe(corpo["agora"]),
   }
 }
 export function pedidoDe(valor: unknown): PedidoDeServico {
@@ -325,6 +348,8 @@ function minhaFichaDe(valor: unknown): MinhaFicha {
     servicos: lista(corpo, "servicos").map(servicoDe),
     fotos: lista(corpo, "fotos").map(fotoDe),
     horario: opcional(corpo, "horario"),
+    // sem isto, salvar só o texto apagaria os dias e as horas
+    semana: lerHorarioSemanal(corpo["semana"]) ?? null,
     bairros: bairrosDe(corpo),
     ...atendimentoDaFichaDe(corpo),
   }

@@ -77,6 +77,8 @@ const DesdeAUltimaVisita = lazy(() =>
 
 const OQueTemHoje = lazy(() => import("./OQueTemHoje").catch(() => ({ default: () => null })))
 
+const AtendemAgora = lazy(() => import("./AtendemAgora").catch(() => ({ default: () => null })))
+
 const FaixaDaEpoca = lazy(() => import("./FaixaDaEpoca").catch(() => ({ default: () => null })))
 
 function Perguntas({
@@ -322,6 +324,13 @@ export function Explorar() {
         abrir={(id) => ir("negocio", { id })}
         verTodos={(href) => void navegar({ href })}
       />
+    ) : null
+  const abertos = dados?.abertos ?? []
+  const blocoAbertos =
+    !vazio && abertos.length > 0 ? (
+      <Suspense>
+        <AtendemAgora negocios={abertos} abrir={(id) => ir("negocio", { id })} />
+      </Suspense>
     ) : null
   const blocoGuia =
     dados !== null && !vazio ? (
@@ -681,6 +690,7 @@ export function Explorar() {
           umaColuna ? (
             <>
               {blocoPerguntas}
+              {blocoAbertos}
               {blocoNegocios}
               {blocoDesapegos}
               {blocoGuia}
@@ -697,6 +707,7 @@ export function Explorar() {
                   {blocoGrupos}
                 </div>
                 <div className="grid min-w-0 content-start gap-6">
+                  {blocoAbertos}
                   {blocoNegocios}
                   {blocoGuia}
                   {blocoDesapegos}

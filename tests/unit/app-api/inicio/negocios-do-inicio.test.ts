@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { negociosDoInicio } from "web/lib/providers/app-negocios"
+import { negociosAbertos, negociosDoInicio } from "web/lib/providers/app-negocios"
 
 type Chamada = readonly [string, ...unknown[]]
 
@@ -112,5 +112,79 @@ describe("negócios do Início", () => {
     await expect(
       negociosDoInicio(cliente({ falha }).client, "cidade", "Centro", 20),
     ).rejects.toBeTruthy()
+  })
+})
+
+describe("Atendem agora", () => {
+  // Quinta, 31/12/2026, 10h em Manaus.
+  const agora = new Date("2026-12-31T10:00:00-04:00")
+  const linha = (id: string, abre: number, fecha: number, bairros: string[] = []) => ({
+    id,
+    display_name: id,
+    category: "pets",
+    neighborhoods_served: bairros,
+    weekly_hours: { "4": [[abre, fecha]] },
+  })
+  const banco = (opcoes: { linhas: unknown[]; pausados?: string[]; ocultos?: string[] }) => {
+    const chamadas: Chamada[] = []
+    const from = (tabela: string) => {
+      const query: Record<string, unknown> = {}
+      for (const metodo of ["select", "eq", "or", "not", "order", "limit", "range"]) {
+        query[metodo] = (...args: unknown[]) => {
+          if (tabela === "provider_profiles") chamadas.push([metodo, ...args])
+          return query
+        }
+      }
+      // biome-ignore lint/suspicious/noThenProperty: reproduz o builder do PostgREST
+      Object.defineProperty(query, "then", {
+        value: (resolve: (valor: unknown) => void) =>
+          resolve({ data: tabela === "communities" ? [] : opcoes.linhas, error: null }),
+      })
+      return query
+    }
+    const rpc = async (nome: string) => ({
+      data:
+        nome === "provider_pauses"
+          ? (opcoes.pausados ?? []).map((id) => ({
+              provider_id: id,
+              closed_today: true,
+              back_on: null,
+            }))
+          : (opcoes.ocultos ?? []),
+      error: null,
+    })
+    return { client: { from, rpc } as never, chamadas }
+  }
+
+  it("traz só quem está aberto, os do bairro primeiro e depois quem fecha antes", async () => {
+    const { client, chamadas } = banco({
+      linhas: [
+        linha("24h", 0, 1440),
+        linha("tarde", 480, 1080),
+        linha("fechado", 720, 1080),
+        linha("cedo", 480, 660),
+        linha("perto", 480, 1200, ["Centro"]),
+      ],
+      ocultos: ["oculto"],
+    })
+    const abertos = await negociosAbertos(client, { id: "cidade", uf: "AM" }, "Centro", agora)
+    expect(abertos.map(({ id, detalhe }) => [id, detalhe])).toEqual([
+      ["perto", "até 20h"],
+      ["cedo", "até 11h"],
+      ["tarde", "até 18h"],
+      ["24h", "24 horas"],
+    ])
+    expect(chamadas).toContainEqual(["not", "id", "in", "(oculto)"])
+    expect(chamadas.find(([metodo]) => metodo === "or")?.[1]).toContain("scope_id.eq.cidade")
+  })
+
+  it("quem está em pausa fica de fora e a semana não sai na resposta (negativo)", async () => {
+    const { client } = banco({
+      linhas: [linha("a", 480, 1080), linha("b", 480, 1080)],
+      pausados: ["a"],
+    })
+    expect(await negociosAbertos(client, { id: "cidade", uf: "AM" }, null, agora)).toEqual([
+      { id: "b", display_name: "b", category: "pets", tom: "ok", detalhe: "até 18h" },
+    ])
   })
 })

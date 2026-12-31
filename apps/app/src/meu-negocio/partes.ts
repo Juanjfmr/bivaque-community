@@ -56,7 +56,7 @@ export const PARTES_DA_PAGINA: readonly Parte[] = [
     icone: "schedule",
     nome: "Horário",
     titulo: "Quando você atende?",
-    ajuda: "Escreva em suas palavras.",
+    ajuda: "Com o horário, você aparece em “Atendem agora”.",
     progresso: true,
   },
   {
@@ -98,7 +98,7 @@ export const AJUSTES_DA_PAGINA: readonly Parte[] = [
   {
     id: "telefone",
     icone: "smartphone",
-    nome: "Telefone",
+    nome: "Telefone do WhatsApp",
     titulo: "Telefone de contato",
     ajuda: "O número que aparece na página e se ele é público.",
     progresso: false,

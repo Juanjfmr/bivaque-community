@@ -328,7 +328,12 @@ export function Desapegos({
       )}
       {/* no computador ele rola com a grade: a barra de cima é fixa */}
       {!emColuna && jaVendeu}
-      <div className={cn("flex flex-wrap items-center gap-1 px-2 py-1", emColuna && "flex-none")}>
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-1 px-2 pt-1",
+          emColuna && "flex-none",
+        )}
+      >
         <Escolha
           rotulo="Categoria"
           icone="sell"

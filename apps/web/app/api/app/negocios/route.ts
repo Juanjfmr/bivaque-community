@@ -1,9 +1,9 @@
 import {
-  abertoAgora,
   fusoDaUf,
   PROVIDER_CATEGORIES,
   PROVIDER_CATEGORY_LABELS,
   type ProviderCategory,
+  situacaoDoHorario,
 } from "@bivaque/domain"
 import type { NextRequest, NextResponse } from "next/server"
 import { exigirSessao, opcoesDoApp, responder } from "../../../../lib/app-api/rota-do-app"
@@ -163,15 +163,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const agora = new Date()
     const fuso = fusoDaUf(cidade.uf)
     const negocios = pagina.map((n) => {
-      // Sem horário informado não há resposta; em pausa, o horário não vale.
+      // Sem dias e horas informados não há resposta; o texto livre não é interpretado.
       const semana = dados.get(n.id)?.semana
-      const aberto = semana ? !pausas.has(n.id) && abertoAgora(semana, agora, fuso) : null
       const resumo = resumoDoNegocio(n, indicacoes.get(n.id) ?? 0)
       return {
         ...resumo,
         ...recorteDoNegocio(resumo, dados.get(n.id)),
         ...campoDaVila(marcas, n.id),
-        ...(aberto === null ? {} : { abertoAgora: aberto }),
+        ...(semana
+          ? { agora: situacaoDoHorario(semana, agora, fuso, pausas.get(n.id) ?? null) }
+          : {}),
         ...(distancias.has(n.id) ? { distanciaKm: distancias.get(n.id) } : {}),
         foto: fotos.get(n.id)?.[0] ?? null,
         ...(lote ? { fotos: fotos.get(n.id) ?? [] } : {}),

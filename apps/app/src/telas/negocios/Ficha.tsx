@@ -27,7 +27,7 @@ import { cn } from "@/src/ds/cn"
 import { criarReleituraUnica } from "@/src/meu-negocio/acoes"
 import { compartilharTexto } from "@/src/navegacao/compartilhar"
 import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
-import { statusDaPausa } from "@/src/negocios/atendimento"
+import { statusDoNegocio } from "@/src/negocios/atendimento"
 import { useRegistrarChamada } from "@/src/negocios/chamada"
 import { useNegocio } from "@/src/negocios/consulta"
 import { type ContatoDaFicha, contatosDaFicha, linkDoWhatsApp } from "@/src/negocios/contato"
@@ -87,10 +87,7 @@ export function PreviaDaFicha({
       <CapaDaFicha negocio={negocio} aoFalharImagem={aoFalharImagem} />
 
       <div className="mx-auto max-w-2xl px-4 pt-6 pb-10 [&>:first-child]:mt-0">
-        <StatusLinha
-          st={statusDaPausa(negocio.pausa, negocio.categoria)}
-          className="mb-3 block text-corpo"
-        />
+        <StatusLinha st={statusDoNegocio(negocio)} className="mb-3 block text-corpo" />
         <Resumo negocio={negocio} />
         <ComoAtende modos={negocio.modos} />
         <OQueFaz servicos={negocio.servicos} comDono />
@@ -311,10 +308,7 @@ function FichaDoNegocio({
             <span className="sr-only">Editar a página</span>
           </AreaToque>
         )}
-        <StatusLinha
-          st={statusDaPausa(negocio.pausa, negocio.categoria)}
-          className="mb-3 block text-corpo"
-        />
+        <StatusLinha st={statusDoNegocio(negocio)} className="mb-3 block text-corpo" />
         <VozesDasFamilias negocioId={negocio.id} abrir={() => setIndicando("quem")} />
         <Resumo negocio={negocio} />
         <ComoAtende modos={negocio.modos} vila={negocio.vila} />

@@ -9,10 +9,12 @@ import {
   Folha,
   FolhaCabecalho,
   Formulario,
+  Icon,
   LinhaAjuste,
   Radio,
   RadioGrupo,
   RodapeFormulario,
+  Slider,
 } from "@/src/ds"
 import { iconeDaCategoria } from "@/src/inicio/categorias"
 import {
@@ -21,12 +23,19 @@ import {
   type FiltrosDeNegocios,
   filtrarNegocios,
 } from "@/src/negocios/filtros"
-import { ehOrdemDosNegocios, type OrdemDosNegocios, ordensDisponiveis } from "@/src/negocios/opcoes"
+import {
+  DISTANCIAS_KM,
+  ehOrdemDosNegocios,
+  type OrdemDosNegocios,
+  ordensDisponiveis,
+} from "@/src/negocios/opcoes"
 import {
   alternar,
+  alternarAtendimento,
   type Opcao,
   opcoesDeAtendimento,
   opcoesDeBairro,
+  opcoesDeQuando,
   opcoesDeTipo,
   oQueTirar,
 } from "@/src/negocios/recorte"
@@ -106,6 +115,51 @@ function Bairros({
   )
 }
 
+const PASSOS: readonly (number | null)[] = [...DISTANCIAS_KM, null]
+const nomeDoPasso = (km: number | null) => (km === null ? "Qualquer" : `${km} km`)
+
+function Distancia({
+  negocios,
+  filtros,
+  aoMudar,
+}: {
+  /** já com os outros filtros */
+  negocios: readonly ResumoDoNegocio[]
+  filtros: FiltrosDeNegocios
+  aoMudar: (km: number | null) => void
+}) {
+  const comDistancia = negocios.filter((negocio) => negocio.distanciaKm !== undefined).length
+  return (
+    <section aria-label="Distância">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className="text-corpo-p font-semibold">Distância</h3>
+        <span className="num text-corpo-p font-semibold text-primary">
+          {filtros.km === null ? "Qualquer distância" : `Até ${filtros.km} km`}
+        </span>
+      </div>
+      <Slider
+        rotulo="Distância"
+        min={0}
+        max={PASSOS.length - 1}
+        valor={PASSOS.indexOf(filtros.km)}
+        onChange={(passo) => aoMudar(PASSOS[passo] ?? null)}
+      />
+      <div
+        aria-hidden="true"
+        className="num flex justify-between gap-1 text-rotulo text-muted-foreground"
+      >
+        {PASSOS.map((km) => (
+          <span key={nomeDoPasso(km)}>{nomeDoPasso(km)}</span>
+        ))}
+      </div>
+      <p className="num mt-2 text-corpo-p text-muted-foreground">
+        Do seu bairro, aproximada. Só aparecem negócios com bairro informado: {comDistancia} de{" "}
+        {negocios.length}.
+      </p>
+    </section>
+  )
+}
+
 function Ordens({
   negocios,
   valor,
@@ -115,6 +169,7 @@ function Ordens({
   valor: OrdemDosNegocios
   aoEscolher: (ordem: OrdemDosNegocios) => void
 }) {
+  const comDistancia = negocios.filter((negocio) => negocio.distanciaKm !== undefined).length
   return (
     <RadioGrupo
       aria-label="Ordenar por"
@@ -131,8 +186,14 @@ function Ordens({
         >
           <Radio value={ordem.id} />
           <span className="min-w-0 flex-1 wrap-break-word">
-            <b className="block text-corpo font-medium">{ordem.rotulo}</b>
-            <span className="block text-corpo-p text-muted-foreground">{ordem.descricao}</span>
+            <b className="block text-corpo font-medium">
+              {"naFolha" in ordem ? ordem.naFolha : ordem.rotulo}
+            </b>
+            <span className="num block text-corpo-p text-muted-foreground">
+              {ordem.id === "perto"
+                ? `${comDistancia} de ${negocios.length} têm distância conhecida; os outros vêm depois`
+                : ordem.descricao}
+            </span>
           </span>
         </label>
       ))}
@@ -170,7 +231,10 @@ function Filtros({
   const saida = total === 0 ? oQueTirar(negocios, rascunho)[0] : undefined
   const tipos = opcoesDeTipo(negocios, rascunho)
   const atendimento = opcoesDeAtendimento(negocios, rascunho)
+  const quando = opcoesDeQuando(negocios, rascunho)
   const bairros = opcoesDeBairro(negocios, rascunho)
+  const semDistancia = filtrarNegocios(negocios, { ...rascunho, km: null })
+  const temDistancia = negocios.some((negocio) => negocio.distanciaKm !== undefined)
   const doRecorte = filtrarNegocios(negocios, { ...rascunho, bairros: [] })
   const comBairro = doRecorte.filter((negocio) => (negocio.bairros?.length ?? 0) > 0).length
   const semFiltro: FiltrosDeNegocios = {
@@ -180,6 +244,7 @@ function Filtros({
     tipos: [],
     atendimento: [],
     bairros: [],
+    km: null,
   }
   const contagem = (categoria: string | null) =>
     filtrarNegocios(negocios, { ...semFiltro, categoria }).length
@@ -239,6 +304,16 @@ function Filtros({
             />
           </Secao>
         )}
+        {parte === "filtros" && quando.length > 0 && (
+          <Secao titulo="Quando">
+            <Chips
+              opcoes={quando}
+              aoTocar={(codigo) =>
+                mudar({ atendimento: alternarAtendimento(rascunho.atendimento, codigo) })
+              }
+            />
+          </Secao>
+        )}
         {parte === "filtros" && atendimento.length > 0 && (
           <Secao titulo="Atendimento">
             <Chips
@@ -250,10 +325,20 @@ function Filtros({
         {parte === "filtros" && bairros.length > 0 && (
           <LinhaAjuste
             titulo="Bairro"
-            rotulo={rascunho.bairros.length === 0 ? "Todos" : rascunho.bairros.join(", ")}
+            direita={
+              <span className="ml-auto flex min-w-0 items-center gap-1 text-corpo-p font-semibold text-primary">
+                <span className="min-w-0 wrap-break-word">
+                  {rascunho.bairros.length === 0 ? "Todos" : rascunho.bairros.join(", ")}
+                </span>
+                <Icon name="chevron_right" />
+              </span>
+            }
             onClick={() => setParte("bairro")}
-            className="rounded-grande"
+            className="px-0"
           />
+        )}
+        {parte === "filtros" && temDistancia && (
+          <Distancia negocios={semDistancia} filtros={rascunho} aoMudar={(km) => mudar({ km })} />
         )}
         {parte === "bairro" && (
           <>

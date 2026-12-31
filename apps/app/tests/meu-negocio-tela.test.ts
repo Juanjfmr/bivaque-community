@@ -190,7 +190,7 @@ describe("tela de Meu negócio", () => {
     const html = renderizar(clienteDeTela({ ficha: FICHA, conta: CONTA_DO_NEGOCIO }))
     expect(html).toContain("Meu negócio")
     expect(html).toContain("Sua página está completa")
-    expect(html).toContain("Página criada")
+    expect(html).toContain("Sua página")
     expect(html).toContain("Ver como as famílias veem")
     for (const parte of [
       "Apresentação",
