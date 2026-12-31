@@ -1,4 +1,10 @@
-import { distanciaAteOsBairros, type Ponto, PROVIDER_CATEGORY_LABELS } from "@bivaque/domain"
+import {
+  distanciaAteOsBairros,
+  type HorarioSemanal,
+  lerHorarioSemanal,
+  type Ponto,
+  PROVIDER_CATEGORY_LABELS,
+} from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
 import { campoDaVila, marcasDaVila } from "./vila"
@@ -123,6 +129,7 @@ type DadosDaLista = Readonly<{
   modos: readonly string[]
   pagamentos: readonly string[]
   temHorario: boolean
+  semana: HorarioSemanal | null
   servicos: number
   fotos: number
 }>
@@ -132,6 +139,7 @@ const SEM_DADOS: DadosDaLista = {
   modos: [],
   pagamentos: [],
   temHorario: false,
+  semana: null,
   servicos: 0,
   fotos: 0,
 }
@@ -156,7 +164,7 @@ export async function dadosDaLista(
   const { data, error } = await client
     .from("provider_profiles")
     .select(
-      "id,neighborhoods_served,service_modes,payment_methods,opening_hours,provider_catalog_items(count),provider_portfolio_photos(count)",
+      "id,neighborhoods_served,service_modes,payment_methods,opening_hours,weekly_hours,provider_catalog_items(count),provider_portfolio_photos(count)",
     )
     .in("id", [...ids])
   if (error) throw error
@@ -168,6 +176,7 @@ export async function dadosDaLista(
         modos: linha.service_modes ?? [],
         pagamentos: linha.payment_methods ?? [],
         temHorario: linha.opening_hours !== null,
+        semana: lerHorarioSemanal(linha.weekly_hours) ?? null,
         servicos: linha.provider_catalog_items[0]?.count ?? 0,
         fotos: linha.provider_portfolio_photos[0]?.count ?? 0,
       },

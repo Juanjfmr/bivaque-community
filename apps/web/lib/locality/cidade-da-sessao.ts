@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
 
-export type CidadeDaSessao = Readonly<{ id: string; nome: string }>
+export type CidadeDaSessao = Readonly<{ id: string; nome: string; uf?: string }>
 
 /**
  * A cidade atual de quem está na sessão, ou `null` para quem ainda não tem
@@ -17,7 +17,7 @@ export async function cidadeDaSessao(
 ): Promise<CidadeDaSessao | null> {
   const { data, error } = await client
     .from("locality_memberships")
-    .select("locality_id, localities(city_name)")
+    .select("locality_id, localities(city_name,state_code)")
     .eq("user_id", userId)
     .eq("kind", "current")
     .order("joined_at", { ascending: true })
@@ -25,5 +25,6 @@ export async function cidadeDaSessao(
     .maybeSingle()
   if (error) throw error
   if (data === null) return null
-  return { id: data.locality_id, nome: data.localities?.city_name ?? "" }
+  const uf = data.localities?.state_code
+  return { id: data.locality_id, nome: data.localities?.city_name ?? "", ...(uf ? { uf } : {}) }
 }

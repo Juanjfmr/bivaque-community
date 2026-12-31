@@ -1,3 +1,4 @@
+import { type HorarioSemanal, lerHorarioSemanal } from "@bivaque/contracts/horario"
 import { enviar, enviarFormulario, FalhaDaApi, ler } from "../api/cliente"
 import { type VinculoComAVila, vilaDe } from "./vila"
 
@@ -20,6 +21,8 @@ export type ResumoDoNegocio = Readonly<{
   indicacoes: number
   /** Do bairro de quem lê ao bairro atendido mais próximo, em linha reta; só quando dá. */
   distanciaKm?: number
+  /** No momento da leitura; ausente quando o dono não informou os dias e as horas. */
+  abertoAgora?: boolean
   /** Primeira foto do negócio, com URL assinada curta; só a lista manda. */
   foto?: string
   /** Só vem quando há aviso em curso. */
@@ -119,6 +122,7 @@ export type MinhaFicha = Readonly<{
   servicos: readonly ServicoDaFicha[]
   fotos: readonly FotoDaFicha[]
   horario: string | null
+  semana?: HorarioSemanal | null
   bairros: readonly string[]
   modos: readonly string[]
   pagamentos: readonly string[]
@@ -131,7 +135,11 @@ export type MudancaDeAtendimento =
   | Readonly<{ voltaEm: string | null }>
   | Readonly<{ modos: readonly string[] }>
   | Readonly<{ pagamentos: readonly string[] }>
-export type DetalhesDaFicha = Readonly<{ horario: string | null; bairros: readonly string[] }>
+export type DetalhesDaFicha = Readonly<{
+  horario: string | null
+  semana?: HorarioSemanal | null
+  bairros: readonly string[]
+}>
 /** Uma nota datada da vizinhança. Não há autor: nem o id, nem o nome. */
 export type NotaDaVizinhanca = Readonly<{
   id: string
@@ -236,6 +244,7 @@ function resumo(valor: unknown): ResumoDoNegocio {
     categoria: texto(corpo, "categoria"),
     categoriaNome: texto(corpo, "categoriaNome"),
     descricao: opcional(corpo, "descricao"),
+    ...(typeof corpo["abertoAgora"] === "boolean" ? { abertoAgora: corpo["abertoAgora"] } : {}),
   }
 }
 export function pedidoDe(valor: unknown): PedidoDeServico {
@@ -285,7 +294,11 @@ function bairrosDe(corpo: Corpo): readonly string[] {
 }
 function detalhesDe(valor: unknown): DetalhesDaFicha {
   const corpo = registro(valor)
-  return { horario: opcional(corpo, "horario"), bairros: bairrosDe(corpo) }
+  return {
+    horario: opcional(corpo, "horario"),
+    ...("semana" in corpo ? { semana: lerHorarioSemanal(corpo["semana"]) ?? null } : {}),
+    bairros: bairrosDe(corpo),
+  }
 }
 function notaDe(valor: unknown): NotaDaVizinhanca {
   const corpo = registro(valor)
@@ -522,13 +535,21 @@ export async function mudarPrecoDoServico(
 
 /** Horário e bairros atendidos; o banco normaliza e o que volta é o que ficou gravado. */
 export async function salvarDetalhes(
-  dados: Readonly<{ horario: string; bairros: readonly string[] }>,
+  dados: Readonly<{
+    horario: string
+    bairros: readonly string[]
+    semana?: HorarioSemanal | null
+  }>,
   opcoes: { signal?: AbortSignal } = {},
 ): Promise<DetalhesDaFicha> {
   const corpo = await enviar(
     "PATCH",
     "/api/app/negocio/detalhes",
-    { horario: dados.horario.trim() === "" ? null : dados.horario.trim(), bairros: dados.bairros },
+    {
+      horario: dados.horario.trim() === "" ? null : dados.horario.trim(),
+      bairros: dados.bairros,
+      ...(dados.semana === undefined ? {} : { semana: dados.semana }),
+    },
     opcoes,
   )
   return detalhesDe(corpo["detalhes"])

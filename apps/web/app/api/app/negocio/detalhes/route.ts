@@ -1,4 +1,6 @@
+import { type HorarioSemanal, lerHorarioSemanal } from "@bivaque/domain"
 import type { NextRequest, NextResponse } from "next/server"
+import type { Json } from "supabase/database.generated"
 import { ehNivelDoisNecessario, respostaNivelDois } from "../../../../../lib/app-api/nivel-dois"
 import {
   conferirEscrita,
@@ -24,7 +26,8 @@ export const dynamic = "force-dynamic"
 const MENSAGEM_INVALIDA =
   "Informe um horário de até 240 caracteres e até 20 bairros de 2 a 60 caracteres."
 
-type Detalhes = { horario: string | null; bairros: string[] }
+/** `semana` ausente mantém o que está gravado; `null` apaga. */
+type Detalhes = { horario: string | null; bairros: string[]; semana?: HorarioSemanal | null }
 
 function detalhesDoCorpo(corpo: Record<string, unknown>): Detalhes | null {
   const bruto = corpo["horario"] ?? null
@@ -39,7 +42,9 @@ function detalhesDoCorpo(corpo: Record<string, unknown>): Detalhes | null {
     .filter((item) => item !== "")
   if (limpos.some((item) => item.length < 2 || item.length > 60)) return null
   if (new Set(limpos.map((item) => item.toLowerCase())).size > 20) return null
-  return { horario, bairros: limpos }
+  if (!("semana" in corpo)) return { horario, bairros: limpos }
+  const semana = lerHorarioSemanal(corpo["semana"])
+  return semana === undefined ? null : { horario, bairros: limpos, semana }
 }
 
 export async function PATCH(request: NextRequest): Promise<NextResponse> {
@@ -64,11 +69,20 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       p_opening_hours: dados.horario as string,
       p_neighborhoods: dados.bairros,
     })
-    if (error) {
-      if (ehNivelDoisNecessario(error)) return respostaNivelDois(request)
-      if (error.code === "22023")
+    // Só grava a semana depois que o resto passou.
+    const { error: erroDaSemana } =
+      error || dados.semana === undefined
+        ? { error: null }
+        : await client.rpc("set_provider_weekly_hours", {
+            p_provider_id: ficha.id,
+            p_hours: dados.semana as Json,
+          })
+    const recusa = error ?? erroDaSemana
+    if (recusa) {
+      if (ehNivelDoisNecessario(recusa)) return respostaNivelDois(request)
+      if (recusa.code === "22023")
         return responder(request, { erro: "dados-invalidos", mensagem: MENSAGEM_INVALIDA }, 400)
-      const falha = falhaDoNegocio(error.code)
+      const falha = falhaDoNegocio(recusa.code)
       return responder(request, { erro: falha.erro, mensagem: falha.mensagem }, falha.status)
     }
     return responder(request, { detalhes: await detalhesDaFicha(client, ficha.id) }, 200)

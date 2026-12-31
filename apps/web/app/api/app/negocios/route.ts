@@ -1,4 +1,6 @@
 import {
+  abertoAgora,
+  fusoDaUf,
   PROVIDER_CATEGORIES,
   PROVIDER_CATEGORY_LABELS,
   type ProviderCategory,
@@ -158,12 +160,18 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     } catch {
       log.error("app_negocios_distances_failed")
     }
+    const agora = new Date()
+    const fuso = fusoDaUf(cidade.uf)
     const negocios = pagina.map((n) => {
+      // Sem horário informado não há resposta; em pausa, o horário não vale.
+      const semana = dados.get(n.id)?.semana
+      const aberto = semana ? !pausas.has(n.id) && abertoAgora(semana, agora, fuso) : null
       const resumo = resumoDoNegocio(n, indicacoes.get(n.id) ?? 0)
       return {
         ...resumo,
         ...recorteDoNegocio(resumo, dados.get(n.id)),
         ...campoDaVila(marcas, n.id),
+        ...(aberto === null ? {} : { abertoAgora: aberto }),
         ...(distancias.has(n.id) ? { distanciaKm: distancias.get(n.id) } : {}),
         foto: fotos.get(n.id)?.[0] ?? null,
         ...(lote ? { fotos: fotos.get(n.id) ?? [] } : {}),

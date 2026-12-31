@@ -5,6 +5,7 @@ import type { ResumoDoNegocio } from "@/lib/dados/negocios"
 /** Na ordem do painel de filtros. Os códigos de "como atende" são os do servidor. */
 export const ATENDIMENTOS = [
   { id: "foto", rotulo: "Com fotos" },
+  { id: "aberto", rotulo: "Aberto agora" },
   { id: "entrega", rotulo: "Faz entrega" },
   { id: "retirada", rotulo: "Retirada no local" },
   { id: "encomenda", rotulo: "Por encomenda" },
@@ -26,6 +27,7 @@ export function rotuloDoAtendimento(codigo: string): string {
 
 export function temAtendimento(negocio: ResumoDoNegocio, codigo: string): boolean {
   if (codigo === "foto") return negocio.foto !== undefined
+  if (codigo === "aberto") return negocio.abertoAgora === true
   if (codigo === "cartao") return negocio.aceitaCartao === true
   return negocio.modos?.includes(codigo) === true
 }

@@ -1,4 +1,4 @@
-import { PROVIDER_CATEGORY_LABELS } from "@bivaque/domain"
+import { type HorarioSemanal, lerHorarioSemanal, PROVIDER_CATEGORY_LABELS } from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
 import { type Atendimento, atendimentoDaFicha } from "../../../../lib/providers/app-atendimento"
@@ -30,6 +30,7 @@ export type FichaRica = Omit<NegocioDoDono, "servicos"> &
   Readonly<{
     servicos: readonly ServicoComPreco[]
     horario: string | null
+    semana: HorarioSemanal | null
     bairros: readonly string[]
   }> &
   Atendimento
@@ -75,7 +76,11 @@ export async function servicosComPreco(
   }))
 }
 
-export type DetalhesDaFicha = Readonly<{ horario: string | null; bairros: readonly string[] }>
+export type DetalhesDaFicha = Readonly<{
+  horario: string | null
+  semana: HorarioSemanal | null
+  bairros: readonly string[]
+}>
 
 export async function detalhesDaFicha(
   client: Cliente,
@@ -83,15 +88,20 @@ export async function detalhesDaFicha(
 ): Promise<DetalhesDaFicha> {
   const { data, error } = await client
     .from("provider_profiles")
-    .select("opening_hours,neighborhoods_served")
+    .select("opening_hours,weekly_hours,neighborhoods_served")
     .eq("id", providerId)
     .maybeSingle()
   if (error) throw error
   const linha = data as {
     opening_hours?: string | null
+    weekly_hours?: unknown
     neighborhoods_served?: string[] | null
   } | null
-  return { horario: linha?.opening_hours ?? null, bairros: linha?.neighborhoods_served ?? [] }
+  return {
+    horario: linha?.opening_hours ?? null,
+    semana: lerHorarioSemanal(linha?.weekly_hours) ?? null,
+    bairros: linha?.neighborhoods_served ?? [],
+  }
 }
 
 /** A ficha inteira do dono da sessão, ou `null` para quem ainda não tem. */
@@ -113,6 +123,7 @@ export async function fichaRicaDoDono(client: Cliente, userId: string): Promise<
     servicos,
     fotos,
     horario: detalhes.horario,
+    semana: detalhes.semana,
     bairros: detalhes.bairros,
     ...atendimento,
   }

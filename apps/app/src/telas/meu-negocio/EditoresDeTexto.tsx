@@ -11,7 +11,9 @@ import {
   type RascunhoDeHorario,
   rascunhoDaParte,
 } from "@/src/meu-negocio/rascunho"
+import { daSemana, erroDaSemana, paraSemana, type SemanaEmEdicao } from "@/src/meu-negocio/semana"
 import { bairrosDoTexto, validarDetalhes } from "@/src/negocios/formulario"
+import { DiasDaSemana } from "./DiasDaSemana"
 import { chaveDaParte, useEnvio } from "./useEnvio"
 
 /**
@@ -19,7 +21,7 @@ import { chaveDaParte, useEnvio } from "./useEnvio"
  * trava (`detalhes`) e cada envio lê do cache o valor atual do outro campo.
  */
 
-/** Horário em texto livre, como o servidor guarda (até 240 caracteres). */
+/** Texto livre (até 240 caracteres), que a página mostra, e os dias e horas do "Aberto agora". */
 export function EditorDeHorario({
   escopo,
   ficha,
@@ -37,27 +39,33 @@ export function EditorDeHorario({
   const envio = useEnvio(chaveDaParte(escopo, "detalhes"))
   const salvo = ficha.horario ?? ""
   const texto = rascunho?.texto ?? salvo
+  const semanaSalva = daSemana(ficha.semana ?? null)
+  const semana = rascunho?.semana ?? semanaSalva
   const problema = erroDoHorario(texto)
 
-  const mudar = (valor: string) => {
+  const guardar = (valor: string, dias: SemanaEmEdicao) => {
     envio.setErro("")
-    aoMudar(valor === salvo ? null : { tipo: "horario", texto: valor })
+    const igual = valor === salvo && JSON.stringify(dias) === JSON.stringify(semanaSalva)
+    aoMudar(igual ? null : { tipo: "horario", texto: valor, semana: dias })
   }
+  const mudar = (valor: string) => guardar(valor, semana)
 
   const enviar = async () => {
-    if (problema !== null) {
-      envio.setErro(problema)
+    const recusa = problema ?? erroDaSemana(semana)
+    if (recusa !== null) {
+      envio.setErro(recusa)
       return
     }
     const enviado = rascunhoDaParte(lerRascunhos(escopo), "horario")
     const bairrosAtuais = lerFichaDoCache(cliente, escopo)?.bairros ?? ficha.bairros
     const resultado = await envio.executar("horario", () =>
-      salvarDetalhes({ horario: texto, bairros: bairrosAtuais }),
+      salvarDetalhes({ horario: texto, bairros: bairrosAtuais, semana: paraSemana(semana) }),
     )
     if (resultado.tipo !== "enviado") return
     atualizarFichaNoCache(cliente, escopo, (atual) => ({
       ...atual,
       horario: resultado.valor.horario,
+      semana: resultado.valor.semana ?? null,
     }))
     if (apagarRascunhoSeAindaFor(escopo, "horario", enviado)) aoConcluir("Horário salvo.")
   }
@@ -87,6 +95,8 @@ export function EditorDeHorario({
           onChange={(evento) => mudar(evento.target.value)}
         />
       </Campo>
+
+      <DiasDaSemana semana={semana} aoMudar={(dias) => guardar(texto, dias)} />
 
       {envio.erro !== "" && <ErroDoCampo>{envio.erro}</ErroDoCampo>}
 

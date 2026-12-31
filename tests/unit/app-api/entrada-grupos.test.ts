@@ -181,7 +181,7 @@ describe("GET /api/app/entry/groups", () => {
 
     // A cidade é a `current` da sessão; os grupos são só os públicos dela, por
     // nome, com teto.
-    expect(mockVinculoSelect).toHaveBeenCalledWith("locality_id, localities(city_name)")
+    expect(mockVinculoSelect).toHaveBeenCalledWith("locality_id, localities(city_name,state_code)")
     expect(mockVinculoFiltro).toHaveBeenCalledWith("user_id", PESSOA.id)
     expect(mockVinculoKind).toHaveBeenCalledWith("kind", "current")
     expect(mockVinculoOrdem).toHaveBeenCalledWith("joined_at", { ascending: true })

@@ -9,6 +9,7 @@
     "./conversas": "./src/conversas.ts",
     "./entrada": "./src/entrada.ts",
     "./guia": "./src/guia.ts",
+    "./horario": "./src/horario.ts",
     "./mudanca": "./src/mudanca.ts",
     "./retorno": "./src/retorno.ts"
   },

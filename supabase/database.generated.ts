@@ -2573,6 +2573,7 @@ export type Database = {
           owner_user_id: string | null
           payment_methods: string[]
           secondary_phone: string | null
+          weekly_hours: Json | null
           seed_referrals_count: number
           service_modes: string[]
           updated_at: string
@@ -2597,6 +2598,7 @@ export type Database = {
           owner_user_id?: string | null
           payment_methods?: string[]
           secondary_phone?: string | null
+          weekly_hours?: Json | null
           seed_referrals_count?: number
           service_modes?: string[]
           updated_at?: string
@@ -2621,6 +2623,7 @@ export type Database = {
           owner_user_id?: string | null
           payment_methods?: string[]
           secondary_phone?: string | null
+          weekly_hours?: Json | null
           seed_referrals_count?: number
           service_modes?: string[]
           updated_at?: string
@@ -4815,6 +4818,10 @@ export type Database = {
           p_opening_hours: string
           p_provider_id: string
         }
+        Returns: undefined
+      }
+      set_provider_weekly_hours: {
+        Args: { p_hours: Json; p_provider_id: string }
         Returns: undefined
       }
       set_business_service_options: {

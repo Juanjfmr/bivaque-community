@@ -1,4 +1,5 @@
 import type { ParteId } from "./partes"
+import type { SemanaEmEdicao } from "./semana"
 
 /**
  * F07 — rascunho de "Meu negócio", em memória e por conta.
@@ -29,7 +30,11 @@ export type RascunhoDeFotos = Readonly<{
   legendaEditando: Readonly<{ id: string; texto: string }> | null
 }>
 
-export type RascunhoDeHorario = Readonly<{ tipo: "horario"; texto: string }>
+export type RascunhoDeHorario = Readonly<{
+  tipo: "horario"
+  texto: string
+  semana?: SemanaEmEdicao
+}>
 export type RascunhoDeBairros = Readonly<{ tipo: "bairros"; texto: string }>
 export type RascunhoDeAtendimento = Readonly<{ tipo: "atendimento"; modos: readonly string[] }>
 export type RascunhoDePagamento = Readonly<{ tipo: "pagamento"; formas: readonly string[] }>
