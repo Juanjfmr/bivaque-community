@@ -36,7 +36,7 @@ export async function marcasDaVila(
   }
 }
 
-const PARECE_VILA = /\b(vilas?|militar(es)?|ajuricaba|pnr)\b/
+const PARECE_VILA = /\b(vilas?|vl|pnrs?|ajuricaba)\b|militar/
 
 const chaveDoBairro = (nome: string) => semAcento(nome).trim().replace(/\s+/g, " ")
 

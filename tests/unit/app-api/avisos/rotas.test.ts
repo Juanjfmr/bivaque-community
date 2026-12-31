@@ -506,7 +506,7 @@ describe("rotas de avisos do app", () => {
         assunto: null,
       })
       // Vila: quem não mora nela, ou não disse onde mora, nunca lê o nome.
-      for (const vila of ["Vila Ajuricaba", "VILA  MILITAR", "PNR do Sul"]) {
+      for (const vila of ["Vila Ajuricaba", "VILA  MILITAR", "PNR do Sul", "PNRs do CMA", "Vl. Naval", "Vilamilitar"]) {
         expect(await ler(vila)).toMatchObject({ assunto: semBairro })
         expect(await ler(vila, "Flores")).toMatchObject({ assunto: semBairro })
       }
