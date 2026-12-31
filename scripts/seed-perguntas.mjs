@@ -18,6 +18,21 @@ const CATEGORIES = [
   "moradia",
   "outros",
 ]
+// Categorias de Negócios no banco, não as do arquivo da carga de negócios.
+const BUSINESS_CATEGORIES = [
+  "alimentacao",
+  "casa_e_reformas",
+  "assistencia_tecnica",
+  "mudanca_e_transporte",
+  "imoveis",
+  "documentacao_e_financas",
+  "saude_e_bem_estar",
+  "beleza",
+  "educacao_e_aulas",
+  "automotivo",
+  "eventos_e_festas",
+  "pets",
+]
 // Mesmas palavras que o banco recusa no título da pergunta.
 const COMMERCIAL =
   /(?<![\p{L}\p{N}_])(pag[ao]|pagamento|compr[aeo]|venda|an[uú]ncio|patroc[ií]n|pre[cç]o|promo[cç][aã]o|desconto|oferta|contrat|plano|assinatura|mensalidade)(?![\p{L}\p{N}_])/iu
@@ -38,6 +53,8 @@ export function prepareQuestions(dataset) {
     if (source && !String(source.url ?? "").startsWith("https://"))
       throw new Error("Fonte sem endereço https")
     const business = item.negocios ?? null
+    if (business && !BUSINESS_CATEGORIES.includes(business.categoria))
+      throw new Error("Categoria de Negócios desconhecida")
     return {
       question: { title, body: "", category: item.categoria },
       summary: {
