@@ -1,0 +1,41 @@
+import { PASSOS_DA_MUDANCA } from "@bivaque/contracts/mudanca"
+
+/**
+ * O que os lembretes dizem (F09 R14). O banco guarda só do que se trata; o nome
+ * do negócio e o título do anúncio são lidos na hora, pela sessão da pessoa. Sem
+ * leitura, a frase continua inteira e não nomeia nada.
+ */
+
+type Lembrete = Readonly<{ acao: string; alvoTipo: string; alvoId: string }>
+
+export type AnuncioLembrado = Readonly<{ titulo: string; doacao: boolean }>
+
+export type AlvosDosLembretes = Readonly<{
+  negocios: ReadonlyMap<string, string>
+  anuncios: ReadonlyMap<string, AnuncioLembrado>
+}>
+
+const SEM_ALVOS: AlvosDosLembretes = { negocios: new Map(), anuncios: new Map() }
+const ACAO_DO_PASSO = "moving_step_"
+
+export function fraseDoLembrete(aviso: Lembrete, alvos: AlvosDosLembretes = SEM_ALVOS): string {
+  if (aviso.alvoTipo === "provider") {
+    return `Deu certo com ${alvos.negocios.get(aviso.alvoId) ?? "o negócio que você chamou"}?`
+  }
+  if (aviso.alvoTipo === "listing") {
+    return alvos.anuncios.get(aviso.alvoId)?.doacao === true ? "Já doou?" : "Já vendeu?"
+  }
+  const passo = PASSOS_DA_MUDANCA.find(({ id }) => aviso.acao === `${ACAO_DO_PASSO}${id}`)
+  return passo?.titulo ?? "Veja o próximo passo da sua mudança"
+}
+
+export function detalheDoLembrete(aviso: Lembrete, alvos: AlvosDosLembretes = SEM_ALVOS): string {
+  if (aviso.alvoTipo === "provider") return "Sua resposta ajuda a próxima família."
+  if (aviso.alvoTipo === "listing") {
+    const titulo = alvos.anuncios.get(aviso.alvoId)?.titulo
+    return titulo === undefined
+      ? "Seu anúncio continua na lista. Diga se ainda está disponível."
+      : `“${titulo}” continua na lista. Diga se ainda está disponível.`
+  }
+  return "Minha Mudança. É o passo desta semana."
+}

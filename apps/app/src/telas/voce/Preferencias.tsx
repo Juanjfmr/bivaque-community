@@ -185,6 +185,14 @@ export function Preferencias() {
           />
         ))}
         <LinhaDePreferencia
+          id="aviso-lembretes"
+          rotulo="Lembretes"
+          ajuda="“Deu certo?”, “já vendeu?” e os passos da mudança."
+          ligado={preferencias.lembretes}
+          disabled={salvando}
+          alterar={(lembretes) => void aplicar({ ...preferencias, lembretes })}
+        />
+        <LinhaDePreferencia
           id="aviso-convites"
           rotulo="Chave Familiar"
           ajuda="Quando alguém aceita seu convite."
@@ -263,6 +271,23 @@ export function Preferencias() {
                     </div>
                   </fieldset>
                 ))}
+                <fieldset className="grid min-w-0 gap-2 py-3">
+                  <legend className="text-corpo font-semibold">Lembretes</legend>
+                  <div className="flex flex-wrap gap-2">
+                    <Chip
+                      on={preferencias.lembretesNoCelular}
+                      disabled={salvando}
+                      onClick={() =>
+                        void aplicar({
+                          ...preferencias,
+                          lembretesNoCelular: !preferencias.lembretesNoCelular,
+                        })
+                      }
+                    >
+                      Celular
+                    </Chip>
+                  </div>
+                </fieldset>
               </div>
             ),
           },

@@ -71,6 +71,10 @@ export type PreferenciasDeAviso = Readonly<{
   convites: boolean
   /** Das 22h às 7h, sem aviso no celular. */
   silencio: boolean
+  /** "Deu certo?", "já vendeu?" e o passo da mudança. */
+  lembretes: boolean
+  /** Os lembretes também no celular; só com escolha explícita. */
+  lembretesNoCelular: boolean
   resumoCidade: "off" | "daily" | "weekly"
   channels: readonly CanalDaPreferencia[]
 }>
@@ -78,7 +82,7 @@ export type PreferenciasDeAviso = Readonly<{
 /** O tipo do aviso no servidor e a chave da preferência não têm o mesmo nome. */
 export type ChaveDaPreferencia = Exclude<
   keyof PreferenciasDeAviso,
-  "channels" | "resumoCidade" | "convites" | "silencio"
+  "channels" | "resumoCidade" | "convites" | "silencio" | "lembretes" | "lembretesNoCelular"
 >
 
 export function chaveDaPreferencia(tipo: TipoDoAviso): ChaveDaPreferencia {
@@ -162,6 +166,8 @@ function lerPreferenciasDoCorpo(corpo: Corpo): PreferenciasDeAviso {
     messages: exigirBooleano(preferencias, "messages"),
     convites: exigirBooleano(preferencias, "convites"),
     silencio: exigirBooleano(preferencias, "silencio"),
+    lembretes: exigirBooleano(preferencias, "lembretes"),
+    lembretesNoCelular: exigirBooleano(preferencias, "lembretesNoCelular"),
     resumoCidade,
     channels: canais.map((valor) => {
       const canal = exigirRegistro(valor)
@@ -258,6 +264,8 @@ const ROTAS_DE_DESTINO = new Map<string, "id" | "estado" | undefined>([
   ["comunidade", undefined],
   ["chamados", undefined],
   ["negocios", undefined],
+  ["negocio", "id"],
+  ["mudanca", undefined],
   ["guia", "id"],
   ["voce", undefined],
 ])

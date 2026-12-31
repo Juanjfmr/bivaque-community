@@ -70,19 +70,34 @@ type Options = {
   // `is_deleted = false` sobre estas linhas, como o banco faria. Listing não
   // tem coluna própria na consulta: a RLS decide e o stub só devolve o que está aqui.
   conteudos?: Partial<
-    Record<TabelaDeConteudo, { id: string; title?: string; is_deleted?: boolean }[]>
+    Record<
+      TabelaDeConteudo,
+      {
+        id: string
+        title?: string
+        display_name?: string
+        price_cents?: number
+        is_deleted?: boolean
+      }[]
+    >
   >
   errorTable?: string
   silencio?: boolean | "erro"
   erroNaEscrita?: { code?: string; message: string }
 }
 
-type TabelaDeConteudo = "posts" | "groups" | "recommendation_requests" | "listings"
+type TabelaDeConteudo =
+  | "posts"
+  | "groups"
+  | "recommendation_requests"
+  | "listings"
+  | "provider_profiles"
 const TABELAS_DE_CONTEUDO: readonly string[] = [
   "posts",
   "groups",
   "recommendation_requests",
   "listings",
+  "provider_profiles",
 ]
 
 type Filtro = { coluna: string; valor: unknown }
@@ -119,7 +134,7 @@ function mockClient(options: Options = {}) {
         const linhas = options.conteudos?.[table as TabelaDeConteudo] ?? []
         const visiveis = linhas
           .filter((linha) => filtros.every((filtro) => confere(linha, filtro)))
-          .map((linha) => ({ id: linha.id, title: linha.title }))
+          .map(({ is_deleted: _, ...linha }) => linha)
         return { data: visiveis, count: null, error: null }
       }
       if (table === "dm_blocks") return { data: options.bloqueios ?? [], count: null, error: null }
@@ -397,6 +412,62 @@ describe("rotas de avisos do app", () => {
         await ler({ conteudos: { recommendation_requests: [{ ...lida, is_deleted: true }] } }),
       ).toEqual([null, null])
       expect(await ler({ errorTable: "recommendation_requests" })).toEqual([null, null])
+    })
+
+    it("lembrete diz o negócio, o anúncio e o passo; sem leitura, a frase fica sem nome", async () => {
+      const lembrete = (n: number, action: string, target_type: string, target_id: string) => ({
+        ...linha,
+        id: `50000000-0000-4000-8000-00000000008${n}`,
+        type: "reminder",
+        action,
+        target_type,
+        target_id,
+        actor_user_id: null as never,
+      })
+      const NEGOCIO = "90000000-0000-4000-8000-000000000081"
+      const ANUNCIO = "90000000-0000-4000-8000-000000000082"
+      const avisos = [
+        lembrete(1, "provider_call", "provider", NEGOCIO),
+        lembrete(2, "listing_check", "listing", ANUNCIO),
+        lembrete(3, "moving_step_g1b", "moving_plan", USER),
+      ]
+      const ler = async (opcoes: Options) => {
+        autenticar(mockClient({ avisos, ...opcoes }))
+        const lidos = (await json(await listar(req("GET"))))["avisos"] as Record<string, unknown>[]
+        return lidos.map(({ texto, assunto, destino }) => [texto, assunto, destino])
+      }
+      expect(
+        await ler({
+          conteudos: {
+            provider_profiles: [{ id: NEGOCIO, display_name: "Clima Frio", is_deleted: false }],
+            listings: [{ id: ANUNCIO, title: "Berço branco", price_cents: 0 }],
+          },
+        }),
+      ).toEqual([
+        [
+          "Deu certo com Clima Frio?",
+          "Sua resposta ajuda a próxima família.",
+          `/app/negocio/${NEGOCIO}`,
+        ],
+        [
+          "Já doou?",
+          "“Berço branco” continua na lista. Diga se ainda está disponível.",
+          `/app/anuncio/${ANUNCIO}`,
+        ],
+        ["Limpar o ar-condicionado", "Minha Mudança. É o passo desta semana.", "/app/mudanca"],
+      ])
+      expect((await ler({ errorTable: "provider_profiles" })).slice(0, 2)).toEqual([
+        [
+          "Deu certo com o negócio que você chamou?",
+          "Sua resposta ajuda a próxima família.",
+          `/app/negocio/${NEGOCIO}`,
+        ],
+        [
+          "Já vendeu?",
+          "Seu anúncio continua na lista. Diga se ainda está disponível.",
+          `/app/anuncio/${ANUNCIO}`,
+        ],
+      ])
     })
 
     it("ator nulo ou perfil ilegível vira Alguém na frente da frase", async () => {

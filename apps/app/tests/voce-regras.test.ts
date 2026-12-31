@@ -33,6 +33,8 @@ function preferencias(): PreferenciasDeAviso {
     messages: true,
     convites: true,
     silencio: false,
+    lembretes: true,
+    lembretesNoCelular: false,
     resumoCidade: "off",
     channels: [
       { notificationType: "comments", channel: "in_app", enabled: true },
@@ -146,6 +148,14 @@ describe("preferências de aviso", () => {
     expect(canalLigadoEmAlgum(desligado, "push")).toBe(false)
     expect(canalLigado(desligado, "events", "push")).toBe(true)
     expect(canalLigado(desligado, "comments", "in_app")).toBe(true)
+  })
+
+  it("Avisar no celular leva os lembretes junto; o e-mail não", () => {
+    const ligado = comCanalEmTodos(preferencias(), "push", true)
+    expect(ligado.lembretesNoCelular).toBe(true)
+    expect(comCanalEmTodos(ligado, "push", false).lembretesNoCelular).toBe(false)
+    expect(comCanalEmTodos(preferencias(), "email", true).lembretesNoCelular).toBe(false)
+    expect(canalLigadoEmAlgum({ ...preferencias(), lembretesNoCelular: true }, "push")).toBe(true)
   })
 })
 

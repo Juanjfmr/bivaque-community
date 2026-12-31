@@ -44,6 +44,10 @@ export type PreferenciasDoAviso = Readonly<{
   convites: boolean
   /** Das 22h às 7h, no fuso da cidade, nada de push (`private.in_quiet_hours`). */
   silencio: boolean
+  /** Lembretes (`reminders`): fora de `channels`, que o app já instalado lê como lista fechada. */
+  lembretes: boolean
+  /** O canal celular dos lembretes na matriz; nasce desligado. */
+  lembretesNoCelular: boolean
   resumoCidade: "off" | "daily" | "weekly"
   channels: readonly CanalDaPreferencia[]
 }>
@@ -82,7 +86,7 @@ export async function lerPreferencias(
     client
       .from("notification_preferences")
       .select(
-        "comments, events, product_news, indications, messages, invitation_updates, quiet_hours, city_digest_frequency",
+        "comments, events, product_news, indications, messages, invitation_updates, quiet_hours, reminders, city_digest_frequency",
       )
       .eq("user_id", userId)
       .maybeSingle(),
@@ -132,6 +136,8 @@ export async function lerPreferencias(
     messages,
     convites: linha?.invitation_updates ?? true,
     silencio: linha?.quiet_hours ?? false,
+    lembretes: linha?.reminders ?? true,
+    lembretesNoCelular: guardado.get("reminders:push") ?? false,
     resumoCidade: linha?.city_digest_frequency ?? "off",
     channels,
   }
@@ -159,11 +165,15 @@ export type AtualizacaoDePreferencias = Readonly<{
   productNews: boolean
   indications: boolean
   messages: boolean
-  /** Ausente (app instalado antes das duas escolhas) não muda o que está gravado. */
+  /** Daqui para baixo, ausente (app instalado antes da escolha) não muda o que está gravado. */
   convites?: boolean | undefined
   silencio?: boolean | undefined
+  lembretes?: boolean | undefined
+  lembretesNoCelular?: boolean | undefined
   channels: readonly CanalDaPreferencia[] | null
 }>
+
+const ESCOLHAS_OPCIONAIS = ["convites", "silencio", "lembretes", "lembretesNoCelular"] as const
 
 /** Corpo do PATCH, ou `null` quando não é o que esta rota aceita. */
 export function validarAtualizacao(
@@ -192,11 +202,14 @@ export function validarAtualizacao(
     return null
   }
 
-  const convites = corpo["convites"]
-  const silencio = corpo["silencio"]
-  if (convites !== undefined && typeof convites !== "boolean") return null
-  if (silencio !== undefined && typeof silencio !== "boolean") return null
-  const tipos = { comments, events, productNews, indications, messages, convites, silencio }
+  const opcionais: Partial<Record<(typeof ESCOLHAS_OPCIONAIS)[number], boolean>> = {}
+  for (const nome of ESCOLHAS_OPCIONAIS) {
+    const valor = corpo[nome]
+    if (valor === undefined) continue
+    if (typeof valor !== "boolean") return null
+    opcionais[nome] = valor
+  }
+  const tipos = { comments, events, productNews, indications, messages, ...opcionais }
 
   const brutos = corpo["channels"]
   if (brutos === undefined) {
@@ -237,14 +250,13 @@ export async function salvarPreferencias(
     messages: atualizacao.messages,
     ...(atualizacao.convites === undefined ? {} : { invitation_updates: atualizacao.convites }),
     ...(atualizacao.silencio === undefined ? {} : { quiet_hours: atualizacao.silencio }),
+    ...(atualizacao.lembretes === undefined ? {} : { reminders: atualizacao.lembretes }),
     ...(atualizacao.resumoCidade === undefined
       ? {}
       : { city_digest_frequency: atualizacao.resumoCidade }),
     updated_at: agora,
   })
   if (erroDaPreferencia) throw erroDaPreferencia
-
-  if (atualizacao.channels === null || atualizacao.channels.length === 0) return
 
   // Tipo desligado entrega por canal nenhum; a linha do canal acompanha o tipo.
   const tipoHabilitado: Record<TipoDoAviso, boolean> = {
@@ -254,9 +266,9 @@ export async function salvarPreferencias(
     indications: atualizacao.indications,
     messages: atualizacao.messages,
   }
-  const linhas = atualizacao.channels.map((item) => ({
+  const linhas = (atualizacao.channels ?? []).map((item) => ({
     user_id: userId,
-    notification_type: item.notificationType,
+    notification_type: item.notificationType as string,
     channel: item.channel,
     enabled:
       item.notificationType === "product_news"
@@ -264,6 +276,17 @@ export async function salvarPreferencias(
         : tipoHabilitado[item.notificationType] && item.enabled,
     updated_at: agora,
   }))
+  // Desligar o tipo não apaga a escolha do celular: ligar de novo a traz de volta.
+  if (atualizacao.lembretesNoCelular !== undefined) {
+    linhas.push({
+      user_id: userId,
+      notification_type: "reminders",
+      channel: "push",
+      enabled: atualizacao.lembretesNoCelular,
+      updated_at: agora,
+    })
+  }
+  if (linhas.length === 0) return
   const { error: erroDaMatriz } = await client
     .from("notification_channel_preferences")
     .upsert(linhas)

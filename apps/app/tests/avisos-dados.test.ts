@@ -42,6 +42,8 @@ function preferencias(): PreferenciasDeAviso {
     messages: true,
     convites: true,
     silencio: false,
+    lembretes: true,
+    lembretesNoCelular: false,
     resumoCidade: "off",
     channels: [
       { notificationType: "comments", channel: "in_app", enabled: true },
@@ -162,6 +164,8 @@ describe("porta de avisos", () => {
       messages: true,
       convites: true,
       silencio: false,
+      lembretes: true,
+      lembretesNoCelular: false,
       resumoCidade: "off",
       channels: preferencias().channels.map((canal) => ({
         notificationType: canal.notificationType as "comments",

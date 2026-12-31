@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { caminhoComParametros } from "@/lib/navegacao/rotas"
 import { AreaToque, ArteNome, BotaoIcone, Icon } from "@/src/ds"
 import { formaDaCategoria, rotuloDaCategoria } from "@/src/inicio/categorias"
+import { useRegistrarChamada } from "@/src/negocios/chamada"
 import { useNegocio } from "@/src/negocios/consulta"
 import { contatosDaFicha } from "@/src/negocios/contato"
 
@@ -61,6 +62,7 @@ export function LinhaDoNegocio({
  */
 export function LinhaParaChamar({ negocio }: { negocio: NegocioDaLinha }) {
   const ficha = useNegocio(negocio.id)
+  const registrarChamada = useRegistrarChamada()
   const contato =
     ficha.data === undefined
       ? undefined
@@ -75,7 +77,10 @@ export function LinhaParaChamar({ negocio }: { negocio: NegocioDaLinha }) {
           icone="chat"
           preenchido
           rotulo={`Chamar ${negocio.nome} no WhatsApp`}
-          onClick={() => window.open(contato.href, "_blank", "noopener,noreferrer")}
+          onClick={() => {
+            registrarChamada(negocio.id)
+            window.open(contato.href, "_blank", "noopener,noreferrer")
+          }}
         />
       }
     />

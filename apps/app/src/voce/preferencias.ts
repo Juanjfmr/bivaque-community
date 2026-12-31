@@ -92,7 +92,10 @@ export function canalLigadoEmAlgum(
   preferencias: PreferenciasDeAviso,
   canal: CanalDoAviso,
 ): boolean {
-  return TIPOS_DE_AVISO.some((item) => canalLigado(preferencias, item.tipo, canal))
+  return (
+    TIPOS_DE_AVISO.some((item) => canalLigado(preferencias, item.tipo, canal)) ||
+    (canal === "push" && preferencias.lembretesNoCelular)
+  )
 }
 
 /** Liga ou desliga o canal em todos os tipos da tela; os que ela não mostra ficam como estão. */
@@ -103,6 +106,6 @@ export function comCanalEmTodos(
 ): PreferenciasDeAviso {
   return TIPOS_DE_AVISO.reduce(
     (atual, item) => comCanal(atual, item.tipo, canal, ativo),
-    preferencias,
+    canal === "push" ? { ...preferencias, lembretesNoCelular: ativo } : preferencias,
   )
 }

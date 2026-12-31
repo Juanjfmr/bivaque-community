@@ -31,7 +31,7 @@ Membros anunciam, encontram, filtram e gerenciam desapegos (`item`) na cidade da
 - **R15.** O anúncio novo já vem com condição "Usado, bom estado", categoria deduzida do título, bairro da conta, pagamento "Pix ou dinheiro" e 30 dias na lista. São padrões calculados na tela, à vista antes de publicar, e não entram no rascunho; o que a pessoa escolhe vale mais, inclusive apagar o bairro. A edição mostra só o que está gravado; se o prazo já terminou, abre com mais 30 dias, e salvar devolve o anúncio à lista.
 - **R16.** O desapego sai da lista quando passa o último dia: a data informada ou, sem ela, 30 dias da criação. O dia vira à meia-noite de Manaus. Vale na aba Desapegos, no Início, na busca e na consulta de outra cidade. A situação no banco não muda: é filtro de leitura. O desapego de Mudança sem data segue o mês previsto, e imóvel não tem prazo. Quem abre o link de um anúncio vencido vê "O prazo deste anúncio terminou", e o interesse responde 409; Salvos e conversas já abertas continuam.
 - **R17.** O pagamento é só o meio aceito, de lista fechada (`pix_or_cash`, `pix`, `pix_cash_or_card`); nulo é "A combinar" e doação nunca guarda pagamento. O app não guarda chave Pix nem intermedeia pagamento.
-- **R18.** "Já vendeu?" (ou "Já doou?") aparece só para o dono, quando o prazo terminou, quando faltam menos de 3 dias e ele não mexe no anúncio há 3, ou quando está parado há 10. "Já vendi"/"Já doei" encerra; "Ainda não, renovar" soma 15 dias a partir de hoje; "Ainda tenho", no meio do prazo, não muda a data e só registra a resposta. Reativar um anúncio vencido também dá 15 dias. O lembrete mora na tela: não há aviso, push nem e-mail.
+- **R18.** "Já vendeu?" (ou "Já doou?") aparece só para o dono, quando o prazo terminou, quando faltam menos de 3 dias e ele não mexe no anúncio há 3, ou quando está parado há 10. "Já vendi"/"Já doei" encerra; "Ainda não, renovar" soma 15 dias a partir de hoje; "Ainda tenho", no meio do prazo, não muda a data e só registra a resposta. Reativar um anúncio vencido também dá 15 dias. Parado ou nos últimos dias, a mesma pergunta também chega como aviso (F09 R14); quando o prazo já terminou, ela mora só na tela. Não há e-mail.
 - **R19.** O dono pode excluir o próprio desapego (`DELETE /api/app/mercado/[id]`), depois de confirmar: não tem volta. Desapego de outra pessoa ou inexistente é 404 igual; anúncio ocultado ou em análise pela moderação é 403 e continua onde está. Logo depois de publicar, o aviso "Desapego publicado." traz Desfazer, que tira o anúncio do ar.
 
 ## Telas e estados
@@ -57,7 +57,7 @@ O servidor, a leitura de dados, os filtros de URL e as telas de Comunidade, publ
 ## Fora do escopo
 
 - Reserva e pagamento dentro do app.
-- Estado `doado` no banco, renovação sem o dono pedir, e aviso, push ou e-mail do "Já vendeu?".
+- Estado `doado` no banco, renovação sem o dono pedir, e-mail do "Já vendeu?" e aviso de que o prazo terminou.
 - Tela própria de "meus anúncios": o dono gerencia o anúncio pelo detalhe; anúncio pausado ou encerrado não volta pela lista pública.
 - Filtro de bairro com contagem por bairro e total antes de filtrar; visitante sem conta.
 - Aprovação de novo estado de transição para doação: usa-se `sell`.

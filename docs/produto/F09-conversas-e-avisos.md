@@ -92,7 +92,7 @@ tela certa de cada aviso sem caçar link morto.
 - **R10.** Destino de aviso sem tela no app novo (evento, grupo, publicação, pedido, chamados,
   guia ou endereço fora do contrato) aparece como aviso legível sem link, nunca botão morto;
   destino com tela leva à rota do catálogo (`conversa`, `pergunta`, `anuncio`, `comunidade`,
-  `negocios`, `voce`, `entrar`).
+  `negocios`, `negocio`, `mudanca`, `voce`, `entrar`).
 - **R11.** Nunca se mostra Força, OM, posto, telefone ou e-mail de outra pessoa: a caixa e a
   conversa só usam o nome público, o id opaco do outro participante e o texto das mensagens.
   O contato de anúncio segue [F06 — Desapegos](F06-desapegos.md), que abre a conversa existente
@@ -109,6 +109,24 @@ tela certa de cada aviso sem caçar link morto.
   primeira resposta (avisada como pedido), e as mensagens seguintes avisam como mensagem
   direta.
 - **R13.** Nos tipos de aviso em que o ator pode aparecer (`rendersWithActor`: comentário, entrada e publicação em grupo, convite de família aceito, presença e mudança de evento, mensagem direta e resposta a indicação), o texto começa pelo nome público do ator (`profiles.display_name`, lido pela sessão em lote como nas conversas); sem nome, perfil ilegível, ator nulo ou erro de leitura, começa por "Alguém" e a caixa continua respondendo. Denúncia analisada, entrada recusada, lembrete de evento e pedido de serviço nunca nomeiam ninguém. Num grupo de avisos, vale o nome do aviso mais recente.
+- **R14.** Lembretes (tipo `reminder`) são avisos do Bivaque para a própria pessoa, sem ator, com
+  uma preferência só ("Lembretes", F10 R7). Saem de hora em hora, entre 8h e 20h no fuso da cidade
+  dela, para quem mora na cidade com acesso ativo e não está com a conta suspensa ou de saída:
+  - **"Deu certo com X?"**: a pessoa chamou o negócio há 20 horas ou mais e não respondeu (F07
+    R26). Abre a página do negócio. O mesmo negócio só volta depois de 30 dias. Não sai se há
+    bloqueio com o dono, se o dono está suspenso, se a família já indicou ou se a pessoa mudou de
+    cidade.
+  - **"Já vendeu?"** (ou "Já doou?"): o desapego dela está parado há 10 dias, ou falta menos de 3
+    dias para sair da lista e ela não mexe nele há 3 (F06 R18). Abre o anúncio. Um por dia, o que
+    acaba antes primeiro.
+  - **Passo da mudança**: o título do passo aberto com data a até 7 dias de hoje (F12 R15). Abre a
+    Minha Mudança. Um por semana.
+
+  A mesma ocasião nunca avisa duas vezes. Responder na tela (indicar, "Não deu", mexer no
+  anúncio, fazer ou dispensar o passo) dá o aviso por lido. O nome do negócio e o título do
+  anúncio são lidos na hora de mostrar, pela sessão; sem leitura, a frase fica sem nome. No
+  celular a frase é fixa, sem nome nem título. Não há e-mail. A exclusão da conta apaga a última
+  chamada e o registro dos lembretes.
 
 ## Telas e estados
 
@@ -169,6 +187,8 @@ tela certa de cada aviso sem caçar link morto.
 
 ## Critérios de aceite
 
+- Cada lembrete sai uma vez por ocasião, só para a própria pessoa, só com a preferência ligada, e
+  leva à tela em que ela responde; bloqueio, conta suspensa e mudança de cidade o impedem.
 - Com aviso não lido, o sino tem ponto e o nome com a contagem; marcar todas como lidas tira o
   ponto na hora; no horário de silêncio e quando a leitura falha não há ponto.
 - A caixa lista nome público, última mensagem, hora e marcador de não lida; paginar não

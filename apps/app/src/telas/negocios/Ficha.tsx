@@ -28,6 +28,7 @@ import { criarReleituraUnica } from "@/src/meu-negocio/acoes"
 import { compartilharTexto } from "@/src/navegacao/compartilhar"
 import { consumirLinhaPorSeta } from "@/src/navegacao/teclado"
 import { statusDaPausa } from "@/src/negocios/atendimento"
+import { useRegistrarChamada } from "@/src/negocios/chamada"
 import { useNegocio } from "@/src/negocios/consulta"
 import { type ContatoDaFicha, contatosDaFicha, linkDoWhatsApp } from "@/src/negocios/contato"
 import { descricaoDaFalha } from "@/src/negocios/falha"
@@ -231,7 +232,9 @@ function FichaDoNegocio({
     if (assumindo) consumirMarca.current()
   }, [assumindo])
 
+  const registrarChamada = useRegistrarChamada()
   const chamar = (contato: ContatoDaFicha) => {
+    if (!dona) registrarChamada(negocio.id)
     const link =
       contato.tipo === "whatsapp"
         ? linkDoWhatsApp(contato.telefone, dona ? "" : mensagem.texto)

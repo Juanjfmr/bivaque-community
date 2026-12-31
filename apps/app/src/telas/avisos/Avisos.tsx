@@ -64,6 +64,19 @@ const ICONE_DO_TIPO: Readonly<Record<string, NomeIcone>> = {
   provider_suggestion_reviewed: "storefront",
 }
 
+/** Os lembretes são um tipo só; o alvo, terceira parte do grupo, diz do que falam. */
+const ICONE_DO_LEMBRETE: Readonly<Record<string, NomeIcone>> = {
+  provider: "thumb_up",
+  listing: "event",
+  moving_plan: "local_shipping",
+}
+
+function iconeDoAviso({ tipo, grupo }: AvisoRecebido): NomeIcone {
+  const icone =
+    tipo === "reminder" ? ICONE_DO_LEMBRETE[grupo.split("|")[2] ?? ""] : ICONE_DO_TIPO[tipo]
+  return icone ?? "notifications"
+}
+
 function TextoDoAviso({ aviso }: { aviso: AvisoRecebido }) {
   return (
     <span className="min-w-0 flex-1">
@@ -101,7 +114,7 @@ function CartaoDeAviso({
   const conteudo = (
     <>
       <span className="grid size-10 flex-none place-items-center rounded-pilula bg-secondary text-primary">
-        <Icon name={ICONE_DO_TIPO[aviso.tipo] ?? "notifications"} />
+        <Icon name={iconeDoAviso(aviso)} />
       </span>
       <span className="sr-only">Não lida.</span>
       <TextoDoAviso aviso={aviso} />
@@ -144,10 +157,7 @@ function LinhaJaLida({
   const destino = caminhoDoAviso(aviso.destino)
   const conteudo = (
     <>
-      <Icon
-        name={ICONE_DO_TIPO[aviso.tipo] ?? "notifications"}
-        className="flex-none text-muted-foreground"
-      />
+      <Icon name={iconeDoAviso(aviso)} className="flex-none text-muted-foreground" />
       <TextoDoAviso aviso={aviso} />
     </>
   )
