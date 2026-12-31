@@ -39,6 +39,8 @@ export type ListaDeAvisos = Readonly<{
   proximo: string | null
   /** Não lidos do destinatário inteiro, não só desta página. */
   naoLidos: number
+  /** Horário de silêncio da pessoa agora: o sino fica sem o ponto. */
+  silencio?: boolean
 }>
 
 export const TIPOS_DO_AVISO = [
@@ -189,6 +191,7 @@ export async function lerAvisos(
     avisos: lista.map(lerAviso),
     proximo: corpo["proximo"] === null ? null : exigirTexto(corpo, "proximo"),
     naoLidos: exigirNumero(corpo, "naoLidos"),
+    silencio: corpo["silencio"] === true,
   }
 }
 

@@ -4122,6 +4122,7 @@ export type Database = {
         Args: { p_group_id: string }
         Returns: Database["public"]["Enums"]["group_notify_level"]
       }
+      my_quiet_hours_now: { Args: never; Returns: boolean }
       my_verification_document: {
         Args: { p_user_id: string }
         Returns: {

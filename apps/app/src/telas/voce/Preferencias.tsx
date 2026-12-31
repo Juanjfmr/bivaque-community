@@ -206,7 +206,7 @@ export function Preferencias() {
         <LinhaDePreferencia
           id="aviso-silencio"
           rotulo="Horário de silêncio"
-          ajuda="Das 22h às 7h, só na central, sem tocar o celular."
+          ajuda="Das 22h às 7h, só na central: sem tocar o celular e sem o ponto no sino."
           ligado={preferencias.silencio}
           disabled={salvando}
           alterar={(silencio) => void aplicar({ ...preferencias, silencio })}

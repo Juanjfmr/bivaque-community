@@ -63,6 +63,7 @@ describe("porta de avisos", () => {
       avisos: [{ ...aviso, assunto: null }],
       proximo: "20",
       naoLidos: 3,
+      silencio: false,
     })
     responder({ avisos: [{ ...aviso, assunto: "Frete?" }], proximo: null, naoLidos: 1 })
     expect((await lerAvisos()).avisos[0]?.assunto).toBe("Frete?")

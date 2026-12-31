@@ -84,7 +84,11 @@ tela certa de cada aviso sem caçar link morto.
   grupo e destino), paginados por `depois`, sem repetir grupo entre páginas. Marcar um aviso
   como lido usa a chave do grupo (`marcarGrupoLido`); "Marcar todas como lidas" usa
   `marcarTodosLidos`; a contagem de não lidas só desce pelo número que o servidor devolveu.
-  O sino existente no topo do Início abre `/avisos` e não mostra contagem inventada.
+  O sino do topo do Início (na cena e no topo compacto) abre `/avisos` e mostra um ponto quando
+  há aviso não lido; o nome dele diz quantos ("Notificações, 3 não lidas"). O número é o
+  `naoLidos` do servidor, relido a cada minuto com a tela visível, e desce ao marcar como lida.
+  Sem resposta do servidor não há ponto. No horário de silêncio da pessoa (F10 R7) o ponto some
+  e a central continua mostrando tudo.
 - **R10.** Destino de aviso sem tela no app novo (evento, grupo, publicação, pedido, chamados,
   guia ou endereço fora do contrato) aparece como aviso legível sem link, nunca botão morto;
   destino com tela leva à rota do catálogo (`conversa`, `pergunta`, `anuncio`, `comunidade`,
@@ -165,6 +169,8 @@ tela certa de cada aviso sem caçar link morto.
 
 ## Critérios de aceite
 
+- Com aviso não lido, o sino tem ponto e o nome com a contagem; marcar todas como lidas tira o
+  ponto na hora; no horário de silêncio e quando a leitura falha não há ponto.
 - A caixa lista nome público, última mensagem, hora e marcador de não lida; paginar não
   repete conversa; o vazio leva a Desapegos; 401, 403, 404, 429, 503, rede e troca de conta
   têm cada um o seu estado, e a conta B não lê o cache da conta A.
@@ -197,8 +203,8 @@ tela certa de cada aviso sem caçar link morto.
 
 - Tempo real (WebSocket, canais, push próprio): a atualização é a nova consulta periódica
   com a tela visível.
-- Contagem de não lidas no sino do Início e nos atalhos de Conversas: sem leitura que sustente
-  o número na casca, não há contador.
+- Contagem de não lidas nos atalhos de Conversas: sem leitura que sustente o número na casca,
+  não há contador.
 - Tela própria para evento, grupo, publicação, pedido, chamados e guia: os avisos desses
   destinos aparecem sem link até essas telas existirem.
 - Editar ou excluir mensagem enviada, anexos, "digitando…", contagem por mensagem e

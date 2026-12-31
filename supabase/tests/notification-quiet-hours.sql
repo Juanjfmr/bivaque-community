@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(17);
 
 \ir fixtures/foundation.inc
 
@@ -84,6 +84,21 @@ select is(
   1,
   'fora do silencio o push entra'
 );
+
+-- ── o sino pergunta só sobre a própria pessoa ───────────────────────────────
+
+select ok(
+  not has_function_privilege('anon', 'public.my_quiet_hours_now()', 'execute'),
+  'visitante nao consulta o silencio'
+);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select ok(public.my_quiet_hours_now(), 'quem esta no silencio recebe verdadeiro');
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+select ok(not public.my_quiet_hours_now(), 'quem esta fora do silencio recebe falso');
+select set_config('request.jwt.claim.sub', '', true);
+select ok(not public.my_quiet_hours_now(), 'sem sessao nao ha silencio');
+reset role;
 
 -- ── Chave Familiar ──────────────────────────────────────────────────────────
 

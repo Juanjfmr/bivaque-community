@@ -48,7 +48,8 @@ export const TEXTOS = {
     enviado: "Enviado",
   },
   rotulos: {
-    notificacoes: (n: number) => `Notificações, ${n} não lidas`,
+    notificacoes: (n: number) =>
+      n === 0 ? "Notificações" : `Notificações, ${n} ${n === 1 ? "não lida" : "não lidas"}`,
     maisOpcoes: "Mais opções",
     removerDosSalvos: "Remover dos salvos",
     nossoNegocio: "Seu negócio",

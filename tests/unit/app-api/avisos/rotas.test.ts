@@ -73,6 +73,7 @@ type Options = {
     Record<TabelaDeConteudo, { id: string; title?: string; is_deleted?: boolean }[]>
   >
   errorTable?: string
+  silencio?: boolean | "erro"
   erroNaEscrita?: { code?: string; message: string }
 }
 
@@ -199,7 +200,12 @@ function mockClient(options: Options = {}) {
     return query
   })
 
-  return { client: { from } as never, from, chamadas }
+  const rpc = vi.fn(async () =>
+    options.silencio === "erro"
+      ? { data: null, error: { code: "XX000", message: "boom" } }
+      : { data: options.silencio ?? false, error: null },
+  )
+  return { client: { from, rpc } as never, from, rpc, chamadas }
 }
 
 function req(method: string, url = BASE, body?: string, requestHeaders = headers) {
@@ -302,6 +308,21 @@ describe("rotas de avisos do app", () => {
       autenticar(mock)
       expect((await listar(req("GET"))).status).toBe(503)
       expect(mock.from).not.toHaveBeenCalledWith("notifications")
+    })
+
+    it("diz se a pessoa está no horário de silêncio, sem mexer na contagem", async () => {
+      const mock = mockClient({ silencio: true, naoLidos: 3 })
+      autenticar(mock)
+      expect(await json(await listar(req("GET")))).toMatchObject({ silencio: true, naoLidos: 3 })
+      // Só a própria sessão: a pergunta não leva pessoa nenhuma.
+      expect(mock.rpc).toHaveBeenCalledWith("my_quiet_hours_now")
+    })
+
+    it("falha ao ler o silêncio não derruba a caixa", async () => {
+      autenticar(mockClient({ silencio: "erro", naoLidos: 3 }))
+      const resposta = await listar(req("GET"))
+      expect(resposta.status).toBe(200)
+      expect(await json(resposta)).toMatchObject({ silencio: false, naoLidos: 3 })
     })
 
     it("valida os parâmetros antes de consultar o banco", async () => {

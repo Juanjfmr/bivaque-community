@@ -18,6 +18,7 @@ import {
   telaDaLeitura,
 } from "@/src/avisos/estado"
 import { comAvisosLidos, gruposDosAvisos } from "@/src/avisos/lista"
+import { descontarDoSino } from "@/src/avisos/sino"
 import { mensagemDaFalha } from "@/src/conversas/estado"
 import { CAMINHO_DAS_CONVERSAS } from "@/src/conversas/navegacao"
 import { voltarDaTela } from "@/src/desapegos/navegacao"
@@ -210,6 +211,7 @@ export function CaixaDeAvisos({
     cliente.setQueryData<InfiniteData<ListaDeAvisos>>(chaveDosAvisos(escopo), (dados) =>
       dados === undefined ? dados : comAvisosLidos(dados, alvo, atualizados),
     )
+    void descontarDoSino(cliente, escopo, atualizados)
   }
 
   const marcarComoLida = (aviso: AvisoRecebido) => {

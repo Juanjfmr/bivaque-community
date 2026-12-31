@@ -97,9 +97,20 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       .is("read_at", null)
     if (bloqueados.length > 0) consultaContagem = consultaContagem.or(filtroDeAtores)
 
-    const [pagina, contagem] = await Promise.all([consulta, consultaContagem])
+    const [pagina, contagem, quieto] = await Promise.all([
+      consulta,
+      consultaContagem,
+      client.rpc("my_quiet_hours_now"),
+    ])
     if (pagina.error) throw pagina.error
     if (contagem.error) throw contagem.error
+    // Só decide se o sino mostra o ponto: sem resposta, a caixa segue sem silêncio.
+    if (quieto.error) {
+      log.error("app avisos: quiet hours unreadable", {
+        error: quieto.error.message ?? "unknown",
+        userId,
+      })
+    }
 
     // Avisos agrupados (ADR-20261107 item 3): mesmo tipo, ação e alvo viram uma
     // linha só — a mais recente, com a contagem. A chave do grupo viaja opaca na
@@ -228,6 +239,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         avisos,
         proximo: linhas.length === limite ? String(depois + limite) : null,
         naoLidos: contagem.count ?? 0,
+        silencio: quieto.data === true,
       },
       200,
     )
