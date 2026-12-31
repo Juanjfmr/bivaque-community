@@ -328,7 +328,7 @@ function FichaDoNegocio({
         {!visitante && contatos.length === 0 && (
           <p className="mt-10 text-corpo text-muted-foreground">{SEM_TELEFONE}</p>
         )}
-        <OndeEQuando negocio={negocio}>
+        <OndeEQuando negocio={negocio} vila={negocio.vila}>
           {temOutroContato
             ? contatos.map((contato) => (
                 <Info

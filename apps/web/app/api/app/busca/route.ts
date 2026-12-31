@@ -9,6 +9,7 @@ import { cidadeDaSessao } from "../../../../lib/locality/cidade-da-sessao"
 import { log } from "../../../../lib/logger"
 import { contarIndicacoes } from "../../../../lib/providers/app-indicacoes"
 import { bairrosDosNegocios } from "../../../../lib/providers/app-negocios"
+import { daVilaPrimeiro, marcasDaVila } from "../../../../lib/providers/vila"
 import { contarMembrosAprovados } from "../../../../lib/search/contagem-de-membros"
 import { bairroDaPessoa, listarLocais } from "../../../../lib/search/locais"
 import { padraoDoTermo, resolveTerm, termoBuscavel } from "../../../../lib/search/params"
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const cidade = await cidadeDaSessao(client, auth.sessao.usuario.id)
     if (cidade === null) return responder(request, { erro: "sem-cidade" }, 403)
     const padrao = padraoDoTermo(termo)
-    const [perguntas, grupos, anuncios, negocios, guia, locais] = await Promise.all([
+    const [perguntas, grupos, anuncios, negocios, guia, locais, marcas] = await Promise.all([
       client.rpc("list_indications", {
         p_locality_id: cidade.id,
         p_query: termo,
@@ -78,6 +79,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           log.error("app_search_local_services_failed")
           return null
         }),
+      // Vazio para quem não tem a vila no perfil: a ordem fica como estava (decisão 0005).
+      marcasDaVila(client),
     ])
     if ([perguntas, grupos, anuncios, negocios, guia].some((resultado) => resultado.error)) {
       throw new Error("leitura indisponível")
@@ -87,7 +90,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       client,
       gruposDaCidade.map((grupo) => grupo.id),
     )
-    const idsDeNegocios = (negocios.data ?? []).slice(0, LIMITE).map((linha) => linha.id)
+    const negociosAchados = daVilaPrimeiro(negocios.data ?? [], marcas, (linha) => linha.id).slice(
+      0,
+      LIMITE,
+    )
+    const idsDeNegocios = negociosAchados.map((linha) => linha.id)
     const [bairros, indicacoes] = await Promise.all([
       bairrosDosNegocios(client, idsDeNegocios),
       contarIndicacoes(client, idsDeNegocios),
@@ -109,7 +116,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           members: membros.get(linha.id) ?? 0,
         })),
         anuncios: anuncios.data ?? [],
-        negocios: (negocios.data ?? []).slice(0, LIMITE).map((linha) => ({
+        negocios: daVilaPrimeiro(
+          negociosAchados,
+          marcas,
+          (linha) => linha.id,
+          (linha) => (indicacoes.get(linha.id) ?? 0) > 0,
+        ).map((linha) => ({
           id: linha.id,
           display_name: linha.display_name,
           category: linha.category,

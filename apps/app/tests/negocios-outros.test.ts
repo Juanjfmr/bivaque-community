@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { Negocio } from "@/lib/dados/negocios"
 import { chaveDaLista, opcoesDaLista } from "@/src/negocios/consulta"
+import { daVilaPrimeiro } from "@/src/negocios/vila"
 import { fixarEscopoDaConta } from "@/src/sessao/cache"
 import { OutrosNegocios } from "@/src/telas/negocios/OutrosNegocios"
 
@@ -74,4 +75,18 @@ it("sugere só negócios da mesma categoria, sem o próprio", async () => {
   expect(html).not.toContain("Na vila")
   expect(html).not.toContain("Salão Aberto")
   expect(html).not.toContain("Bolos")
+})
+
+it("os da vila vêm primeiro e, entre iguais, os indicados; sem marca, a ordem do servidor", () => {
+  const ordem = (itens: Parameters<typeof daVilaPrimeiro>[0]) =>
+    daVilaPrimeiro(itens).map((item) => (item as { id?: string }).id)
+  const item = (id: string, indicacoes: number, vila?: "mora" | "entrega") => ({
+    id,
+    indicacoes,
+    ...(vila === undefined ? {} : { vila }),
+  })
+  expect(
+    ordem([item("a", 0), item("b", 5), item("c", 0, "entrega"), item("d", 1, "mora")]),
+  ).toEqual(["d", "c", "b", "a"])
+  expect(ordem([item("a", 0), item("b", 5)])).toEqual(["a", "b"])
 })
