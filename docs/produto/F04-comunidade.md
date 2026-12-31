@@ -45,7 +45,7 @@ pessoa encontra uma dúvida já respondida ou pede ajuda às famílias sem sair 
 - **Sem filtro de situação:** a lista traz todas e o assunto é o único filtro. Endereço antigo com `?filtro=ajuda`, `resolvidas` ou `minhas` continua valendo e mostra a situação num botão que a tira.
 - **Perguntas que sempre voltam:** trilho abaixo do destaque (no computador, acima da lista), só no recorte inicial e fora da lista lateral. Sem pergunta que entre, ou com falha de leitura, a seção não aparece (R15).
 - **Topo e Criar (celular):** a lupa abre a busca no próprio topo, em Perguntas e em Desapegos; perguntar fica no botão flutuante "Criar", com as mesmas ações do computador.
-- **Nenhuma pergunta na cidade:** sem abertas, sem resolvidas e sem perguntas da própria pessoa, a busca, os filtros e o Criar somem e ficam "Nenhuma pergunta ainda" e "Fazer a primeira pergunta". As abas continuam, pois são o caminho até os Desapegos. A tela não promete anonimato: o app mostra quem perguntou.
+- **Nenhuma pergunta na cidade:** sem abertas, sem resolvidas e sem perguntas da própria pessoa, a busca, os filtros e o Criar somem e ficam "Nenhuma pergunta ainda" e "Fazer a primeira pergunta". Sem nenhum desapego na lista da cidade, as abas Perguntas e Desapegos também somem; com algum, ou quando essa leitura falha, elas ficam, pois são o caminho até ele. O endereço `?aba=desapegos` e "Ver desapegos", no Você, continuam abrindo os Desapegos com as abas e "Anunciar desapego". A tela não promete anonimato: o app mostra quem perguntou.
 - **Estados:** carregando com esqueleto, vazio com próximo passo por filtro, erro recuperável, sem conexão, sem permissão com saída pela entrada e erro de releitura avisando sem apagar a lista.
 
 ### Pergunta

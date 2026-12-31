@@ -9,6 +9,7 @@ import { sugerirPerguntaSemApagarRascunho } from "@/src/mudanca/sugestao"
 import { useRegistrarChamada } from "@/src/negocios/chamada"
 import { useNegocio } from "@/src/negocios/consulta"
 import { contatosDaFicha } from "@/src/negocios/contato"
+import { daVilaPrimeiro } from "@/src/negocios/vila"
 
 /**
  * O que resolve um passo: negócios reais da cidade pela categoria que a API
@@ -40,7 +41,8 @@ export function ResolvePasso({
     retry: false,
     staleTime: 60_000,
   })
-  const primeiro = categoria === undefined ? undefined : lista.data?.negocios[0]
+  const primeiro =
+    categoria === undefined ? undefined : daVilaPrimeiro(lista.data?.negocios ?? [])[0]
   const ficha = useNegocio(primeiro?.id ?? "")
   const registrarChamada = useRegistrarChamada()
   const contato = ficha.data === undefined ? undefined : contatosDaFicha(ficha.data)[0]

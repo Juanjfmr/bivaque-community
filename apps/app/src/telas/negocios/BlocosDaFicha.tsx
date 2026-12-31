@@ -217,18 +217,36 @@ export function OQueFaz({
 /** Bairros, horário e pagamento como o dono informou. `children`: outros contatos do negócio. */
 export function OndeEQuando({
   negocio,
+  vila,
   children,
 }: {
   negocio: Pick<Negocio, "bairros" | "horario" | "cidade" | "pagamentos">
+  /** só na resposta de quem mora na vila (decisão 0005); a prévia do dono não passa */
+  vila?: VinculoComAVila | undefined
   children?: ReactNode
 }) {
   const horario = (negocio.horario ?? "").trim()
   const pagamento = textoDoPagamento(negocio.pagamentos)
-  if (horario === "" && pagamento === "" && negocio.bairros.length === 0 && children === undefined)
+  if (
+    vila !== "mora" &&
+    horario === "" &&
+    pagamento === "" &&
+    negocio.bairros.length === 0 &&
+    children === undefined
+  )
     return null
   return (
     <section aria-label="Onde e quando" className="mt-10">
       <h2 className="disp text-titulo-2 leading-7">Onde e quando</h2>
+      {vila === "mora" && (
+        <Info
+          icone="holiday_village"
+          rotulo="Onde fica"
+          detalhe="Vila Militar de Ajuricaba, São Lázaro, Manaus"
+        >
+          {VILA_DE_MANAUS}
+        </Info>
+      )}
       {negocio.bairros.length > 0 && (
         <Info
           icone="location_on"

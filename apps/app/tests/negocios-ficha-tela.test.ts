@@ -118,6 +118,15 @@ describe("ficha: id malformado não chama o servidor", () => {
 })
 
 describe("ficha: aviso de pausa, como atende e pagamento", () => {
+  it("Onde e quando diz a vila de quem mora nela, só quando o servidor manda a marca", () => {
+    const endereco = "Vila Militar de Ajuricaba, São Lázaro, Manaus"
+    const daVila = renderizar(clienteComFicha(negocio({ vila: "mora" })))
+    expect(daVila).toContain("Onde e quando")
+    expect(daVila).toContain(endereco)
+    for (const outro of [negocio({ vila: "entrega" }), negocio()])
+      expect(renderizar(clienteComFicha(outro))).not.toContain(endereco)
+  })
+
   it("a vila aparece como fato só quando o servidor manda a marca", () => {
     expect(renderizar(clienteComFicha(negocio({ vila: "mora" })))).toContain(
       "Mora na Vila Ajuricaba",

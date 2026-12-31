@@ -17,6 +17,7 @@ import {
   pausadaSemDado,
   telaDaLeitura,
 } from "@/src/avisos/estado"
+import { iconeDoAviso } from "@/src/avisos/icone"
 import { comAvisosLidos, gruposDosAvisos } from "@/src/avisos/lista"
 import { descontarDoSino } from "@/src/avisos/sino"
 import { mensagemDaFalha } from "@/src/conversas/estado"
@@ -31,7 +32,6 @@ import {
   Folha,
   FolhaCabecalho,
   Icon,
-  type NomeIcone,
   NumeroAnimado,
   TEXTOS,
   useAvisos,
@@ -41,42 +41,6 @@ import { cn } from "@/src/ds/cn"
 import { escopoDaConta } from "@/src/sessao/cache"
 import { caminhoDeEntrada } from "@/src/sessao/guarda"
 import { Explorar } from "@/src/telas/explorar/Explorar"
-
-const ICONE_DO_TIPO: Readonly<Record<string, NomeIcone>> = {
-  comment: "forum",
-  group_admission: "groups",
-  group_post: "groups",
-  invitation_accepted: "family_restroom",
-  event_rsvp: "event",
-  event_change: "event",
-  event_reminder: "event",
-  event_invite: "event",
-  direct_message: "chat_bubble",
-  recommendation_reply: "forum",
-  recommendation_request: "forum",
-  service_request: "build",
-  listing_alert: "sell",
-  wanted_item: "chair",
-  report_resolved: "verified_user",
-  admission_rejected: "verified_user",
-  verification_decision: "verified_user",
-  moderation_decision: "warning",
-  account_suspension: "warning",
-  provider_suggestion_reviewed: "storefront",
-}
-
-/** Os lembretes são um tipo só; o alvo, terceira parte do grupo, diz do que falam. */
-const ICONE_DO_LEMBRETE: Readonly<Record<string, NomeIcone>> = {
-  provider: "thumb_up",
-  listing: "event",
-  moving_plan: "local_shipping",
-}
-
-function iconeDoAviso({ tipo, grupo }: AvisoRecebido): NomeIcone {
-  const icone =
-    tipo === "reminder" ? ICONE_DO_LEMBRETE[grupo.split("|")[2] ?? ""] : ICONE_DO_TIPO[tipo]
-  return icone ?? "notifications"
-}
 
 function TextoDoAviso({ aviso }: { aviso: AvisoRecebido }) {
   return (
@@ -223,6 +187,8 @@ export function CaixaDeAvisos({
       dados === undefined ? dados : comAvisosLidos(dados, alvo, atualizados),
     )
     void descontarDoSino(cliente, escopo, atualizados)
+    /* "Para você agora", no Você, sai dos mesmos não lidos */
+    void cliente.invalidateQueries({ queryKey: ["avisos", escopo, "agora"] })
   }
 
   const marcarComoLida = (aviso: AvisoRecebido) => {
@@ -324,11 +290,9 @@ export function CaixaDeAvisos({
     conteudo = (
       <Estado
         tipo="vazio"
-        ilustracao="busca"
-        titulo="Nenhum aviso ainda"
-        descricao="Quando alguém comentar, responder ou mandar uma mensagem para você, o aviso aparece aqui."
-        acao="Explorar a cidade"
-        onAcao={() => void navegar({ href: "/" })}
+        ilustracao="festas"
+        titulo="Nenhum aviso por enquanto"
+        descricao="As novidades da cidade e da família aparecem aqui."
         className="mx-auto max-w-2xl"
       />
     )

@@ -658,7 +658,7 @@ test("conta nova: estados vazios de conversas, avisos, salvos e bloqueados", asy
   })
   await fotografar(page, testInfo, falhas, "44-avisos-vazia", "Notificações", async () => {
     await page.goto("/app/avisos")
-    await expect(page.getByText("Nenhum aviso ainda", { exact: true })).toBeVisible()
+    await expect(page.getByText("Nenhum aviso por enquanto", { exact: true })).toBeVisible()
   })
   await fotografar(page, testInfo, falhas, "45-salvos-vazia", "Salvos", async () => {
     await page.goto("/app/salvos")

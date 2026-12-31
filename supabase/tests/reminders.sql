@@ -318,28 +318,63 @@ select ('a0000000-0000-4000-8000-00000000000' || n)::uuid, dono::uuid, tipo::pub
     (6, '10000000-0000-4000-8000-000000000004', 'item', 'paused', '00000000-0000-4000-8000-000000000001', 15, 15, null),
     (7, '10000000-0000-4000-8000-000000000004', 'property', 'active', '00000000-0000-4000-8000-000000000001', 15, 15, null),
     -- anúncio que ficou na cidade antiga do dono
-    (8, '10000000-0000-4000-8000-000000000003', 'item', 'active', '00000000-0000-4000-8000-000000000001', 15, 15, null)
+    (8, '10000000-0000-4000-8000-000000000003', 'item', 'active', '00000000-0000-4000-8000-000000000001', 15, 15, null),
+    -- o prazo terminou há mais de uma semana, e num pausado
+    (9, '10000000-0000-4000-8000-000000000001', 'item', 'active', '00000000-0000-4000-8000-000000000001', 60, 20, -8),
+    (0, '10000000-0000-4000-8000-000000000001', 'item', 'paused', '00000000-0000-4000-8000-000000000001', 60, 20, -1)
   ) v (n, dono, tipo, situacao, cidade, criado, mexido, acaba);
 
-select is(private.dispatch_reminders(pg_temp.manaus()), 1, 'um por dia, e so de anuncio parado ou no fim');
-select is(
-  (select target_id::text from public.notifications where type = 'reminder'),
-  'a0000000-0000-4000-8000-000000000002',
-  'o que sai da lista antes vem primeiro'
+select is(private.dispatch_reminders(pg_temp.manaus()), 2, 'um por dia e por pessoa');
+select results_eq(
+  $$select action, target_id::text from public.notifications where type = 'reminder' order by action$$,
+  $$values ('listing_check', 'a0000000-0000-4000-8000-000000000002'),
+           ('listing_expired', 'a0000000-0000-4000-8000-000000000005')$$,
+  'o que sai da lista antes vem primeiro, e o prazo que terminou tem o proprio aviso'
 );
-select is(private.dispatch_reminders(pg_temp.manaus() + interval '1 day'), 1, 'no outro dia, o parado');
+select is(private.dispatch_reminders(pg_temp.manaus() + interval '1 day'), 2, 'no outro dia, o parado e o que terminou ontem');
 select is(
   (select count(*)::int from public.notifications
-    where type = 'reminder' and recipient_user_id <> '10000000-0000-4000-8000-000000000002'),
+    where type = 'reminder' and right(target_id::text, 1) in ('0', '3', '6', '7', '8', '9')),
   0,
-  'novo, respondido, vencido, pausado, imovel e de outra cidade nao lembram'
+  'novo, vencido ha mais de uma semana, pausado, imovel e de outra cidade nao lembram'
 );
-select is(private.dispatch_reminders(pg_temp.manaus() + interval '2 days'), 0, 'nenhum anuncio e perguntado duas vezes');
+select is(
+  pg_temp.avisos('10000000-0000-4000-8000-000000000004', 'listing_check'), 0,
+  'quem respondeu ontem nao e perguntado antes de o prazo acabar'
+);
+select is(private.dispatch_reminders(pg_temp.manaus() + interval '2 days'), 1, 'o que acabava amanha terminou');
+select results_eq(
+  $$select action from public.notifications
+     where type = 'reminder' and target_id = 'a0000000-0000-4000-8000-000000000002'$$,
+  $$values ('listing_expired')$$,
+  'e o aviso novo toma o lugar do "continua na lista"'
+);
+select is(private.dispatch_reminders(pg_temp.manaus() + interval '3 days'), 0, 'nenhum prazo avisa duas vezes');
+
+-- Renovar dá o aviso por lido; o prazo novo, quando terminar, avisa de novo.
+savepoint renovado;
+update public.listings
+   set available_until = (pg_temp.manaus() at time zone 'America/Manaus')::date + 15
+ where id = 'a0000000-0000-4000-8000-000000000005';
+select is(
+  (select count(*)::int from public.notifications
+    where target_id = 'a0000000-0000-4000-8000-000000000005' and read_at is null), 0, 'renovou: o aviso fica lido'
+);
+insert into public.notification_preferences (user_id, reminders)
+values ('10000000-0000-4000-8000-000000000004', false)
+on conflict (user_id) do update set reminders = false;
+delete from public.listings where id <> 'a0000000-0000-4000-8000-000000000005';
+select is(private.dispatch_reminders(pg_temp.manaus() + interval '16 days'), 0, 'com Lembretes desligado nao avisa');
+update public.notification_preferences set reminders = true
+ where user_id = '10000000-0000-4000-8000-000000000004';
+select is(private.dispatch_reminders(pg_temp.manaus() + interval '16 days'), 1, 'prazo novo, aviso novo');
+rollback to savepoint renovado;
 
 select pg_temp.agir('10000000-0000-4000-8000-000000000002');
 select public.transition_listing('a0000000-0000-4000-8000-000000000002', 'sell');
 select pg_temp.agir(null);
-select is(pg_temp.avisos('10000000-0000-4000-8000-000000000002', 'listing_check'), 1, 'vendeu: aquele aviso fica lido');
+select is(pg_temp.avisos('10000000-0000-4000-8000-000000000002', 'listing_check'), 1, 'vendeu: o do outro anuncio continua');
+select is(pg_temp.avisos('10000000-0000-4000-8000-000000000002', 'listing_expired'), 0, 'e aquele fica lido');
 delete from public.listings where id = 'a0000000-0000-4000-8000-000000000001';
 select is(pg_temp.avisos('10000000-0000-4000-8000-000000000002', 'listing_check'), 0, 'apagou: o outro tambem');
 

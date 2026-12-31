@@ -24,6 +24,7 @@ import { type SituacaoDaVerificacao, situacaoDaVerificacao } from "@/src/voce/ve
 import { PerguntasSeguidas, Publicado, SalvosDoResumo } from "./BlocosDoResumo"
 import { Capa } from "./Capa"
 import { FalhaDaSecao, SemConexaoDaSecao, SemPermissaoDaSecao } from "./Estados"
+import { ParaVoceAgora } from "./ParaVoceAgora"
 
 function Carregando() {
   return (
@@ -171,6 +172,7 @@ function ResumoNoCelular({
         )}
       </div>
 
+      <ParaVoceAgora className="px-4 pt-6" />
       <Publicado className="px-4 pt-6" />
       <SalvosDoResumo className="px-4 pt-6" />
       <PerguntasSeguidas className="px-4 pt-6" />
@@ -416,6 +418,7 @@ export function Resumo() {
 
       <BlocoDeVerificacao />
 
+      <ParaVoceAgora />
       <Publicado />
       <SalvosDoResumo />
       <PerguntasSeguidas />

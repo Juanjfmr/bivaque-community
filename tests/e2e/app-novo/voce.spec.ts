@@ -123,7 +123,7 @@ test("editar perfil, bloquear e a pessoa sumir dos avisos, ajuda enviada e pedir
     await page.goto("/app/avisos")
     await expect(page.getByRole("heading", { name: "Notificações", exact: true })).toBeVisible()
     await expect(page.getByText(/respondeu à sua pergunta/)).toHaveCount(0)
-    await expect(page.getByText("Nenhum aviso ainda")).toBeVisible()
+    await expect(page.getByText("Nenhum aviso por enquanto")).toBeVisible()
   } finally {
     await outra.context.close()
   }

@@ -73,7 +73,8 @@ pessoa entre celular e computador.
 - **R10.** O que resolve o passo são negócios reais da cidade pela categoria
   que `GET /api/app/negocios` aceita, só quando há resultado: nome, contato que a
   ficha permite (ligar ou WhatsApp como na ficha) e abrir a página. Sem
-  resultado, nada é inventado. "Ver todos" abre a aba Negócios com
+  resultado, nada é inventado. Para quem mora na vila, o da vila vem primeiro (F07
+  R27). "Ver todos" abre a aba Negócios com
   `?categoria=`. "Perguntar às famílias" abre o fluxo de perguntar com o texto
   sugerido (`{lugar}` vira o bairro da própria pessoa ou "casa"), sem apagar um
   rascunho que a pessoa já tenha: só troca o rascunho vazio ou uma sugestão nossa

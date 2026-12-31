@@ -7,7 +7,12 @@ import {
   lerMeusAnuncios,
 } from "@/lib/dados/mercado"
 import { escopoDaConta } from "@/src/sessao/cache"
-import { type FiltrosDosDesapegos, filtrosParaConsulta, urlDosDesapegos } from "./filtros-url"
+import {
+  FILTROS_DOS_DESAPEGOS_VAZIOS,
+  type FiltrosDosDesapegos,
+  filtrosParaConsulta,
+  urlDosDesapegos,
+} from "./filtros-url"
 
 /** A conta e os filtros entram na chave: dado de uma conta nunca é lido pela outra. */
 export function chaveDaLista(escopo: string, filtros: FiltrosDosDesapegos) {
@@ -61,9 +66,15 @@ export function opcoesDaLista(escopo: string, filtros: FiltrosDosDesapegos) {
   })
 }
 
-export function useDesapegos(filtros: FiltrosDosDesapegos) {
+export function useDesapegos(filtros: FiltrosDosDesapegos, habilitada = true) {
   const escopo = escopoDaConta()
-  return useInfiniteQuery(opcoesDaLista(escopo, filtros))
+  return useInfiniteQuery({ ...opcoesDaLista(escopo, filtros), enabled: habilitada })
+}
+
+/** A cidade ainda não tem desapego na lista. Na falha não dá para saber: não é vazia. */
+export function useCidadeSemDesapegos(habilitada: boolean): boolean {
+  const todos = useDesapegos(FILTROS_DOS_DESAPEGOS_VAZIOS, habilitada)
+  return habilitada && !todos.isError && !todos.data?.pages.some(({ anuncios }) => anuncios.length)
 }
 
 /** Os próprios desapegos fora da lista por prazo; falha aqui não aparece, é só um lembrete. */

@@ -9,6 +9,7 @@ import {
   BarraAcao,
   Botao,
   BotaoIcone,
+  CampoBuscaBotao,
   Carimbo,
   CartaoIndicar,
   contar,
@@ -19,7 +20,9 @@ import {
   NumeroAnimado,
   SeloB,
   useAvisos,
+  useDisposicao,
 } from "@/src/ds"
+import { cn } from "@/src/ds/cn"
 import { formaDaCategoria, iconeDaCategoria } from "@/src/inicio/categorias"
 import { estaDigitando, estaOcupado } from "@/src/navegacao/atalhos"
 import { useNegocios } from "@/src/negocios/consulta"
@@ -44,7 +47,7 @@ const semId = (ids: ReadonlySet<string>, id: string) =>
 
 function Fim({ total, voltar }: { total: number; voltar: () => void }) {
   return (
-    <div className="flex min-h-90 flex-col items-center justify-center rounded-folha bg-card p-6 text-center">
+    <div className="flex min-h-72 flex-1 flex-col items-center justify-center rounded-folha bg-card p-6 text-center">
       {total > 0 ? (
         <Carimbo batida={total} tamanho={104} />
       ) : (
@@ -190,25 +193,28 @@ function Pilha({
   if (atual === undefined && saindo.length === 0) return <Fim total={total} voltar={voltar} />
   return (
     <>
-      <fieldset
-        aria-label="Cartões para indicar"
-        className="relative m-0 mb-8 h-90 min-w-0 border-0 p-0"
-      >
-        {conferindo && saindo.length === 0 ? (
-          <Esqueleto variante="cartao" className="h-full" />
-        ) : (
-          proximos
-            .filter(({ id }) => !saindo.some((item) => item.negocio.id === id))
-            .map((negocio, i) => cartao(negocio, Math.min(i, 2) as 0 | 1 | 2, null))
-        )}
-        {saindo.map(({ negocio, direcao }) => cartao(negocio, 0, direcao))}
-      </fieldset>
+      {/* a altura mora fora do fieldset: dentro dele, quem é absoluto não a herda da coluna */}
+      <div className="relative mb-8 min-h-72 flex-1">
+        <fieldset
+          aria-label="Cartões para indicar"
+          className="absolute inset-0 m-0 min-w-0 border-0 p-0"
+        >
+          {conferindo && saindo.length === 0 ? (
+            <Esqueleto variante="cartao" className="absolute inset-0" />
+          ) : (
+            proximos
+              .filter(({ id }) => !saindo.some((item) => item.negocio.id === id))
+              .map((negocio, i) => cartao(negocio, Math.min(i, 2) as 0 | 1 | 2, null))
+          )}
+          {saindo.map(({ negocio, direcao }) => cartao(negocio, 0, direcao))}
+        </fieldset>
+      </div>
       <BarraAcao rotulo="Já usou este negócio?">
         <Botao
           variante="contorno"
           tamanho="g"
           icone="close"
-          className="flex-auto"
+          className="grow px-3"
           disabled={atual === undefined || conferindo}
           onClick={() => decidir("pular")}
         >
@@ -216,7 +222,7 @@ function Pilha({
         </Botao>
         <Botao
           tamanho="g"
-          className="flex-auto"
+          className="grow px-3"
           disabled={atual === undefined || conferindo}
           onClick={() => decidir("indicar")}
         >
@@ -232,6 +238,7 @@ function Pilha({
 export function Indicar() {
   const navegar = useNavigate()
   const router = useRouter()
+  const { umaColuna } = useDisposicao()
   const negocios = useNegocios(null)
   const minhas = useMinhasIndicacoes()
   const [total, setTotal] = useState(0)
@@ -258,7 +265,15 @@ export function Indicar() {
   const erro = fila === null ? (negocios.error ?? minhas.error) : null
 
   return (
-    <div className="mx-auto grid w-full max-w-xl min-w-0 gap-4 pb-6">
+    <div
+      className={cn(
+        "mx-auto flex w-full max-w-xl min-w-0 flex-col gap-4",
+        /* o cartão ocupa o que sobra da tela; as contas são as folgas da moldura das abas */
+        umaColuna
+          ? "-mt-4 min-h-[calc(100dvh-1.5rem-var(--bv-altura-barra,5rem))]"
+          : "min-h-[calc(100dvh-4rem)]",
+      )}
+    >
       <header className="flex items-center gap-1">
         <BotaoIcone icone="arrow_back" rotulo="Voltar" onClick={voltar} />
         <h1 className="disp min-w-0 flex-1 text-titulo-2 wrap-break-word">Indicar negócios</h1>
@@ -271,26 +286,21 @@ export function Indicar() {
         </Etiqueta>
       </header>
       <div>
-        <h2 className="disp text-titulo-2">Já usou algum destes?</h2>
+        <h2 className="disp text-titulo-1">Já usou algum destes?</h2>
         <p className="mt-1 text-corpo text-muted-foreground motion-reduce:hidden">
           Deslize para a direita para indicar ou para a esquerda para pular.
         </p>
         <p className="mt-1 hidden text-corpo text-muted-foreground motion-reduce:block">
           Use os botões para indicar ou passar ao próximo negócio.
         </p>
-        <p className="mt-1 text-corpo-p text-muted-foreground">
-          Seu nome nunca aparece. A indicação conta para a sua família.
-        </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Botao
-          variante="contorno"
-          icone="search"
-          className="flex-auto"
+        <CampoBuscaBotao
+          texto="Procurar pelo nome"
+          rotulo="abrir a lista de negócios"
+          className="flex-[1_1_12rem] w-auto"
           onClick={() => setProcurando("aberta")}
-        >
-          Procurar pelo nome
-        </Botao>
+        />
         <Botao variante="tonal" icone="add_business" onClick={sugerir}>
           Novo
         </Botao>
@@ -303,8 +313,8 @@ export function Indicar() {
           tentar={() => void Promise.all([negocios.refetch(), minhas.refetch()])}
         />
       ) : (
-        <div role="status" aria-label="Carregando">
-          <Esqueleto variante="cartao" className="h-90" />
+        <div role="status" aria-label="Carregando" className="flex min-h-72 flex-1 flex-col">
+          <Esqueleto variante="cartao" className="flex-1" />
         </div>
       )}
       {procurando !== "nunca" && (

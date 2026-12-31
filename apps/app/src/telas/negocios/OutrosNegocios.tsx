@@ -3,7 +3,7 @@ import { ArteNome, CartaoVitrine, contar, Trilho } from "@/src/ds"
 import { formaDaCategoria, iconeDaCategoria } from "@/src/inicio/categorias"
 import { segmento } from "@/src/negocios/busca"
 import { juntarNegocios, useNegocios } from "@/src/negocios/consulta"
-import { notaDaVila } from "@/src/negocios/vila"
+import { daVilaPrimeiro, notaDaVila } from "@/src/negocios/vila"
 
 /** Outros da mesma categoria. Sem dois ou mais, ou se a leitura falhar, o bloco não aparece. */
 export function OutrosNegocios({
@@ -14,7 +14,7 @@ export function OutrosNegocios({
   abrir: (id: string) => void
 }) {
   const consulta = useNegocios(negocio.categoria)
-  const outros = (juntarNegocios(consulta.data?.pages ?? [])?.negocios ?? [])
+  const outros = daVilaPrimeiro(juntarNegocios(consulta.data?.pages ?? [])?.negocios ?? [])
     .filter((outro) => outro.id !== negocio.id)
     .slice(0, 8)
   if (outros.length < 2) return null

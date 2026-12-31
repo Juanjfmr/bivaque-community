@@ -100,6 +100,8 @@ function respostas(cheio: boolean): Record<string, unknown> {
       cidade: "Manaus",
       proximo: null,
     },
+    // A Comunidade sem perguntas confere se há desapego antes de esconder as abas.
+    "/api/app/mercado": { anuncios: [], proximo: null, cidade: "Manaus" },
     "/api/app/mercado/meus": { anuncios: [], proximo: null },
     "/api/app/mercado/salvos": { anuncios: [], proximo: null },
     "/api/app/perguntas": { perguntas, proximo: null, cidade: "Manaus", resolvidas: 0 },
