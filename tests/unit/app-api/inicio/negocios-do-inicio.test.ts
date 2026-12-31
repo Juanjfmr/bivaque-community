@@ -125,7 +125,12 @@ describe("Atendem agora", () => {
     neighborhoods_served: bairros,
     weekly_hours: { "4": [[abre, fecha]] },
   })
-  const banco = (opcoes: { linhas: unknown[]; pausados?: string[]; ocultos?: string[] }) => {
+  const banco = (opcoes: {
+    linhas: unknown[]
+    pausados?: string[]
+    ocultos?: string[]
+    total?: number
+  }) => {
     const chamadas: Chamada[] = []
     const from = (tabela: string) => {
       const query: Record<string, unknown> = {}
@@ -138,7 +143,11 @@ describe("Atendem agora", () => {
       // biome-ignore lint/suspicious/noThenProperty: reproduz o builder do PostgREST
       Object.defineProperty(query, "then", {
         value: (resolve: (valor: unknown) => void) =>
-          resolve({ data: tabela === "communities" ? [] : opcoes.linhas, error: null }),
+          resolve({
+            data: tabela === "communities" ? [] : opcoes.linhas,
+            count: opcoes.total ?? opcoes.linhas.length,
+            error: null,
+          }),
       })
       return query
     }
@@ -186,5 +195,10 @@ describe("Atendem agora", () => {
     expect(await negociosAbertos(client, { id: "cidade", uf: "AM" }, null, agora)).toEqual([
       { id: "b", display_name: "b", category: "pets", tom: "ok", detalhe: "até 18h" },
     ])
+  })
+
+  it("com poucos horários informados a seção não sai (negativo)", async () => {
+    const { client } = banco({ linhas: [linha("a", 480, 1080)], total: 5 })
+    expect(await negociosAbertos(client, { id: "cidade", uf: "AM" }, null, agora)).toEqual([])
   })
 })

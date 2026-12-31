@@ -311,6 +311,13 @@ describe("tipo, atendimento, bairro e ordem", () => {
       ),
     ).toEqual(["aberto"])
     expect(opcoesDeQuando([quando("a", "aberto")], F)).toEqual([])
+    // poucos informaram o horário: o filtro não aparece, salvo a escolha já feita.
+    const semHorario = ["d", "e", "f", "g"].map((id) => resumo({ id, nome: id }))
+    const poucos = [quando("a", "aberto"), ...semHorario]
+    expect(opcoesDeQuando(poucos, F)).toEqual([])
+    expect(opcoesDeQuando(poucos, { ...F, atendimento: ["aberto"] }).map((o) => o.valor)).toEqual([
+      "aberto",
+    ])
     expect(alternarAtendimento(["foto", "aberto"], "amanha")).toEqual(["foto", "amanha"])
     expect(alternarAtendimento(["foto", "aberto"], "aberto")).toEqual(["foto"])
     expect(filtrarNegocios(cidade, { ...F, atendimento: ["aberto"] }).map((n) => n.id)).toEqual([
