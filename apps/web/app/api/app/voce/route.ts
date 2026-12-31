@@ -1,4 +1,5 @@
 import type { NextRequest, NextResponse } from "next/server"
+import { registrarFalhaDeLeitura } from "../../../../lib/app-api/falha-de-leitura"
 import {
   conferirEscrita,
   exigirSessao,
@@ -28,7 +29,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const corpo = await lerConta(auth.sessao.cliente, auth.sessao.usuario.id)
     if (corpo === null) return responder(request, { erro: "sem-perfil" }, 404)
     return responder(request, corpo, 200)
-  } catch {
+  } catch (erro) {
+    registrarFalhaDeLeitura("voce", erro)
     return responder(request, { erro: "leitura-indisponivel" }, 503)
   }
 }

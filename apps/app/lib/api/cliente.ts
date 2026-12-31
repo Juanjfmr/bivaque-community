@@ -145,7 +145,20 @@ async function comRede(
   return interpretar(resposta, redirecionar)
 }
 
+const ESPERA_DA_SEGUNDA_LEITURA_MS = 400
+
+/**
+ * Uma leitura que volta 503 é pedida de novo, uma só vez: o servidor responde assim quando a
+ * ligação com o banco cai no meio, e a segunda costuma passar. Escrita nunca é repetida.
+ */
 export async function requisitar(caminho: string, init: RequestInit = {}): Promise<Response> {
+  const resposta = await pedirUmaVez(caminho, init)
+  if (resposta.status !== 503 || (init.method ?? "GET") !== "GET") return resposta
+  await new Promise((pronto) => setTimeout(pronto, ESPERA_DA_SEGUNDA_LEITURA_MS))
+  return init.signal?.aborted ? resposta : pedirUmaVez(caminho, init)
+}
+
+async function pedirUmaVez(caminho: string, init: RequestInit): Promise<Response> {
   if (!Capacitor.isNativePlatform()) return fetch(caminho, init)
   const publica =
     new Set([

@@ -8,6 +8,7 @@ import {
   progressoInicial,
   validarProgresso,
 } from "../../../../../lib/app-api/entry-progresso"
+import { registrarFalhaDeLeitura } from "../../../../../lib/app-api/falha-de-leitura"
 import {
   clienteDeServicoOuNulo,
   conferirEscrita,
@@ -58,6 +59,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   ])
 
   if (rascunho.error || vinculo.error) {
+    registrarFalhaDeLeitura("entry/progress", rascunho.error ?? vinculo.error)
     return responder(request, { autenticado: true, erro: "leitura-indisponivel" }, 503, {
       ...sessao.sessao.cabecalhos,
     })
@@ -82,12 +84,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       p_code_of_conduct_version: CODE_OF_CONDUCT_VERSION,
     })
     if (error) {
+      registrarFalhaDeLeitura("entry/progress", error)
       return responder(request, { autenticado: true, erro: "leitura-indisponivel" }, 503, {
         ...sessao.sessao.cabecalhos,
       })
     }
     aceite = data === true
-  } catch {
+  } catch (erro) {
+    registrarFalhaDeLeitura("entry/progress", erro)
     return responder(request, { autenticado: true, erro: "leitura-indisponivel" }, 503, {
       ...sessao.sessao.cabecalhos,
     })
@@ -109,6 +113,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         .delete()
         .eq("user_id", userId)
       if (limpezaError) {
+        registrarFalhaDeLeitura("entry/progress", limpezaError)
         // Não ignora o erro da limpeza: se o rascunho vencido não sai, a pessoa
         // não deve continuar como se ele tivesse sido apagado.
         return responder(request, { erro: "leitura-indisponivel" }, 503, sessao.sessao.cabecalhos)
