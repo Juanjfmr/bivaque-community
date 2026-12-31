@@ -2,6 +2,7 @@ import {
   distanciaAteOsBairros,
   fusoDaUf,
   type HorarioSemanal,
+  horarioJaServe,
   lerHorarioSemanal,
   minutosAteFechar,
   type Ponto,
@@ -134,6 +135,16 @@ export async function negociosAbertos(
   ])
   if (ocultos.error) throw ocultos.error
   const fora = (ocultos.data ?? []).slice(0, TETO_DE_OCULTOS)
+  const daCidade = client
+    .from("provider_profiles")
+    .select("id,provider_reach!inner(active)", { count: "exact", head: true })
+    .eq("is_deleted", false)
+    .eq("provider_reach.active", true)
+    .or(alcance, { referencedTable: "provider_reach" })
+  const total = await (fora.length === 0
+    ? daCidade
+    : daCidade.not("id", "in", `(${fora.join(",")})`))
+  if (total.error) throw total.error
   const consulta = client
     .from("provider_profiles")
     .select(
@@ -150,6 +161,7 @@ export async function negociosAbertos(
     .order("id", { ascending: true })
     .limit(1000)
   if (error) throw error
+  if (!horarioJaServe((data ?? []).length, total.count ?? 0)) return []
   const fuso = fusoDaUf(cidade.uf)
   const abertos = (data ?? []).flatMap((linha) => {
     const semana = lerHorarioSemanal(linha.weekly_hours) ?? null

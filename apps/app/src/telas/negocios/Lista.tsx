@@ -76,7 +76,6 @@ import {
 import { useChamar } from "@/src/negocios/useChamar"
 import { useAlternarSalvo } from "@/src/negocios/useSalvar"
 import { escopoDaConta } from "@/src/sessao/cache"
-import { CriarFlutuante } from "@/src/telas/CriarFlutuante"
 import { CaminhoDosLugares } from "@/src/telas/lugares/CaminhoDosLugares"
 import { VILA_DE_MANAUS } from "@/src/voce/vila-militar"
 import { FalhaDeLeitura, SemConexao } from "./FalhaDeLeitura"
@@ -839,7 +838,6 @@ export function ListaDeNegocios({
           </>
         )}
       </div>
-      {!cidadeSemNegocio && juntada !== null && <CriarFlutuante />}
       <Suspense fallback={null}>
         {folhaJaAberta && (
           <FolhasDaLista

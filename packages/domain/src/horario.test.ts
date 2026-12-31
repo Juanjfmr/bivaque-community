@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   fusoDaUf,
   type HorarioSemanal,
+  horarioJaServe,
   lerHorarioSemanal,
   minutosAteFechar,
   situacaoDoHorario,
@@ -104,5 +105,14 @@ describe("lerHorarioSemanal", () => {
   it("acha o fuso pela UF", () => {
     expect(fusoDaUf("AM")).toBe("America/Manaus")
     expect(fusoDaUf("RJ")).toBe("America/Sao_Paulo")
+  })
+})
+
+describe("horarioJaServe", () => {
+  it("pede ao menos um em cada quatro", () => {
+    expect(horarioJaServe(0, 0)).toBe(false)
+    expect(horarioJaServe(0, 10)).toBe(false)
+    expect(horarioJaServe(2, 9)).toBe(false)
+    expect(horarioJaServe(2, 8)).toBe(true)
   })
 })

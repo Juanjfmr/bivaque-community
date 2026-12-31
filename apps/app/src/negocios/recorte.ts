@@ -1,3 +1,4 @@
+import { horarioJaServe } from "@bivaque/domain"
 import type { ResumoDoNegocio } from "@/lib/dados/negocios"
 import { rotuloDaCategoria } from "@/src/inicio/categorias"
 import { VILA_DE_MANAUS } from "@/src/voce/vila-militar"
@@ -74,7 +75,8 @@ export function opcoesDeAtendimento(
 
 /**
  * Quando atende. Some o que ninguém tem, o que todos têm e o "Ainda hoje" ou "Hoje à noite"
- * que traria os mesmos de "Aberto agora".
+ * que traria os mesmos de "Aberto agora". Enquanto poucos informaram os dias, some tudo,
+ * menos a escolha já feita.
  */
 export function opcoesDeQuando(
   negocios: readonly ResumoDoNegocio[],
@@ -87,11 +89,13 @@ export function opcoesDeQuando(
   const quem = (codigo: string) =>
     base.filter((negocio) => negocio.agora?.quando.includes(codigo) === true).map(({ id }) => id)
   const agora = quem("aberto").join()
+  const informaram = base.filter((negocio) => negocio.agora !== undefined).length
+  const serve = horarioJaServe(informaram, base.length)
   return QUANDO.flatMap((valor) => {
     const ids = quem(valor)
     const ligada = filtros.atendimento.includes(valor)
     const repete = (valor === "hoje" || valor === "noite") && ids.join() === agora
-    return ligada || (ids.length > 0 && ids.length < base.length && !repete)
+    return ligada || (serve && ids.length > 0 && ids.length < base.length && !repete)
       ? [
           {
             valor,

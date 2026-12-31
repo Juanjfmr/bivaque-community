@@ -189,14 +189,15 @@ describe("paginação automática com QueryClient real", () => {
       await vi.waitFor(() => {
         expect(observador.getCurrentResult().isFetchNextPageError).toBe(true)
       })
-      expect(pedidos).toBe(2)
+      // a página, a seguinte e a única repetição do 503 (lib/api/cliente).
+      expect(pedidos).toBe(3)
       await esperar(40)
-      expect(pedidos).toBe(2)
+      expect(pedidos).toBe(3)
 
       // Redesenhar a tela não reabre o percurso sozinho enquanto o erro está de pé.
       motor.passo()
       await esperar(20)
-      expect(pedidos).toBe(2)
+      expect(pedidos).toBe(3)
       expect(observador.getCurrentResult().data?.pages.length).toBe(1)
     } finally {
       motor.cancelar()

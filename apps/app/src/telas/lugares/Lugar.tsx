@@ -149,18 +149,19 @@ function Detalhe({
 
       <BarraAcao rotulo="Falar sobre o lugar">
         <div className="grid min-w-0 flex-1 gap-1">
+          {telefone !== null && (
+            <Botao cheio icone="smartphone" onClick={() => window.location.assign(telefone.href)}>
+              Ligar
+            </Botao>
+          )}
           <Botao
-            cheio
+            variante={telefone === null ? "principal" : "texto"}
             icone="forum"
+            cheio
             onClick={() => perguntarSobre(`Alguém conhece ${lugar.nome}?`)}
           >
             Perguntar às famílias
           </Botao>
-          {telefone !== null && (
-            <Botao variante="texto" cheio onClick={() => window.location.assign(telefone.href)}>
-              Ligar
-            </Botao>
-          )}
         </div>
       </BarraAcao>
     </>

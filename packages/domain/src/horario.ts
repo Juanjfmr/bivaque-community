@@ -171,3 +171,11 @@ const FUSOS_POR_UF: Readonly<Record<string, string>> = {
 export function fusoDaUf(uf: string | null | undefined): string {
   return FUSOS_POR_UF[uf ?? ""] ?? "America/Sao_Paulo"
 }
+
+/**
+ * Se já há horários suficientes para filtrar por eles: pelo menos um em cada quatro negócios
+ * informou os dias. Abaixo disso, "Aberto agora" mostraria uma lista quase vazia.
+ */
+export function horarioJaServe(informaram: number, total: number): boolean {
+  return informaram > 0 && informaram * 4 >= total
+}
