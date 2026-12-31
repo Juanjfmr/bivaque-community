@@ -67,6 +67,7 @@ function frasePorTipo(tipo: string, acao: string): string {
       return "Apareceu um anúncio do que você procura."
     case "reminder":
       if (acao === "provider_call") return "Deu certo com o negócio que você chamou?"
+      if (acao === "listing_expired") return "O prazo do seu anúncio terminou. Já foi?"
       if (acao === "listing_check") return "Seu anúncio continua na lista. Ainda está disponível?"
       return "Tem um passo da sua mudança para esta semana."
     default:

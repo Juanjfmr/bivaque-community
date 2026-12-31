@@ -120,7 +120,9 @@ tela certa de cada aviso sem caçar link morto.
     em 30 dias.
   - **"Já vendeu?"** (ou "Já doou?"): o desapego dela está parado há 10 dias, ou falta menos de 3
     dias para sair da lista e ela não mexe nele há 3 (F06 R18). Abre o anúncio. Um por dia, o que
-    acaba antes primeiro.
+    acaba antes primeiro. Quando o prazo termina, sai mais um, uma vez, até 7 dias depois do
+    último dia, no lugar do anterior do mesmo anúncio. O texto diz como o anúncio está na hora de
+    ler: "continua na lista" ou "o prazo terminou e ele saiu da lista".
   - **Passo da mudança**: o título do passo aberto com data a até 7 dias de hoje (F12 R15). Abre a
     Minha Mudança. Um por semana.
 
@@ -138,8 +140,10 @@ tela certa de cada aviso sem caçar link morto.
   saindo não conta. Só sai para quem pode abrir o
   anúncio, sem bloqueio em nenhum dos sentidos, com as duas contas ativas e a preferência "O que
   você procura" ligada (F10 R7); no máximo três em 24 horas, e nunca duas vezes o mesmo anúncio.
-  Mostra o título e o preço, sem bairro e sem dizer quem anuncia, e abre o anúncio; vendido ou
-  apagado, fica só a frase. Quem anuncia não fica sabendo do pedido. Não há e-mail.
+  Mostra o título, o preço e o bairro do anúncio, sem dizer quem anuncia, e abre o anúncio; vendido
+  ou apagado, fica só a frase. Bairro que é vila militar, ou que parece ser pelo nome, só aparece
+  para quem tem o mesmo bairro no perfil; na dúvida, ou sem leitura, fica de fora. No celular a
+  frase não traz bairro. Quem anuncia não fica sabendo do pedido. Não há e-mail.
 
 ## Telas e estados
 
@@ -194,7 +198,8 @@ tela certa de cada aviso sem caçar link morto.
   tela diz "Tudo em dia".
 - **Ações:** abrir o aviso com destino (marca o grupo como lido e navega), marcar como lida
   um aviso sem abrir, abrir as preferências de aviso, marcar todas como lidas, ver mais avisos.
-- **Estados:** esqueleto, vazio com próximo passo, erro recuperável, sem conexão, sem
+- **Estados:** esqueleto, vazio ("Nenhum aviso por enquanto", com o que vai aparecer ali e sem
+  botão além das preferências e, no celular, das Conversas), erro recuperável, sem conexão, sem
   permissão (401 com Entrar; 403 com Ir para o início), limite, erro de releitura e de
   paginação avisando sem apagar a lista.
 

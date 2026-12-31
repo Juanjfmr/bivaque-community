@@ -17,6 +17,7 @@ import {
   detalheDoLembrete,
   fraseDoLembrete,
 } from "../../../../lib/notifications/lembretes"
+import { bairroDaPessoa } from "../../../../lib/search/locais"
 import { nomesDeAutores } from "../perguntas/_comum"
 
 export const runtime = "nodejs"
@@ -225,10 +226,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           .map((aviso) => aviso.alvoId),
       ),
     ]
-    const alvos = await lerAlvosDosLembretes(client, {
-      negocios: alvosDoLembrete("provider"),
-      anuncios: alvosDoLembrete("listing"),
-    })
+    const [alvos, meuBairro] = await Promise.all([
+      lerAlvosDosLembretes(client, {
+        negocios: alvosDoLembrete("provider"),
+        anuncios: alvosDoLembrete("listing"),
+      }),
+      // Só decide se o bairro do anúncio aparece quando ele é vila; sem leitura, fica de fora.
+      avisosDoBanco.some((aviso) => aviso.tipo === "wanted_item")
+        ? bairroDaPessoa(client, userId)
+        : null,
+    ])
 
     const grupos = new Map<string, LinhaDeAviso>()
     for (const aviso of avisosDoBanco) {
@@ -249,7 +256,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             aviso.tipo === "reminder"
               ? detalheDoLembrete(aviso, alvos)
               : aviso.tipo === "wanted_item"
-                ? detalheDoAchado(alvos.anuncios.get(aviso.alvoId))
+                ? detalheDoAchado(alvos.anuncios.get(aviso.alvoId), meuBairro)
                 : aviso.acao === "digest"
                   ? null
                   : (titulos.get(aviso.alvoId) ?? null),

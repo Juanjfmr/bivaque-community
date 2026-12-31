@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
+import { prazoTerminou } from "../listings/prazo"
 import { log } from "../logger"
 import type { AlvosDosLembretes } from "./lembretes"
 
@@ -18,7 +19,10 @@ export async function lerAlvosDosLembretes(
           .eq("is_deleted", false),
     ids.anuncios.length === 0
       ? null
-      : client.from("listings").select("id,title,price_cents").in("id", ids.anuncios),
+      : client
+          .from("listings")
+          .select("id,title,price_cents,neighborhood,kind,created_at,available_until,moving_month")
+          .in("id", ids.anuncios),
   ])
   for (const lidos of [negocios, anuncios]) {
     if (lidos?.error) {
@@ -30,7 +34,12 @@ export async function lerAlvosDosLembretes(
     anuncios: new Map(
       (anuncios?.data ?? []).map((linha) => [
         linha.id,
-        { titulo: linha.title, precoCents: linha.price_cents },
+        {
+          titulo: linha.title,
+          precoCents: linha.price_cents,
+          bairro: linha.neighborhood,
+          prazoTerminou: prazoTerminou(linha),
+        },
       ]),
     ),
   }

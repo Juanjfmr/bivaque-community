@@ -36,6 +36,13 @@ describe("conteúdo do push", () => {
     expect(frases.size).toBe(TIPOS.length)
   })
 
+  it("o lembrete diz se o anúncio continua na lista ou se o prazo terminou", () => {
+    const frase = (action: string) =>
+      conteudoDoPush("reminder", { action, target_type: "listing", target_id: "x" }).body
+    expect(frase("listing_check")).toBe("Seu anúncio continua na lista. Ainda está disponível?")
+    expect(frase("listing_expired")).toBe("O prazo do seu anúncio terminou. Já foi?")
+  })
+
   it("não carrega nome, foto, trecho nem id de quem agiu", () => {
     for (const tipo of TIPOS) {
       const conteudo = conteudoDoPush(tipo, {

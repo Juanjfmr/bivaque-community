@@ -58,6 +58,7 @@ const canaisGravados = [
 ]
 
 type Options = {
+  bairro?: string
   bloqueios?: { blocker_user_id: string; blocked_user_id: string }[]
   avisos?: (typeof linha)[]
   perfis?: { user_id: string; display_name: string }[]
@@ -215,10 +216,12 @@ function mockClient(options: Options = {}) {
     return query
   })
 
-  const rpc = vi.fn(async () =>
-    options.silencio === "erro"
-      ? { data: null, error: { code: "XX000", message: "boom" } }
-      : { data: options.silencio ?? false, error: null },
+  const rpc = vi.fn(async (nome: string) =>
+    nome === "get_profile_neighborhood"
+      ? { data: options.bairro ?? null, error: null }
+      : options.silencio === "erro"
+        ? { data: null, error: { code: "XX000", message: "boom" } }
+        : { data: options.silencio ?? false, error: null },
   )
   return { client: { from, rpc } as never, from, rpc, chamadas }
 }
@@ -470,24 +473,85 @@ describe("rotas de avisos do app", () => {
       ])
     })
 
-    it("o que você procura diz título e preço, nunca quem anuncia; vendido, só a frase", async () => {
+    it("o que você procura diz título, preço e bairro, nunca quem anuncia; vendido, só a frase", async () => {
       const ANUNCIO = "90000000-0000-4000-8000-000000000083"
       const avisos = [{ ...linha, type: "wanted_item", target_type: "listing", target_id: ANUNCIO }]
       const perfis = [{ user_id: OUTRA_PESSOA, display_name: "Ana" }]
-      const ler = async (listings: { id: string; title: string; price_cents?: number }[]) => {
-        autenticar(mockClient({ avisos, perfis, conteudos: { listings } }))
+      const ler = async (neighborhood: string | null | undefined, bairro?: string) => {
+        const listings =
+          neighborhood === undefined
+            ? []
+            : [{ id: ANUNCIO, title: "Berço branco", price_cents: 15000, neighborhood }]
+        autenticar(
+          mockClient({
+            avisos,
+            perfis,
+            conteudos: { listings },
+            ...(bairro === undefined ? {} : { bairro }),
+          }),
+        )
         const lido = ((await json(await listar(req("GET"))))["avisos"] as unknown[])[0]
         expect(JSON.stringify(lido)).not.toContain("Ana")
         return lido
       }
-      expect(await ler([{ id: ANUNCIO, title: "Berço branco", price_cents: 15000 }])).toMatchObject(
-        {
-          texto: "Apareceu o que você procura",
-          assunto: "Berço branco, R$\u00a0150",
-          destino: `/app/anuncio/${ANUNCIO}`,
-        },
-      )
-      expect(await ler([])).toMatchObject({ texto: "Apareceu o que você procura", assunto: null })
+      const semBairro = "Berço branco, R$\u00a0150"
+      expect(await ler("Flores")).toMatchObject({
+        texto: "Apareceu o que você procura",
+        assunto: `${semBairro}, Flores`,
+        destino: `/app/anuncio/${ANUNCIO}`,
+      })
+      expect(await ler(null)).toMatchObject({ assunto: semBairro })
+      expect(await ler(undefined)).toMatchObject({
+        texto: "Apareceu o que você procura",
+        assunto: null,
+      })
+      // Vila: quem não mora nela, ou não disse onde mora, nunca lê o nome.
+      for (const vila of ["Vila Ajuricaba", "VILA  MILITAR", "PNR do Sul"]) {
+        expect(await ler(vila)).toMatchObject({ assunto: semBairro })
+        expect(await ler(vila, "Flores")).toMatchObject({ assunto: semBairro })
+      }
+      expect(await ler("Vila Ajuricaba", "vila ajuricaba")).toMatchObject({
+        assunto: `${semBairro}, Vila Ajuricaba`,
+      })
+      expect(await ler("Vila Ajuricaba", "Vila Militar")).toMatchObject({ assunto: semBairro })
+    })
+
+    it("o lembrete do anúncio diz como ele está agora: terminou ou voltou para a lista", async () => {
+      const ANUNCIO = "90000000-0000-4000-8000-000000000084"
+      const ler = async (action: string, listings: Record<string, unknown>[]) => {
+        const aviso = {
+          ...linha,
+          type: "reminder",
+          action,
+          target_type: "listing",
+          target_id: ANUNCIO,
+          actor_user_id: null as never,
+        }
+        autenticar(mockClient({ avisos: [aviso], conteudos: { listings: listings as never } }))
+        const [lido] = (await json(await listar(req("GET"))))["avisos"] as Record<string, unknown>[]
+        return [lido?.["texto"], lido?.["assunto"]]
+      }
+      const anuncio = (available_until: string) => ({
+        id: ANUNCIO,
+        title: "Berço branco",
+        price_cents: 15000,
+        kind: "item",
+        created_at: "2020-01-01T12:00:00Z",
+        available_until,
+        moving_month: null,
+      })
+      const terminou = ["Já vendeu?", "O prazo de “Berço branco” terminou e ele saiu da lista."]
+      const continua = [
+        "Já vendeu?",
+        "“Berço branco” continua na lista. Diga se ainda está disponível.",
+      ]
+      expect(await ler("listing_expired", [anuncio("2020-01-31")])).toEqual(terminou)
+      expect(await ler("listing_check", [anuncio("2020-01-31")])).toEqual(terminou)
+      expect(await ler("listing_expired", [anuncio("2999-01-31")])).toEqual(continua)
+      expect(await ler("listing_expired", [])).toEqual([
+        "Já vendeu?",
+        "O prazo do seu anúncio terminou e ele saiu da lista.",
+      ])
     })
 
     it("ator nulo ou perfil ilegível vira Alguém na frente da frase", async () => {

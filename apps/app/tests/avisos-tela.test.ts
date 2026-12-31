@@ -181,13 +181,14 @@ describe("avisos: tela", () => {
     expect(html).toContain("Preferências de aviso")
   })
 
-  it("vazio mostra próximo passo e lista vazia não inventa aviso", () => {
+  it("vazio diz o que vai aparecer aqui e não inventa aviso", () => {
     const html = renderizar(
       clienteComLista({ avisos: [], proximo: null, naoLidos: 0 }),
       createElement(Avisos),
     )
-    expect(html).toContain("Nenhum aviso ainda")
-    expect(html).toContain("Explorar a cidade")
+    expect(html).toContain("Nenhum aviso por enquanto")
+    expect(html).toContain("As novidades da cidade e da família aparecem aqui.")
+    expect(html).not.toContain("Explorar a cidade")
     expect(html).toContain("Conversas")
   })
 
