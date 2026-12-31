@@ -47,6 +47,7 @@ import { formaDaCategoria, iconeDaCategoria, rotuloDaCategoria } from "@/src/ini
 import { bairroConfirmado, erroDoInicio, juntarInicio, useInicio } from "@/src/inicio/consulta"
 import { inicioVazio } from "@/src/inicio/vazio"
 import { destinoDaSugestao, estadoComOrigemDaSugestao } from "@/src/negocios/navegacao"
+import { notaDaVila } from "@/src/negocios/vila"
 import { abrirJaIndicando, irParaPerguntar } from "@/src/perguntas/navegacao"
 import { guardarRascunhoPerguntar, lerRascunhoPerguntar } from "@/src/perguntas/rascunho"
 import { escopoDaConta } from "@/src/sessao/cache"
@@ -156,17 +157,31 @@ function NegociosDaCidade({
   const doBairro = bairro !== null && recorte === "bairro" ? negociosDoBairro : null
   const negocios = doBairro === null ? dados.negocios : doBairro.itens
   const total = doBairro === null ? dados.totalDeNegocios : doBairro.total
+  /* a contagem de moradores só vem para quem mora na vila */
+  const moradores = doBairro?.moradores
+  const titulo =
+    doBairro === null
+      ? "Negócios da cidade"
+      : moradores === undefined
+        ? `Negócios no bairro ${bairro}`
+        : "Negócios da vila"
+  const sub = [
+    ...(total === null ? [] : [contar(total, "negócio", "negócios")]),
+    ...(moradores === undefined ? [] : [`${moradores} de moradores`]),
+  ].join(", ")
   return (
     <section aria-label="Negócios" className="min-w-0">
       <TituloSecao
-        titulo={doBairro === null ? "Negócios da cidade" : `Negócios no bairro ${bairro}`}
-        {...(total === null ? {} : { sub: contar(total, "negócio", "negócios") })}
+        titulo={titulo}
+        {...(sub === "" ? {} : { sub })}
         acao={TEXTOS.acoes.verTodos}
         onAcao={() =>
           verTodos(
             doBairro === null
               ? "/negocios"
-              : `/negocios?${new URLSearchParams({ bairro: bairro ?? "" })}`,
+              : `/negocios?${new URLSearchParams(
+                  moradores === undefined ? { bairro: bairro ?? "" } : { vila: "1" },
+                )}`,
           )
         }
       />
@@ -177,7 +192,10 @@ function NegociosDaCidade({
             ["bairro", bairro],
           ]}
           valor={recorte}
-          icones={{ cidade: "location_city" }}
+          icones={{
+            cidade: "location_city",
+            ...(negociosDoBairro.moradores === undefined ? {} : { bairro: "holiday_village" }),
+          }}
           onChange={setRecorte}
           rotulo="Onde procurar os negócios"
           className="pb-2"
@@ -194,6 +212,7 @@ function NegociosDaCidade({
               key={negocio.id}
               nome={negocio.nome}
               detalhe={rotuloDaCategoria(negocio.categoria)}
+              nota={notaDaVila(negocio.vila)}
               semFoto={
                 <ArteNome
                   id={negocio.id}

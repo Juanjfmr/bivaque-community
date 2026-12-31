@@ -1,8 +1,8 @@
 /**
  * Filtros da aba Negócios no endereço: busca (`q`), categoria do servidor
  * (`categoria`), grupo do Explorar (`grupo`), salvos (`salvo=1`), tipo de serviço
- * (`tipo`), atendimento (`atende`), bairros (`bairro`) e ordem (`ordem`). Lógica pura,
- * sem roteador: é aqui que a leitura e a escrita da URL são provadas por teste.
+ * (`tipo`), atendimento (`atende`), bairros (`bairro`), vila (`vila=1`, só para quem
+ * mora nela) e ordem (`ordem`). Lógica pura, sem roteador: é aqui que a leitura e a escrita da URL são provadas por teste.
  *
  * Todo filtro é recorte sobre a lista da cidade inteira, que o diretório pede em
  * lote, com o favorito de cada item: trocar um filtro não espera a rede.
@@ -26,6 +26,8 @@ export type FiltrosDeNegocios = Readonly<{
   tipos: readonly string[]
   atendimento: readonly string[]
   bairros: readonly string[]
+  /** Os negócios da vila; a tela só aplica para quem recebe a marca do servidor. */
+  vila: boolean
   ordem: OrdemDosNegocios
 }>
 
@@ -37,6 +39,7 @@ export const FILTROS_DE_NEGOCIOS_VAZIOS: FiltrosDeNegocios = {
   tipos: [],
   atendimento: [],
   bairros: [],
+  vila: false,
   ordem: "completos",
 }
 
@@ -59,6 +62,7 @@ function escolhasNaBusca(filtros: FiltrosDeNegocios): Record<string, string> {
     ...(filtros.tipos.length > 0 ? { tipo: filtros.tipos.join(SEPARADOR) } : {}),
     ...(filtros.atendimento.length > 0 ? { atende: filtros.atendimento.join(SEPARADOR) } : {}),
     ...(filtros.bairros.length > 0 ? { bairro: filtros.bairros.join(SEPARADOR) } : {}),
+    ...(filtros.vila ? { vila: "1" } : {}),
     ...(filtros.ordem === "completos" ? {} : { ordem: filtros.ordem }),
   }
 }
@@ -66,6 +70,11 @@ function escolhasNaBusca(filtros: FiltrosDeNegocios): Record<string, string> {
 function valorDe(busca: string | Readonly<Record<string, unknown>>, chave: string): unknown {
   if (typeof busca === "string") return new URLSearchParams(busca).get(chave)
   return busca[chave]
+}
+
+function ligado(busca: string | Readonly<Record<string, unknown>>, chave: string): boolean {
+  const valor = valorDe(busca, chave)
+  return valor === "1" || valor === 1 || valor === true
 }
 
 /** O grupo do catálogo Explorar que veio em `?grupo=`, quando conhecido. */
@@ -82,17 +91,16 @@ export function lerFiltrosDeNegocios(
   const categoria =
     typeof categoriaBruta === "string" && categoriaConhecida(categoriaBruta) ? categoriaBruta : null
   const grupo = lerGrupoDaUrl(busca)
-  const salvoBruto = valorDe(busca, "salvo")
-  const salvo = salvoBruto === "1" || salvoBruto === 1 || salvoBruto === true
   const ordem = valorDe(busca, "ordem")
   return {
     q,
     categoria,
     grupo: grupo?.id ?? null,
-    salvo,
+    salvo: ligado(busca, "salvo"),
     tipos: listaDe(busca, "tipo"),
     atendimento: listaDe(busca, "atende").filter(ehAtendimento),
     bairros: listaDe(busca, "bairro"),
+    vila: ligado(busca, "vila"),
     ordem: ehOrdemDosNegocios(ordem) ? ordem : "completos",
   }
 }
@@ -165,6 +173,7 @@ export function filtrarNegocios(
     if (filtros.grupo !== null && !negocioDoGrupo(filtros.grupo, negocio.categoria)) return false
     if (filtros.categoria !== null && negocio.categoria !== filtros.categoria) return false
     if (filtros.salvo && negocio.salvo !== true) return false
+    if (filtros.vila && negocio.vila === undefined) return false
     if (filtros.q !== "" && !corresponde(negocio, filtros.q)) return false
     if (filtros.tipos.length > 0 && !filtros.tipos.includes(segmento(negocio))) return false
     if (!filtros.atendimento.every((codigo) => temAtendimento(negocio, codigo))) return false
@@ -177,6 +186,19 @@ export function filtrarNegocios(
   })
 }
 
+/**
+ * Sem nenhuma marca da vila na resposta, `?vila=1` não existe: a lista é a de sempre, sem
+ * vazio nem chip que conte a quem é de fora que há negócios da vila.
+ */
+export function semVilaDeFora(
+  filtros: FiltrosDeNegocios,
+  negocios: readonly ResumoDoNegocio[],
+): FiltrosDeNegocios {
+  return filtros.vila && !negocios.some((negocio) => negocio.vila !== undefined)
+    ? { ...filtros, vila: false }
+    : filtros
+}
+
 /** Há algum filtro ativo que justifique o botão de limpar. */
 export function temFiltroAtivo(filtros: FiltrosDeNegocios): boolean {
   return (
@@ -184,6 +206,7 @@ export function temFiltroAtivo(filtros: FiltrosDeNegocios): boolean {
     filtros.categoria !== null ||
     filtros.grupo !== null ||
     filtros.salvo ||
+    filtros.vila ||
     escolhidos(filtros) > 0
   )
 }

@@ -23,7 +23,7 @@ const SALAO = resumo("b1", "Salão Aberto", "beleza", "Beleza")
 const BELEZA = [
   SALAO,
   resumo("b2", "Barbearia Dois", "beleza", "Beleza"),
-  resumo("b3", "Unhas Três", "beleza", "Beleza"),
+  { ...resumo("b3", "Unhas Três", "beleza", "Beleza"), vila: "entrega" },
 ]
 const COMIDA = [
   resumo("c1", "Bolos Um", "alimentacao", "Alimentação"),
@@ -70,6 +70,8 @@ it("sugere só negócios da mesma categoria, sem o próprio", async () => {
   expect(html).toContain("Também em Beleza")
   expect(html).toContain("Barbearia Dois")
   expect(html).toContain("Unhas Três")
+  expect(html).toContain("Entrega na vila")
+  expect(html).not.toContain("Na vila")
   expect(html).not.toContain("Salão Aberto")
   expect(html).not.toContain("Bolos")
 })

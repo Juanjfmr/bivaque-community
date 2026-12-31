@@ -2716,6 +2716,45 @@ export type Database = {
           },
         ]
       }
+      provider_village_marks: {
+        Row: {
+          created_at: string
+          locality_id: string
+          provider_id: string
+          relation: string
+          village: string
+        }
+        Insert: {
+          created_at?: string
+          locality_id: string
+          provider_id: string
+          relation: string
+          village: string
+        }
+        Update: {
+          created_at?: string
+          locality_id?: string
+          provider_id?: string
+          relation?: string
+          village?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_village_marks_locality_id_fkey"
+            columns: ["locality_id"]
+            isOneToOne: false
+            referencedRelation: "localities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_village_marks_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: true
+            referencedRelation: "provider_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_subscriptions: {
         Row: {
           created_at: string

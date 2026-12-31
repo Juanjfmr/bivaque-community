@@ -18,7 +18,7 @@ export function CartaoVitrine({
   foto?: string
   semFoto?: ReactNode
   /** horário, Vila ou indicações */
-  nota?: { icone: NomeIcone; texto: string }
+  nota?: { icone: NomeIcone; texto: string } | undefined
   /** menor, para o fim da página */
   baixo?: boolean
   onAbrir: () => void

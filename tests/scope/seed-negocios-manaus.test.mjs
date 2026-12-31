@@ -68,7 +68,10 @@ test("a limpeza não confirma exclusão antes do Storage aceitar", async () => {
     if (url.endsWith("list_cold_start_photo_deletions"))
       return new Response(
         JSON.stringify([
-          { id: "00000000-0000-4000-8000-000000000001", photo_path: "example.webp" },
+          {
+            id: "00000000-0000-4000-8000-000000000001",
+            photo_path: "example.webp",
+          },
         ]),
       )
     if (init.method === "DELETE") return new Response("failure", { status: 500 })
@@ -88,7 +91,7 @@ test("a limpeza não confirma exclusão antes do Storage aceitar", async () => {
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import { prepare, resolveLocality } from "../../scripts/seed-negocios-manaus.mjs"
+import { prepare, resolveLocality, villageMention } from "../../scripts/seed-negocios-manaus.mjs"
 
 test("classifica categorias e bairros e normaliza telefones", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "seed-test-"))
@@ -211,7 +214,11 @@ test("bloqueia contatos compartilhados e restringe o envelope privado à prévia
       file,
       JSON.stringify([
         row,
-        { ...row, telefone_normalizado: record.secondary, telefones_secundarios: [record.phone] },
+        {
+          ...row,
+          telefone_normalizado: record.secondary,
+          telefones_secundarios: [record.phone],
+        },
       ]),
     )
     await assert.rejects(prepare(file), /compartilhado/)
@@ -233,4 +240,269 @@ test("bloqueia contatos compartilhados e restringe o envelope privado à prévia
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test("o arquivo da vila liga pelo telefone, troca o texto público e recusa o que sobra", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "seed-vila-"))
+  const row = (i, nome_exibicao, descricao_servico = "") => ({
+    categoria: "gas_e_agua",
+    subcategoria: "",
+    nome_exibicao,
+    origem: "divulgacao_direta",
+    telefone_normalizado: `9299999990${i}`,
+    fotos_locais: [],
+    qtd_fotos_aprovadas: 0,
+    descricao_servico,
+    qtd_indicadores_unicos: 0,
+    bairro_referencia: null,
+  })
+  const file = path.join(dir, "carga.json")
+  const villagePath = path.join(dir, "vila.json")
+  const run = async (negocios) => {
+    await writeFile(villagePath, JSON.stringify({ vila: "Vila Exemplo", negocios }))
+    return prepare(file, { villagePath })
+  }
+  const mark = (i, extra) => ({
+    telefone_normalizado: `+55 92 99999-990${i}`,
+    ...extra,
+  })
+  try {
+    await writeFile(
+      file,
+      JSON.stringify([
+        row(1, "Exemplo Um", "Bolos. Local: Vila Militar Exemplo."),
+        row(2, "Exemplo Dois"),
+        row(3, "Exemplo Três"),
+      ]),
+    )
+    const one = mark(1, { vinculo: "mora", descricao_servico: "Bolos." })
+    const { summary, records } = await run([one, mark(2, { vinculo: "entrega" })])
+    assert.deepEqual(summary.vila, {
+      mora: 1,
+      entrega: 1,
+      sem_vinculo: 0,
+      textos_trocados: 1,
+      revisar: [],
+    })
+    assert.deepEqual(records[0].village, {
+      name: "Vila Exemplo",
+      relation: "lives",
+    })
+    assert.equal(records[0].row.descricao_servico, "Bolos.")
+    assert.deepEqual(records[1].village, {
+      name: "Vila Exemplo",
+      relation: "delivers",
+    })
+    assert.equal(records[2].village, undefined)
+
+    await assert.rejects(run([mark(1, { vinculo: "mora" })]), /ainda cita a vila/)
+    await assert.rejects(run([one, mark(9, { vinculo: "mora" })]), /não está na carga/)
+    await assert.rejects(run([one, one]), /repetido/)
+    await assert.rejects(run([{ ...one, vinculo: "outro" }]), /Vínculo/)
+
+    // Sem o arquivo da vila, a carga é a de sempre.
+    const plain = await prepare(file)
+    assert.equal("vila" in plain.summary, false)
+    assert.equal(plain.records[0].village, undefined)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test("a menção à vila é achada com acento, hífen, pontuação ou colada no contato", () => {
+  for (const text of [
+    "AJURICABÁ",
+    "Vila-Militar",
+    "vila. militar",
+    "Vilas Militares",
+    "a.juricaba",
+  ])
+    assert.equal(villageMention(text), "named", text)
+  for (const text of ["Bolos da Víla", "Pão (vila)", "duas vilas"])
+    assert.equal(villageMention(text), "generic", text)
+  for (const text of [null, "", "Maravilha", "Bolos Vilaça", "Ávila"])
+    assert.equal(villageMention(text), null, String(text))
+  assert.equal(villageMention("@bolos_davila", { glued: true }), "generic")
+  assert.equal(villageMention("https://x.invalid/vila%2Dmilitar", { glued: true }), "named")
+  assert.equal(villageMention("https://x.invalid/%E0%A4%A/vila", { glued: true }), "generic")
+})
+
+test("a trava recusa vila em quem tem vínculo e só pede revisão nos demais", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "seed-trava-"))
+  const file = path.join(dir, "carga.json")
+  const villagePath = path.join(dir, "vila.json")
+  const run = async (texts, entry) => {
+    const row = {
+      ...record.row,
+      categoria: "gas_e_agua",
+      origem: "ambos",
+      telefone_normalizado: record.phone,
+      fotos_locais: [],
+      qtd_fotos_aprovadas: 0,
+      ...texts,
+    }
+    await writeFile(file, JSON.stringify([row]))
+    const negocios = entry ? [{ telefone_normalizado: record.phone, ...entry }] : []
+    await writeFile(villagePath, JSON.stringify({ vila: "Vila Exemplo", negocios }))
+    return prepare(file, { villagePath })
+  }
+  const generic = [
+    ["nome_exibicao", "Bolos da Vila"],
+    ["descricao_servico", "Entrego na víla."],
+    ["instagram", "@bolosdavila"],
+    ["link_cardapio_site", "https://bolos-da-vila.example.invalid"],
+  ]
+  try {
+    for (const [campo, value] of generic) {
+      for (const vinculo of ["mora", "entrega"])
+        await assert.rejects(run({ [campo]: value }, { vinculo }), (error) => {
+          assert.match(error.message, new RegExp(`Negócio 1 .*${campo}`))
+          assert.equal(error.message.includes(value), false)
+          return true
+        })
+      for (const entry of [undefined, {}])
+        assert.deepEqual((await run({ [campo]: value }, entry)).summary.vila.revisar, [
+          { negocio: 1, campo },
+        ])
+    }
+    // A vila militar pelo nome não passa nem sem vínculo.
+    for (const texts of [
+      { instagram: "@bolos.vila.militar" },
+      { link_cardapio_site: "https://example.invalid/ajuricaba" },
+    ])
+      await assert.rejects(run(texts), /ainda cita a vila/)
+    // O arquivo da vila pode trocar ou anular o contato.
+    const { records } = await run(
+      {
+        instagram: "@bolosdavila",
+        link_cardapio_site: "https://example.invalid/vila",
+      },
+      {
+        vinculo: "mora",
+        instagram: null,
+        link_cardapio_site: "https://example.invalid/bolos",
+      },
+    )
+    assert.equal(records[0].row.instagram, null)
+    assert.equal(records[0].row.link_cardapio_site, "https://example.invalid/bolos")
+    // Linha sem vínculo segue até a importação, para apagar a marca.
+    const removal = await run({}, {})
+    assert.equal(removal.summary.vila.sem_vinculo, 1)
+    assert.deepEqual(removal.records[0].village, {
+      name: "Vila Exemplo",
+      relation: null,
+    })
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+const providerId = "00000000-0000-4000-8000-000000000002"
+const cleanProfile = {
+  display_name: "Negócio Exemplo",
+  bio: "Serviço",
+  instagram_handle: null,
+  external_url: null,
+  neighborhoods_served: ["São Lázaro"],
+}
+async function runVillage(village, { imported = providerId, stored = [cleanProfile], ...rest }) {
+  const oldFetch = globalThis.fetch
+  const requests = []
+  globalThis.fetch = async (url, init) => {
+    const { method } = init
+    requests.push({ url, method, body: init.body })
+    if (url.includes("/rpc/")) return new Response(JSON.stringify(imported))
+    if (url.includes("/provider_profiles?select=id&"))
+      return new Response(JSON.stringify(rest.byPhone ?? []))
+    if (url.includes("/provider_profiles?"))
+      return rest.readFails
+        ? new Response("dados privados", { status: 500 })
+        : new Response(JSON.stringify(stored))
+    if (url.includes("/provider_village_marks") && method === "DELETE")
+      return new Response(JSON.stringify(rest.deleted ?? []))
+    if (url.includes("/provider_village_marks")) return new Response(null, { status: 201 })
+    throw new Error("requisição inesperada")
+  }
+  try {
+    const run = importProfiles(config, [{ ...record, village }])
+    const outcome = await run.then(
+      (totals) => ({ totals }),
+      (error) => ({ error }),
+    )
+    const marks = requests.filter(({ url }) => url.includes("/provider_village_marks"))
+    return { ...outcome, requests, marks }
+  } finally {
+    globalThis.fetch = oldFetch
+  }
+}
+const lives = { name: "Vila Exemplo", relation: "lives" }
+const none = { name: "Vila Exemplo", relation: null }
+
+test("a marca da vila vai para a tabela própria, nunca para a ficha", async () => {
+  const { totals, requests, marks } = await runVillage(lives, {})
+  assert.deepEqual(totals.vila, {
+    marcadas: 1,
+    pendentes: 0,
+    retiradas: 0,
+    sem_vinculo_sem_ficha: 0,
+  })
+  assert.doesNotMatch(requests[0].body, /Vila/)
+  assert.equal(marks.length, 1)
+  assert.deepEqual(JSON.parse(marks[0].body), {
+    provider_id: providerId,
+    locality_id: config.locality,
+    village: "Vila Exemplo",
+    relation: "lives",
+  })
+})
+
+test("texto gravado que cita a vila deixa a marca pendente", async () => {
+  for (const change of [
+    { display_name: "Bolos da Vila" },
+    { bio: "Entrego na Vila-Militar" },
+    { instagram_handle: "@bolosdavila" },
+    { external_url: "https://example.invalid/vila" },
+    { neighborhoods_served: ["Vila Ajuricaba"] },
+  ]) {
+    const { totals, marks } = await runVillage(lives, {
+      stored: [{ ...cleanProfile, ...change }],
+    })
+    assert.equal(totals.vila.pendentes, 1)
+    assert.equal(totals.vila.marcadas, 0)
+    assert.equal(marks.length, 0)
+  }
+})
+
+test("sem conseguir ler o texto gravado, a carga para sem gravar a marca", async () => {
+  for (const options of [{ readFails: true }, { stored: [] }]) {
+    const { error, marks } = await runVillage(lives, options)
+    assert.ok(error)
+    assert.doesNotMatch(error.message, /dados privados/)
+    assert.equal(marks.length, 0)
+  }
+})
+
+test("linha sem vínculo apaga a marca, também de ficha já assumida", async () => {
+  const deleted = [{ provider_id: providerId }]
+  for (const options of [{}, { imported: null, byPhone: [{ id: providerId }] }]) {
+    const { totals, marks } = await runVillage(none, { ...options, deleted })
+    assert.equal(totals.vila.retiradas, 1)
+    assert.equal(totals.vila.sem_vinculo_sem_ficha, 0)
+    assert.deepEqual(
+      marks.map(({ method }) => method),
+      ["DELETE"],
+    )
+    assert.match(marks[0].url, new RegExp(`provider_id=eq\\.${providerId}`))
+  }
+  // Não havia marca: nada conta como retirado. Sem ficha: nada é apagado.
+  assert.equal((await runVillage(none, {})).totals.vila.retiradas, 0)
+  const missing = await runVillage(none, { imported: null })
+  assert.equal(missing.totals.vila.sem_vinculo_sem_ficha, 1)
+  assert.equal(missing.marks.length, 0)
+})
+
+test("negócio fora do arquivo da vila não toca em marca nenhuma", async () => {
+  const { totals, requests } = await runVillage(undefined, {})
+  assert.equal("vila" in totals, false)
+  assert.equal(requests.length, 1)
 })

@@ -187,6 +187,9 @@ export function aplicarBairroGravado(
     anterior === undefined ? anterior : { ...anterior, bairro },
   )
   cliente.removeQueries({ queryKey: ["inicio", escopo] })
+  /* o filtro e os selos da vila seguem o bairro: nada fica guardado de quando ele era outro */
+  cliente.removeQueries({ queryKey: ["negocios", escopo] })
+  cliente.removeQueries({ queryKey: ["perguntas", escopo] })
 }
 
 export function useBairroDaConta() {

@@ -9,6 +9,7 @@ import {
   FILTROS_DE_NEGOCIOS_VAZIOS,
   filtrarNegocios,
   lerFiltrosDeNegocios,
+  semVilaDeFora,
   temFiltroAtivo,
   urlComFiltros,
 } from "@/src/negocios/filtros"
@@ -46,6 +47,20 @@ function pagina(partes: Partial<ListaDeNegocios> = {}): ListaDeNegocios {
 }
 
 describe("filtros de Negócios na URL", () => {
+  it("vila=1 vai e volta no endereço, e sai quando a lista não traz marca", () => {
+    const filtros = lerFiltrosDeNegocios("?vila=1&q=bolo")
+    expect(filtros).toEqual({ ...FILTROS_DE_NEGOCIOS_VAZIOS, q: "bolo", vila: true })
+    expect(lerFiltrosDeNegocios(buscaComFiltros(filtros))).toEqual(filtros)
+    expect(lerFiltrosDeNegocios(buscaDoRoteador(filtros))).toEqual(filtros)
+    expect(temFiltroAtivo({ ...FILTROS_DE_NEGOCIOS_VAZIOS, vila: true })).toBe(true)
+    const marcado = resumo({ id: "a", nome: "A", vila: "entrega" })
+    const comum = resumo({ id: "b", nome: "B" })
+    const soVila = { ...FILTROS_DE_NEGOCIOS_VAZIOS, vila: true }
+    expect(filtrarNegocios([marcado, comum], soVila)).toEqual([marcado])
+    expect(semVilaDeFora(soVila, [marcado, comum])).toBe(soVila)
+    expect(semVilaDeFora(soVila, [comum])).toEqual(FILTROS_DE_NEGOCIOS_VAZIOS)
+  })
+
   it("sem parâmetro é a lista sem filtro", () => {
     expect(lerFiltrosDeNegocios({})).toEqual(FILTROS_DE_NEGOCIOS_VAZIOS)
     expect(lerFiltrosDeNegocios("")).toEqual(FILTROS_DE_NEGOCIOS_VAZIOS)

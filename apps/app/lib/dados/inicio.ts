@@ -1,6 +1,7 @@
 import { FalhaDaApi, ler } from "../api/cliente"
 import { type Lente, lerLente } from "../lentes"
 import { type LugarDaLista, lugarDaLista } from "./lugares"
+import { type VinculoComAVila, vilaDe } from "./vila"
 
 /**
  * A porta do Início e da Busca (ADR-20261105 §2): fala só com `/api/app/inicio`
@@ -35,7 +36,12 @@ export type AnuncioDoInicio = Readonly<{
   /** URL assinada da capa; `null` sem foto ou para servidor antigo. */
   foto: string | null
 }>
-export type NegocioDoInicio = Readonly<{ id: string; nome: string; categoria: string }>
+export type NegocioDoInicio = Readonly<{
+  id: string
+  nome: string
+  categoria: string
+  vila?: VinculoComAVila
+}>
 export type NegocioDaBusca = NegocioDoInicio &
   Readonly<{ bairro: string | null; indicacoes: number }>
 export type GrupoDoInicio = Readonly<{ id: string; nome: string; membros: number }>
@@ -53,7 +59,12 @@ export type InicioDaCidade = Readonly<{
   /** Quantos a cidade tem; `null` quando o servidor não contou. */
   totalDeNegocios: number | null
   /** Os que atendem o bairro do membro; `null` sem bairro ou sem a leitura. */
-  negociosDoBairro: Readonly<{ total: number; itens: NegocioDoInicio[] }> | null
+  negociosDoBairro: Readonly<{
+    total: number
+    itens: NegocioDoInicio[]
+    /** Só no recorte da vila: quantos são de quem mora nela. */
+    moradores?: number
+  }> | null
   grupos: GrupoDoInicio[]
   proximo: number | null
   /** A lente que o servidor aplicou: Bairro só com bairro no perfil. */
@@ -132,6 +143,7 @@ const negocio = (l: Linha): NegocioDoInicio => ({
   id: exigirTexto(l, "id"),
   nome: exigirTexto(l, "display_name"),
   categoria: textoOuNulo(l, "category") ?? "",
+  ...vilaDe(l["vila"]),
 })
 // Servidor antigo não manda bairro nem indicações: a linha segue sem eles.
 const negocioDaBusca = (l: Linha): NegocioDaBusca => ({
@@ -175,7 +187,12 @@ function negociosDoBairro(corpo: Linha): InicioDaCidade["negociosDoBairro"] {
   if (valor === undefined || valor === null) return null
   if (typeof valor !== "object" || Array.isArray(valor)) return invalido()
   const itens = lista(valor as Linha, "itens", negocio)
-  return { itens, total: numeroOuNulo(valor as Linha, "total") ?? itens.length }
+  const moradores = numeroOuNulo(valor as Linha, "moradores")
+  return {
+    itens,
+    total: numeroOuNulo(valor as Linha, "total") ?? itens.length,
+    ...(moradores === null ? {} : { moradores }),
+  }
 }
 
 function lenteDaResposta(corpo: Linha): Lente {

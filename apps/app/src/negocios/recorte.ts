@@ -1,5 +1,6 @@
 import type { ResumoDoNegocio } from "@/lib/dados/negocios"
 import { rotuloDaCategoria } from "@/src/inicio/categorias"
+import { VILA_DE_MANAUS } from "@/src/voce/vila-militar"
 import { segmento } from "./busca"
 import { comCategoria, type FiltrosDeNegocios, filtrarNegocios, grupoDe } from "./filtros"
 import { ATENDIMENTOS, rotuloDoAtendimento } from "./opcoes"
@@ -83,6 +84,7 @@ export function oQueTirar(
       rotulo: bairro,
       filtros: { ...filtros, bairros: alternar(filtros.bairros, bairro) },
     })),
+    ...(filtros.vila ? [{ rotulo: VILA_DE_MANAUS, filtros: { ...filtros, vila: false } }] : []),
     ...(filtros.salvo ? [{ rotulo: "Salvos", filtros: { ...filtros, salvo: false } }] : []),
     ...(filtros.categoria === null
       ? []

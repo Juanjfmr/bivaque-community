@@ -53,6 +53,9 @@ describe("a resposta com negócio", () => {
     const html = renderizar(createElement(NegocioCitado, { negocio: NEGOCIO }))
     expect(html).toContain("Clima Eletricista")
     expect(html).toContain("Mandar no WhatsApp")
+    expect(html).not.toContain("ila")
+    const doVizinho = createElement(NegocioCitado, { negocio: { ...NEGOCIO, vila: "mora" } })
+    expect(renderizar(doVizinho)).toContain("Na Vila Ajuricaba")
     const semAcesso = renderizar(
       createElement(NegocioCitado, { negocio: { id: null, nome: "", categoria: "" } }),
     )

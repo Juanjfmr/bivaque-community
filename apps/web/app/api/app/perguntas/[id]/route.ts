@@ -11,7 +11,12 @@ import {
 import { log } from "../../../../../lib/logger"
 import { lerNovaPergunta } from "../../../../../lib/recommendations/create"
 import { ehUuid, interpretarErroDoBanco } from "../../eventos/_comum"
-import { contarQuemSegue, negociosCitados, nomesDeAutores, uteisDasRespostas } from "../_comum"
+import {
+  contarQuemSegue,
+  negociosCitadosComVila,
+  nomesDeAutores,
+  uteisDasRespostas,
+} from "../_comum"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -89,7 +94,7 @@ export async function GET(request: NextRequest, { params }: Context): Promise<Ne
     const [verbetes, seguem, citados, util] = await Promise.all([
       verbetesDasRespostas(client, linhas),
       contarQuemSegue(client, [id]),
-      negociosCitados(client, id),
+      negociosCitadosComVila(client, id),
       uteisDasRespostas(client, id),
     ])
 

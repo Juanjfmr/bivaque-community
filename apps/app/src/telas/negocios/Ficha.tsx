@@ -317,7 +317,7 @@ function FichaDoNegocio({
         />
         <VozesDasFamilias negocioId={negocio.id} abrir={() => setIndicando("quem")} />
         <Resumo negocio={negocio} />
-        <ComoAtende modos={negocio.modos} />
+        <ComoAtende modos={negocio.modos} vila={negocio.vila} />
         <OQueFaz servicos={negocio.servicos} comDono={negocio.reivindicado} />
         {!dona && principal?.tipo === "whatsapp" && <MontarMensagem m={mensagem} />}
         {visitante && (
