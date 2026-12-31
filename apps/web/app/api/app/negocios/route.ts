@@ -18,6 +18,7 @@ import {
   comWhatsApp,
   consultaNegocios,
   dadosDaLista,
+  distanciasDosNegocios,
   recorteDoNegocio,
   resumoDoNegocio,
 } from "../../../../lib/providers/app-negocios"
@@ -149,12 +150,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     } catch {
       log.error("app_negocios_contacts_failed")
     }
+    // A distância só serve à ordem "Mais perto": sem ela a lista segue sem essa opção.
+    let distancias: ReadonlyMap<string, number> = new Map()
+    try {
+      const pessoa = { userId: auth.sessao.usuario.id, cidadeId: cidade.id }
+      distancias = await distanciasDosNegocios(client, pessoa, dados)
+    } catch {
+      log.error("app_negocios_distances_failed")
+    }
     const negocios = pagina.map((n) => {
       const resumo = resumoDoNegocio(n, indicacoes.get(n.id) ?? 0)
       return {
         ...resumo,
         ...recorteDoNegocio(resumo, dados.get(n.id)),
         ...campoDaVila(marcas, n.id),
+        ...(distancias.has(n.id) ? { distanciaKm: distancias.get(n.id) } : {}),
         foto: fotos.get(n.id)?.[0] ?? null,
         ...(lote ? { fotos: fotos.get(n.id) ?? [] } : {}),
         temWhatsApp: comContato.has(n.id),
