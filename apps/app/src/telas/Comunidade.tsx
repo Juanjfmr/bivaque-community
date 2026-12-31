@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { CAMINHO_DAS_CONVERSAS } from "@/src/conversas/navegacao"
+import { useCidadeSemDesapegos } from "@/src/desapegos/consulta"
 import { lerFiltrosDosDesapegos, urlDosDesapegos } from "@/src/desapegos/filtros-url"
 import { abrirAnunciar, irParaFiltrosDosDesapegos } from "@/src/desapegos/navegacao"
 import {
@@ -84,6 +85,8 @@ export function Comunidade() {
   const emDesapegos = filtros.aba === "desapegos"
   const lista = usePerguntas("todas", !emDesapegos && filtros.q === "")
   const vazia = useCidadeSemPerguntas(!emDesapegos && filtros.q === "")
+  /* cidade que ainda não tem nada: sem duas listas vazias para alternar */
+  const semNada = useCidadeSemDesapegos(vazia) && vazia
   const [buscaAberta, setBuscaAberta] = useState(false)
   const dosDesapegos = lerFiltrosDosDesapegos(localizacao.searchStr)
   const termo = emDesapegos ? dosDesapegos.q : filtros.q
@@ -116,17 +119,18 @@ export function Comunidade() {
     })
   }
 
-  const secoes = desapegosDisponiveis ? (
-    <Segmentado
-      rotulo="Seções da Comunidade"
-      ops={[
-        ["perguntas", "Perguntas"],
-        ["desapegos", "Desapegos"],
-      ]}
-      valor={filtros.aba}
-      onChange={trocarAba}
-    />
-  ) : null
+  const secoes =
+    desapegosDisponiveis && !semNada ? (
+      <Segmentado
+        rotulo="Seções da Comunidade"
+        ops={[
+          ["perguntas", "Perguntas"],
+          ["desapegos", "Desapegos"],
+        ]}
+        valor={filtros.aba}
+        onChange={trocarAba}
+      />
+    ) : null
 
   const topoDoCelular = (
     <header className="bg-background px-4 pt-1 pb-2 [@media(min-height:40rem)]:sticky [@media(min-height:40rem)]:top-0 [@media(min-height:40rem)]:z-20">
