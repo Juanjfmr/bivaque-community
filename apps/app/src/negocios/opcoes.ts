@@ -58,6 +58,7 @@ export const ORDENS = [
   },
   { id: "nome", rotulo: "De A a Z", descricao: "Em ordem alfabética" },
   { id: "indicados", rotulo: "Mais indicados", descricao: "Pelas famílias da cidade" },
+  { id: "perto", rotulo: "Mais perto", descricao: "Do seu bairro, em distância aproximada" },
 ] as const
 
 export type OrdemDosNegocios = (typeof ORDENS)[number]["id"]
@@ -72,14 +73,20 @@ export function ordenarNegocios(
   ordem: OrdemDosNegocios,
 ): readonly ResumoDoNegocio[] {
   if (ordem === "nome") return negocios
+  if (ordem === "perto") {
+    const km = (negocio: ResumoDoNegocio) => negocio.distanciaKm ?? Number.MAX_VALUE
+    return [...negocios].sort((a, b) => km(a) - km(b))
+  }
   const nota = (negocio: ResumoDoNegocio) =>
     ordem === "indicados" ? negocio.indicacoes : (negocio.completo ?? 0)
   return [...negocios].sort((a, b) => nota(b) - nota(a))
 }
 
-/** "Mais indicados" só existe depois da primeira indicação. */
+/** "Mais indicados" pede a primeira indicação; "Mais perto", bairro no perfil e no negócio. */
 export function ordensDisponiveis(negocios: readonly ResumoDoNegocio[]) {
-  return ORDENS.filter(
-    (ordem) => ordem.id !== "indicados" || negocios.some((negocio) => negocio.indicacoes > 0),
-  )
+  return ORDENS.filter((ordem) => {
+    if (ordem.id === "indicados") return negocios.some((negocio) => negocio.indicacoes > 0)
+    if (ordem.id === "perto") return negocios.some((negocio) => negocio.distanciaKm !== undefined)
+    return true
+  })
 }

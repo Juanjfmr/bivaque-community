@@ -109,6 +109,8 @@ export function detectCep(text: string): boolean {
 }
 
 export * from "./consent"
+export * from "./distancia"
+export * from "./horario"
 export * from "./outbox"
 export * from "./pii-scrub"
 export * from "./rate-limit"

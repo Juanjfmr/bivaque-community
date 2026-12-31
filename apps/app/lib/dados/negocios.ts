@@ -18,6 +18,8 @@ export type ResumoDoNegocio = Readonly<{
   reivindicado: boolean
   salvo?: boolean
   indicacoes: number
+  /** Do bairro de quem lê ao bairro atendido mais próximo, em linha reta; só quando dá. */
+  distanciaKm?: number
   /** Primeira foto do negócio, com URL assinada curta; só a lista manda. */
   foto?: string
   /** Só vem quando há aviso em curso. */
@@ -228,6 +230,7 @@ function resumo(valor: unknown): ResumoDoNegocio {
     ...(typeof corpo["temWhatsApp"] === "boolean" ? { temWhatsApp: corpo["temWhatsApp"] } : {}),
     ...(typeof corpo["completo"] === "number" ? { completo: corpo["completo"] } : {}),
     ...vilaDe(corpo["vila"]),
+    ...(typeof corpo["distanciaKm"] === "number" ? { distanciaKm: corpo["distanciaKm"] } : {}),
     id: texto(corpo, "id"),
     nome: texto(corpo, "nome"),
     categoria: texto(corpo, "categoria"),

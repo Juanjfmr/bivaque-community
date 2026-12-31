@@ -267,6 +267,17 @@ describe("tipo, atendimento, bairro e ordem", () => {
     ])
   })
 
+  it("mais perto: menor distância primeiro, sem distância no fim, e só existe quando há", () => {
+    const comDistancia = [
+      resumo({ id: "a", nome: "A" }),
+      resumo({ id: "b", nome: "B", distanciaKm: 4 }),
+      resumo({ id: "c", nome: "C", distanciaKm: 0 }),
+    ]
+    expect(ordenarNegocios(comDistancia, "perto").map((n) => n.id)).toEqual(["c", "b", "a"])
+    expect(ordensDisponiveis(comDistancia).map((o) => o.id)).toContain("perto")
+    expect(ordensDisponiveis(lista).map((o) => o.id)).not.toContain("perto")
+  })
+
   it("as opções contam o que sobra e somem quando não separam nada", () => {
     const casa = { ...F, categoria: "casa_e_reformas" }
     expect(opcoesDeTipo(lista, casa).map((o) => [o.valor, o.conta])).toEqual([

@@ -90,6 +90,8 @@ type Opcoes = {
   erroIndicacoes?: boolean
   /** Ids que a tabela de favoritos devolve para a própria pessoa. */
   favoritos?: string[]
+  /** Bairro do perfil de quem lê. */
+  meuBairro?: string
 }
 
 function cliente(opcoes: Opcoes = {}) {
@@ -109,6 +111,7 @@ function cliente(opcoes: Opcoes = {}) {
     // RUN-179: a distância é calculada por linha pelo banco, do ponto de vista
     // de quem lê. Sem origem no perfil, o banco responde null.
     if (nome === "service_request_distance") return { data: null, error: null }
+    if (nome === "get_profile_neighborhood") return { data: opcoes.meuBairro ?? null, error: null }
     if (nome === "count_provider_referrals") {
       return opcoes.erroIndicacoes
         ? { data: null, error: { code: "PGRST202", message: "RPC ausente" } }
@@ -157,6 +160,14 @@ function cliente(opcoes: Opcoes = {}) {
           error: null,
         }
       if (tabela === "provider_village_marks") return { data: opcoes.marcas ?? [], error: null }
+      if (tabela === "neighborhoods")
+        return {
+          data: [
+            { name: "Adrianópolis", center_lat: 0, center_lng: 0 },
+            { name: "Flores", center_lat: 0, center_lng: 0.02 },
+          ],
+          error: null,
+        }
       if (tabela === "communities") return { data: [{ id: COMUNIDADE }], error: null }
       if (tabela === "provider_profiles")
         return {
@@ -368,6 +379,15 @@ describe("F07 — rotas sob a sessão", () => {
       coluna: "id",
       valor: [ID],
     })
+  })
+
+  it("manda a distância pelo bairro mais próximo, só com bairro no perfil", async () => {
+    autenticar(cliente({ meuBairro: "Adrianópolis" }))
+    const com = await (await listar(req("negocios"))).json()
+    expect(com.negocios[0].distanciaKm).toBe(2.2)
+    autenticar(cliente())
+    const sem = await (await listar(req("negocios"))).json()
+    expect(sem.negocios[0]).not.toHaveProperty("distanciaKm")
   })
 
   it("salvos=1 falha fechado quando os favoritos não são lidos", async () => {

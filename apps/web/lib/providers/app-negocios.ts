@@ -1,4 +1,4 @@
-import { PROVIDER_CATEGORY_LABELS } from "@bivaque/domain"
+import { distanciaAteOsBairros, type Ponto, PROVIDER_CATEGORY_LABELS } from "@bivaque/domain"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "supabase/database.generated"
 import { campoDaVila, marcasDaVila } from "./vila"
@@ -216,4 +216,33 @@ export async function bairrosDosNegocios(client: Cliente, ids: readonly string[]
     if (bairro !== undefined && outro === undefined) bairros.set(linha.id, bairro)
   }
   return bairros
+}
+
+/**
+ * A distância do bairro de quem lê até o bairro atendido mais próximo de cada negócio, pelos
+ * centros do catálogo. Nenhum endereço entra na conta. Sem bairro no perfil, mapa vazio.
+ */
+export async function distanciasDosNegocios(
+  client: Cliente,
+  pessoa: Readonly<{ userId: string; cidadeId: string }>,
+  dados: ReadonlyMap<string, DadosDaLista>,
+): Promise<ReadonlyMap<string, number>> {
+  const distancias = new Map<string, number>()
+  const perfil = await client.rpc("get_profile_neighborhood", { p_user_id: pessoa.userId })
+  if (perfil.error) throw perfil.error
+  if (!perfil.data) return distancias
+  const catalogo = await client
+    .from("neighborhoods")
+    .select("name,center_lat,center_lng")
+    .eq("locality_id", pessoa.cidadeId)
+  if (catalogo.error) throw catalogo.error
+  const centros = new Map<string, Ponto>(
+    (catalogo.data ?? []).map((b) => [b.name, { lat: b.center_lat, lng: b.center_lng }]),
+  )
+  const origem = centros.get(perfil.data) ?? null
+  for (const [id, { bairros }] of dados) {
+    const km = distanciaAteOsBairros(origem, bairros, centros)
+    if (km !== null) distancias.set(id, Math.round(km * 10) / 10)
+  }
+  return distancias
 }
